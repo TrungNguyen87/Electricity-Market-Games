@@ -151,7 +151,7 @@ export const CentralMarketMonitor: React.FC<CentralMarketMonitorProps> = ({
     activePlayerRole;
 
   return (
-    <div className="flex min-h-dvh w-full flex-col overflow-y-auto touch-scroll bg-[#0B0F17] text-slate-100">
+    <div className="flex min-h-screen w-full flex-col bg-[#0B0F17] text-slate-100">
       {/* Dedicated Full-Page Header for Central Market Screen */}
       <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-[#0F172A]/95 backdrop-blur px-6 py-3 shrink-0">
         <div className="flex items-center gap-3">

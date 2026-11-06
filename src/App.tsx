@@ -1386,9 +1386,9 @@ export default function App() {
     };
 
     return (
-      <div className="relative min-h-dvh w-full overflow-y-auto touch-scroll bg-[#0B0F17] text-slate-100 flex flex-col justify-between">
+      <div className="relative min-h-screen w-full bg-[#0B0F17] text-slate-100 flex flex-col justify-between">
         {/* Clean Minimalist Top Navigation Bar */}
-        <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-800/80 bg-[#0F172A]/90 backdrop-blur">
+        <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-800/80 bg-[#0F172A]/90 backdrop-blur shrink-0">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 border border-amber-400/50 text-lg">
               ⚡
@@ -1472,7 +1472,7 @@ export default function App() {
         </header>
 
         {/* Minimalist Center Setup Container */}
-        <main className="relative z-10 mx-auto max-w-4xl w-full px-4 sm:px-6 py-6 my-auto space-y-5">
+        <main className="relative z-10 mx-auto max-w-4xl w-full px-4 sm:px-6 py-6 pb-12 sm:pb-10 space-y-5 flex-1">
           {/* Clean Hero Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
             <div>
@@ -1928,7 +1928,7 @@ export default function App() {
   const curHemsBlock = hemsResults[activeBlockIndex];
 
   return (
-    <div className="flex min-h-dvh w-full flex-col overflow-y-auto touch-scroll bg-[#0B0F17] text-slate-100">
+    <div className="flex min-h-screen w-full flex-col bg-[#0B0F17] text-slate-100">
       {/* ==================================================================== */}
       {/* ZONE 1: TOP TELEMETRY BAR                                            */}
       {/* ==================================================================== */}

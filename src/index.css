@@ -7,18 +7,21 @@
     --font-mono: 'JetBrains Mono', monospace;
   }
 
-  html,
-  body,
-  #root {
-    font-family: var(--font-sans);
-    min-height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
+  html {
+    height: 100%;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
+    min-height: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: manipulation;
     background-color: #0B0F17;
     color: #F1F5F9;
     transition: background-color 0.2s ease, color 0.2s ease;
@@ -27,6 +30,14 @@
   body.theme-light {
     background-color: #F8FAFC;
     color: #0F172A;
+  }
+
+  #root {
+    min-height: 100%;
+    height: auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
   }
 
   code, pre, .font-mono {
@@ -39,12 +50,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Native touch scrolling for all sub-pages and containers */
+/* Native touch scrolling for sub-panels and modal dialogs */
 .touch-scroll {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  overscroll-behavior-y: contain;
 }
 
 /* Light theme surface & text overrides for legacy dark classes */

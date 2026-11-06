@@ -1133,7 +1133,7 @@ export const VisualStepByStepBoard: React.FC<VisualStepByStepBoardProps> = ({
   const levelInfo = LEVEL_BANNER_INFO[learningLevel];
 
   return (
-    <div className="touch-scroll min-h-dvh w-full flex flex-col bg-[#070B12] text-slate-100">
+    <div className="min-h-screen w-full flex flex-col bg-[#070B12] text-slate-100">
       {/* Floating Popups */}
       {coinPopups.map((p) => (
         <div
