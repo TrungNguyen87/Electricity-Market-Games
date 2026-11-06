@@ -1,0 +1,6 @@
+{
+  "name": "GridLock NL — Dutch Electricity Market Simulation",
+  "description": "Asymmetrical strategy and trading simulation game set in the modern Dutch electricity market. Play as End User, Supplier, CSP, BRP, DSO, or TSO navigating EPEX Day-Ahead auctions, GOPACS grid congestion, and TenneT real-time imbalance settlement.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
