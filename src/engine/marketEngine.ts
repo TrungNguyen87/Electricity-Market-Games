@@ -784,13 +784,22 @@ export function simulateHemsDay(
       }
     }
 
+    const requestedEvKw = evKw;
+    const requestedBatteryKw = batteryKw;
+    let isChargingThrottled = false;
+
     let netGridKw = Number(
       (block.baseHouseLoadKw + heatPumpKw + laundryKw + evKw + batteryKw - solarGenKw).toFixed(2)
     );
 
-    if (smartLoadBalancerEnabled && Math.abs(netGridKw) > fuseLimitKw) {
-      const excessKw = Math.abs(netGridKw) - fuseLimitKw + 0.25;
+    // Physical 3×25A (17.25 kW) Household Connection Cap:
+    // A household cannot draw or export more than fuseLimitKw (17.25 kW) in a single slot.
+    // Excess load automatically throttles EV and Battery charging speed!
+    if (Math.abs(netGridKw) > fuseLimitKw) {
+      isChargingThrottled = true;
+      const excessKw = Math.abs(netGridKw) - fuseLimitKw;
       if (netGridKw > 0) {
+        // First reduce battery charging speed, then reduce EV charging speed
         const cutBatt = Math.min(Math.max(0, batteryKw), excessKw);
         batteryKw = Number((batteryKw - cutBatt).toFixed(2));
         const remExcess = excessKw - cutBatt;
@@ -798,23 +807,30 @@ export function simulateHemsDay(
           evKw = Number(Math.max(0, evKw - remExcess).toFixed(2));
         }
       } else {
+        // Export exceeds 17.25 kW: throttle V2G or battery discharge
         const cutEv = Math.min(Math.abs(Math.min(0, evKw)), excessKw);
         evKw = Number((evKw + cutEv).toFixed(2));
       }
       netGridKw = Number(
-        (block.baseHouseLoadKw + heatPumpKw + laundryKw + evKw + batteryKw - solarGenKw).toFixed(2)
+        Math.max(
+          -fuseLimitKw,
+          Math.min(
+            fuseLimitKw,
+            block.baseHouseLoadKw + heatPumpKw + laundryKw + evKw + batteryKw - solarGenKw
+          )
+        ).toFixed(2)
       );
     }
 
     const absLoadKw = Number(Math.abs(netGridKw).toFixed(2));
     let fuseStatus: 'SAFE' | 'WARNING' | 'OVERLOAD' = 'SAFE';
-    if (absLoadKw > fuseLimitKw) {
-      fuseStatus = 'OVERLOAD';
+    if (isChargingThrottled || absLoadKw >= fuseLimitKw - 0.1) {
+      fuseStatus = 'WARNING';
     } else if (absLoadKw > 12.0) {
       fuseStatus = 'WARNING';
     }
 
-    const fuseTripped = fuseStatus === 'OVERLOAD' || isBlackout;
+    const fuseTripped = isBlackout;
 
     if (!fuseTripped) {
       currentBatteryKwh = Math.max(
@@ -881,6 +897,9 @@ export function simulateHemsDay(
       solarGenKw,
       batteryKw,
       evKw,
+      requestedEvKw,
+      requestedBatteryKw,
+      isChargingThrottled,
       heatPumpKw,
       laundryKw,
       baseLoadKw: block.baseHouseLoadKw,

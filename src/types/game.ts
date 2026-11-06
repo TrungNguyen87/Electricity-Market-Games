@@ -144,12 +144,15 @@ export interface HemsBlockSchedule {
 export interface HemsSimulatedBlockResult {
   blockIndex: number;
   solarGenKw: number;
-  batteryKw: number; // + charge, - discharge
-  evKw: number; // + charge, - V2G discharge
+  batteryKw: number; // + charge, - discharge (actual after 17.25 kW house cap)
+  evKw: number; // + charge, - V2G discharge (actual after 17.25 kW house cap)
+  requestedEvKw?: number; // raw requested EV kW before 17.25 kW cap
+  requestedBatteryKw?: number; // raw requested Battery kW before 17.25 kW cap
+  isChargingThrottled?: boolean; // true when total load was capped at fuseLimitKw (17.25 kW), reducing charging speed
   heatPumpKw: number; // +4 kW when ON
   laundryKw: number; // +3 kW when ON
   baseLoadKw: number;
-  netGridKw: number; // + import, - export (household kW)
+  netGridKw: number; // + import, - export (household kW, strictly capped at <= fuseLimitKw)
   macroClusterMw: number; // P_Grid_Node_Impact(MW) = (P_Household(kW) * 2500) / 1000
   absLoadKw: number; // |netGridKw| compared against 17.25 kW (3x25A fuse)
   fuseStatus: 'SAFE' | 'WARNING' | 'OVERLOAD';

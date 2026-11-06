@@ -55,10 +55,10 @@ export const VISUAL_ROLE_GUIDES: VisualRoleGuide[] = [
       },
     ],
     marketActions: [
-      { market: '1. Day-Ahead Page', icon: '☀️', action: 'Drag EV 🚗, Laundry 🧺 & Heat Pump 🌡️ to the lowest price bar.' },
-      { market: '2. Intraday Page', icon: '🔄', action: 'Offer spare EV/Battery flexibility bricks on the Swap Board.' },
-      { market: '3. Congestion Page', icon: '🔌', action: 'Accept DSO local flex alerts to relieve neighborhood cable overload.' },
-      { market: '4. 50Hz Wheel Page', icon: '⚙️', action: 'Click Discharge Battery (+€300) when the 50 Hz Wheel tilts!' },
+      { market: '1. Day-Ahead Page', icon: '☀️', action: 'Drag EV 🚗, Laundry 🧺 & Heat Pump 🌡️ to the lowest price bar (capped at 17.25 kW).' },
+      { market: '2. 50Hz Wheel Page', icon: '⚙️', action: 'Click Discharge Battery (+€300) when the 50 Hz Wheel tilts left or right!' },
+      { market: '3. Intraday Page', icon: '🔄', action: 'Offer spare EV/Battery flexibility bricks on the Swap Board.' },
+      { market: '4. Congestion Page', icon: '🔌', action: 'Accept DSO local flex alerts to relieve neighborhood cable overload.' },
     ],
   },
   {
@@ -90,9 +90,9 @@ export const VISUAL_ROLE_GUIDES: VisualRoleGuide[] = [
     ],
     marketActions: [
       { market: '1. Day-Ahead Page', icon: '☀️', action: 'Stack 🟢 Solar, 🟢 Wind & 🟠 Gas bricks into the Merit Order Bucket.' },
-      { market: '2. Intraday Page', icon: '🔄', action: 'Drag replacement bricks from the Swap Board into flashing red blueprint holes.' },
-      { market: '3. Congestion Page', icon: '🔌', action: 'Redispatch generation away from overloaded regional pipes.' },
-      { market: '4. 50Hz Wheel Page', icon: '⚙️', action: 'Ramp standby gas turbines up/down to help push the 50 Hz Wheel back to center.' },
+      { market: '2. 50Hz Wheel Page', icon: '⚙️', action: 'Ramp standby gas turbines up/down to help push the 50 Hz Wheel back to center.' },
+      { market: '3. Intraday Page', icon: '🔄', action: 'Drag replacement bricks from the Swap Board into flashing red blueprint holes.' },
+      { market: '4. Congestion Page', icon: '🔌', action: 'Redispatch generation away from overloaded regional pipes.' },
     ],
   },
   {
@@ -109,12 +109,12 @@ export const VISUAL_ROLE_GUIDES: VisualRoleGuide[] = [
       {
         icon: '⚙️',
         title: 'Keep the Moving Wheel at 50.00 Hz',
-        detail: 'Physics law: f_t = 50.00 + ΔP_sys / 1,000. Any gap between Supply and Demand deflects the wheel!',
+        detail: 'Physics law: f_t = 50.00 + ΔP_sys / 1,000. Any gap between Supply and Demand spins the wheel left or right!',
       },
       {
         icon: '🚀',
         title: 'Activate Emergency Reserves (FCR / aFRR)',
-        detail: 'Fire upward backup turbines during shortages or downward curtailment during surpluses.',
+        detail: 'Fire upward backup turbines during shortages or downward curtailment during surpluses before the 15s blackout timer hits zero.',
       },
       {
         icon: '💶',
@@ -124,9 +124,9 @@ export const VISUAL_ROLE_GUIDES: VisualRoleGuide[] = [
     ],
     marketActions: [
       { market: '1. Day-Ahead Page', icon: '☀️', action: 'Monitor national supply/demand clearing and procure standby reserve capacity.' },
-      { market: '2. Intraday Page', icon: '🔄', action: 'Track weather radar swings and remaining unhedged system imbalances.' },
-      { market: '3. Congestion Page', icon: '🔌', action: 'Verify GOPACS paired orders stay balance-neutral (ΔP_East + ΔP_West = 0 MW).' },
-      { market: '4. 50Hz Wheel Page', icon: '⚙️', action: 'Fire emergency backup reserves 🚀 to keep the 50.00 Hz Wheel centered!' },
+      { market: '2. 50Hz Wheel Page', icon: '⚙️', action: 'Fire emergency backup reserves 🚀 to keep the 50.00 Hz Wheel centered and prevent blackout!' },
+      { market: '3. Intraday Page', icon: '🔄', action: 'Track weather radar swings and remaining unhedged system imbalances.' },
+      { market: '4. Congestion Page', icon: '🔌', action: 'Verify GOPACS paired orders stay balance-neutral (ΔP_East + ΔP_West = 0 MW).' },
     ],
   },
   {
@@ -158,9 +158,9 @@ export const VISUAL_ROLE_GUIDES: VisualRoleGuide[] = [
     ],
     marketActions: [
       { market: '1. Day-Ahead Page', icon: '☀️', action: 'Forecast which time slots will overload East or North regional cables.' },
-      { market: '2. Intraday Page', icon: '🔄', action: 'Publish congestion alerts when weather shifts increase local solar/wind.' },
-      { market: '3. Congestion Page', icon: '🔌', action: 'Attach Golden Bounty Coins 🪙 onto shaking red pipes on the GOPACS map.' },
-      { market: '4. 50Hz Wheel Page', icon: '⚙️', action: 'Monitor real-time transformer thermal loading across all 4 Dutch regions.' },
+      { market: '2. 50Hz Wheel Page', icon: '⚙️', action: 'Monitor real-time transformer thermal loading across all 4 Dutch regions.' },
+      { market: '3. Intraday Page', icon: '🔄', action: 'Publish congestion alerts when weather shifts increase local solar/wind.' },
+      { market: '4. Congestion Page', icon: '🔌', action: 'Attach Golden Bounty Coins 🪙 onto shaking red pipes on the GOPACS map.' },
     ],
   },
   {
@@ -192,9 +192,9 @@ export const VISUAL_ROLE_GUIDES: VisualRoleGuide[] = [
     ],
     marketActions: [
       { market: '1. Day-Ahead Page', icon: '☀️', action: 'Charge VPP battery fleets during cheap green hours.' },
-      { market: '2. Intraday Page', icon: '🔄', action: 'Post €60 Battery Bricks on the Swap Board for producers in need.' },
-      { market: '3. Congestion Page', icon: '🔌', action: 'Snap Blue Sponge (East) + Orange Injector (West) to claim DSO bounties!' },
-      { market: '4. 50Hz Wheel Page', icon: '⚙️', action: 'Provide fast frequency response when the 50 Hz Wheel deflects.' },
+      { market: '2. 50Hz Wheel Page', icon: '⚙️', action: 'Provide fast VPP frequency response when the 50 Hz Wheel deflects.' },
+      { market: '3. Intraday Page', icon: '🔄', action: 'Post €60 Battery Bricks on the Swap Board for producers in need.' },
+      { market: '4. Congestion Page', icon: '🔌', action: 'Snap Blue Sponge (East) + Orange Injector (West) to claim DSO bounties!' },
     ],
   },
   {
@@ -226,9 +226,9 @@ export const VISUAL_ROLE_GUIDES: VisualRoleGuide[] = [
     ],
     marketActions: [
       { market: '1. Day-Ahead Page', icon: '☀️', action: 'Set Fixed/Dynamic retail tariffs and buy wholesale blocks for your customers.' },
-      { market: '2. Intraday Page', icon: '🔄', action: 'Adjust wholesale hedges when cold weather boosts customer heating demand.' },
-      { market: '3. Congestion Page', icon: '🔌', action: 'Incentivize Dynamic contract households to shift load out of congested peaks.' },
-      { market: '4. 50Hz Wheel Page', icon: '⚙️', action: 'Track real-time imbalance costs on unhedged customer demand.' },
+      { market: '2. 50Hz Wheel Page', icon: '⚙️', action: 'Track real-time imbalance costs on unhedged customer demand.' },
+      { market: '3. Intraday Page', icon: '🔄', action: 'Adjust wholesale hedges when cold weather boosts customer heating demand.' },
+      { market: '4. Congestion Page', icon: '🔌', action: 'Incentivize Dynamic contract households to shift load out of congested peaks.' },
     ],
   },
 ];
