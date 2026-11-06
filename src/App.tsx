@@ -83,6 +83,7 @@ import { RoleWorkspaces } from './components/RoleWorkspaces';
 import { CentralMarketMonitor } from './components/CentralMarketMonitor';
 import { GddSummaryModal } from './components/GddSummaryModal';
 import { HistoricalPerformanceChart } from './components/HistoricalPerformanceChart';
+import { VisualStepByStepBoard, LearningLevel } from './components/VisualStepByStepBoard';
 import { sound } from './utils/sound';
 
 const PHASE_ORDER: GamePhase[] = [
@@ -132,8 +133,13 @@ const PHASE_METADATA: Record<
 export default function App() {
   // Game Shell State
   const [screenState, setScreenState] = useState<GameScreenState>('TITLE_MENU');
+  const [uiMode, setUiMode] = useState<'VISUAL_STEP_BY_STEP' | 'PRO_CONTROL_ROOM'>(
+    'VISUAL_STEP_BY_STEP'
+  );
+  const [learningLevel, setLearningLevel] = useState<LearningLevel>(1);
+  const [showProLobbyConfig, setShowProLobbyConfig] = useState<boolean>(false);
   const [selectedRole, setSelectedRole] = useState<PlayerRole>('END_USER');
-  const [difficulty, setDifficulty] = useState<DifficultyLevel>(2);
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(1);
   const [roomCode, setRoomCode] = useState<string>('NL50');
   const [wsConnected, setWsConnected] = useState<boolean>(false);
   const [activePresetId, setActivePresetId] = useState<string>('FULL_6P');
@@ -1491,133 +1497,151 @@ export default function App() {
             </div>
           </div>
 
-          {/* Row: 3 Difficulty Levels + 2-to-10 Player Hybrid Lobby Preset Selector */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-            {/* 3 Difficulty Progression Levels */}
-            <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-[#0F172A]/95 p-3.5 space-y-2">
-              <div className="text-[11px] font-mono font-bold uppercase text-emerald-400">
-                1. Select Difficulty Progression Level (Starter → Market Master)
+          {/* ================================================================ */}
+          {/* NEW: 4-LEVEL STEP-BY-STEP VISUAL LEARNING PROGRESSION            */}
+          {/* ================================================================ */}
+          <div className="rounded-2xl border border-emerald-500/40 bg-[#0F172A]/95 p-4 space-y-3 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-mono font-bold uppercase text-emerald-400">
+                  1. Step-by-Step Visual Learning Progression (1 Market at a Time · Zero Walls of Text)
+                </div>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Learn by touching <strong>4 Tactile Visual Metaphors</strong> while preserving exact Dutch grid physics (<code className="text-sky-300">f_t = 50.00 + ΔP_sys / 1,000</code>).
+                </p>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                {([1, 2, 3] as DifficultyLevel[]).map((lvl) => {
-                  const cfg = DIFFICULTY_CONFIGS[lvl];
-                  const active = difficulty === lvl;
-                  return (
-                    <button
-                      key={lvl}
-                      onClick={() => {
-                        sound.playClick();
-                        setDifficulty(lvl);
-                      }}
-                      className={`rounded-lg border p-2.5 text-left transition-all ${
-                        active
-                          ? 'border-emerald-400 bg-emerald-500/15 text-white'
-                          : 'border-slate-800 bg-[#0B0F17] text-slate-400 hover:border-slate-700'
-                      }`}
-                    >
-                      <div className="text-xs font-bold text-white">{cfg.name}</div>
-                      <div className="text-[10px] font-mono text-emerald-300 mt-0.5">
-                        {cfg.timeBlocksCount} Blocks · ±{cfg.weatherUncertaintyPct}% Err
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-[11px] text-slate-400 leading-snug">
-                {DIFFICULTY_CONFIGS[difficulty].description}
-              </p>
-            </div>
-
-            {/* 2 to 10 Players Hybrid Human-Bot Architecture */}
-            <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-[#0F172A]/95 p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold uppercase text-sky-400">
-                  2. Multiplayer Scaling Preset (14 Active Seats: Human + Adaptive CPU)
-                </span>
-                <span className="text-[11px] font-mono text-amber-300">
-                  M_scale = {M_SCALE_HOUSEHOLDS.toLocaleString()} Homes
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {MULTIPLAYER_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    onClick={() => handleApplyPreset(preset.id)}
-                    className={`rounded border px-2.5 py-1 text-xs font-semibold transition-all ${
-                      activePresetId === preset.id
-                        ? 'border-sky-400 bg-sky-500/20 text-white font-bold'
-                        : 'border-slate-800 bg-[#0B0F17] text-slate-400 hover:border-slate-700'
-                    }`}
-                  >
-                    {preset.playerCountLabel}
-                  </button>
-                ))}
-              </div>
-              <div className="text-[11px] text-slate-300">
-                <strong className="text-white">{activePreset.modeName}:</strong>{' '}
-                <span className="text-sky-300">{activePreset.humanRolesSummary}</span> —{' '}
-                <span className="text-slate-400">{activePreset.coreDynamic}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* 6-Role Dutch Electricity Value Chain Selection Grid */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
-                3. Choose Your Personal Dashboard Role (Or Toggle Central Market Monitor Anytime)
-              </h2>
-              <span className="text-xs text-slate-400">
-                Normalized 0–100 Role KPI Scoring across all 6 roles
+              <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-xs font-mono font-bold text-emerald-300">
+                3–4 Mins / Level · 1 to 3 Players
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              {ROLE_DEFINITIONS.map((role) => {
-                const isSelected = selectedRole === role.id;
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {[
+                {
+                  lvl: 1 as LearningLevel,
+                  diff: 1 as DifficultyLevel,
+                  badge: '🟢 LEVEL 1',
+                  title: 'Day-Ahead Market',
+                  subtitle: '"The Sunny Bargain"',
+                  metaphor: '🧱 Energy Bucket & Lego Bricks',
+                  desc: '100% sure weather, 4 big time slots. Stack green €0 bricks & drag EV 🚗 to Afternoon!',
+                },
+                {
+                  lvl: 2 as LearningLevel,
+                  diff: 2 as DifficultyLevel,
+                  badge: '🟡 LEVEL 2',
+                  title: '+ Imbalance Market',
+                  subtitle: '"The Cloud Surprise"',
+                  metaphor: '⚖️ Giant 50.00 Hz Seesaw',
+                  desc: 'Storm cloud shatters 1 Solar brick! Level the 50 Hz Seesaw with backup rockets or home batteries.',
+                },
+                {
+                  lvl: 3 as LearningLevel,
+                  diff: 2 as DifficultyLevel,
+                  badge: '🟠 LEVEL 3',
+                  title: '+ Intraday Market',
+                  subtitle: '"The Fix-It Shop"',
+                  metaphor: '📐 Ghost Blueprint & Swap Board',
+                  desc: 'Weather radar updates 2h early! Drag a €60 brick off the Swap Board to fix your red hole.',
+                },
+                {
+                  lvl: 4 as LearningLevel,
+                  diff: 3 as DifficultyLevel,
+                  badge: '🔴 LEVEL 4',
+                  title: '+ Grid Congestion',
+                  subtitle: '"Master of the Grid"',
+                  metaphor: '🔌 Glowing Pipes & GOPACS Magnet',
+                  desc: 'East Pipe overloads (5/3 Bricks)! Snap the Two-Ended Magnet (-2 East / +2 West) to claim €50.',
+                },
+              ].map((card) => {
+                const active = learningLevel === card.lvl && uiMode === 'VISUAL_STEP_BY_STEP';
                 return (
                   <div
-                    key={role.id}
+                    key={card.lvl}
                     onClick={() => {
                       sound.playClick();
-                      setSelectedRole(role.id);
+                      setLearningLevel(card.lvl);
+                      setDifficulty(card.diff);
+                      setUiMode('VISUAL_STEP_BY_STEP');
                     }}
-                    className={`cursor-pointer rounded-xl border p-3.5 transition-all flex flex-col justify-between ${
-                      isSelected
-                        ? 'border-sky-400 bg-sky-500/15 shadow-lg'
-                        : 'border-slate-800 bg-[#0F172A]/90 hover:border-slate-700'
+                    className={`cursor-pointer rounded-xl border p-3 transition-all flex flex-col justify-between ${
+                      active
+                        ? 'border-emerald-400 bg-emerald-500/15 shadow-lg ring-1 ring-emerald-400/50'
+                        : 'border-slate-800 bg-[#0B0F17] hover:border-slate-700'
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-white">{role.title}</span>
-                        <span className="font-mono text-xs text-amber-400">
-                          {'★'.repeat(role.difficulty)}
-                          {'☆'.repeat(5 - role.difficulty)}
-                        </span>
+                      <div className="flex items-center justify-between text-xs font-mono font-extrabold">
+                        <span className="text-white">{card.badge}</span>
+                        <span className="text-emerald-300">{card.subtitle}</span>
                       </div>
-                      <div className="text-xs font-medium text-sky-400 mt-0.5">
-                        {role.dutchTitle} · {role.entityExample}
+                      <div className="text-sm font-extrabold text-white mt-1">{card.title}</div>
+                      <div className="text-[11px] font-mono font-bold text-amber-300 mt-0.5">
+                        {card.metaphor}
                       </div>
-                      <p className="text-[11px] text-slate-300 mt-1.5 leading-snug">
-                        {role.winCondition}
-                      </p>
+                      <p className="text-[11px] text-slate-300 mt-1.5 leading-snug">{card.desc}</p>
                     </div>
-                    <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-slate-400 truncate">{role.primaryUiParadigm}</span>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleStartGame(role.id);
-                        }}
-                        className={`px-2.5 py-1 rounded font-sans font-bold transition-colors whitespace-nowrap shrink-0 ${
-                          isSelected
-                            ? 'bg-amber-500 text-slate-950'
-                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                        }`}
-                      >
-                        Play Role →
-                      </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLearningLevel(card.lvl);
+                        setDifficulty(card.diff);
+                        setUiMode('VISUAL_STEP_BY_STEP');
+                        handleStartGame(selectedRole, false);
+                      }}
+                      className={`mt-3 w-full rounded-lg py-1.5 text-xs font-extrabold transition-colors ${
+                        active
+                          ? 'bg-emerald-400 text-slate-950 hover:bg-emerald-300'
+                          : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                      }`}
+                    >
+                      Play {card.badge} →
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 3 Core Archetypes Bar (1 to 3 Players) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+              {[
+                {
+                  role: 'END_USER' as PlayerRole,
+                  icon: '🏠',
+                  name: 'Player 1: Smart Household (Demand)',
+                  desc: 'Drag EV 🚗, Laundry 🧺, Heat Pump 🌡️ & Home Battery 🔋 across the 4 time slots.',
+                },
+                {
+                  role: 'BRP' as PlayerRole,
+                  icon: '⚡',
+                  name: 'Player 2: Power Producer (Supply)',
+                  desc: 'Stack Solar/Wind 🟢 & Gas 🟠 bricks into the Day-Ahead Bucket & repair your Ghost Blueprint.',
+                },
+                {
+                  role: 'TSO' as PlayerRole,
+                  icon: '⚖️',
+                  name: 'Player 3: Grid Guardian (50Hz & Pipes)',
+                  desc: 'Balance the 50.00 Hz Seesaw, fire backup turbines 🚀, and snap the GOPACS Magnet 🧲.',
+                },
+              ].map((arch) => {
+                const isSel = selectedRole === arch.role;
+                return (
+                  <div
+                    key={arch.role}
+                    onClick={() => {
+                      sound.playClick();
+                      setSelectedRole(arch.role);
+                    }}
+                    className={`cursor-pointer rounded-xl border p-2.5 transition-all flex items-start gap-2.5 ${
+                      isSel
+                        ? 'border-sky-400 bg-sky-500/15'
+                        : 'border-slate-800 bg-[#0B0F17]/90 hover:border-slate-700'
+                    }`}
+                  >
+                    <span className="text-xl">{arch.icon}</span>
+                    <div>
+                      <div className="text-xs font-extrabold text-white">{arch.name}</div>
+                      <p className="text-[11px] text-slate-400 leading-snug mt-0.5">{arch.desc}</p>
                     </div>
                   </div>
                 );
@@ -1625,7 +1649,137 @@ export default function App() {
             </div>
           </div>
 
-          {/* Primary Start CTA, Game Master Mode Toggle & Full-Page Central Screen Launcher */}
+          {/* Toggle for Advanced 6-Role & 14-Seat Multiplayer Setup */}
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => {
+                sound.playClick();
+                setShowProLobbyConfig((v) => !v);
+              }}
+              className="text-xs font-mono font-bold text-sky-400 hover:text-sky-300 underline"
+            >
+              {showProLobbyConfig
+                ? '▼ Hide Advanced 6-Role Pro Control Room & 14-Seat Lobby Setup'
+                : '▶ Show Advanced 6-Role Pro Control Room & 14-Seat Lobby Setup'}
+            </button>
+            <span className="text-xs font-mono text-slate-400">
+              M_scale = {M_SCALE_HOUSEHOLDS.toLocaleString()} Homes · K_f = 1,000 MW/Hz
+            </span>
+          </div>
+
+          {showProLobbyConfig && (
+            <div className="space-y-3">
+              {/* Row: 3 Difficulty Levels + 2-to-10 Player Hybrid Lobby Preset Selector */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-[#0F172A]/95 p-3.5 space-y-2">
+                  <div className="text-[11px] font-mono font-bold uppercase text-emerald-400">
+                    Pro Mode Difficulty Progression (Starter → Market Master)
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {([1, 2, 3] as DifficultyLevel[]).map((lvl) => {
+                      const cfg = DIFFICULTY_CONFIGS[lvl];
+                      const active = difficulty === lvl;
+                      return (
+                        <button
+                          key={lvl}
+                          onClick={() => {
+                            sound.playClick();
+                            setDifficulty(lvl);
+                          }}
+                          className={`rounded-lg border p-2.5 text-left transition-all ${
+                            active
+                              ? 'border-emerald-400 bg-emerald-500/15 text-white'
+                              : 'border-slate-800 bg-[#0B0F17] text-slate-400 hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="text-xs font-bold text-white">{cfg.name}</div>
+                          <div className="text-[10px] font-mono text-emerald-300 mt-0.5">
+                            {cfg.timeBlocksCount} Blocks · ±{cfg.weatherUncertaintyPct}% Err
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-[#0F172A]/95 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-mono font-bold uppercase text-sky-400">
+                      Multiplayer Scaling Preset (14 Active Seats)
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MULTIPLAYER_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        onClick={() => handleApplyPreset(preset.id)}
+                        className={`rounded border px-2.5 py-1 text-xs font-semibold transition-all ${
+                          activePresetId === preset.id
+                            ? 'border-sky-400 bg-sky-500/20 text-white font-bold'
+                            : 'border-slate-800 bg-[#0B0F17] text-slate-400 hover:border-slate-700'
+                        }`}
+                      >
+                        {preset.playerCountLabel}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-[11px] text-slate-300">
+                    <strong className="text-white">{activePreset.modeName}:</strong>{' '}
+                    <span className="text-sky-300">{activePreset.humanRolesSummary}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 6-Role Dutch Electricity Value Chain Selection Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {ROLE_DEFINITIONS.map((role) => {
+                  const isSelected = selectedRole === role.id;
+                  return (
+                    <div
+                      key={role.id}
+                      onClick={() => {
+                        sound.playClick();
+                        setSelectedRole(role.id);
+                      }}
+                      className={`cursor-pointer rounded-xl border p-3 transition-all flex flex-col justify-between ${
+                        isSelected
+                          ? 'border-sky-400 bg-sky-500/15 shadow-lg'
+                          : 'border-slate-800 bg-[#0F172A]/90 hover:border-slate-700'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-white">{role.title}</span>
+                          <span className="font-mono text-xs text-amber-400">
+                            {'★'.repeat(role.difficulty)}
+                            {'☆'.repeat(5 - role.difficulty)}
+                          </span>
+                        </div>
+                        <div className="text-xs font-medium text-sky-400 mt-0.5">
+                          {role.dutchTitle} · {role.entityExample}
+                        </div>
+                      </div>
+                      <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono">
+                        <span className="text-slate-400 truncate">{role.primaryUiParadigm}</span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setUiMode('PRO_CONTROL_ROOM');
+                            handleStartGame(role.id);
+                          }}
+                          className="px-2.5 py-1 rounded font-sans font-bold bg-slate-800 text-slate-200 hover:bg-amber-500 hover:text-slate-950 transition-colors"
+                        >
+                          Open Pro Desk →
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Primary Start CTA, Pro Mode Toggle & Full-Page Central Screen Launcher */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-slate-800 bg-[#0F172A]/95 px-6 py-3.5">
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -1645,33 +1799,39 @@ export default function App() {
                   <Lock className="h-3.5 w-3.5 text-slate-400" />
                 )}
                 <span>
-                  {isGameMaster
-                    ? 'Game Master Mode: ON (Can Change Player Roles)'
-                    : 'Join as Game Master (Role Control)'}
+                  {isGameMaster ? 'Game Master Mode: ON' : 'Game Master Role Control'}
                 </span>
               </button>
-              <span className="text-xs font-mono text-slate-400">
-                Once started, only the Game Master can change player roles.
-              </span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 onClick={() => {
                   handleStartGame(selectedRole, true);
                 }}
-                className="flex items-center gap-2 rounded-xl border border-sky-500/50 bg-sky-500/15 px-4 py-2.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors whitespace-nowrap shrink-0"
+                className="flex items-center gap-2 rounded-xl border border-sky-500/50 bg-sky-500/15 px-3.5 py-2.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors whitespace-nowrap shrink-0"
               >
                 <Globe className="h-4 w-4" />
-                <span>Launch Full-Page Central Market Screen</span>
+                <span>World Map Screen</span>
               </button>
               <button
                 onClick={() => {
+                  setUiMode('PRO_CONTROL_ROOM');
                   handleStartGame(selectedRole, false);
                 }}
-                className="flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-amber-400 transition-colors shadow-lg whitespace-nowrap shrink-0"
+                className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Layers className="h-4 w-4 text-amber-400" />
+                <span>Open Pro 6-Role Desk</span>
+              </button>
+              <button
+                onClick={() => {
+                  setUiMode('VISUAL_STEP_BY_STEP');
+                  handleStartGame(selectedRole, false);
+                }}
+                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-amber-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 hover:brightness-110 transition-all shadow-lg whitespace-nowrap shrink-0"
               >
                 <Play className="h-4 w-4 fill-current" />
-                <span>Open {currentRoleDef.title} Personal Desk (Enter)</span>
+                <span>Start Level {learningLevel} Visual Game (Enter)</span>
               </button>
             </div>
           </div>
@@ -1751,6 +1911,74 @@ export default function App() {
   }
 
   // ============================================================================
+  // NEW: VISUAL-FIRST STEP-BY-STEP GAMEPLAY BOARD (Levels 1 to 4)
+  // ============================================================================
+  if (screenState === 'PLAYING' && uiMode === 'VISUAL_STEP_BY_STEP') {
+    return (
+      <>
+        <VisualStepByStepBoard
+          learningLevel={learningLevel}
+          onSelectLearningLevel={(lvl) => {
+            setLearningLevel(lvl);
+            setDifficulty(lvl === 1 ? 1 : lvl === 4 ? 3 : 2);
+          }}
+          difficulty={difficulty}
+          onChangeDifficulty={setDifficulty}
+          scenario={scenario}
+          dayIndex={dayIndex}
+          onSelectDay={(idx) => initDayRound(idx, selectedRole, true)}
+          phase={phase}
+          onCommitPhase={handleCommitPhase}
+          activeBlockIndex={activeBlockIndex}
+          onSelectBlock={setActiveBlockIndex}
+          epexPrices={epexPrices}
+          contractType={contractType}
+          onSelectContract={setContractType}
+          hemsSchedule={hemsSchedule}
+          onUpdateHemsBlock={handleUpdateHemsBlock}
+          onAutoOptimizeHems={handleAutoOptimizeHems}
+          hemsResults={hemsResults}
+          fuseLimitKw={fuseLimitKw}
+          batteryCapacityKwh={batteryCapacityKwh}
+          brpState={brpState}
+          onUpdateBrp={(patch) => setBrpState((prev) => ({ ...prev, ...patch }))}
+          playerEpexBids={playerEpexBids}
+          onAddEpexBid={handleAddEpexBid}
+          intradayOrders={intradayOrders}
+          onFillIntradayOrder={handleFillIntradayOrder}
+          nodes={nodes}
+          gopacsRequests={gopacsRequests}
+          onSolveGopacsRequest={handleSolveGopacsRequest}
+          onBoostGopacsBounty={handleBoostGopacsBounty}
+          tsoState={tsoState}
+          onUpdateTso={(patch) => setTsoState((prev) => ({ ...prev, ...patch }))}
+          selectedRole={selectedRole}
+          onSelectRole={setSelectedRole}
+          onSwitchToProMode={() => {
+            sound.playClick();
+            setUiMode('PRO_CONTROL_ROOM');
+          }}
+          onOpenCentralMonitor={() => {
+            sound.playClick();
+            setScreenState('CENTRAL_SCREEN');
+          }}
+          onOpenGddModal={() => setIsGddModalOpen(true)}
+          onReturnTitle={() => {
+            sound.playClick();
+            setScreenState('TITLE_MENU');
+          }}
+          isMuted={isMuted}
+          onToggleMute={() => setIsMuted(sound.toggleMute())}
+        />
+        <GddSummaryModal
+          isOpen={isGddModalOpen}
+          onClose={() => setIsGddModalOpen(false)}
+        />
+      </>
+    );
+  }
+
+  // ============================================================================
   // ROLE-LINKED PERSONAL DESK SHELL (Suited Exclusively to Assigned Player Role)
   // ============================================================================
   const phaseMeta = PHASE_METADATA[phase];
@@ -1773,6 +2001,15 @@ export default function App() {
             GRIDLOCK NL
           </button>
           <span className="text-slate-700">|</span>
+          <button
+            onClick={() => {
+              sound.playClick();
+              setUiMode('VISUAL_STEP_BY_STEP');
+            }}
+            className="rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2.5 py-1 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/30 transition-colors whitespace-nowrap"
+          >
+            ✨ Step-by-Step Visual Board
+          </button>
           <div className="flex items-center gap-2 rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-mono">
             <span className="font-bold text-sky-300">{phaseMeta.short}</span>
             <span className="text-slate-500">·</span>

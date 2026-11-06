@@ -38,6 +38,45 @@ export const GddSummaryModal: React.FC<GddSummaryModalProps> = ({ isOpen, onClos
 
         {/* Scrollable Content */}
         <div className="overflow-y-auto p-6 space-y-6 text-sm leading-relaxed">
+          {/* 0. Visual-First, Step-by-Step Learning Design ("Show, Don't Tell") */}
+          <div className="rounded-lg border border-emerald-500/40 bg-[#0B0F17] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-emerald-400 font-semibold">
+                <Zap className="h-4 w-4" />
+                <span>Visual-First, Step-by-Step Gameplay: 4 Tactile Visual Metaphors &amp; 4 Levels</span>
+              </div>
+              <span className="font-mono text-xs text-sky-400">
+                Physics Preserved: f_t = 50.00 + ΔP_sys / 1,000 Hz
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+              <div className="rounded border border-slate-800 bg-slate-900/50 p-2.5">
+                <div className="font-bold text-emerald-300">1. Energy Bucket &amp; Lego Bricks</div>
+                <p className="text-slate-400 text-[11px] mt-1">
+                  Replaces EPEX bid spreadsheets. Drag 🟢 Solar/Wind (€0) and 🟠 Gas (€110) bricks into glass containers to watch the Merit Order Price Waterline rise and fall (<code className="text-sky-300">Q_S = Q_D</code>).
+                </p>
+              </div>
+              <div className="rounded border border-slate-800 bg-slate-900/50 p-2.5">
+                <div className="font-bold text-amber-300">2. Giant 50.00 Hz Balance Seesaw</div>
+                <p className="text-slate-400 text-[11px] mt-1">
+                  Live physics seesaw (<code className="text-sky-300">f_t = 50.00 + ΔP_sys / 1000</code>). When a storm cloud shatters a brick (49.82 Hz), fire backup rockets 🚀 or discharge home batteries 🔋 (+€300).
+                </p>
+              </div>
+              <div className="rounded border border-slate-800 bg-slate-900/50 p-2.5">
+                <div className="font-bold text-orange-300">3. Ghost Blueprint &amp; Swap Board</div>
+                <p className="text-slate-400 text-[11px] mt-1">
+                  Day-Ahead promises lock as a dashed Ghost Outline. When wind drops in Intraday, drag a €60 replacement brick off the Swap Board into the flashing red hole to avoid a €300 fine!
+                </p>
+              </div>
+              <div className="rounded border border-slate-800 bg-slate-900/50 p-2.5">
+                <div className="font-bold text-rose-300">4. Power Pipes &amp; GOPACS Magnet</div>
+                <p className="text-slate-400 text-[11px] mt-1">
+                  When East Pipe swells to 5/3 Bricks, snap the Blue Sponge (-2 Bricks East) AND Orange Injector (+2 Bricks West) so <code className="text-sky-300">ΔP_East + ΔP_West = 0 MW</code> and 50.00 Hz stays flat!
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* 1. Multiplayer 14-Seat Hybrid Architecture & M_scale=2500 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-lg border border-slate-800 bg-[#0B0F17] p-4">
