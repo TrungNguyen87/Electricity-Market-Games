@@ -7,10 +7,26 @@
     --font-mono: 'JetBrains Mono', monospace;
   }
 
-  body {
+  html,
+  body,
+  #root {
     font-family: var(--font-sans);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  body {
     background-color: #0B0F17;
     color: #F1F5F9;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  body.theme-light {
+    background-color: #F8FAFC;
+    color: #0F172A;
   }
 
   code, pre, .font-mono {
@@ -23,18 +39,103 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Native touch scrolling for all sub-pages and containers */
+.touch-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+}
+
+/* Light theme surface & text overrides for legacy dark classes */
+.theme-light .bg-\[\#070B12\],
+.theme-light .bg-\[\#0B0F17\] {
+  background-color: #F8FAFC !important;
+}
+
+.theme-light .bg-\[\#0B111E\],
+.theme-light .bg-\[\#0B1220\],
+.theme-light .bg-\[\#0F172A\],
+.theme-light .bg-\[\#0F172A\]\/95,
+.theme-light .bg-\[\#0F172A\]\/90,
+.theme-light .bg-\[\#0F172A\]\/60,
+.theme-light .bg-\[\#0F172A\]\/40 {
+  background-color: #FFFFFF !important;
+}
+
+.theme-light .bg-slate-950,
+.theme-light .bg-slate-950\/90,
+.theme-light .bg-slate-950\/70,
+.theme-light .bg-slate-950\/60,
+.theme-light .bg-slate-900,
+.theme-light .bg-slate-900\/95,
+.theme-light .bg-slate-900\/90,
+.theme-light .bg-slate-900\/80,
+.theme-light .bg-slate-900\/70,
+.theme-light .bg-slate-900\/60,
+.theme-light .bg-slate-900\/50,
+.theme-light .bg-slate-900\/40 {
+  background-color: #F1F5F9 !important;
+}
+
+.theme-light .bg-slate-800,
+.theme-light .bg-slate-800\/90,
+.theme-light .bg-slate-800\/80 {
+  background-color: #E2E8F0 !important;
+}
+
+.theme-light .border-slate-800,
+.theme-light .border-slate-800\/90,
+.theme-light .border-slate-800\/80,
+.theme-light .border-slate-700,
+.theme-light .border-slate-700\/80,
+.theme-light .border-slate-700\/60 {
+  border-color: #CBD5E1 !important;
+}
+
+.theme-light .text-white,
+.theme-light .text-slate-100,
+.theme-light .text-slate-200 {
+  color: #0F172A !important;
+}
+
+.theme-light .text-slate-300,
+.theme-light .text-slate-400 {
+  color: #475569 !important;
+}
+
+.theme-light .text-emerald-300,
+.theme-light .text-emerald-200 {
+  color: #047857 !important;
+}
+
+.theme-light .text-amber-300,
+.theme-light .text-amber-200 {
+  color: #B45309 !important;
+}
+
+.theme-light .text-sky-300,
+.theme-light .text-sky-200 {
+  color: #0369A1 !important;
+}
+
+.theme-light .text-rose-300,
+.theme-light .text-rose-200 {
+  color: #BE123C !important;
+}
+
 /* Subtle tactical scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0B0F17;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1E293B;
+  background: #64748B;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #475569;
 }

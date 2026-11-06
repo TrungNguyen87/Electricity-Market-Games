@@ -32,6 +32,7 @@ import {
   X,
   ShieldCheck,
   Lock,
+  Moon,
 } from 'lucide-react';
 import {
   BrpPortfolioState,
@@ -82,6 +83,7 @@ import { GridMapCanvas } from './components/GridMapCanvas';
 import { RoleWorkspaces } from './components/RoleWorkspaces';
 import { CentralMarketMonitor } from './components/CentralMarketMonitor';
 import { GddSummaryModal } from './components/GddSummaryModal';
+import { RoleGuideModal } from './components/RoleGuideModal';
 import { HistoricalPerformanceChart } from './components/HistoricalPerformanceChart';
 import { VisualStepByStepBoard, LearningLevel } from './components/VisualStepByStepBoard';
 import { sound } from './utils/sound';
@@ -137,12 +139,11 @@ export default function App() {
     'VISUAL_STEP_BY_STEP'
   );
   const [learningLevel, setLearningLevel] = useState<LearningLevel>(1);
-  const [showProLobbyConfig, setShowProLobbyConfig] = useState<boolean>(false);
   const [selectedRole, setSelectedRole] = useState<PlayerRole>('END_USER');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>(1);
   const [roomCode, setRoomCode] = useState<string>('NL50');
   const [wsConnected, setWsConnected] = useState<boolean>(false);
-  const [activePresetId, setActivePresetId] = useState<string>('FULL_6P');
+  const [activePresetId, setActivePresetId] = useState<string>('SOLO_1P');
   const [seats, setSeats] = useState<MultiplayerSeat[]>(() => INITIAL_14_SEATS);
   const [causeEffectTicker, setCauseEffectTicker] = useState<CauseEffectTickerItem[]>([
     {
@@ -173,7 +174,13 @@ export default function App() {
   const [isFastForward2x, setIsFastForward2x] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isGddModalOpen, setIsGddModalOpen] = useState<boolean>(false);
+  const [isRoleGuideOpen, setIsRoleGuideOpen] = useState<boolean>(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [shakeTrigger, setShakeTrigger] = useState<number>(0);
+
+  useEffect(() => {
+    document.body.classList.toggle('theme-light', theme === 'light');
+  }, [theme]);
 
   const wsRef = useRef<WebSocket | null>(null);
   const scenario = WEATHER_SCENARIOS[dayIndex] || WEATHER_SCENARIOS[0];
@@ -1362,58 +1369,98 @@ export default function App() {
     Math.abs(tsoState.systemFrequencyHz - 50) > 0.2;
 
   // ============================================================================
-  // TITLE SCREEN (Full-Viewport Game Shell with Difficulty, Multiplayer & Roles)
+  // MINIMALIST STARTING SETUP PAGE (Clean Setup: Difficulty, Players, Roles & Theme)
   // ============================================================================
   if (screenState === 'TITLE_MENU') {
     const activePreset =
       MULTIPLAYER_PRESETS.find((p) => p.id === activePresetId) ||
       MULTIPLAYER_PRESETS[0];
 
-    return (
-      <div className="relative h-screen w-screen overflow-y-auto bg-[#0B0F17] text-slate-100 select-none flex flex-col justify-between">
-        {/* Background Live Atmospheric Grid Map */}
-        <div className="pointer-events-none fixed inset-0 opacity-25">
-          <GridMapCanvas
-            nodes={nodes}
-            activeBlockIndex={activeBlockIndex}
-            selectedNodeId={selectedNodeId}
-            onSelectNode={() => {}}
-            frequencyHz={50.0}
-            regulationState={1}
-            imbalancePriceEurMwh={84}
-            isRealtimePhase={false}
-            shakeTrigger={0}
-            compact={true}
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0B0F17]/90 via-[#0B0F17]/65 to-[#0B0F17]" />
-        </div>
+    const ROLE_ICONS: Record<PlayerRole, string> = {
+      END_USER: '🏠',
+      BRP: '⚡',
+      TSO: '⚖️',
+      DSO: '🔌',
+      CSP: '🧲',
+      SUPPLIER: '🏷️',
+    };
 
-        {/* Top Utility Controls */}
-        <div className="relative z-10 flex items-center justify-between px-8 py-4 border-b border-slate-800/80">
+    return (
+      <div className="relative min-h-dvh w-full overflow-y-auto touch-scroll bg-[#0B0F17] text-slate-100 flex flex-col justify-between">
+        {/* Clean Minimalist Top Navigation Bar */}
+        <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-800/80 bg-[#0F172A]/90 backdrop-blur">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-bold tracking-wider text-amber-400">
-              TENNET 380kV · EPEX SPOT · GOPACS · 14-SEAT MULTIPLAYER (M_SCALE = 2,500x)
-            </span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 border border-amber-400/50 text-lg">
+              ⚡
+            </div>
+            <div>
+              <div className="text-base font-extrabold tracking-tight text-white">
+                GRIDLOCK NL
+              </div>
+              <div className="text-[11px] font-mono text-slate-400">
+                50.00 Hz Dutch Electricity Market Game
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Room Code Pill */}
             <div className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-1.5 text-xs font-mono">
               <Radio className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="text-slate-400">ROOM CODE:</span>
+              <span className="text-slate-400">ROOM:</span>
               <input
                 type="text"
                 value={roomCode}
                 maxLength={6}
                 onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                className="w-14 bg-transparent font-bold text-white focus:outline-none uppercase"
+                className="w-12 bg-transparent font-bold text-white focus:outline-none uppercase"
               />
             </div>
+
+            {/* Summary of Roles & Responsibilities Button */}
+            <button
+              onClick={() => {
+                sound.playClick();
+                setIsRoleGuideOpen(true);
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-emerald-400/60 bg-emerald-500/15 px-3.5 py-2 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+            >
+              <Users className="h-4 w-4" />
+              <span>📋 Roles &amp; Responsibilities</span>
+            </button>
+
+            {/* Light / Dark Theme Toggle */}
+            <button
+              onClick={() => {
+                sound.playClick();
+                setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 text-xs font-bold text-slate-200 hover:border-amber-400 transition-colors"
+              title="Switch between Light and Dark Theme"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="h-4 w-4 text-amber-400" />
+                  <span>Light Theme</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-4 w-4 text-sky-400" />
+                  <span>Dark Theme</span>
+                </>
+              )}
+            </button>
+
+            {/* Math & Physics Spec */}
             <button
               onClick={() => setIsGddModalOpen(true)}
-              className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/90 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400 hover:text-white transition-colors"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400 transition-colors"
             >
               <BookOpen className="h-4 w-4 text-sky-400" />
-              <span>GDD, Multiplayer &amp; Math Spec</span>
+              <span>Physics Spec</span>
             </button>
+
+            {/* Mute Toggle */}
             <button
               onClick={() => setIsMuted(sound.toggleMute())}
               className="rounded-lg border border-slate-700 bg-slate-900/90 p-2 text-slate-300 hover:text-white transition-colors"
@@ -1422,97 +1469,57 @@ export default function App() {
               {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Center Hero Lockup, Difficulty Progression, Multiplayer Setup & 6-Role Grid */}
-        <div className="relative z-10 mx-auto max-w-6xl w-full px-6 py-4 my-auto space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        {/* Minimalist Center Setup Container */}
+        <main className="relative z-10 mx-auto max-w-4xl w-full px-4 sm:px-6 py-6 my-auto space-y-5">
+          {/* Clean Hero Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
             <div>
-              <svg
-                viewBox="0 0 540 72"
-                className="h-14 md:h-16 w-auto"
-                role="img"
-                aria-label="GridLock NL Title Lockup"
-              >
-                <defs>
-                  <linearGradient id="gridlockGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#F8FAFC" />
-                    <stop offset="65%" stopColor="#38BDF8" />
-                    <stop offset="100%" stopColor="#F59E0B" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M12 56 L28 12 L44 56 M18 41 L38 41 M22 27 L34 27 M4 35 Q 16 15, 28 35 T 52 35"
-                  stroke="#F59E0B"
-                  strokeWidth="3"
-                  fill="none"
-                  strokeLinecap="round"
-                />
-                <text
-                  x="66"
-                  y="46"
-                  fill="url(#gridlockGrad)"
-                  fontFamily="'Plus Jakarta Sans', sans-serif"
-                  fontWeight="800"
-                  fontSize="44"
-                  letterSpacing="-1.5"
-                >
-                  GRIDLOCK NL
-                </text>
-                <text
-                  x="68"
-                  y="65"
-                  fill="#94A3B8"
-                  fontFamily="'JetBrains Mono', monospace"
-                  fontWeight="600"
-                  fontSize="11.5"
-                  letterSpacing="2.2"
-                >
-                  DUTCH ELECTRICITY MARKET · SINGLE &amp; 2–10 PLAYER SIMULATION
-                </text>
-              </svg>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                Game Setup
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+                Choose your difficulty level, number of players, and starting role. Each market has its own dedicated page.
+              </p>
             </div>
-
-            {/* Weather Scenario Selector */}
-            <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0F172A]/95 p-2">
-              {WEATHER_SCENARIOS.map((scen, idx) => (
-                <button
-                  key={scen.dayNumber}
-                  onClick={() => {
-                    sound.playClick();
-                    setDayIndex(idx);
-                  }}
-                  className={`rounded-lg border px-3 py-1.5 text-left text-xs transition-all ${
-                    dayIndex === idx
-                      ? 'border-amber-400 bg-amber-500/15 text-white font-bold'
-                      : 'border-slate-800 bg-[#0B0F17] text-slate-400 hover:border-slate-700'
-                  }`}
-                >
-                  <div>Day {scen.dayNumber}</div>
-                  <div className="text-[10px] font-mono text-slate-400">
-                    ☀️{scen.forecastSunPct}% 💨{scen.forecastWindPct}%
-                  </div>
-                </button>
-              ))}
-            </div>
+            <button
+              onClick={() => {
+                sound.playClick();
+                setIsRoleGuideOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-sky-400/60 bg-sky-500/15 px-4 py-2.5 text-xs font-extrabold text-sky-300 hover:bg-sky-500/25 transition-all shrink-0"
+            >
+              <span>📋 Summary of Roles, Goals &amp; Responsibilities</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
           </div>
 
-          {/* ================================================================ */}
-          {/* NEW: 4-LEVEL STEP-BY-STEP VISUAL LEARNING PROGRESSION            */}
-          {/* ================================================================ */}
-          <div className="rounded-2xl border border-emerald-500/40 bg-[#0F172A]/95 p-4 space-y-3 shadow-xl">
+          {/* STEP 1: DIFFICULTY & MARKET PROGRESSION */}
+          <section className="rounded-2xl border border-slate-800 bg-[#0F172A] p-4 sm:p-5 space-y-3 shadow-lg">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-[11px] font-mono font-bold uppercase text-emerald-400">
-                  1. Step-by-Step Visual Learning Progression (1 Market at a Time · Zero Walls of Text)
-                </div>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  Learn by touching <strong>4 Tactile Visual Metaphors</strong> while preserving exact Dutch grid physics (<code className="text-sky-300">f_t = 50.00 + ΔP_sys / 1,000</code>).
-                </p>
+              <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-emerald-400">
+                1. Difficulty &amp; Active Markets
               </div>
-              <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-xs font-mono font-bold text-emerald-300">
-                3–4 Mins / Level · 1 to 3 Players
-              </span>
+              {/* Compact Weather Scenario Selector */}
+              <div className="flex items-center gap-1">
+                {WEATHER_SCENARIOS.map((scen, idx) => (
+                  <button
+                    key={scen.dayNumber}
+                    onClick={() => {
+                      sound.playClick();
+                      setDayIndex(idx);
+                    }}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-mono transition-all ${
+                      dayIndex === idx
+                        ? 'border-amber-400 bg-amber-500/20 text-white font-bold'
+                        : 'border-slate-800 bg-[#0B0F17] text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    Day {scen.dayNumber} (☀️{scen.forecastSunPct}% 💨{scen.forecastWindPct}%)
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -1520,322 +1527,235 @@ export default function App() {
                 {
                   lvl: 1 as LearningLevel,
                   diff: 1 as DifficultyLevel,
-                  badge: '🟢 LEVEL 1',
+                  badge: '🟢 Level 1 · Starter',
                   title: 'Day-Ahead Market',
-                  subtitle: '"The Sunny Bargain"',
-                  metaphor: '🧱 Energy Bucket & Lego Bricks',
-                  desc: '100% sure weather, 4 big time slots. Stack green €0 bricks & drag EV 🚗 to Afternoon!',
+                  markets: '1 Market Page · 0% Error',
                 },
                 {
                   lvl: 2 as LearningLevel,
                   diff: 2 as DifficultyLevel,
-                  badge: '🟡 LEVEL 2',
-                  title: '+ Imbalance Market',
-                  subtitle: '"The Cloud Surprise"',
-                  metaphor: '⚖️ Giant 50.00 Hz Seesaw',
-                  desc: 'Storm cloud shatters 1 Solar brick! Level the 50 Hz Seesaw with backup rockets or home batteries.',
+                  badge: '🟡 Level 2 · Standard',
+                  title: '+ 50Hz Moving Wheel',
+                  markets: '2 Market Pages · ±15% Cloud',
                 },
                 {
                   lvl: 3 as LearningLevel,
                   diff: 2 as DifficultyLevel,
-                  badge: '🟠 LEVEL 3',
+                  badge: '🟠 Level 3 · Trader',
                   title: '+ Intraday Market',
-                  subtitle: '"The Fix-It Shop"',
-                  metaphor: '📐 Ghost Blueprint & Swap Board',
-                  desc: 'Weather radar updates 2h early! Drag a €60 brick off the Swap Board to fix your red hole.',
+                  markets: '3 Market Pages · Swap Board',
                 },
                 {
                   lvl: 4 as LearningLevel,
                   diff: 3 as DifficultyLevel,
-                  badge: '🔴 LEVEL 4',
+                  badge: '🔴 Level 4 · Master',
                   title: '+ Grid Congestion',
-                  subtitle: '"Master of the Grid"',
-                  metaphor: '🔌 Glowing Pipes & GOPACS Magnet',
-                  desc: 'East Pipe overloads (5/3 Bricks)! Snap the Two-Ended Magnet (-2 East / +2 West) to claim €50.',
+                  markets: 'All 4 Markets · GOPACS Pipes',
                 },
               ].map((card) => {
-                const active = learningLevel === card.lvl && uiMode === 'VISUAL_STEP_BY_STEP';
+                const active = learningLevel === card.lvl;
                 return (
-                  <div
+                  <button
                     key={card.lvl}
                     onClick={() => {
                       sound.playClick();
                       setLearningLevel(card.lvl);
                       setDifficulty(card.diff);
-                      setUiMode('VISUAL_STEP_BY_STEP');
                     }}
-                    className={`cursor-pointer rounded-xl border p-3 transition-all flex flex-col justify-between ${
+                    className={`rounded-xl border p-3.5 text-left transition-all ${
                       active
-                        ? 'border-emerald-400 bg-emerald-500/15 shadow-lg ring-1 ring-emerald-400/50'
+                        ? 'border-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-400/50 shadow'
                         : 'border-slate-800 bg-[#0B0F17] hover:border-slate-700'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-mono font-extrabold">
-                        <span className="text-white">{card.badge}</span>
-                        <span className="text-emerald-300">{card.subtitle}</span>
-                      </div>
-                      <div className="text-sm font-extrabold text-white mt-1">{card.title}</div>
-                      <div className="text-[11px] font-mono font-bold text-amber-300 mt-0.5">
-                        {card.metaphor}
-                      </div>
-                      <p className="text-[11px] text-slate-300 mt-1.5 leading-snug">{card.desc}</p>
+                    <div className="text-[11px] font-mono font-bold text-emerald-400">
+                      {card.badge}
                     </div>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setLearningLevel(card.lvl);
-                        setDifficulty(card.diff);
-                        setUiMode('VISUAL_STEP_BY_STEP');
-                        handleStartGame(selectedRole, false);
-                      }}
-                      className={`mt-3 w-full rounded-lg py-1.5 text-xs font-extrabold transition-colors ${
-                        active
-                          ? 'bg-emerald-400 text-slate-950 hover:bg-emerald-300'
-                          : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-                      }`}
-                    >
-                      Play {card.badge} →
-                    </button>
-                  </div>
+                    <div className="text-sm font-extrabold text-white mt-1">
+                      {card.title}
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-400 mt-1">
+                      {card.markets}
+                    </div>
+                  </button>
                 );
               })}
             </div>
+          </section>
 
-            {/* 3 Core Archetypes Bar (1 to 3 Players) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
-              {[
-                {
-                  role: 'END_USER' as PlayerRole,
-                  icon: '🏠',
-                  name: 'Player 1: Smart Household (Demand)',
-                  desc: 'Drag EV 🚗, Laundry 🧺, Heat Pump 🌡️ & Home Battery 🔋 across the 4 time slots.',
-                },
-                {
-                  role: 'BRP' as PlayerRole,
-                  icon: '⚡',
-                  name: 'Player 2: Power Producer (Supply)',
-                  desc: 'Stack Solar/Wind 🟢 & Gas 🟠 bricks into the Day-Ahead Bucket & repair your Ghost Blueprint.',
-                },
-                {
-                  role: 'TSO' as PlayerRole,
-                  icon: '⚖️',
-                  name: 'Player 3: Grid Guardian (50Hz & Pipes)',
-                  desc: 'Balance the 50.00 Hz Seesaw, fire backup turbines 🚀, and snap the GOPACS Magnet 🧲.',
-                },
-              ].map((arch) => {
-                const isSel = selectedRole === arch.role;
-                return (
-                  <div
-                    key={arch.role}
-                    onClick={() => {
-                      sound.playClick();
-                      setSelectedRole(arch.role);
-                    }}
-                    className={`cursor-pointer rounded-xl border p-2.5 transition-all flex items-start gap-2.5 ${
-                      isSel
-                        ? 'border-sky-400 bg-sky-500/15'
-                        : 'border-slate-800 bg-[#0B0F17]/90 hover:border-slate-700'
-                    }`}
-                  >
-                    <span className="text-xl">{arch.icon}</span>
-                    <div>
-                      <div className="text-xs font-extrabold text-white">{arch.name}</div>
-                      <p className="text-[11px] text-slate-400 leading-snug mt-0.5">{arch.desc}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Toggle for Advanced 6-Role & 14-Seat Multiplayer Setup */}
-          <div className="flex items-center justify-between">
-            <button
-              onClick={() => {
-                sound.playClick();
-                setShowProLobbyConfig((v) => !v);
-              }}
-              className="text-xs font-mono font-bold text-sky-400 hover:text-sky-300 underline"
-            >
-              {showProLobbyConfig
-                ? '▼ Hide Advanced 6-Role Pro Control Room & 14-Seat Lobby Setup'
-                : '▶ Show Advanced 6-Role Pro Control Room & 14-Seat Lobby Setup'}
-            </button>
-            <span className="text-xs font-mono text-slate-400">
-              M_scale = {M_SCALE_HOUSEHOLDS.toLocaleString()} Homes · K_f = 1,000 MW/Hz
-            </span>
-          </div>
-
-          {showProLobbyConfig && (
-            <div className="space-y-3">
-              {/* Row: 3 Difficulty Levels + 2-to-10 Player Hybrid Lobby Preset Selector */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-                <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-[#0F172A]/95 p-3.5 space-y-2">
-                  <div className="text-[11px] font-mono font-bold uppercase text-emerald-400">
-                    Pro Mode Difficulty Progression (Starter → Market Master)
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {([1, 2, 3] as DifficultyLevel[]).map((lvl) => {
-                      const cfg = DIFFICULTY_CONFIGS[lvl];
-                      const active = difficulty === lvl;
-                      return (
-                        <button
-                          key={lvl}
-                          onClick={() => {
-                            sound.playClick();
-                            setDifficulty(lvl);
-                          }}
-                          className={`rounded-lg border p-2.5 text-left transition-all ${
-                            active
-                              ? 'border-emerald-400 bg-emerald-500/15 text-white'
-                              : 'border-slate-800 bg-[#0B0F17] text-slate-400 hover:border-slate-700'
-                          }`}
-                        >
-                          <div className="text-xs font-bold text-white">{cfg.name}</div>
-                          <div className="text-[10px] font-mono text-emerald-300 mt-0.5">
-                            {cfg.timeBlocksCount} Blocks · ±{cfg.weatherUncertaintyPct}% Err
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+          {/* STEP 2: NUMBER OF PLAYERS & GAME MASTER AUTHORITY */}
+          <section className="rounded-2xl border border-slate-800 bg-[#0F172A] p-4 sm:p-5 space-y-3 shadow-lg">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-sky-400">
+                  2. Number of Players &amp; View Mode
                 </div>
-
-                <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-[#0F172A]/95 p-3.5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono font-bold uppercase text-sky-400">
-                      Multiplayer Scaling Preset (14 Active Seats)
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {MULTIPLAYER_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        onClick={() => handleApplyPreset(preset.id)}
-                        className={`rounded border px-2.5 py-1 text-xs font-semibold transition-all ${
-                          activePresetId === preset.id
-                            ? 'border-sky-400 bg-sky-500/20 text-white font-bold'
-                            : 'border-slate-800 bg-[#0B0F17] text-slate-400 hover:border-slate-700'
-                        }`}
-                      >
-                        {preset.playerCountLabel}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="text-[11px] text-slate-300">
-                    <strong className="text-white">{activePreset.modeName}:</strong>{' '}
-                    <span className="text-sky-300">{activePreset.humanRolesSummary}</span>
-                  </div>
-                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Players see <strong className="text-white">only their own minimal tab</strong> by default. Only the <strong className="text-amber-300">Game Master</strong> can monitor all seats.
+                </p>
               </div>
 
-              {/* 6-Role Dutch Electricity Value Chain Selection Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {ROLE_DEFINITIONS.map((role) => {
-                  const isSelected = selectedRole === role.id;
-                  return (
-                    <div
-                      key={role.id}
-                      onClick={() => {
-                        sound.playClick();
-                        setSelectedRole(role.id);
-                      }}
-                      className={`cursor-pointer rounded-xl border p-3 transition-all flex flex-col justify-between ${
-                        isSelected
-                          ? 'border-sky-400 bg-sky-500/15 shadow-lg'
-                          : 'border-slate-800 bg-[#0F172A]/90 hover:border-slate-700'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-bold text-white">{role.title}</span>
-                          <span className="font-mono text-xs text-amber-400">
-                            {'★'.repeat(role.difficulty)}
-                            {'☆'.repeat(5 - role.difficulty)}
-                          </span>
-                        </div>
-                        <div className="text-xs font-medium text-sky-400 mt-0.5">
-                          {role.dutchTitle} · {role.entityExample}
-                        </div>
-                      </div>
-                      <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono">
-                        <span className="text-slate-400 truncate">{role.primaryUiParadigm}</span>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setUiMode('PRO_CONTROL_ROOM');
-                            handleStartGame(role.id);
-                          }}
-                          className="px-2.5 py-1 rounded font-sans font-bold bg-slate-800 text-slate-200 hover:bg-amber-500 hover:text-slate-950 transition-colors"
-                        >
-                          Open Pro Desk →
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Primary Start CTA, Pro Mode Toggle & Full-Page Central Screen Launcher */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-slate-800 bg-[#0F172A]/95 px-6 py-3.5">
-            <div className="flex flex-wrap items-center gap-3">
+              {/* Game Master Toggle */}
               <button
                 onClick={() => {
                   sound.playClick();
                   setIsGameMaster((gm) => !gm);
                 }}
-                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all ${
                   isGameMaster
                     ? 'border-amber-400 bg-amber-500 text-slate-950 shadow'
                     : 'border-slate-700 bg-[#0B0F17] text-slate-300 hover:border-amber-400/60'
                 }`}
               >
                 {isGameMaster ? (
-                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <ShieldCheck className="h-4 w-4" />
                 ) : (
-                  <Lock className="h-3.5 w-3.5 text-slate-400" />
+                  <Lock className="h-4 w-4 text-slate-400" />
                 )}
                 <span>
-                  {isGameMaster ? 'Game Master Mode: ON' : 'Game Master Role Control'}
+                  {isGameMaster
+                    ? '👑 Game Master Mode: ON (All-Seats View)'
+                    : '👤 Player Mode (Own Tab Only)'}
                 </span>
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+              {MULTIPLAYER_PRESETS.map((preset) => {
+                const active = activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    onClick={() => handleApplyPreset(preset.id)}
+                    className={`rounded-xl border px-3 py-2.5 text-center transition-all ${
+                      active
+                        ? 'border-sky-400 bg-sky-500/20 text-white font-extrabold'
+                        : 'border-slate-800 bg-[#0B0F17] text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">{preset.playerCountLabel}</div>
+                    <div className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                      {preset.modeName}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="text-xs text-slate-400 font-mono">
+              Active Setup: <strong className="text-white">{activePreset.modeName}</strong> — {activePreset.humanRolesSummary} (Remaining seats run smart AI bots).
+            </div>
+          </section>
+
+          {/* STEP 3: YOUR ROLE SELECTION */}
+          <section className="rounded-2xl border border-slate-800 bg-[#0F172A] p-4 sm:p-5 space-y-3 shadow-lg">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-amber-400">
+                3. Select Your Starting Role (Opens Your Own Dedicated Tab)
+              </div>
               <button
                 onClick={() => {
-                  handleStartGame(selectedRole, true);
+                  sound.playClick();
+                  setIsRoleGuideOpen(true);
                 }}
-                className="flex items-center gap-2 rounded-xl border border-sky-500/50 bg-sky-500/15 px-3.5 py-2.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors whitespace-nowrap shrink-0"
+                className="text-xs font-bold text-sky-400 hover:text-sky-300 underline"
               >
-                <Globe className="h-4 w-4" />
-                <span>World Map Screen</span>
+                What can each role do? View Goals &amp; Responsibilities →
               </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {ROLE_DEFINITIONS.map((role) => {
+                const isSelected = selectedRole === role.id;
+                return (
+                  <button
+                    key={role.id}
+                    onClick={() => {
+                      sound.playClick();
+                      setSelectedRole(role.id);
+                    }}
+                    className={`rounded-xl border p-3.5 text-left transition-all flex items-start gap-3 ${
+                      isSelected
+                        ? 'border-sky-400 bg-sky-500/15 ring-1 ring-sky-400/50 shadow'
+                        : 'border-slate-800 bg-[#0B0F17] hover:border-slate-700'
+                    }`}
+                  >
+                    <span className="text-2xl shrink-0">{ROLE_ICONS[role.id]}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-sm font-extrabold text-white truncate">
+                          {role.title}
+                        </span>
+                        {isSelected && (
+                          <span className="rounded bg-sky-400 px-1.5 py-0.5 text-[9px] font-mono font-extrabold text-slate-950">
+                            YOUR TAB
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-sky-400 truncate">
+                        {role.dutchTitle} · {role.entityExample}
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1 line-clamp-1">
+                        {role.primaryUiParadigm}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* BOTTOM LAUNCH BAR */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#0F172A] px-5 py-4 shadow-xl">
+            <div className="text-xs text-slate-300">
+              Starting as <strong className="text-white">{ROLE_ICONS[selectedRole]} {currentRoleDef.title}</strong> on <strong className="text-emerald-400">Level {learningLevel}</strong>
+              {isGameMaster ? ' (👑 Game Master All-Seats Enabled)' : ' (👤 Minimal Player View)'}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+              {isGameMaster && (
+                <button
+                  onClick={() => handleStartGame(selectedRole, true)}
+                  className="flex items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-500/15 px-3.5 py-2.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition-colors"
+                >
+                  <Globe className="h-4 w-4" />
+                  <span>👑 GM World Screen</span>
+                </button>
+              )}
+
               <button
                 onClick={() => {
                   setUiMode('PRO_CONTROL_ROOM');
                   handleStartGame(selectedRole, false);
                 }}
-                className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0"
+                className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:bg-slate-700 transition-colors"
               >
                 <Layers className="h-4 w-4 text-amber-400" />
-                <span>Open Pro 6-Role Desk</span>
+                <span>Pro 8-Block Desk</span>
               </button>
+
               <button
                 onClick={() => {
                   setUiMode('VISUAL_STEP_BY_STEP');
                   handleStartGame(selectedRole, false);
                 }}
-                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-amber-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 hover:brightness-110 transition-all shadow-lg whitespace-nowrap shrink-0"
+                className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 px-6 py-3 text-sm font-extrabold text-slate-950 hover:brightness-110 transition-all shadow-lg"
               >
                 <Play className="h-4 w-4 fill-current" />
-                <span>Start Level {learningLevel} Visual Game (Enter)</span>
+                <span>Start Game →</span>
               </button>
             </div>
           </div>
-        </div>
+        </main>
+
+        <RoleGuideModal
+          isOpen={isRoleGuideOpen}
+          onClose={() => setIsRoleGuideOpen(false)}
+          selectedRole={selectedRole}
+          onSelectRole={(role) => {
+            sound.playClick();
+            setSelectedRole(role);
+          }}
+        />
 
         <GddSummaryModal
           isOpen={isGddModalOpen}
@@ -1911,7 +1831,7 @@ export default function App() {
   }
 
   // ============================================================================
-  // NEW: VISUAL-FIRST STEP-BY-STEP GAMEPLAY BOARD (Levels 1 to 4)
+  // VISUAL-FIRST STEP-BY-STEP GAMEPLAY BOARD (1 Dedicated Page per Market)
   // ============================================================================
   if (screenState === 'PLAYING' && uiMode === 'VISUAL_STEP_BY_STEP') {
     return (
@@ -1954,6 +1874,17 @@ export default function App() {
           onUpdateTso={(patch) => setTsoState((prev) => ({ ...prev, ...patch }))}
           selectedRole={selectedRole}
           onSelectRole={setSelectedRole}
+          isGameMaster={isGameMaster}
+          onToggleGameMaster={() => {
+            sound.playClick();
+            setIsGameMaster((gm) => !gm);
+          }}
+          theme={theme}
+          onToggleTheme={() => {
+            sound.playClick();
+            setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+          }}
+          onOpenRoleGuide={() => setIsRoleGuideOpen(true)}
           onSwitchToProMode={() => {
             sound.playClick();
             setUiMode('PRO_CONTROL_ROOM');
@@ -1969,6 +1900,15 @@ export default function App() {
           }}
           isMuted={isMuted}
           onToggleMute={() => setIsMuted(sound.toggleMute())}
+        />
+        <RoleGuideModal
+          isOpen={isRoleGuideOpen}
+          onClose={() => setIsRoleGuideOpen(false)}
+          selectedRole={selectedRole}
+          onSelectRole={(role) => {
+            sound.playClick();
+            setSelectedRole(role);
+          }}
         />
         <GddSummaryModal
           isOpen={isGddModalOpen}
@@ -1988,7 +1928,7 @@ export default function App() {
   const curHemsBlock = hemsResults[activeBlockIndex];
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0B0F17] text-slate-100 select-none">
+    <div className="flex min-h-dvh w-full flex-col overflow-y-auto touch-scroll bg-[#0B0F17] text-slate-100">
       {/* ==================================================================== */}
       {/* ZONE 1: TOP TELEMETRY BAR                                            */}
       {/* ==================================================================== */}
@@ -2139,15 +2079,48 @@ export default function App() {
             <span>{isGameMaster ? 'GM: ON' : 'GM: Locked'}</span>
           </button>
 
+          {isGameMaster && (
+            <button
+              onClick={() => {
+                sound.playClick();
+                setScreenState('CENTRAL_SCREEN');
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 px-2.5 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Globe className="h-3.5 w-3.5" />
+              <span>GM All-Seats Screen (M)</span>
+            </button>
+          )}
+
           <button
             onClick={() => {
               sound.playClick();
-              setScreenState('CENTRAL_SCREEN');
+              setIsRoleGuideOpen(true);
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 px-2.5 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition-colors whitespace-nowrap shrink-0"
           >
-            <Globe className="h-3.5 w-3.5" />
-            <span>Full-Page Central Screen (M)</span>
+            <Users className="h-3.5 w-3.5" />
+            <span>Roles Guide</span>
+          </button>
+
+          <button
+            onClick={() => {
+              sound.playClick();
+              setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+            }}
+            className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400 transition-colors whitespace-nowrap shrink-0"
+          >
+            {theme === 'dark' ? (
+              <>
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
+                <span>Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-3.5 w-3.5 text-sky-400" />
+                <span>Dark</span>
+              </>
+            )}
           </button>
 
           <button
@@ -2179,9 +2152,9 @@ export default function App() {
       {/* ==================================================================== */}
       {/* MIDDLE 3-COLUMN WORKSPACE (LEFT SIDEBAR | ROLE PERSONAL DESK | FEED) */}
       {/* ==================================================================== */}
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-col lg:flex-row flex-1 touch-scroll">
         {/* LEFT SIDEBAR: Assigned Personal Desk Info & Game Master Role Lock */}
-        <aside className="w-64 xl:w-72 border-r border-slate-800 bg-[#0F172A]/60 p-3.5 flex flex-col justify-between overflow-y-auto shrink-0">
+        <aside className="w-full lg:w-64 xl:w-72 border-b lg:border-b-0 lg:border-r border-slate-800 bg-[#0F172A]/60 p-3.5 flex flex-col justify-between overflow-y-auto touch-scroll shrink-0">
           <div className="space-y-3.5">
             {/* Active Role Card & Balance */}
             <div className="rounded-lg border border-sky-500/40 bg-[#0B0F17] p-3">
@@ -3305,6 +3278,16 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <RoleGuideModal
+        isOpen={isRoleGuideOpen}
+        onClose={() => setIsRoleGuideOpen(false)}
+        selectedRole={selectedRole}
+        onSelectRole={(role) => {
+          sound.playClick();
+          setSelectedRole(role);
+        }}
+      />
 
       <GddSummaryModal
         isOpen={isGddModalOpen}

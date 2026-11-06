@@ -151,15 +151,15 @@ export const CentralMarketMonitor: React.FC<CentralMarketMonitorProps> = ({
     activePlayerRole;
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0B0F17] text-slate-100 select-none">
+    <div className="flex min-h-dvh w-full flex-col overflow-y-auto touch-scroll bg-[#0B0F17] text-slate-100">
       {/* Dedicated Full-Page Header for Central Market Screen */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-[#0F172A] px-6 py-3 shrink-0">
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-[#0F172A]/95 backdrop-blur px-6 py-3 shrink-0">
         <div className="flex items-center gap-3">
           <Globe className="h-5 w-5 text-amber-400 shrink-0" />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-extrabold tracking-tight text-white">
-                GRIDLOCK NL — CENTRAL MARKET SCREEN (FULL-PAGE WORLD VIEW)
+                GRIDLOCK NL — CENTRAL MARKET SCREEN (GAME MASTER &amp; WORLD VIEW)
               </h1>
               <span className="font-mono text-xs text-emerald-400">
                 {wsConnected ? '● LIVE WEBSOCKET ROOM' : '● LOCAL SYNC'}
@@ -252,7 +252,7 @@ export const CentralMarketMonitor: React.FC<CentralMarketMonitorProps> = ({
             className="flex items-center gap-1.5 rounded-lg border border-sky-400 bg-sky-500 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-sky-400 transition-colors shadow"
           >
             <Layers className="h-3.5 w-3.5" />
-            <span>Open Personal Desk ({activeRoleTitle})</span>
+            <span>My Role Tab ({activeRoleTitle})</span>
           </button>
 
           <button
@@ -260,13 +260,13 @@ export const CentralMarketMonitor: React.FC<CentralMarketMonitorProps> = ({
             className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
           >
             <Home className="h-3.5 w-3.5" />
-            <span>Lobby</span>
+            <span>Setup</span>
           </button>
         </div>
       </header>
 
       {/* Main Scrollable Full-Page Central Market Floor */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-5">
+      <div className="flex-1 p-6 space-y-5 touch-scroll">
         {/* Game Master Authority Control Banner (Only Game Master can change player roles once game starts) */}
         <div
           className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
