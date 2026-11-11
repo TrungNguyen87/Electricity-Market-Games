@@ -1,0 +1,365 @@
+// GridLock Live - HTTP + WebSocket server.
+// One Node process, no build step. Rooms live in memory (see docs/HOSTING_GUIDE.md).
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import QRCode from 'qrcode';
+import { Game } from './engine.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(__dirname, '..', 'public');
+const PORT = Number(process.env.PORT) || 3000;
+const HOST_KEY = process.env.HOST_KEY || '';
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 60;
+const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 30;
+const ROOM_TTL_MS = (Number(process.env.ROOM_TTL_HOURS) || 8) * 3600 * 1000;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+};
+
+/** @type {Map<string, {game: Game, sockets: Set<any>, sent: number}>} */
+const rooms = new Map();
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I / L / O to avoid confusion on a projector
+
+function newCode() {
+  for (let i = 0; i < 200; i++) {
+    let c = '';
+    for (let k = 0; k < 4; k++) c += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)];
+    if (!rooms.has(c)) return c;
+  }
+  return null;
+}
+
+const safeEq = (a, b) => {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
+
+function lanUrls() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces()))
+    for (const i of list || []) if (i.family === 'IPv4' && !i.internal) out.push(`http://${i.address}:${PORT}`);
+  return out;
+}
+
+// ───────────────────────── HTTP ─────────────────────────
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    const headers = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
+    if (url.pathname === '/healthz') {
+      res.writeHead(200, { 'Content-Type': 'application/json', ...headers });
+      return res.end(JSON.stringify({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) }));
+    }
+    if (url.pathname === '/api/info') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers });
+      return res.end(JSON.stringify({ publicUrl: PUBLIC_URL, lan: lanUrls(), needsKey: !!HOST_KEY, port: PORT }));
+    }
+    if (url.pathname === '/api/qr') {
+      const text = url.searchParams.get('text') || '';
+      if (!/^https?:\/\/[\w.:\-\/?=&%#@~+,;\[\]]{4,300}$/.test(text)) {
+        res.writeHead(400, headers);
+        return res.end('bad text');
+      }
+      const svg = await QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0b1020', light: '#ffffff' } });
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=3600', ...headers });
+      return res.end(svg);
+    }
+    let rel = url.pathname;
+    if (rel === '/' || /^\/join\/?/.test(rel)) rel = '/index.html';
+    if (rel === '/host') rel = '/host.html';
+    const file = path.normalize(path.join(PUBLIC, rel));
+    if (!file.startsWith(PUBLIC + path.sep) && file !== PUBLIC) {
+      res.writeHead(403, headers);
+      return res.end('forbidden');
+    }
+    fs.readFile(file, (err, buf) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain', ...headers });
+        return res.end('Not found');
+      }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ...headers });
+      res.end(buf);
+    });
+  } catch {
+    res.writeHead(500);
+    res.end('error');
+  }
+});
+
+// ───────────────────────── WebSocket ─────────────────────────
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+
+const send = (ws, obj) => {
+  if (ws.readyState === 1) ws.send(JSON.stringify(obj));
+};
+
+wss.on('connection', (ws, req) => {
+  ws.isAlive = true;
+  ws.bucket = 40;
+  ws.lastRefill = Date.now();
+  ws.ctx = null; // { room, kind: 'host' | 'player', id }
+  ws.on('pong', () => (ws.isAlive = true));
+  ws.on('message', (raw) => {
+    const now = Date.now();
+    ws.bucket = Math.min(40, ws.bucket + ((now - ws.lastRefill) / 1000) * 30);
+    ws.lastRefill = now;
+    if (--ws.bucket < 0) return; // flood protection
+    let m;
+    try {
+      m = JSON.parse(raw.toString());
+    } catch {
+      return;
+    }
+    if (!m || typeof m.t !== 'string') return;
+    try {
+      handle(ws, m);
+    } catch (e) {
+      console.error('handler error', m.t, e);
+      send(ws, { t: 'err', msg: 'Server error - please try again' });
+    }
+  });
+  ws.on('close', () => {
+    const c = ws.ctx;
+    if (!c) return;
+    const r = rooms.get(c.room);
+    if (!r) return;
+    r.sockets.delete(ws);
+    if (c.kind === 'player') {
+      const p = r.game.players.get(c.id);
+      const stillThere = [...r.sockets].some((s) => s.ctx && s.ctx.kind === 'player' && s.ctx.id === c.id);
+      if (p && !stillThere) {
+        p.connected = false;
+        r.game.touch();
+      }
+    }
+  });
+});
+
+function handle(ws, m) {
+  // ── host session ──
+  if (m.t === 'host:create') {
+    if (HOST_KEY && !safeEq(m.key || '', HOST_KEY)) return send(ws, { t: 'err', fatal: true, msg: 'Wrong host key' });
+    if (rooms.size >= MAX_ROOMS) return send(ws, { t: 'err', fatal: true, msg: 'Server is full - try again later' });
+    const code = newCode();
+    const hostToken = crypto.randomBytes(16).toString('hex');
+    rooms.set(code, { game: new Game(code, hostToken), sockets: new Set(), sent: -1 });
+    return bindHost(ws, code, hostToken);
+  }
+  if (m.t === 'host:resume') {
+    const r = rooms.get(String(m.code || '').toUpperCase());
+    if (!r || !safeEq(m.hostToken || '', r.game.hostToken)) return send(ws, { t: 'err', fatal: true, msg: 'Room not found (server restarted?)', gone: true });
+    return bindHost(ws, r.game.code, r.game.hostToken);
+  }
+  // ── player session ──
+  if (m.t === 'join') {
+    const code = String(m.code || '').toUpperCase().slice(0, 4);
+    const r = rooms.get(code);
+    if (!r) return send(ws, { t: 'err', fatal: true, msg: `No room "${code}". Check the code on the big screen.`, gone: true });
+    const g = r.game;
+    let p = null;
+    if (m.token) p = [...g.players.values()].find((x) => safeEq(x.token, m.token));
+    if (!p) {
+      if (g.players.size >= MAX_PLAYERS) return send(ws, { t: 'err', fatal: true, msg: 'This room is full' });
+      p = g.addPlayer(m.name, m.role);
+    }
+    p.connected = true;
+    ws.ctx = { room: code, kind: 'player', id: p.id };
+    r.sockets.add(ws);
+    send(ws, { t: 'welcome', id: p.id, token: p.token, code });
+    g.touch();
+    return;
+  }
+  if (m.t === 'ping') return send(ws, { t: 'pong', now: Date.now() });
+
+  const c = ws.ctx;
+  if (!c) return;
+  const r = rooms.get(c.room);
+  if (!r) return;
+  const g = r.game;
+
+  if (c.kind === 'host') return hostAction(ws, g, m);
+  return playerAction(ws, g, c.id, m);
+}
+
+function bindHost(ws, code, hostToken) {
+  const r = rooms.get(code);
+  ws.ctx = { room: code, kind: 'host' };
+  r.sockets.add(ws);
+  send(ws, { t: 'host:ok', code, hostToken });
+  r.game.touch();
+}
+
+function hostAction(ws, g, m) {
+  switch (m.t) {
+    case 'h:next':
+      if (g.phase === 'LOBBY') {
+        if (!g.start()) send(ws, { t: 'err', msg: 'Wait for at least one player to join' });
+      } else g.advance();
+      break;
+    case 'h:pause':
+      g.pause(!!m.v);
+      break;
+    case 'h:time':
+      g.addTime(Math.max(-60, Math.min(120, Number(m.sec) || 0)));
+      break;
+    case 'h:setting': {
+      const lim = { planSec: [20, 600], intradaySec: [15, 300], gopacsSec: [15, 300], liveSlotSec: [6, 60] };
+      if (m.key === 'auto') g.settings.auto = !!m.value;
+      else if (lim[m.key]) g.settings[m.key] = Math.max(lim[m.key][0], Math.min(lim[m.key][1], Math.round(Number(m.value) || lim[m.key][0])));
+      g.touch();
+      break;
+    }
+    case 'h:level':
+      if (g.phase !== 'LOBBY') g.jumpToLevel(Number(m.level));
+      break;
+    case 'h:restart':
+      g.restartLevel();
+      break;
+    case 'h:reset':
+      g.reset();
+      break;
+    case 'h:kick':
+      g.kick(String(m.id));
+      break;
+    case 'h:role':
+      if (g.setRole(String(m.id), String(m.role)) && g.phase !== 'LOBBY') {
+        const p = g.players.get(String(m.id));
+        if (p) p.pending = true; // takes effect next level
+      }
+      break;
+    case 'h:note':
+      g.log('📣', 'Host', String(m.text || '').slice(0, 140), 'info');
+      g.touch();
+      break;
+    default:
+      break;
+  }
+}
+
+function playerAction(ws, g, id, m) {
+  const p = g.players.get(id);
+  if (!p) return send(ws, { t: 'err', fatal: true, msg: 'You were removed from the room', gone: true });
+  if (m.t === 'role') {
+    if (g.phase !== 'LOBBY') return send(ws, { t: 'err', msg: 'Roles can only be changed in the lobby' });
+    g.setRole(id, String(m.role));
+    return;
+  }
+  const a = g.L ? g.L.actors.get(id) : null;
+  if (!a || p.pending) return send(ws, { t: 'err', msg: 'You will join at the next level' });
+  const target = a.co ? g.L.guardian : a; // co-guardians act through the lead guardian
+  let err = null;
+  switch (m.t) {
+    case 'sched':
+      err = g.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry });
+      break;
+    case 'gas':
+      err = g.setGas(a, m.slot, m.n);
+      break;
+    case 'autofit':
+      err = g.autoFit(a);
+      break;
+    case 'predict':
+      err = g.predict(target, m.slot);
+      break;
+    case 'lock':
+      err = g.setLock(a, m.v !== false);
+      break;
+    case 'list':
+      err = g.list(a, m.slot, m.price);
+      break;
+    case 'cancel':
+      err = g.cancelListing(a, String(m.id));
+      break;
+    case 'buy':
+      err = g.buy(a, String(m.id));
+      break;
+    case 'prebuy':
+      err = g.prebuy(target, m.slot);
+      break;
+    case 'bounty':
+      err = g.setBounty(target, m.v);
+      break;
+    case 'gop':
+      err = g.gop(a, m.slot);
+      break;
+    case 'assist':
+      err = g.assist(a);
+      break;
+    case 'reserve':
+      err = g.reserve(target);
+      break;
+    default:
+      return;
+  }
+  if (err) send(ws, { t: 'err', msg: err });
+  g.touch();
+}
+
+// ───────────────────────── loops ─────────────────────────
+function broadcast(r) {
+  const g = r.game;
+  const now = Date.now();
+  const pub = g.publicView(now);
+  const slim = { ...pub };
+  delete slim.plans;
+  for (const ws of r.sockets) {
+    if (!ws.ctx) continue;
+    if (ws.ctx.kind === 'host') send(ws, { t: 'state', pub, host: true, code: g.code });
+    else send(ws, { t: 'state', pub: slim, me: g.privateView(ws.ctx.id) });
+  }
+  r.sent = g.version;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, r] of rooms) {
+    try {
+      r.game.tick(now);
+    } catch (e) {
+      console.error('tick error', code, e);
+    }
+    if (r.sent !== r.game.version) broadcast(r);
+    if (r.sockets.size === 0 && now - r.game.touched > ROOM_TTL_MS) rooms.delete(code);
+  }
+}, 150);
+
+// keep NAT/proxy connections alive and drop dead phones
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) {
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    try {
+      ws.ping();
+    } catch {}
+  }
+}, 20000);
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n  GridLock Live is running on port ${PORT}`);
+  console.log(`  Host screen : http://localhost:${PORT}/host`);
+  for (const u of lanUrls()) console.log(`  Players (LAN): ${u}`);
+  if (PUBLIC_URL) console.log(`  PUBLIC_URL   : ${PUBLIC_URL}`);
+  if (HOST_KEY) console.log('  Host key protection: ON');
+  console.log('');
+});
+
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
