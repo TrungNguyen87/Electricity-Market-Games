@@ -1,0 +1,11 @@
+# Render.com blueprint: New + > Blueprint > pick this repo.
+services:
+  - type: web
+    name: gridlock-live
+    runtime: docker
+    rootDir: gridlock-live
+    plan: starter        # free plan sleeps when idle -> a sleeping server kills a live room
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST_KEY
+        generateValue: true   # secret the facilitator needs to open /host
