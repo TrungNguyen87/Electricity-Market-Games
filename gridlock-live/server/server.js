@@ -114,6 +114,10 @@ wss.on('connection', (ws, req) => {
   ws.bucket = 40;
   ws.lastRefill = Date.now();
   ws.ctx = null; // { room, kind: 'host' | 'player', id }
+  // REQUIRED: ws emits 'error' (e.g. RangeError 1009 "Max payload size exceeded" for a frame > maxPayload, or a malformed frame)
+  // and an unhandled 'error' event throws and kills the whole process, i.e. every room, from one hostile phone.
+  // ws closes that one socket by itself afterwards (1009 / 1002), so swallowing the event is all that is needed.
+  ws.on('error', () => {});
   ws.on('pong', () => (ws.isAlive = true));
   ws.on('message', (raw) => {
     const now = Date.now();
@@ -221,7 +225,7 @@ function hostAction(ws, g, m) {
     case 'h:setting': {
       const lim = { planSec: [20, 600], intradaySec: [15, 300], gopacsSec: [15, 300], liveSlotSec: [6, 60] };
       if (m.key === 'auto') g.settings.auto = !!m.value;
-      else if (lim[m.key]) g.settings[m.key] = Math.max(lim[m.key][0], Math.min(lim[m.key][1], Math.round(Number(m.value) || lim[m.key][0])));
+      else if (Object.hasOwn(lim, m.key)) g.settings[m.key] = Math.max(lim[m.key][0], Math.min(lim[m.key][1], Math.round(Number(m.value) || lim[m.key][0])));
       g.touch();
       break;
     }
@@ -244,7 +248,7 @@ function hostAction(ws, g, m) {
       }
       break;
     case 'h:note':
-      g.log('📣', 'Host', String(m.text || '').slice(0, 140), 'info');
+      g.log('📣', 'Host', String(m.text || '').slice(0, 140), 'info', { kind: 'host' });
       g.touch();
       break;
     default:
@@ -266,7 +270,7 @@ function playerAction(ws, g, id, m) {
   let err = null;
   switch (m.t) {
     case 'sched':
-      err = g.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry });
+      err = g.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry, bat: m.bat, hems: m.hems }); // bat/hems optional (old clients)
       break;
     case 'gas':
       err = g.setGas(a, m.slot, m.n);
@@ -334,7 +338,15 @@ setInterval(() => {
     } catch (e) {
       console.error('tick error', code, e);
     }
-    if (r.sent !== r.game.version) broadcast(r);
+    if (r.sent !== r.game.version) {
+      try {
+        broadcast(r);
+      } catch (e) {
+        // a view bug in ONE room must not take the whole process (every room) down; skip this version instead of retrying every 150 ms
+        console.error('broadcast error', code, e);
+        r.sent = r.game.version;
+      }
+    }
     if (r.sockets.size === 0 && now - r.game.touched > ROOM_TTL_MS) rooms.delete(code);
   }
 }, 150);

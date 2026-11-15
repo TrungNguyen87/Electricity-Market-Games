@@ -11,6 +11,8 @@ export const TECHS = ['solar', 'wind', 'gas'];
 export const COST = { solar: 0, wind: 10, gas: 90, import: 100 };
 export const STANDBY = 20; // € per committed-but-unused gas brick
 export const SOC_CAP = 2; // home battery size (bricks)
+export const BAT_START = SOC_CAP; // the battery is full at the beginning of the day
+export const FUSE_MAX = 3; // bricks per slot through the Meterkast (3 x 25 A)
 export const PRESS = 100; // base fee for being short = day-ahead price + this
 export const LONG_DISCOUNT = 60; // surplus is paid day-ahead price minus this (min 0)
 export const DOWN_PAY = 40; // flat payment for absorbing surplus
@@ -45,6 +47,9 @@ export const LEVEL_PHASES = {
   4: ['BRIEF', 'PLAN', 'CLEARING', 'INTRADAY', 'GOPACS', 'LIVE', 'RESULTS'],
 };
 
+// What kind of thing a ticker entry reports (hosts use it to fly badges / coins across the screen).
+export const TICKER_KINDS = ['clear', 'weather', 'assist-up', 'assist-down', 'reserve', 'list', 'trade', 'gop-sponge', 'gop-inject', 'gop-pair', 'blackout', 'restore', 'fuse', 'host', 'info'];
+
 const ROLES = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
 const ROLE_WEIGHT = { HOUSEHOLD: 3, PRODUCER: 3, GUARDIAN: 1 };
 
@@ -73,6 +78,58 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
 const zeros = () => [0, 0, 0, 0];
 const uid = () => crypto.randomBytes(6).toString('hex');
 const floorEps = (x) => Math.floor(x + 1e-9);
+
+/** Battery request vector: exactly 4 finite numbers -> ints clamped to -1..1; anything else -> zeros. */
+function normBat(bat) {
+  if (!Array.isArray(bat) || bat.length !== 4) return zeros();
+  // index loop, NOT bat.map(): map() skips (and keeps) holes of a sparse array, which would leak undefined -> NaN into the plan
+  return [0, 1, 2, 3].map((i) => {
+    const v = bat[i];
+    return typeof v === 'number' && Number.isFinite(v) ? clamp(Math.trunc(v), -1, 1) || 0 : 0; // `|| 0` turns -0 into 0
+  });
+}
+
+/** HEMS preset whitelist. */
+const HEMS_PRESETS = ['price', 'self', 'trader'];
+const normHems = (h) => (HEMS_PRESETS.includes(h) ? h : null);
+
+/**
+ * A household's day, slot by slot (pure, defensive).
+ * Walks slots 0..3 with the battery starting full:
+ *   base[s]  = 1 + (EV charging in s) + (laundry in s)            the must-run home
+ *   req > 0  charge from the street: SHED when base would already hit the fuse (base >= FUSE_MAX),
+ *            BLOCKED when the battery is already full, otherwise +1
+ *   req < 0  discharge into the house: BLOCKED when empty, otherwise -1
+ *   grid[s]    = base + effective battery step   (bricks drawn from the street)
+ *   attempt[s] = base + requested step             (can be 4 => the "4/3 CLACK!" the UI shows when shed)
+ * Missing / short / non-array `bat` means zeros; scheds without bat/hems (bots' NAIVE/SMART) give the legacy numbers.
+ */
+export function householdPlan(sched) {
+  const sc = sched && typeof sched === 'object' ? sched : {};
+  const ev = Array.isArray(sc.ev) ? sc.ev : [];
+  const req = normBat(sc.bat);
+  const out = { bat: zeros(), shed: [false, false, false, false], blocked: [false, false, false, false], grid: zeros(), attempt: zeros(), soc: zeros(), socEnd: BAT_START };
+  let soc = BAT_START;
+  for (let s = 0; s < 4; s++) {
+    const base = 1 + ev.filter((x) => x === s).length + (sc.laundry === s ? 1 : 0);
+    let eff = 0;
+    if (req[s] > 0) {
+      if (base >= FUSE_MAX) out.shed[s] = true;
+      else if (soc >= SOC_CAP) out.blocked[s] = true;
+      else eff = 1;
+    } else if (req[s] < 0) {
+      if (soc <= 0) out.blocked[s] = true;
+      else eff = -1;
+    }
+    soc += eff;
+    out.bat[s] = eff;
+    out.grid[s] = base + eff;
+    out.attempt[s] = base + req[s];
+    out.soc[s] = soc;
+  }
+  out.socEnd = soc;
+  return out;
+}
 
 /** Pro-rata allocation with largest-remainder rounding. items: [{key, units}] */
 export function allocate(items, qty) {
@@ -144,6 +201,7 @@ export class Game {
     this.pausedLeft = 0;
     this.settings = { planSec: 90, intradaySec: 60, gopacsSec: 40, liveSlotSec: 15, auto: true };
     this.ticker = [];
+    this.tickerSeq = 0; // monotonic ticker id, survives start()/reset() so the host never sees an id twice
     this.L = null;
     this.version = 0;
     this.phaseStarted = Date.now();
@@ -181,10 +239,11 @@ export class Game {
       stars: {},
       starsTotal: 0,
       lastResult: null,
+      banked: {}, // level -> net already added to `total` (so replaying a level via jumpToLevel replaces its score instead of adding it twice)
     };
     this.players.set(id, p);
     this.touch();
-    if (p.pending) this.log('👋', p.name, `joined and will play from the next level as ${this.roleLabel(p.role)}`);
+    if (p.pending) this.log('👋', p.name, `joined and will play from the next level as ${this.roleLabel(p.role)}`, 'info', { kind: 'info' });
     return p;
   }
 
@@ -228,16 +287,22 @@ export class Game {
     this.version++;
   }
 
-  log(icon, actor, text, sev = 'info') {
+  /** meta = { kind, slot?, amount? }; kind is one of TICKER_KINDS (default 'info'). */
+  log(icon, actor, text, sev = 'info', meta = {}) {
     const t = new Date();
-    this.ticker.unshift({
-      id: uid(),
+    const m = meta && typeof meta === 'object' ? meta : {};
+    const e = {
+      id: ++this.tickerSeq,
       t: `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}`,
       icon,
       actor,
       text,
       sev,
-    });
+      kind: m.kind || 'info',
+    };
+    if (Number.isFinite(m.slot)) e.slot = m.slot;
+    if (Number.isFinite(m.amount)) e.amount = m.amount;
+    this.ticker.unshift(e);
     if (this.ticker.length > 40) this.ticker.length = 40;
   }
 
@@ -263,11 +328,12 @@ export class Game {
     const prHumans = humans.filter((p) => p.role === 'PRODUCER');
     const gdHumans = humans.filter((p) => p.role === 'GUARDIAN');
     const botStyle = level >= 4 ? SMART : NAIVE;
+    const freshSched = (base) => ({ ...structuredClone(base), bat: zeros(), hems: null });
 
     const hh = [];
-    hhHumans.forEach((p, i) => hh.push({ ...mkBase(p, 'HOUSEHOLD', hh.length), sched: structuredClone(NAIVE) }));
+    hhHumans.forEach((p) => hh.push({ ...mkBase(p, 'HOUSEHOLD', hh.length), sched: freshSched(NAIVE) }));
     while (hh.length < minHP) {
-      const a = { ...mkBase(null, 'HOUSEHOLD', hh.length, `🤖 Home ${hh.length + 1}`), sched: structuredClone(botStyle) };
+      const a = { ...mkBase(null, 'HOUSEHOLD', hh.length, `🤖 Home ${hh.length + 1}`), sched: freshSched(botStyle) };
       hh.push(a);
     }
     const prod = [];
@@ -346,12 +412,13 @@ export class Game {
     this.phaseStarted = Date.now();
     this.deadline = null;
     // bots commit their gas sensibly at lock-in time (see botPlan)
-    this.log('🎬', 'Host', `Level ${level}: ${LEVEL_NAMES[level]}`, 'info');
+    this.log('🎬', 'Host', `Level ${level}: ${LEVEL_NAMES[level]}`, 'info', { kind: 'info' });
   }
 
   // ───────────────────────── market math ─────────────────────────
+  /** Bricks this household draws from the street in slot s (home + EV + laundry +/- battery). */
   loadOf(h, s) {
-    return 1 + h.sched.ev.filter((x) => x === s).length + (h.sched.laundry === s ? 1 : 0);
+    return householdPlan(h.sched).grid[s];
   }
 
   demandOf(s) {
@@ -468,6 +535,7 @@ export class Game {
   unbank(p) {
     if (p.lastResult && p.lastResult.level === this.level) {
       p.total -= p.lastResult.net;
+      if (p.banked) delete p.banked[this.level];
       delete p.stars[this.level];
       p.starsTotal = Object.values(p.stars).reduce((x, y) => x + y, 0);
       p.lastResult = null;
@@ -485,6 +553,7 @@ export class Game {
     for (const p of this.players.values()) {
       p.total = 0;
       p.stars = {};
+      p.banked = {};
       p.starsTotal = 0;
       p.lastResult = null;
       p.pending = false;
@@ -521,7 +590,7 @@ export class Game {
       if (this.level >= 4) {
         this.phase = 'FINAL';
         this.deadline = null;
-        this.log('🏁', 'Host', 'All four levels complete!', 'good');
+        this.log('🏁', 'Host', 'All four levels complete!', 'good', { kind: 'info' });
       } else {
         this.setupLevel(this.level + 1);
       }
@@ -556,7 +625,7 @@ export class Game {
       case 'GOPACS':
         this.openGopacs();
         if (this.L.gop.total === 0) {
-          this.log('🔌', 'DSO', 'No pipe is overloaded today - nothing to redispatch.', 'good');
+          this.log('🔌', 'DSO', 'No pipe is overloaded today - nothing to fix.', 'good', { kind: 'info' });
           return this.advance(now);
         }
         this.deadline = now + this.settings.gopacsSec * 1000;
@@ -610,11 +679,32 @@ export class Game {
         p.ledger.fuel -= a.solar[s] * COST.solar + a.wind[s] * COST.wind + a.gas[s] * COST.gas;
       }
     }
+    // The battery ends the day where the plan left it (humans and bots alike), so the Bazaar / cable / live help see the truth.
+    const trips = [];
+    for (const h of L.hh) {
+      const plan = householdPlan(h.sched);
+      h.soc = plan.socEnd;
+      const slots = [0, 1, 2, 3].filter((s) => plan.shed[s]);
+      if (slots.length) trips.push({ h, slots, plan });
+    }
     const top = mk.price.indexOf(Math.max(...mk.price));
-    this.log('⚖️', 'EPEX', `Day-ahead cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info');
+    this.log('⚖️', 'Market', `Day-ahead cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info', { kind: 'clear', slot: top, amount: mk.price[top] });
     const imp = mk.stacks.reduce((n, st) => n + st.import, 0);
-    if (imp > 0) this.log('🚢', 'EPEX', `${imp} brick(s) had to be imported at €${COST.import} - not enough gas was committed!`, 'warn');
+    if (imp > 0) {
+      const impSlot = mk.stacks.findIndex((st) => st.import > 0);
+      this.log('🚢', 'Market', `${imp} brick(s) had to be imported at €${COST.import} - not enough gas was committed!`, 'warn', { kind: 'clear', slot: impSlot, amount: imp });
+    }
     L.da.peakSlot = top;
+    // Meterkast trips: a battery charge that would have pushed the house past the fuse was cancelled.
+    const SHOW = 4;
+    trips.slice(0, SHOW).forEach(({ h, slots, plan }) => {
+      const when = slots.map((s) => `${SLOT_ICONS[s]} ${SLOT_NAMES[s]}`).join(' and ');
+      this.log('⚡', h.name, `blew the fuse in the ${when} (${plan.attempt[slots[0]]} bricks at once, max ${FUSE_MAX}) - the battery charge was cancelled`, 'warn', { kind: 'fuse', slot: slots[0], amount: slots.length });
+    });
+    if (trips.length > SHOW) {
+      const more = trips.slice(SHOW);
+      this.log('⚡', 'Meterkast', `${more.length} more home${more.length === 1 ? '' : 's'} blew the fuse - their battery charges were cancelled`, 'warn', { kind: 'fuse', slot: more[0].slots[0], amount: more.reduce((n, t) => n + t.slots.length, 0) });
+    }
   }
 
   // ───────────────────────── player actions: PLAN ─────────────────────────
@@ -622,12 +712,18 @@ export class Game {
     return this.L ? this.L.actors.get(playerId) : null;
   }
 
+  /**
+   * sched = { ev:[a,b], laundry, bat?:[4], hems?:'price'|'self'|'trader'|null }.
+   * bat/hems are optional (old clients) and normalised, never rejected: a charge that would trip the fuse is
+   * simply SHED by householdPlan() and reported through me.plan.shed.
+   */
   setSched(a, sched) {
     if (this.phase !== 'PLAN' || a.role !== 'HOUSEHOLD') return 'Not now';
-    const ev = (sched.ev || []).map((x) => clamp(int(x, 0), 0, 3));
+    if (!sched || typeof sched !== 'object') return 'Not a valid plan';
+    const ev = (Array.isArray(sched.ev) ? sched.ev : []).map((x) => clamp(int(x, 0), 0, 3));
     if (ev.length !== 2 || ev[0] === ev[1]) return 'The EV can only charge once per time slot';
     const laundry = clamp(int(sched.laundry, 0), 0, 3);
-    a.sched = { ev, laundry };
+    a.sched = { ev, laundry, bat: normBat(sched.bat), hems: normHems(sched.hems) };
     a.locked = false;
     return null;
   }
@@ -669,7 +765,7 @@ export class Game {
     const L = this.L;
     for (const e of L.events) if (e.known) e.revealed = true;
     const known = L.events.filter((e) => e.known);
-    for (const e of known) this.log('📡', 'Weather radar', `${e.icon} ${e.label} (${SLOT_NAMES[e.slot]})`, 'warn');
+    for (const e of known) this.log('📡', 'Weather radar', `${e.icon} ${e.label} (${SLOT_NAMES[e.slot]})`, 'warn', { kind: 'weather', slot: e.slot });
     // FlexCo bot sells a little flexibility at a high price so a lone player can always fix their holes
     L.listings = [];
     for (let s = 0; s < 4; s++) {
@@ -691,7 +787,7 @@ export class Game {
     price = clamp(Math.round(int(price, 60) / 5) * 5, 5, 200);
     if (this.sellable(a, slot) < 1) return 'You have no spare brick for that slot';
     this.L.listings.push({ id: uid(), slot, price, sellerId: a.id, sellerName: a.name, tech: a.role === 'HOUSEHOLD' ? 'battery' : 'spare' });
-    this.log('🏷️', a.name, `offers a ${SLOT_NAMES[slot]} brick for €${price}`);
+    this.log('🏷️', a.name, `offers a ${SLOT_NAMES[slot]} brick for €${price}`, 'info', { kind: 'list', slot, amount: price });
     a.locked = false;
     return null;
   }
@@ -740,7 +836,7 @@ export class Game {
         }
       }
     }
-    this.log('🤝', a.name, `bought a ${SLOT_NAMES[l.slot]} brick from ${l.sellerName} for €${l.price} - hole fixed!`, 'good');
+    this.log('🤝', a.name, `bought a ${SLOT_NAMES[l.slot]} brick from ${l.sellerName} for €${l.price} - hole fixed!`, 'good', { kind: 'trade', slot: l.slot, amount: l.price });
     a.locked = false;
     return null;
   }
@@ -758,7 +854,7 @@ export class Game {
     g.reserve[slot]++;
     g.spent += RESERVE_PRE;
     g.ledger.reserve -= RESERVE_PRE;
-    this.log('🛡️', g.name, `pre-booked backup reserve for ${SLOT_NAMES[slot]} (€${RESERVE_PRE})`);
+    this.log('🛡️', g.name, `pre-booked backup reserve for ${SLOT_NAMES[slot]} (€${RESERVE_PRE})`, 'info', { kind: 'reserve', slot, amount: RESERVE_PRE });
     return null;
   }
 
@@ -779,7 +875,7 @@ export class Game {
     L.gop = { slots, total, bounty: L.guardian.bounty };
     for (let s = 0; s < 4; s++)
       if (slots[s].overload > 0)
-        this.log('🔥', 'DSO', `${SLOT_ICONS[s]} ${SLOT_NAMES[s]}: pipe carries ${Math.abs(slots[s].flow)} of max ${L.cap} bricks - OVERLOAD!`, 'bad');
+        this.log('🔥', 'DSO', `${SLOT_ICONS[s]} ${SLOT_NAMES[s]}: pipe carries ${Math.abs(slots[s].flow)} of max ${L.cap} bricks - OVERLOAD!`, 'bad', { kind: 'info', slot: s, amount: slots[s].overload });
   }
 
   setBounty(a, v) {
@@ -831,7 +927,7 @@ export class Game {
       }
     } else if (side === 'sponge') a.soc = Math.min(SOC_CAP, a.soc + 1);
     else a.soc = Math.max(0, a.soc - 1);
-    this.log(side === 'sponge' ? '🧽' : '💉', a.name, `${side === 'sponge' ? 'soaked up' : 'injected'} 1 brick (${SLOT_NAMES[s]}, ${a.region === 'E' ? 'East' : 'West'}) for a €${bounty} bounty`, 'good');
+    this.log(side === 'sponge' ? '🧽' : '💉', a.name, `${side === 'sponge' ? 'soaked up' : 'injected'} 1 brick (${SLOT_NAMES[s]}, ${a.region === 'E' ? 'East' : 'West'}) for a €${bounty} bounty`, 'good', { kind: side === 'sponge' ? 'gop-sponge' : 'gop-inject', slot: s, amount: bounty });
     return null;
   }
 
@@ -862,9 +958,9 @@ export class Game {
         L.guardian.bursts += left;
         L.guardian.ledger.penalty -= left * 50;
         g.burst = left;
-        this.log('💥', 'DSO', `${SLOT_NAMES[s]}: the pipe tripped! ${left} brick(s) were cut off.`, 'bad');
+        this.log('💥', 'DSO', `${SLOT_NAMES[s]}: the pipe tripped! ${left} brick(s) were cut off.`, 'bad', { kind: 'info', slot: s, amount: left });
       } else if (g.overload > 0) {
-        this.log('✅', 'DSO', `${SLOT_NAMES[s]}: congestion solved (${g.relief} brick(s) redispatched).`, 'good');
+        this.log('✅', 'DSO', `${SLOT_NAMES[s]}: congestion solved (${g.relief} brick(s) paired up and shifted).`, 'good', { kind: 'gop-pair', slot: s, amount: g.relief });
       }
     }
     L.gop.finished = true;
@@ -881,7 +977,7 @@ export class Game {
     for (const e of L.events)
       if (e.slot === s && !e.revealed) {
         e.revealed = true;
-        this.log(e.icon, 'Weather', `${e.label}! (${SLOT_NAMES[s]})`, 'warn');
+        this.log(e.icon, 'Weather', `${e.label}! (${SLOT_NAMES[s]})`, 'warn', { kind: 'weather', slot: s });
       }
     let res = 0;
     for (const p of L.prod) res += this.pos(p, s);
@@ -901,8 +997,8 @@ export class Game {
       history: [],
     };
     this.deadline = L.live.end;
-    if (Math.abs(res) >= 1) this.log(res < 0 ? '🔻' : '🔺', 'TenneT', `${SLOT_NAMES[s]}: grid is ${res < 0 ? 'SHORT' : 'LONG'} by ${Math.abs(res)} brick(s) - ${this.hzOf(res).toFixed(2)} Hz`, 'bad');
-    else this.log('🟢', 'TenneT', `${SLOT_NAMES[s]}: the grid is in balance (50.00 Hz).`, 'good');
+    if (Math.abs(res) >= 1) this.log(res < 0 ? '🔻' : '🔺', 'TenneT', `${SLOT_NAMES[s]}: grid is ${res < 0 ? 'SHORT' : 'LONG'} by ${Math.abs(res)} brick(s) - ${this.hzOf(res).toFixed(2)} Hz`, 'bad', { kind: 'info', slot: s, amount: Math.abs(res) });
+    else this.log('🟢', 'TenneT', `${SLOT_NAMES[s]}: the grid is in balance (50.00 Hz).`, 'good', { kind: 'info', slot: s, amount: 0 });
     void gd;
   }
 
@@ -927,7 +1023,7 @@ export class Game {
         a.ledger.regulation += price + PRESS;
         lv.res += 1;
         lv.assistUp++;
-        this.log('🔥', a.name, `ramped up gas: +1 brick (earns €${price + PRESS})`, 'good');
+        this.log('🔥', a.name, `ramped up gas: +1 brick (earns €${price + PRESS})`, 'good', { kind: 'assist-up', slot: s, amount: price + PRESS });
       } else {
         const room = Math.max(0, this.pos(a, s)) - a.downUsed[s];
         if (room < 1) return 'You have no surplus to curtail';
@@ -935,7 +1031,7 @@ export class Game {
         a.ledger.regulation += DOWN_PAY;
         lv.res -= 1;
         lv.assistDown++;
-        this.log('✂️', a.name, `curtailed 1 surplus brick (earns €${DOWN_PAY})`, 'good');
+        this.log('✂️', a.name, `curtailed 1 surplus brick (earns €${DOWN_PAY})`, 'good', { kind: 'assist-down', slot: s, amount: DOWN_PAY });
       }
     } else {
       if (up) {
@@ -944,14 +1040,14 @@ export class Game {
         a.ledger.regulation += price + PRESS;
         lv.res += 1;
         lv.assistUp++;
-        this.log('🔋', a.name, `discharged the home battery: +1 brick (earns €${price + PRESS})`, 'good');
+        this.log('🔋', a.name, `discharged the home battery: +1 brick (earns €${price + PRESS})`, 'good', { kind: 'assist-up', slot: s, amount: price + PRESS });
       } else {
         if (a.soc >= SOC_CAP) return 'Your battery is full';
         a.soc += 1;
         a.ledger.regulation += DOWN_PAY;
         lv.res -= 1;
         lv.assistDown++;
-        this.log('🔌', a.name, `charged the home battery: -1 brick (earns €${DOWN_PAY})`, 'good');
+        this.log('🔌', a.name, `charged the home battery: -1 brick (earns €${DOWN_PAY})`, 'good', { kind: 'assist-down', slot: s, amount: DOWN_PAY });
       }
     }
     this.afterLiveAction(Date.now());
@@ -977,7 +1073,7 @@ export class Game {
     g.ledger.reserve -= cost;
     lv.res += lv.res < 0 ? 1 : -1;
     lv.reserveUsedNow++;
-    this.log('🚀', g.name, `activated backup reserve (${cost ? '€' + cost : 'pre-booked'})`, 'good');
+    this.log('🚀', g.name, `activated backup reserve (${cost ? '€' + cost : 'pre-booked'})`, 'good', { kind: 'reserve', slot: s, amount: cost });
     this.afterLiveAction(Date.now());
     return null;
   }
@@ -987,7 +1083,7 @@ export class Game {
     if (Math.abs(lv.res) < 1 && lv.startRes !== 0) {
       lv.end = Math.min(lv.end, now + 2500);
       this.deadline = lv.end;
-      this.log('🟢', 'TenneT', '50.00 Hz restored!', 'good');
+      this.log('🟢', 'TenneT', '50.00 Hz restored!', 'good', { kind: 'restore', slot: lv.slot });
     }
     this.touch();
   }
@@ -1035,9 +1131,9 @@ export class Game {
     if (blackout) {
       g.blackouts++;
       for (const a of L.actors.values()) if (!a.co) a.ledger.penalty -= BLACKOUT_FINE;
-      this.log('🌑', 'TenneT', `${SLOT_NAMES[s]}: BLACKOUT at ${hz.toFixed(2)} Hz! Everybody pays a €${BLACKOUT_FINE} fine.`, 'bad');
+      this.log('🌑', 'TenneT', `${SLOT_NAMES[s]}: BLACKOUT at ${hz.toFixed(2)} Hz! Everybody pays a €${BLACKOUT_FINE} fine.`, 'bad', { kind: 'blackout', slot: s, amount: BLACKOUT_FINE });
     } else if (lv.startRes !== 0) {
-      this.log('✅', 'TenneT', `${SLOT_NAMES[s]} settled at ${hz.toFixed(2)} Hz.`, 'good');
+      this.log('✅', 'TenneT', `${SLOT_NAMES[s]} settled at ${hz.toFixed(2)} Hz.`, 'good', { kind: 'info', slot: s });
     }
     L.slotLog.push({ slot: s, startRes: lv.startRes, endRes: lv.res, hz, blackout, assistUp: lv.assistUp, assistDown: lv.assistDown, reserve: lv.reserveUsedNow, fees });
   }
@@ -1070,8 +1166,17 @@ export class Game {
       const bill = -h.ledger.da;
       const savedPct = naive > 0 ? Math.round(((naive - bill) / naive) * 100) : 100;
       const stars = savedPct >= 60 ? 3 : savedPct >= 30 ? 2 : savedPct >= 10 ? 1 : 0;
+      const plan = householdPlan(h.sched);
+      const fuseTrips = plan.shed.filter(Boolean).length;
+      const charges = plan.bat.filter((x) => x > 0).length;
+      const uses = plan.bat.filter((x) => x < 0).length;
+      const idleBill = sum(price.map((pr, s) => pr * (plan.grid[s] - plan.bat[s]))); // what the same day would have cost with the battery idle
+      const gain = idleBill - bill;
       const notes = [`Naive habit bill: €${naive}`, `Your bill: €${bill}`, `Saved ${savedPct}%`];
-      results[h.id] = { net: this.netOf(h), stars, headline: `You saved ${savedPct}% on your energy bill`, notes, kpi: savedPct };
+      if (charges || uses) notes.push(`Battery: charged ${charges}x, used ${uses}x (${gain >= 0 ? 'saved' : 'cost'} €${Math.abs(gain)} compared with leaving it idle)`);
+      else notes.push('Battery: left idle');
+      if (fuseTrips) notes.push(`Fuse trips: ${fuseTrips} - a battery charge was cancelled to save the Meterkast`);
+      results[h.id] = { net: this.netOf(h), stars, headline: `You saved ${savedPct}% on your energy bill`, notes, kpi: savedPct, fuseTrips };
     }
     for (const p of L.prod) {
       const imports = sum(L.da.stacks.map((st) => st.import));
@@ -1106,13 +1211,15 @@ export class Game {
     for (const [id, r] of Object.entries(results)) {
       const pl = this.players.get(id);
       if (!pl) continue;
-      pl.total += r.net;
+      pl.banked = pl.banked || {};
+      pl.total += r.net - (pl.banked[this.level] || 0); // replaying an already banked level (h:level jump) replaces its score, never adds it twice
+      pl.banked[this.level] = r.net;
       pl.stars[this.level] = r.stars;
       pl.starsTotal = Object.values(pl.stars).reduce((x, y) => x + y, 0);
       pl.lastResult = { level: this.level, ...r };
     }
     L.results = results;
-    this.log('🏆', 'Host', 'Day complete - results are in!', 'good');
+    this.log('🏆', 'Host', 'Day complete - results are in!', 'good', { kind: 'info' });
   }
 
   // ───────────────────────── tick ─────────────────────────
@@ -1196,8 +1303,13 @@ export class Game {
         starsByLevel: p.stars,
       })),
       ticker: this.ticker.slice(0, 25),
+      hems: { price: 0, self: 0, trader: 0, manual: 0, total: 0 },
     };
     if (!L) return v;
+    for (const h of L.hh) {
+      v.hems[normHems(h.sched.hems) || 'manual']++;
+      v.hems.total++;
+    }
     const mk = L.da && L.da.final ? { demand: L.da.demand, price: L.da.price, stacks: L.da.stacks } : this.computeMarket();
     v.market = {
       final: !!(L.da && L.da.final),
@@ -1235,7 +1347,10 @@ export class Game {
     v.actors = [...L.actors.values()].map((a) => ({ id: a.id, name: a.name, role: a.role, human: a.human, region: a.region, locked: a.locked, co: !!a.co }));
     // host-side extras: per-actor snapshot of plans so the facilitator can narrate
     v.plans = {
-      hh: L.hh.map((h) => ({ id: h.id, name: h.name, region: h.region, sched: h.sched, soc: h.soc })),
+      hh: L.hh.map((h) => {
+        const plan = householdPlan(h.sched);
+        return { id: h.id, name: h.name, region: h.region, sched: h.sched, soc: h.soc, hems: normHems(h.sched.hems), bat: plan.bat, shed: plan.shed, grid: plan.grid };
+      }),
       prod: L.prod.map((p) => ({ id: p.id, name: p.name, region: p.region, gas: p.gas, fleet: p.fleet })),
     };
     return v;
@@ -1261,8 +1376,11 @@ export class Game {
       me.prov = { acc: ac, est: sum([0, 1, 2, 3].map((s) => (ac.solar[s] + ac.wind[s] + ac.gas[s]) * mk.price[s] - ac.wind[s] * COST.wind - ac.gas[s] * COST.gas - Math.max(0, a.gas[s] - ac.gas[s]) * STANDBY)) };
     }
     if (a.role === 'HOUSEHOLD') {
+      const plan = householdPlan(a.sched);
       me.sched = a.sched;
-      me.loads = [0, 1, 2, 3].map((s) => this.loadOf(a, s));
+      me.plan = plan;
+      me.fuseMax = FUSE_MAX;
+      me.loads = plan.grid.slice();
       me.est = sum(me.loads.map((l, s) => l * mk.price[s]));
       me.naive = sum([0, 1, 2, 3].map((s) => mk.price[s] * (1 + NAIVE.ev.filter((x) => x === s).length + (NAIVE.laundry === s ? 1 : 0))));
     } else if (a.role === 'PRODUCER') {

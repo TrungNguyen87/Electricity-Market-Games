@@ -149,7 +149,10 @@ GL.views.common    = { join(ctx), lobby(ctx), brief(ctx), pending(ctx), results(
 A missing renderer falls back to the legacy one (kept in the same file until replaced), so the app always works.
 **Post-render hook:** `GL.onRender(fn)` — `fn(rootEl, ctx)` runs after every DOM update (use for measuring / starting a one-shot effect).
 **Actions:** elements carry `data-act="ns:name"` (+ `data-*`). The shell delegates `click`, `input`, `change`, `pointerdown`, `pointerup`
-to `GL.actions[data-act](d /*dataset*/, ctx, ev)`; unknown acts fall through to the legacy switch (join, role, coachoff, tok, place, gas,
+to `GL.actions[data-act](d /*dataset*/, ctx, ev)`. **A bare function is a TAP**: it fires on `click` (and on `input`/`change` only when the target is a form
+control, so sliders/checkboxes work); it never fires on pointerdown/pointerup. For drag / long-press use the explicit object form
+`GL.actions['ns:x'] = { pointerdown(d,ctx,ev){…}, pointerup(){…}, click(){…} }`. A handler that returns `false` skips the automatic re-render.
+Unknown acts fall through to the legacy switch (join, role, coachoff, tok, place, gas,
 autofit, predict, lock, unlock, sellslot, list, cancel, buy, prebuy, bounty, gop, assist, reserve). Namespace new acts: `house:`, `yard:`,
 `desk:`, `bazaar:`, `common:`.
 **Rendering:** the shell uses `GL.morph(rootEl, html)` (in-place DOM patch: keeps focus, scroll, running CSS animations, and an
@@ -239,3 +242,45 @@ host `[data-act="next"]`, `[data-act="level"][data-level]`; `#root`, `#stage`, `
 | **reveal** | `public/js/host/reveal.js`, `public/css/reveal.css` (RESULTS stage + curtain-pull + concept cards) |
 
 Cross-owner collaboration happens only through the APIs above.
+
+
+---------------------------------------------------------------------------------------------------------------------------
+
+## 7. Foundation notes (facts established while building the foundation — read before you build)
+
+**Shell**
+- Namespaces map to a view for `ctx.ui`: `house:`→household, `yard:`→producer, `desk:`→guardian, `bazaar:`→bazaar, `common:`→common.
+- Resolution for `intraday | gopacs | live`: `GL.views.bazaar[roleKey][phase]` → `GL.views.bazaar[phase]` → the role's own view → legacy. So the **bazaar**
+  owner registers `GL.views.bazaar = { household:{intraday,gopacs,live}, producer:{intraday,gopacs,live} }`; the guardian's own screens live in `GL.views.guardian`.
+  Role owners must **not delete** legacy renderers they don't replace (they stay as fallback until integration cleanup). ALWAYS merge into registries:
+  `GL.views.household = Object.assign(GL.views.household || {}, {...})`, never replace the object.
+- `ctx` additionally has `store` (safe localStorage), `rerender()`. A view that throws is caught and replaced by a small error card (check the console!).
+- Host: `GL.host.actions['ns:name'](d, H, ev)` extra data-act handlers; `GL.host.top/side/stages` as in §3.2; `H.phaseEnteredAt` for once-per-phase animations;
+  `GL.host.events.on('ticker', fn)`. Nodes carrying `data-keep` on BOTH old and new html are frozen by morph (use for overlays / running animations);
+  a `data-keep` node absent from the new html is removed.
+- Helpers in `GL.ui` (legacy, shared, safe to use): `priceChip(p,extra)`, `lockBtn(ctx,label)`, `eventsList(ctx)`, `slotHead`, `slotStrip`, `priceStrip`, `cable`, `liveHeader`.
+- `GL.floatText(text, good[, anchorEl])` → `GL.fx.coin`. Phone side-effects already float `±€` when `me.net` changes in INTRADAY/GOPACS/LIVE.
+
+**Art primitives (`art.js`)**
+- Pass RAW text to `GL.art.*` (it escapes internally; pre-escaped text shows `&amp;`). Only `GL.art.panel(innerHtml)` takes HTML.
+- `GL.art.lever` stops are `<button data-act data-value=n …>` → handler reads `d.value`. `GL.art.rocker` takes camelCase data keys (→ kebab attrs).
+- `GL.art.dial` renders label / big readout / state word in an HTML caption under the SVG (keeps text ≥14 px). Needle moves via CSS transform (morph-safe).
+- `GL.art.sky(slot)` stringifies to the sky-tile HTML and also carries `{i,key,name,icon,cls,color,gradient,hours}`; `GL.art.slotSky(slot)` is the plain data.
+- Extras: `GL.art.icon(name)`, `GL.art.token(name)`, `GL.art.KINDS`, `GL.fx.reduced()`, `GL.sfx.setMuted()`, brick opts `glow/anim/decorative`, `GL.fx.coin(…,{to})` to fly to a target.
+- Class conventions (examples in `lab.html`): `.gl-wood` table surface · `.gl-cyl` glass cylinder · `.gl-stack` 2-wide brick stack · `.gl-rail/.gl-rail-item.k-solar|wind|gas`
+  · `.gl-waterline > b` · `.gl-flow` particle wire · `.gl-sky-strip`. Cracked bricks pulse with a drop-shadow animation: add `cls:'calm'` when >10 on one screen.
+- Each brick = 2 DOM nodes (`<svg>` + `<use>`); the sprite lives in `<body>`, so only ever morph `#root`-style containers.
+- Not verified by foundation: real audio, `navigator.vibrate`, Safari/Firefox `<use>` rendering. Keep fallbacks.
+
+**Engine facts for UI**
+- `ticker[].id` is a monotonic **integer**; entries have `kind`, optional `slot`, `amount`. Newest first.
+- Fuse: `me.plan.shed[s]` + `me.plan.attempt[s]` (=4) drive the "4/3 CLACK"; `me.plan.blocked[s]` = battery full/empty. `shed[s]` can be true when the battery was already full —
+  word it neutrally ("charge cancelled"). `pub.plans.hh[i]` (host) also has `shed`, `grid`, `hems`, `bat`.
+- A locked player who sends any `sched` becomes unlocked: **never auto-resend** a plan after lock-in.
+- Engine already scrubbed ticker text of banned jargon. `gop-pair` is emitted once, as the end-of-phase "congestion solved" line (no per-pair live entry) —
+  host animations for pairs should key off `pub.gop.slots[s].relief` increasing.
+- Pre-existing bugs fixed by review: oversize WS frame no longer kills the server; `h:level` replay no longer double-banks money.
+
+**Harness (`test/visual/shoot.mjs`)** — see its README. File names use lowercase roles (`L1-PLAN-household-dark.png`), lobby is `L0-LOBBY-*`, LIVE slots `-s1..-s3`.
+Extra flags: `--level all`, `--audit` (tap-target/text-size audit), `--settle-for RESULTS=22000` (wait for timed overlays), `--host-viewport`, `--full-page`, `--freeze`.
+A single-phase run takes ~3 s. Always pass your own `--out DIR`.

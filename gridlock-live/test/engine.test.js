@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Game, clearSlot, allocate, NAIVE, SMART, COST } from '../server/engine.js';
+import { Game, clearSlot, allocate, NAIVE, SMART, COST, SOC_CAP, FUSE_MAX, BAT_START, TICKER_KINDS, householdPlan } from '../server/engine.js';
 
 let passed = 0;
 const t = (name, fn) => {
@@ -265,6 +265,465 @@ t('late joiners are pending until the next level', () => {
   g.advance();
   assert.equal(late.pending, false);
   assert.ok(g.L.prod.some((p) => p.id === late.id));
+});
+
+
+// ════════════════════════ UI v2: battery + Meterkast fuse + HEMS ════════════════════════
+// small seeded PRNG so the fuzz tests are reproducible
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const legacyLoad = (sc, s) => 1 + sc.ev.filter((x) => x === s).length + (sc.laundry === s ? 1 : 0);
+const randLegal = (R, withBat = true) => {
+  const e0 = Math.floor(R() * 4);
+  let e1 = Math.floor(R() * 4);
+  if (e1 === e0) e1 = (e1 + 1 + Math.floor(R() * 3)) % 4;
+  const sc = { ev: [e0, e1], laundry: Math.floor(R() * 4) };
+  if (withBat) {
+    sc.bat = [0, 0, 0, 0].map(() => Math.floor(R() * 3) - 1);
+    sc.hems = [null, 'price', 'self', 'trader'][Math.floor(R() * 4)];
+  }
+  return sc;
+};
+const BANNED = /EPEX|ETPA|BRP|Balance Responsible|merit order|imbalance settlement|redispatch|congestion management|FCR|aFRR|IDCONS|unit commitment|marginal clearing|Regeltoestand/i;
+
+console.log('household plan (battery + fuse)');
+t('constants: FUSE_MAX=3, BAT_START=SOC_CAP=2', () => {
+  assert.equal(FUSE_MAX, 3);
+  assert.equal(SOC_CAP, 2);
+  assert.equal(BAT_START, SOC_CAP);
+});
+t('householdPlan without bat/hems equals the legacy load formula for every legal EV/laundry plan', () => {
+  let n = 0;
+  for (let a = 0; a < 4; a++)
+    for (let b = 0; b < 4; b++) {
+      if (a === b) continue;
+      for (let l = 0; l < 4; l++) {
+        const sc = { ev: [a, b], laundry: l };
+        const p = householdPlan(sc);
+        for (let s = 0; s < 4; s++) assert.equal(p.grid[s], legacyLoad(sc, s), JSON.stringify(sc));
+        assert.deepEqual(p.bat, [0, 0, 0, 0]);
+        assert.deepEqual(p.shed, [false, false, false, false]);
+        assert.deepEqual(p.blocked, [false, false, false, false]);
+        assert.deepEqual(p.attempt, p.grid);
+        assert.equal(p.socEnd, BAT_START);
+        n++;
+      }
+    }
+  assert.equal(n, 48);
+});
+t("bots' NAIVE / SMART scheds (no bat/hems keys) give byte-identical loads through Game.loadOf", () => {
+  const g = room(['HOUSEHOLD']);
+  for (const sc of [NAIVE, SMART]) {
+    const h = { sched: structuredClone(sc) };
+    assert.ok(!('bat' in h.sched) && !('hems' in h.sched));
+    for (let s = 0; s < 4; s++) assert.equal(g.loadOf(h, s), legacyLoad(sc, s));
+  }
+  assert.deepEqual(householdPlan(NAIVE).grid, [2, 1, 1, 3]);
+  assert.deepEqual(householdPlan(SMART).grid, [1, 2, 3, 1]);
+});
+t('householdPlan is defensive: undefined / null / junk / short / non-array bat all behave like "no battery"', () => {
+  const ev = [2, 1];
+  const base = householdPlan({ ev, laundry: 2 }).grid;
+  for (const bat of [undefined, null, 'abc', 7, {}, [], [1], [1, 1, 1], [1, 1, 1, 1, 1], () => 1]) {
+    const p = householdPlan({ ev, laundry: 2, bat });
+    assert.deepEqual(p.grid, base, 'bat=' + String(bat));
+    assert.deepEqual(p.bat, [0, 0, 0, 0]);
+  }
+  for (const sc of [undefined, null, {}, 'x', 5, { ev: 'nope' }]) {
+    const p = householdPlan(sc);
+    assert.deepEqual(p.grid, [1, 1, 1, 1]);
+    assert.equal(p.socEnd, BAT_START);
+  }
+});
+t('a request that would push the house to 4/3 bricks is SHED (cancelled), not applied', () => {
+  const p = householdPlan({ ev: [2, 1], laundry: 2, bat: [0, 0, 1, 0] });
+  assert.equal(p.shed[2], true);
+  assert.equal(p.attempt[2], 4, 'the UI shows 4/3 CLACK');
+  assert.equal(p.grid[2], 3, 'but only 3 bricks are really drawn');
+  assert.equal(p.bat[2], 0);
+  assert.equal(p.socEnd, 2, 'a cancelled charge never fills the battery');
+  assert.deepEqual(p.shed.filter(Boolean).length, 1);
+});
+t('charging when the battery is already full is BLOCKED (not shed); it starts full', () => {
+  const p = householdPlan({ ev: [0, 1], laundry: 3, bat: [1, 0, 0, 0] });
+  assert.equal(p.blocked[0], true);
+  assert.equal(p.shed[0], false);
+  assert.equal(p.bat[0], 0);
+  assert.deepEqual(p.soc, [2, 2, 2, 2]);
+});
+t('SoC walks 2 -> 1 -> 0 and stays within 0..2; discharging an empty battery is BLOCKED', () => {
+  const p = householdPlan({ ev: [0, 1], laundry: 2, bat: [-1, -1, -1, -1] });
+  assert.deepEqual(p.bat, [-1, -1, 0, 0]);
+  assert.deepEqual(p.blocked, [false, false, true, true]);
+  assert.deepEqual(p.soc, [1, 0, 0, 0]);
+  assert.equal(p.socEnd, 0);
+  assert.deepEqual(p.grid, [1, 1, 2, 1], 'two bricks of discharge worked; the blocked ones leave the full base draw (2 in the afternoon)');
+  // a discharge followed by a charge refills it
+  const q = householdPlan({ ev: [3, 3 - 1], laundry: 3, bat: [-1, 1, 0, 0] });
+  assert.deepEqual(q.soc, [1, 2, 2, 2]);
+});
+t('discharging in the evening cuts the evening bill; charging in the cheap slot costs a little there', () => {
+  const price = [10, 0, 0, 90]; // night, morning, afternoon, evening
+  const bill = (pl) => pl.grid.reduce((n, g, s) => n + g * price[s], 0);
+  const idle = householdPlan(NAIVE); // everything at 6pm: EV + laundry => 3 bricks
+  const used = householdPlan({ ...NAIVE, bat: [0, 0, 0, -1] });
+  assert.equal(used.grid[3], idle.grid[3] - 1);
+  assert.equal(bill(idle) - bill(used), 90);
+  const cycle = householdPlan({ ...NAIVE, bat: [-1, 1, 0, -1] }); // dodge the night, refill at 0 EUR, dodge the evening
+  assert.deepEqual(cycle.soc, [1, 2, 2, 1]);
+  assert.ok(bill(cycle) < bill(used), 'the full cycle beats a single discharge');
+});
+t('plan invariants (3000 seeded random legal plans): grid 0..3, soc 0..2, no NaN, attempt>=grid without discharge, energy conserved', () => {
+  const R = rng(20240607);
+  let sheds = 0, blocks = 0;
+  for (let i = 0; i < 3000; i++) {
+    const sc = randLegal(R);
+    const p = householdPlan(sc);
+    let soc = BAT_START;
+    for (let s = 0; s < 4; s++) {
+      assert.ok(Number.isInteger(p.grid[s]) && p.grid[s] >= 0 && p.grid[s] <= 3, `grid ${JSON.stringify(sc)} -> ${p.grid}`);
+      assert.ok(Number.isInteger(p.soc[s]) && p.soc[s] >= 0 && p.soc[s] <= 2, 'soc ' + JSON.stringify(sc));
+      assert.ok(Number.isFinite(p.attempt[s]));
+      if (sc.bat[s] >= 0) assert.ok(p.attempt[s] >= p.grid[s], 'attempt>=grid when not discharging');
+      if (p.shed[s]) { sheds++; assert.ok(p.attempt[s] > FUSE_MAX && sc.bat[s] === 1 && p.bat[s] === 0); }
+      if (p.blocked[s]) { blocks++; assert.equal(p.bat[s], 0); assert.ok(!p.shed[s]); }
+      soc += p.bat[s];
+      assert.equal(p.soc[s], soc, 'soc after slot ' + s);
+      assert.equal(p.grid[s], legacyLoad(sc, s) + p.bat[s]);
+    }
+    assert.equal(p.socEnd, soc);
+    assert.equal(p.socEnd, BAT_START + p.bat.reduce((x, y) => x + y, 0));
+    // total drawn from the street = base total + net battery movement
+    assert.equal(p.grid.reduce((x, y) => x + y, 0), [0, 1, 2, 3].reduce((n, s) => n + legacyLoad(sc, s), 0) + (p.socEnd - BAT_START));
+  }
+  assert.ok(sheds > 100 && blocks > 100, `fuzz reaches both edge cases (sheds ${sheds}, blocks ${blocks})`);
+});
+t('plan survives 3000 garbage scheds without throwing and still respects the ranges', () => {
+  const R = rng(7);
+  const junk = () => [undefined, null, NaN, Infinity, -Infinity, 1e308, -1e308, 'x', '1', [], [[1]], {}, true, 0.9, -0.9, 3, -3, 1, -1, 0][Math.floor(R() * 20)];
+  for (let i = 0; i < 3000; i++) {
+    const sc = { ev: [Math.floor(R() * 4), Math.floor(R() * 4)], laundry: Math.floor(R() * 4), bat: [junk(), junk(), junk(), junk()], hems: junk() };
+    if (sc.ev[0] === sc.ev[1]) sc.ev[1] = (sc.ev[1] + 1) % 4;
+    const p = householdPlan(sc);
+    for (let s = 0; s < 4; s++) {
+      assert.ok(p.grid[s] >= 0 && p.grid[s] <= 3 && Number.isInteger(p.grid[s]));
+      assert.ok([-1, 0, 1].includes(p.bat[s]));
+      assert.ok(p.soc[s] >= 0 && p.soc[s] <= SOC_CAP);
+    }
+  }
+});
+
+console.log('setSched / finalizeDA / views');
+t('setSched normalises malformed bat/hems (strings, nested arrays, huge numbers) and never throws', () => {
+  const g = room(['HOUSEHOLD']);
+  go(g, 'PLAN');
+  const h = g.L.hh[0];
+  const cases = [
+    { bat: 'abc', hems: 'evil', want: [0, 0, 0, 0], hems_: null },
+    { bat: [[1], [1], [1], [1]], hems: ['price'], want: [0, 0, 0, 0], hems_: null },
+    { bat: [1e308, -1e308, 99, -99], hems: 'price', want: [1, -1, 1, -1], hems_: 'price' },
+    { bat: ['1', null, {}, true], hems: 'self', want: [0, 0, 0, 0], hems_: 'self' },
+    { bat: [0.9, -0.9, 2.5, -2.5], hems: 'trader', want: [0, 0, 1, -1], hems_: 'trader' },
+    { bat: [1, 1, 1], hems: 42, want: [0, 0, 0, 0], hems_: null },
+    { bat: Array.from({ length: 200 }, () => 1), hems: undefined, want: [0, 0, 0, 0], hems_: null },
+    { bat: undefined, hems: undefined, want: [0, 0, 0, 0], hems_: null },
+    { bat: [-1, 0, 0, 1], hems: '', want: [-1, 0, 0, 1], hems_: null },
+  ];
+  for (const c of cases) {
+    assert.equal(g.setSched(h, { ev: [2, 1], laundry: 2, bat: c.bat, hems: c.hems }), null, JSON.stringify(c));
+    assert.deepEqual(h.sched.bat, c.want, JSON.stringify(c));
+    assert.equal(h.sched.hems, c.hems_);
+    assert.deepEqual(h.sched.ev, [2, 1]);
+    assert.equal(h.locked, false);
+    for (let s = 0; s < 4; s++) { const l = g.loadOf(h, s); assert.ok(Number.isInteger(l) && l >= 0 && l <= FUSE_MAX); }
+  }
+  // garbage in the parts that already existed: rejected or clamped, never thrown
+  for (const bad of [null, undefined, 'str', 5, [], { ev: 'nope' }, { ev: [[1], [1]], laundry: { x: 1 } }, { ev: ['a', 'b'], laundry: 'zz' }, { ev: [1e30, -1e30], laundry: 1e30 }]) {
+    assert.doesNotThrow(() => g.setSched(h, bad), JSON.stringify(bad));
+    assert.ok(h.sched.ev.length === 2 && h.sched.ev[0] !== h.sched.ev[1] && h.sched.ev.every((x) => x >= 0 && x <= 3));
+  }
+});
+t('setSched keeps its old contract: EV-twice error leaves the plan alone; wrong phase / role is "Not now"', () => {
+  const g = room(['HOUSEHOLD', 'PRODUCER']);
+  assert.equal(g.setSched(g.L.hh[0], SMART), 'Not now', 'BRIEF is not the planning phase');
+  go(g, 'PLAN');
+  const h = g.L.hh[0];
+  assert.equal(g.setSched(h, { ev: [1, 2], laundry: 0, bat: [-1, 0, 0, 0], hems: 'price' }), null);
+  assert.equal(g.setSched(h, { ev: [2, 2], laundry: 2, bat: [0, 0, 0, 0] }), 'The EV can only charge once per time slot');
+  assert.deepEqual(h.sched.ev, [1, 2]);
+  assert.deepEqual(h.sched.bat, [-1, 0, 0, 0]);
+  assert.equal(g.setSched(g.L.prod[0], SMART), 'Not now');
+});
+t('a charge that trips the fuse is never rejected: setSched accepts it, the plan sheds it', () => {
+  const g = room(['HOUSEHOLD']);
+  go(g, 'PLAN');
+  const h = g.L.hh[0];
+  assert.equal(g.setSched(h, { ev: [2, 1], laundry: 2, bat: [0, 0, 1, 0] }), null);
+  assert.deepEqual(h.sched.bat, [0, 0, 1, 0], 'the request is kept raw');
+  const me = g.privateView(h.id);
+  assert.deepEqual(me.plan.shed, [false, false, true, false]);
+  assert.deepEqual(me.loads, [1, 2, 3, 1]);
+  assert.equal(me.fuseMax, FUSE_MAX);
+  assert.deepEqual(me.loads, me.plan.grid);
+  assert.deepEqual(me.sched.bat, [0, 0, 1, 0]);
+});
+t('finalizeDA sets every household soc = plan.socEnd (humans and bots), bills the grid draw, and logs a friendly fuse entry', () => {
+  const g = room(['HOUSEHOLD', 'HOUSEHOLD', 'PRODUCER']);
+  go(g, 'PLAN');
+  const [h1, h2] = g.L.hh;
+  assert.equal(g.L.hh.length, 2);
+  assert.equal(g.setSched(h1, { ev: [2, 1], laundry: 2, bat: [-1, 0, 1, -1], hems: 'price' }), null); // evening+night discharge; afternoon charge is shed
+  assert.equal(g.setSched(h2, { ev: [0, 1], laundry: 3, bat: [0, -1, 0, 0] }), null);
+  const expect1 = householdPlan(h1.sched);
+  assert.equal(expect1.socEnd, 0);
+  assert.equal(h1.soc, 2, 'untouched until day-ahead is final');
+  go(g, 'CLEARING');
+  assert.equal(h1.soc, 0);
+  assert.equal(h2.soc, 1);
+  const price = g.L.da.price;
+  assert.equal(h1.ledger.da, 0 - [0, 1, 2, 3].reduce((n, s) => n + expect1.grid[s] * price[s], 0));
+  for (const h of g.L.hh) assert.equal(h.soc, householdPlan(h.sched).socEnd);
+  const fuse = g.ticker.filter((e) => e.kind === 'fuse');
+  assert.equal(fuse.length, 1, 'only the tripped household is reported');
+  assert.equal(fuse[0].actor, h1.name);
+  assert.equal(fuse[0].slot, 2);
+  assert.equal(fuse[0].amount, 1);
+  assert.ok(!BANNED.test(fuse[0].text + fuse[0].actor), 'no jargon: ' + fuse[0].text);
+  assert.match(fuse[0].text, /fuse/);
+});
+t('a day without trips writes no fuse entries; the human battery ends where planned, a bot home keeps it full', () => {
+  const g = room(['HOUSEHOLD', 'PRODUCER']);
+  go(g, 'PLAN');
+  g.setSched(g.L.hh[0], { ev: [1, 2], laundry: 0, bat: [-1, 0, 0, 0] });
+  go(g, 'CLEARING');
+  assert.equal(g.ticker.filter((e) => e.kind === 'fuse').length, 0);
+  assert.equal(g.L.hh[0].soc, 1);
+  const g2 = room(['PRODUCER', 'GUARDIAN']); // no human household => one bot home
+  go(g2, 'CLEARING');
+  assert.equal(g2.L.hh.length, 1);
+  assert.equal(g2.L.hh[0].human, false);
+  assert.equal(g2.L.hh[0].soc, SOC_CAP);
+  assert.equal(g2.ticker.filter((e) => e.kind === 'fuse').length, 0);
+});
+t('restartLevel / jumpToLevel give every household a full battery again', () => {
+  const g = room(['HOUSEHOLD', 'PRODUCER']);
+  go(g, 'PLAN');
+  g.setSched(g.L.hh[0], { ev: [1, 2], laundry: 0, bat: [-1, -1, 0, 0] });
+  go(g, 'CLEARING');
+  assert.equal(g.L.hh[0].soc, 0);
+  g.restartLevel();
+  assert.equal(g.phase, 'BRIEF');
+  assert.equal(g.L.hh[0].soc, SOC_CAP);
+  assert.deepEqual(g.L.hh[0].sched.bat, [0, 0, 0, 0]);
+  go(g, 'PLAN');
+  g.setSched(g.L.hh[0], { ev: [1, 2], laundry: 0, bat: [-1, -1, 0, 0] });
+  go(g, 'CLEARING');
+  g.jumpToLevel(3);
+  assert.equal(g.level, 3);
+  assert.ok(g.L.hh.every((h) => h.soc === SOC_CAP));
+  assert.ok(g.L.hh.every((h) => householdPlan(h.sched).socEnd === SOC_CAP));
+});
+t('publicView.hems counts presets (humans + bots; bots = manual) and plans.hh carries hems + bat', () => {
+  const g = room(['HOUSEHOLD', 'HOUSEHOLD', 'HOUSEHOLD', 'PRODUCER', 'GUARDIAN']);
+  assert.deepEqual(g.publicView().hems, { price: 0, self: 0, trader: 0, manual: 3, total: 3 });
+  go(g, 'PLAN');
+  const [a, b, c] = g.L.hh;
+  g.setSched(a, { ev: [2, 1], laundry: 2, hems: 'price', bat: [-1, 0, 0, 0] });
+  g.setSched(b, { ev: [2, 1], laundry: 2, hems: 'trader' });
+  g.setSched(c, { ev: [2, 1], laundry: 2, hems: 'bogus' });
+  const v = g.publicView();
+  assert.deepEqual(v.hems, { price: 1, self: 0, trader: 1, manual: 1, total: 3 });
+  assert.equal(v.hems.price + v.hems.self + v.hems.trader + v.hems.manual, v.hems.total);
+  const row = v.plans.hh.find((x) => x.id === a.id);
+  assert.equal(row.hems, 'price');
+  assert.deepEqual(row.bat, [-1, 0, 0, 0]);
+  assert.equal(v.plans.hh.find((x) => x.id === c.id).hems, null);
+  // bots are counted as manual
+  const g2 = new Game('B', 'h');
+  g2.addPlayer('Solo', 'PRODUCER');
+  g2.start();
+  assert.deepEqual(g2.publicView().hems, { price: 0, self: 0, trader: 0, manual: 1, total: 1 }, 'level 1 adds one bot household');
+  const lobby = new Game('L', 'h').publicView();
+  assert.deepEqual(lobby.hems, { price: 0, self: 0, trader: 0, manual: 0, total: 0 });
+});
+t('household market maths use the grid draw: demand = sum of grid, price and ledger follow', () => {
+  const g = room(['HOUSEHOLD', 'HOUSEHOLD', 'PRODUCER']);
+  go(g, 'PLAN');
+  g.setSched(g.L.hh[0], { ev: [2, 1], laundry: 2, bat: [-1, 1, 0, -1] });
+  g.setSched(g.L.hh[1], NAIVE);
+  const mk = g.computeMarket();
+  for (let s = 0; s < 4; s++) assert.equal(mk.demand[s], g.L.hh.reduce((n, h) => n + householdPlan(h.sched).grid[s], 0));
+  const pub = g.publicView();
+  assert.deepEqual(pub.market.demand, mk.demand);
+  const p0 = g.L.hh[0];
+  const me = g.privateView(p0.id);
+  assert.equal(me.est, me.loads.reduce((n, l, s) => n + l * mk.price[s], 0));
+});
+t('ticker ids are strictly increasing (also across reset), kinds come from the contract list, meta slots are 0..3', () => {
+  const g = room(['HOUSEHOLD', 'PRODUCER', 'GUARDIAN']);
+  let guard = 0;
+  while (g.phase !== 'FINAL' && guard++ < 200) {
+    if (g.phase === 'PLAN' && g.L.hh[0]) g.setSched(g.L.hh[0], { ev: [2, 1], laundry: 2, bat: [0, 0, 1, 0] });
+    g.advance();
+  }
+  assert.equal(g.phase, 'FINAL');
+  g.log('📣', 'Host', 'hello class', 'info', { kind: 'host' });
+  const oldest = [...g.ticker].reverse();
+  for (let i = 1; i < oldest.length; i++) assert.ok(oldest[i].id > oldest[i - 1].id, 'ids ' + oldest[i - 1].id + ' -> ' + oldest[i].id);
+  assert.ok(g.ticker.every((e) => Number.isInteger(e.id) && TICKER_KINDS.includes(e.kind)), 'kinds: ' + [...new Set(g.ticker.map((e) => e.kind))]);
+  assert.ok(g.ticker.every((e) => e.slot === undefined || (e.slot >= 0 && e.slot <= 3)));
+  assert.ok(g.ticker.every((e) => e.amount === undefined || Number.isFinite(e.amount)));
+  assert.ok(g.ticker.length <= 40);
+  assert.equal(g.publicView().ticker.length <= 25, true);
+  const kinds = new Set(g.ticker.map((e) => e.kind));
+  assert.ok(kinds.has('host') && kinds.has('info'));
+  const lastId = g.ticker[0].id;
+  g.reset();
+  g.addPlayer('Again', 'HOUSEHOLD');
+  g.start();
+  assert.ok(g.ticker[0].id > lastId, 'ids keep growing after reset so hosts never replay an old one');
+});
+t('every kind of ticker entry a full game can produce is tagged (clear / weather / reserve / list / trade / blackout / restore / assist / fuse...)', () => {
+  const seen = new Set();
+  const lines = new Set();
+  const g = room(['HOUSEHOLD', 'HOUSEHOLD', 'PRODUCER', 'PRODUCER', 'GUARDIAN']);
+  let guard = 0;
+  const harvest = () => g.ticker.forEach((e) => { seen.add(e.kind); lines.add(`${e.actor} ${e.text}`); });
+  while (g.phase !== 'FINAL' && guard++ < 300) {
+    if (g.phase === 'PLAN') {
+      g.L.hh.forEach((h) => g.setSched(h, { ev: [2, 1], laundry: 2, bat: [0, 0, 1, -1] }));
+      g.L.prod.forEach((p) => g.autoFit(p));
+    }
+    if (g.phase === 'INTRADAY') {
+      g.list(g.L.hh[0], 3, 60);
+      for (const p of g.L.prod) for (let s = 0; s < 4; s++) if (g.holes(p, s) > 0 && g.L.listings.some((l) => l.slot === s)) g.buy(p, g.L.listings.find((l) => l.slot === s).id);
+      g.prebuy(g.L.guardian, 3);
+    }
+    if (g.phase === 'GOPACS') for (let s = 0; s < 4; s++) { g.L.hh.forEach((h) => g.gop(h, s)); g.L.prod.forEach((p) => g.gop(p, s)); }
+    if (g.phase === 'LIVE' && g.L.live && g.L.live.active) {
+      g.assist(g.L.hh[0]);
+      g.assist(g.L.prod[0]);
+      g.reserve(g.L.guardian);
+    }
+    harvest();
+    g.advance();
+    harvest();
+  }
+  for (const k of ['clear', 'fuse', 'info', 'weather', 'list', 'trade', 'reserve', 'restore']) assert.ok(seen.has(k), `saw kind ${k}; got ${[...seen]}`);
+  assert.ok([...seen].every((k) => TICKER_KINDS.includes(k)));
+  assert.ok(lines.size > 20);
+  for (const l of lines) assert.ok(!BANNED.test(l), 'jargon in the in-play ticker: ' + l);
+});
+t('results: household notes mention the battery, fuseTrips counts shed charges, star thresholds unchanged', () => {
+  const g = room(['HOUSEHOLD', 'HOUSEHOLD', 'PRODUCER', 'GUARDIAN']);
+  go(g, 'PLAN');
+  const [a, b] = g.L.hh;
+  g.setSched(a, { ev: [2, 1], laundry: 2, bat: [0, 0, 1, -1] }); // 1 trip, 1 use
+  g.setSched(b, SMART); // idle
+  g.L.prod.forEach((p) => g.autoFit(p));
+  go(g, 'RESULTS');
+  const ra = g.L.results[a.id];
+  const rb = g.L.results[b.id];
+  assert.equal(ra.fuseTrips, 1);
+  assert.equal(rb.fuseTrips, 0);
+  assert.ok(Number.isInteger(ra.fuseTrips));
+  assert.ok(ra.notes.some((n) => /^Battery: charged 0x, used 1x/.test(n)), ra.notes.join(' | '));
+  assert.ok(ra.notes.some((n) => /Fuse trips: 1/.test(n)));
+  assert.ok(rb.notes.includes('Battery: left idle'));
+  assert.ok(!rb.notes.some((n) => /Fuse/.test(n)));
+  for (const n of [...ra.notes, ...rb.notes]) assert.ok(!BANNED.test(n), n);
+  const savedPct = (r) => Number(/Saved (-?\d+)%/.exec(r.notes[2])[1]);
+  const stars = (p) => (p >= 60 ? 3 : p >= 30 ? 2 : p >= 10 ? 1 : 0);
+  assert.equal(ra.stars, stars(savedPct(ra)));
+  assert.equal(rb.stars, stars(savedPct(rb)));
+  assert.ok(g.L.results[g.L.prod[0].id].fuseTrips === undefined);
+});
+t('whole 4-level game with random battery plans reaches FINAL with finite money, soc always 0..2 (5 seeds)', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const R = rng(seed * 7919);
+    const g = room(['HOUSEHOLD', 'HOUSEHOLD', 'HOUSEHOLD', 'PRODUCER', 'PRODUCER', 'GUARDIAN']);
+    let guard = 0;
+    while (g.phase !== 'FINAL' && guard++ < 400) {
+      if (g.phase === 'PLAN') {
+        for (const h of g.L.hh) assert.equal(g.setSched(h, randLegal(R)), null);
+        g.L.prod.forEach((p) => g.autoFit(p));
+      }
+      if (g.phase === 'CLEARING') for (const h of g.L.hh) assert.equal(h.soc, householdPlan(h.sched).socEnd);
+      if (g.phase === 'LIVE' && g.L.live && g.L.live.active) for (const h of g.L.hh) { if (R() < 0.5) g.assist(h); }
+      for (const a of g.L.actors.values()) if (a.role === 'HOUSEHOLD') assert.ok(a.soc >= 0 && a.soc <= SOC_CAP, `soc ${a.soc}`);
+      g.advance();
+    }
+    assert.equal(g.phase, 'FINAL', 'seed ' + seed);
+    for (const p of g.players.values()) assert.ok(Number.isFinite(p.total) && Number.isFinite(p.starsTotal), 'finite money, seed ' + seed);
+    for (const a of g.L.actors.values()) assert.ok(Number.isFinite(g.netOf(a)));
+    const pv = g.publicView();
+    assert.ok(Object.values(pv.results).every((r) => Number.isFinite(r.net)));
+    const t = [...g.ticker].reverse();
+    for (let i = 1; i < t.length; i++) assert.ok(t[i].id > t[i - 1].id);
+  }
+});
+
+console.log('adversarial review regressions');
+t('a SPARSE bat array (holes, e.g. new Array(4) or [1,,0,-1]) is normalised to numbers, never NaN (Array.map skips holes)', () => {
+  // JSON can never carry holes, so this is an in-process API hole, but householdPlan/setSched are public and used by tests / tools
+  const sparse = [1, , 0, -1]; // eslint-disable-line no-sparse-arrays
+  for (const bat of [new Array(4), sparse, [, , , ,]]) { // eslint-disable-line no-sparse-arrays
+    const p = householdPlan({ ev: [1, 2], laundry: 3, bat });
+    for (const k of ['bat', 'grid', 'attempt', 'soc']) assert.ok(p[k].every((x) => Number.isInteger(x)), `${k} = ${p[k]}`);
+    assert.ok(p.grid.every((x) => x >= 0 && x <= FUSE_MAX));
+  }
+  assert.deepEqual(householdPlan({ ev: [1, 2], laundry: 3, bat: sparse }).attempt, [2, 2, 2, 1], 'base [1,2,2,2] + requested [1,0,0,-1]: holes read as 0, real entries survive');
+  const g = room(['HOUSEHOLD']);
+  go(g, 'PLAN');
+  const h = g.L.hh[0];
+  assert.equal(g.setSched(h, { ev: [1, 2], laundry: 0, bat: sparse }), null);
+  assert.deepEqual(h.sched.bat, [1, 0, 0, -1]);
+  assert.equal(JSON.stringify(h.sched.bat), '[1,0,0,-1]', 'no null (hole) ever reaches the wire');
+  assert.ok(g.privateView(h.id).plan.attempt.every(Number.isFinite));
+});
+t('replaying a banked level with h:level (jumpToLevel) REPLACES its score; money never double-banks (was +net on every replay)', () => {
+  const play = (g) => { go(g, 'PLAN'); g.L.prod.forEach((p) => g.autoFit(p)); go(g, 'RESULTS'); };
+  const totals = (g) => [...g.players.values()].map((p) => p.total);
+  const sumBanked = (g) => [...g.players.values()].map((p) => Object.values(p.banked).reduce((x, y) => x + y, 0));
+  // (a) same level again
+  let g = room(['HOUSEHOLD', 'PRODUCER', 'GUARDIAN']);
+  play(g);
+  const first = totals(g);
+  assert.ok(first.some((x) => x !== 0), 'the first run must bank something for this test to mean anything');
+  g.jumpToLevel(1);
+  play(g);
+  assert.deepEqual(totals(g), first, 'replaying level 1 must not add its net a second time');
+  assert.deepEqual(sumBanked(g), totals(g));
+  // (b) an earlier level after a later one was banked
+  g = room(['HOUSEHOLD', 'PRODUCER', 'GUARDIAN']);
+  play(g);
+  g.advance(); // level 2
+  play(g);
+  const two = totals(g);
+  g.jumpToLevel(1);
+  play(g);
+  assert.deepEqual(totals(g), two, 'jump back to level 1 after level 2: still exactly one net per level');
+  assert.deepEqual(sumBanked(g), totals(g));
+  // (c) restartLevel at RESULTS (the supported replay) still refunds, and the next run banks exactly once
+  g = room(['HOUSEHOLD', 'PRODUCER', 'GUARDIAN']);
+  play(g);
+  const one = totals(g);
+  g.restartLevel();
+  assert.deepEqual(totals(g), [0, 0, 0]);
+  assert.deepEqual(sumBanked(g), [0, 0, 0]);
+  play(g);
+  assert.deepEqual(totals(g), one);
+  assert.deepEqual(sumBanked(g), one);
+  g.reset();
+  assert.deepEqual(totals(g), [0, 0, 0]);
+  assert.deepEqual(sumBanked(g), [0, 0, 0]);
 });
 
 console.log(`\n${passed} engine tests passed${process.exitCode ? ' (with failures)' : ''}`);

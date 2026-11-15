@@ -73,6 +73,7 @@ try {
 
   const act = (p, o) => p.send(o);
   const by = (r) => phones.filter((p, i) => roles[i] === r);
+  const batPhone = by('HOUSEHOLD')[2]; // the third household plays with the battery at level 1 (UI v2 wire protocol)
   let lateJoined = false;
   const everyone = () => (lateJoined && lateJoined.me && !lateJoined.me.pending ? [...phones, lateJoined] : phones);
   let reconnectDone = false;
@@ -90,6 +91,45 @@ try {
     act(by('GUARDIAN')[0], { t: 'predict', slot: 3 });
     await sleep(200);
     assert.ok(phones[0].me.est !== undefined && phones[0].me.est < phones[0].me.naive, 'smart household sees savings');
+    if (level === 1) {
+      // ── UI v2: battery + Meterkast fuse over the wire ──
+      const hh = batPhone;
+      assert.equal(hh.me.fuseMax, 3, 'me.fuseMax is sent to households');
+      assert.deepEqual(hh.me.sched.bat, [0, 0, 0, 0], 'a fresh plan already carries bat zeros');
+      // A) night discharge, morning charge, afternoon charge (EV + laundry already there => 4/3 => fuse), evening discharge
+      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2, bat: [-1, 1, 1, -1], hems: 'price' });
+      await until(() => hh.me.sched.hems === 'price', 3000, 'bat plan echoed back');
+      assert.deepEqual(hh.me.sched.bat, [-1, 1, 1, -1], 'me.sched keeps the raw request');
+      assert.deepEqual(hh.me.plan.bat, [-1, 1, 0, -1]);
+      assert.deepEqual(hh.me.plan.shed, [false, false, true, false]);
+      assert.deepEqual(hh.me.plan.attempt, [0, 3, 4, 0]);
+      assert.deepEqual(hh.me.plan.soc, [1, 2, 2, 1]);
+      assert.equal(hh.me.plan.socEnd, 1);
+      assert.deepEqual(hh.me.loads, [0, 3, 3, 0]);
+      assert.deepEqual(hh.me.loads, hh.me.plan.grid, 'me.loads is the grid draw');
+      assert.equal(hh.errs.length, 0, 'a fuse-tripping charge is not an error: ' + hh.errs);
+      console.log('  ✓ bat plan over WebSocket: me.plan / me.loads / me.fuseMax correct, 4/3 charge shed without error');
+      // B) a stale OLD-style message (no bat, no hems) still works and resets the battery plan
+      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2 });
+      await until(() => hh.me.sched.hems === null, 3000, 'old-style sched applied');
+      assert.deepEqual(hh.me.sched.bat, [0, 0, 0, 0]);
+      assert.deepEqual(hh.me.plan.bat, [0, 0, 0, 0]);
+      assert.deepEqual(hh.me.loads, [1, 2, 3, 1]);
+      assert.equal(hh.errs.length, 0, 'old-style message is not an error: ' + hh.errs);
+      console.log('  ✓ stale old-style {t:"sched",ev0,ev1,laundry} still works (bat defaults to zeros)');
+      // C) malformed bat / hems from a hostile client are normalised, not rejected, and never crash the server
+      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2, bat: [-1, 'x', {}, 9], hems: 'evil' });
+      await until(() => hh.me.sched.bat[0] === -1, 3000, 'malformed bat normalised');
+      assert.deepEqual(hh.me.sched.bat, [-1, 0, 0, 1]);
+      assert.equal(hh.me.sched.hems, null);
+      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2, bat: 'nope', hems: { x: 1 } });
+      await until(() => hh.me.sched.bat[0] === 0, 3000, 'non-array bat becomes zeros');
+      assert.equal(hh.errs.length, 0);
+      console.log('  ✓ malformed bat/hems over the wire are normalised (no error, no crash)');
+      // D) the plan we actually play with for the rest of the day
+      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2, bat: [-1, 1, 1, -1], hems: 'price' });
+      await until(() => hh.me.sched.hems === 'price', 3000, 'final bat plan');
+    }
     // mid-game reconnect of a phone using its token
     if (level === 2 && !reconnectDone) {
       const p = phones[1];
@@ -114,6 +154,22 @@ try {
     await until(() => host.state.phase === 'CLEARING', 5000, 'CLEARING');
     seen.add('CLEARING');
     assert.equal(host.state.market.final, true);
+    if (level === 1) {
+      const hh = batPhone;
+      await until(() => hh.state.phase === 'CLEARING' && hh.me.soc === 1, 3000, 'battery ends the day where the plan left it');
+      const fuse = host.state.ticker.find((e) => e.kind === 'fuse');
+      assert.ok(fuse, 'ticker reports the tripped Meterkast');
+      assert.ok(Number.isInteger(fuse.id) && fuse.slot === 2 && fuse.amount === 1 && fuse.actor === hh.me.name, JSON.stringify(fuse));
+      const ids = host.state.ticker.map((e) => e.id);
+      assert.ok(ids.every((x, i) => i === 0 || x < ids[i - 1]), 'ticker ids strictly decrease newest-first: ' + ids);
+      assert.deepEqual(host.state.hems, { price: 1, self: 0, trader: 0, manual: 2, total: 3 });
+      const row = host.state.plans.hh.find((x) => x.id === hh.id);
+      assert.equal(row.hems, 'price');
+      assert.deepEqual(row.bat, [-1, 1, 0, -1]);
+      assert.equal(hh.state.plans, undefined, 'plans stay host-only');
+      assert.deepEqual(hh.state.hems, host.state.hems, 'phones get the HEMS counts too');
+      console.log('  ✓ day-ahead: fuse ticker entry (kind/slot/amount/id), pub.hems counts, plans.hh hems+bat, soc = socEnd');
+    }
     host.send({ t: 'h:next' });
 
     if (level >= 3) {
@@ -165,6 +221,10 @@ try {
     if (level === 1) {
       const h = phones[0];
       assert.ok(h.state.results[h.id].stars >= 2, 'smart household earned stars at L1');
+      const r = batPhone.state.results[batPhone.id];
+      assert.equal(r.fuseTrips, 1, 'results report the fuse trip');
+      assert.ok(r.notes.some((n) => /^Battery:/.test(n)) && r.notes.some((n) => /Fuse trips: 1/.test(n)), r.notes.join(' | '));
+      assert.equal(h.state.results[h.id].fuseTrips, 0);
     }
     console.log(`  ✓ level ${level} complete: ${host.state.levelName}`);
     host.send({ t: 'h:next' });

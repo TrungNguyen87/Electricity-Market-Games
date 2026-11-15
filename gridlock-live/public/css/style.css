@@ -120,14 +120,15 @@ body.phone { min-height: 100dvh; padding-bottom: 190px; touch-action: manipulati
 /* ──────────── HOST ──────────── */
 body.host { height: 100vh; overflow: hidden; }
 .h-wrap { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
-.h-top { display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--panel); }
-.h-top .logo { font-weight: 900; font-size: 1.5rem; letter-spacing: .02em; }
+.h-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.h-top .logo { font-weight: 900; font-size: 1.5rem; letter-spacing: .02em; white-space: nowrap; }
+.h-top .timer { margin-left: auto; white-space: nowrap; } /* stays at the right edge even when the bar wraps to a second row (1600 px wide projectors) */
 .lv { display: flex; gap: 6px; }
-.lv span { padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-weight: 700; font-size: .95rem; opacity: .55; }
+.lv span { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-weight: 700; font-size: .95rem; opacity: .55; }
 .lv span.on { opacity: 1; border-color: var(--blue); background: #12315e; color: #fff; }
 .lv span.done { opacity: .9; border-color: var(--green); }
-.steps { display: flex; gap: 4px; }
-.steps span { padding: 4px 10px; border-radius: 8px; font-size: .85rem; font-weight: 700; background: var(--panel2); color: var(--mute); }
+.steps { display: flex; flex-wrap: wrap; gap: 4px; }
+.steps span { padding: 4px 8px; border-radius: 8px; font-size: .85rem; font-weight: 700; background: var(--panel2); color: var(--mute); white-space: nowrap; }
 .steps span.on { background: var(--amber); color: #2a1800; }
 .steps span.past { color: var(--green); }
 .h-body { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 14px; padding: 14px; min-height: 0; }
