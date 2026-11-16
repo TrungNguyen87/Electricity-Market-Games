@@ -12,9 +12,9 @@ then shows what changes as the difficulty rises.
 1. [The whole game in one minute](#1-the-whole-game-in-one-minute)
 2. [The difficulty ladder at a glance](#2-the-difficulty-ladder-at-a-glance)
 3. [Game Master guide](#3-game-master-guide)
-4. [🏠 Household guide](#4--household-guide)
-5. [⚡ Producer guide](#5--producer-guide)
-6. [🛡️ Grid Guardian guide](#6-️-grid-guardian-guide)
+4. [Household guide](#4-household-guide)
+5. [Producer guide](#5-producer-guide)
+6. [Grid Guardian guide](#6-grid-guardian-guide)
 7. [When the difficulty goes up — dials for the Game Master](#7-when-the-difficulty-goes-up--dials-for-the-game-master)
 8. [Cheat sheet, what the toys really are, FAQ](#8-cheat-sheet-what-the-toys-really-are-faq)
 
@@ -156,7 +156,7 @@ Then press **▶ Level 2**.
 
 ---
 
-## 4. 🏠 Household guide
+## 4. Household guide
 
 > 🎬 [Video 03 – Household](./videos/03-household.mp4)
 
@@ -217,7 +217,7 @@ Put the car **and** the laundry **and** a battery **Charge** in the same slot �
 
 ---
 
-## 5. ⚡ Producer guide
+## 5. Producer guide
 
 > 🎬 [Video 04 – Producer](./videos/04-producer.mp4)
 
@@ -266,7 +266,7 @@ You own power plants. **Your goal: sell as many bricks as you can at the best pr
 
 ---
 
-## 6. 🛡️ Grid Guardian guide
+## 6. Grid Guardian guide
 
 > 🎬 [Video 05 – Guardian](./videos/05-guardian.mp4)
 

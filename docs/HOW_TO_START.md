@@ -2,7 +2,7 @@
 
 **Goal:** from "I just got the code" to "everybody is in the lobby and I press START" in about **10 minutes**.
 
-> 🎬 Prefer to watch? **[Video 01 – Start the game](./videos/01-start-the-game.mp4)** shows every step below (≈ 90 s).
+> 🎬 Prefer to watch? **[Video 01 – Start the game](./videos/01-start-the-game.mp4)** shows every step below (≈ 100 s).
 > Next step after this page: **[Gameplay tutorial](./GAMEPLAY_TUTORIAL.md)** (what the Game Master and each role do).
 
 ```
