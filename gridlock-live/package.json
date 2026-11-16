@@ -4,11 +4,15 @@
   "description": "GridLock Live - real-time multiplayer Dutch electricity market classroom game (phones + host screen)",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server/server.js",
     "dev": "node --watch server/server.js",
-    "test": "node test/engine.test.js && node test/simulate.js"
+    "test": "node test/run-all.js",
+    "shoot": "node test/visual/shoot.mjs",
+    "record": "node test/video/record.mjs"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

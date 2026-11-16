@@ -1,0 +1,83 @@
+1
+00:00:00,040 --> 00:00:04,190
+Run a level as the Game Master - Level 1, from the briefing to the next level
+
+2
+00:00:04,190 --> 00:00:10,320
+The Game Master card is your script. First what to say out loud, then what to ask the room.
+
+3
+00:00:10,320 --> 00:00:15,160
+Scroll the card down for a tip that is only for you, the Game Master.
+
+4
+00:00:15,160 --> 00:00:19,280
+When everybody has read the briefing, press Start level.
+
+5
+00:00:19,280 --> 00:00:29,360
+Everyone plans at the same time. Watch the towers: every change moves the price tags.
+
+6
+00:00:29,360 --> 00:00:36,360
+Phones count too: Sanne moves her laundry to the sunny afternoon.
+
+7
+00:00:36,360 --> 00:00:41,480
+The row at the bottom shows who is ready. A lock means the player is done.
+
+8
+00:00:41,480 --> 00:00:48,080
+The brass timer counts down for everybody. With Auto-advance on, the game moves on by itself at zero.
+
+9
+00:00:48,080 --> 00:00:54,680
+Need more time? +30 s. Need a break? Pause stops the clock for everybody.
+
+10
+00:00:54,680 --> 00:00:58,680
+Everybody ready? Press Close planning & clear market.
+
+11
+00:00:58,680 --> 00:01:07,720
+The market clears: the cheapest bricks pour in first, sun and wind before gas.
+
+12
+00:01:07,720 --> 00:01:13,560
+The last brick we need sets the price for everybody. The crown marks the dearest hour.
+
+13
+00:01:13,560 --> 00:01:24,160
+Did the room miss it? Replay clearing pours the bricks in again.
+
+14
+00:01:24,160 --> 00:01:27,120
+Press Continue to see the results.
+
+15
+00:01:27,120 --> 00:01:35,120
+A story card explains what just happened and names the real-world idea.
+
+16
+00:01:35,120 --> 00:01:38,160
+Got it closes the card.
+
+17
+00:01:38,160 --> 00:01:45,640
+Replay reveal brings it back any time.
+
+18
+00:01:45,640 --> 00:01:49,800
+The leaderboard ranks players by stars first, then euros.
+
+19
+00:01:49,800 --> 00:02:00,200
+Announce puts your own message on the news feed.
+
+20
+00:02:00,200 --> 00:02:04,760
+Ready for more? Press Level 2.
+
+21
+00:02:04,760 --> 00:02:08,360
+Next: Household: plan the smart home

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GridLock Art Lab</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/art.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧱%3C/text%3E%3C/svg%3E">
+<style>
+  /* lab-only layout: NOT part of the shared primitives */
+  body { padding-bottom: 60px; }
+  html.grey body > * { filter: grayscale(1); }
+  .lab-bar { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .lab-bar h1 { font-size: 1.15rem; margin-right: auto; }
+  .lab-bar .btn { min-height: 44px; padding: 8px 12px; font-size: .9rem; }
+  .lab-bar .btn[aria-pressed="true"] { outline: 3px solid var(--blue); }
+  .lab-wrap { max-width: 1180px; margin: 0 auto; padding: 14px 16px 0; display: flex; flex-direction: column; gap: 22px; }
+  .lab-sec > h2 { font-size: 1.15rem; margin: 0 0 4px; }
+  .lab-sec > p { margin: 0 0 10px; color: var(--mute); font-size: .9rem; max-width: 80ch; }
+  .lab-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+  .lab-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .lab-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .78rem; color: var(--mute); text-align: center; }
+  .lab-cap { font-size: .78rem; color: var(--mute); overflow-wrap: anywhere; max-width: 100%; }
+  .lab-stage { padding: 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+  .lab-stage.dark { background: #101a30; color: #e8ecf8; } .lab-stage.dark .lab-cell, .lab-stage.dark .lab-cap { color: #aab6d6; }
+  .lab-stage.pad { padding: 18px; }
+  .lab-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: .85rem; }
+  .lab-ctl input[type=range] { flex: 1; min-width: 160px; accent-color: var(--blue); min-height: 32px; }
+  .lab-towers { display: grid; grid-template-columns: auto repeat(4, minmax(110px, 1fr)); gap: 14px; align-items: end; padding: 22px 16px 16px; border-radius: 14px; }
+  .lab-towers .col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .lab-towers .nm { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; font-size: .85rem; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+  .gl-tower { display: flex; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; width: calc(var(--tw, 38px) * .84375 * 2 + 2px); }
+  .gl-tower > .gl-brick { margin-top: calc(var(--bs, 38px) * -.5); }
+  .lab-cyl-wrap { position: relative; }
+  .lab-cyl-wrap .gl-waterline { position: absolute; left: -26px; right: -26px; margin: 0; z-index: 5; }
+  .lab-table { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; padding: 26px 18px; border-radius: 16px; align-items: end; }
+  .lab-checks { font: 600 .85rem/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  .lab-checks .ok { color: var(--green); } .lab-checks .bad { color: var(--red); font-weight: 900; }
+  .wire-demo { width: 100%; height: 90px; }
+  .wire-demo path { stroke: #ffd23a; } .wire-demo path.b { stroke: #4aa3ff; }
+  .wallet-chip { margin-left: 6px; }
+  @media (max-width: 640px) { .lab-bar { position: static; } .lab-towers { grid-template-columns: repeat(2, 1fr); } .lab-towers .rail-col { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<div class="lab-bar" role="toolbar" aria-label="Lab controls">
+  <h1>GridLock Art Lab <span class="mute" style="font-weight:600;font-size:.8rem">primitives style guide</span></h1>
+  <button class="btn" id="b-theme" aria-pressed="false" data-lab="theme">Theme: auto</button>
+  <button class="btn" id="b-motion" aria-pressed="false" data-lab="motion">Motion: normal</button>
+  <button class="btn" id="b-sound" aria-pressed="false" data-lab="sound">Sound: on</button>
+  <button class="btn" id="b-grey" aria-pressed="false" data-lab="grey">Greyscale: off</button>
+  <span id="wallet" class="wallet-chip" aria-label="wallet target for flying coins"></span>
+</div>
+
+<main class="lab-wrap" id="lab-root">
+
+  <section class="lab-sec" id="s-bricks">
+    <h2>1 &middot; Bricks</h2>
+    <p>Translucent isometric cubes with an engraved icon. Seven kinds, four sizes. Each brick is two DOM elements (an svg with role=img and a use of the shared sprite).</p>
+    <div class="lab-stage dark pad" id="brick-gallery"></div>
+    <div class="lab-stage pad" style="margin-top:10px" id="brick-sizes"></div>
+  </section>
+
+  <section class="lab-sec" id="s-grey">
+    <h2>2 &middot; Greyscale check</h2>
+    <p>The same bricks forced to greyscale (CSS filter on this strip only): all six kinds must stay distinguishable by icon, pattern and brightness.</p>
+    <div class="lab-stage dark pad" id="brick-grey" style="filter:grayscale(1)"></div>
+  </section>
+
+  <section class="lab-sec" id="s-towers">
+    <h2>3 &middot; Glass cylinders, price rail, demand waterline</h2>
+    <p>Solar, then wind, then gas pour in; the white waterline marks demand. Press <b>Pour</b> to replay the drop-in. Wood surface = <code>.gl-wood</code>.</p>
+    <div class="lab-row" style="margin-bottom:8px"><button class="btn small" data-lab="pour">Pour bricks</button><button class="btn small" data-lab="pop">Pop one brick</button></div>
+    <div class="lab-towers gl-wood shelf" id="towers"></div>
+  </section>
+
+  <section class="lab-sec" id="s-coins">
+    <h2>4 &middot; Coins and floating money</h2>
+    <p>Coin chips for plus, minus and plain amounts; the flying versions use <code>GL.fx.coin</code> (click a button).</p>
+    <div class="lab-stage pad">
+      <div class="lab-row" id="coin-row"></div>
+      <div class="lab-row" style="margin-top:14px">
+        <button class="btn small good" data-lab="coin+">Fly +&euro;45</button>
+        <button class="btn small bad" data-lab="coin-">Fly &minus;&euro;20</button>
+        <button class="btn small" data-lab="coinTo">Fly +&euro;90 to the wallet</button>
+        <button class="btn small" data-lab="floatText">GL.floatText (legacy)</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-sec" id="s-dials">
+    <h2>5 &middot; Dials</h2>
+    <p>Semicircular brass gauges. The needle is a persistent node: moving a slider re-renders through <code>GL.morph</code> and the needle swings by CSS transition.</p>
+    <div class="lab-grid">
+      <div class="lab-stage dark pad"><div id="dial-fuse"></div>
+        <div class="lab-ctl"><label for="r-load">Grid draw</label><input type="range" id="r-load" min="0" max="4" step="1" value="2" data-lab="load"><output id="o-load">2</output></div></div>
+      <div class="lab-stage pad"><div id="dial-hz"></div>
+        <div class="lab-ctl"><label for="r-hz">Frequency</label><input type="range" id="r-hz" min="49.5" max="50.5" step="0.01" value="50" data-lab="hz"><output id="o-hz">50.00</output></div></div>
+    </div>
+    <div class="lab-row lab-stage pad" style="margin-top:14px" id="dial-small"></div>
+  </section>
+
+  <section class="lab-sec" id="s-switches">
+    <h2>6 &middot; Rocker switches and the brass lever</h2>
+    <p>Rockers are real buttons with <code>aria-pressed</code> and <code>data-act</code>; the lever stops are buttons with <code>data-value</code>. Click them: the lab re-renders through <code>GL.morph</code>.</p>
+    <div class="lab-grid">
+      <div class="lab-stage pad" id="rockers"></div>
+      <div class="lab-stage pad" id="levers"></div>
+    </div>
+  </section>
+
+  <section class="lab-sec" id="s-panels">
+    <h2>7 &middot; Panels, plaques, meeples</h2>
+    <div class="lab-grid" id="panels"></div>
+  </section>
+
+  <section class="lab-sec" id="s-sky">
+    <h2>8 &middot; Time-slot skies</h2>
+    <div class="lab-stage pad"><div class="gl-sky-strip" id="sky-strip"></div><div class="lab-row" style="margin-top:12px" id="sky-single"></div></div>
+  </section>
+
+  <section class="lab-sec" id="s-fx">
+    <h2>9 &middot; Motion, effects, sound</h2>
+    <p>Every animation stops under reduced motion (toggle above) and still reads: the cracked brick keeps its glow, the dial its zone word, the wire its dots.</p>
+    <div class="lab-grid">
+      <div class="lab-stage pad" id="fx-shake"><div class="lab-row" style="align-items:center">
+        <button class="btn" data-lab="clack">Clack shake</button><button class="btn" data-lab="trip">Trip shake</button>
+        <button class="btn" data-lab="burst:spark">Sparks</button><button class="btn" data-lab="burst:fuse">Fuse sparks</button><button class="btn" data-lab="burst:good">Cheer</button><button class="btn" data-lab="burst:crack">Embers</button>
+        <button class="btn" data-lab="haptic">Haptic</button></div>
+        <div class="lab-row" id="shake-target" style="margin-top:14px;align-items:center"></div></div>
+      <div class="lab-stage dark pad"><svg class="wire-demo" viewBox="0 0 320 90" aria-label="Particle flow wires"><path class="gl-flow" d="M10 20C80 20 90 60 160 60S250 20 310 20"/><path class="gl-flow b rev" style="--spd:2" d="M10 70C80 70 110 30 170 30S260 70 310 70"/></svg>
+        <div class="lab-row" id="spin-row" style="margin-top:6px;align-items:center"></div></div>
+    </div>
+    <div class="lab-stage pad" style="margin-top:14px"><div class="lab-row" id="sfx-row"></div><div class="lab-cap" id="sfx-info" style="margin-top:8px"></div></div>
+  </section>
+
+  <section class="lab-sec" id="s-table">
+    <h2>10 &middot; The table (all together)</h2>
+    <p>A wooden table with brass, glass and tokens: the mood of docs/art/01.</p>
+    <div class="lab-table gl-wood shelf" id="table"></div>
+  </section>
+
+  <section class="lab-sec" id="s-perf">
+    <h2>11 &middot; Cost</h2>
+    <div class="lab-stage pad"><div id="perf-box" style="display:flex;flex-wrap:wrap;gap:1px;max-height:150px;overflow:hidden"></div><div class="lab-checks" id="perf-out"></div></div>
+  </section>
+
+  <section class="lab-sec" id="s-checks">
+    <h2>12 &middot; Self-checks</h2>
+    <div class="lab-stage pad"><div class="lab-checks" id="checks"></div></div>
+  </section>
+</main>
+
+<!-- load order (contract 3): common -> content -> morph -> sfx -> fx -> art -->
+<script src="/js/common.js"></script>
+<script src="/js/content.js"></script>
+<script src="/js/morph.js"></script>
+<script src="/js/sfx.js"></script>
+<script src="/js/fx.js"></script>
+<script src="/js/art.js"></script>
+<script>
+(function () {
+  const A = GL.art;
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const S = { load: 2, hz: 50, lv: 2, lv2: 1, rk: { 1: true, 2: false, 3: true }, hems: true, preset: 'price', theme: 'auto', motion: 'normal', grey: false };
+
+  // ───────────── 1 bricks ─────────────
+  const KINDS = ['solar', 'wind', 'gas', 'import', 'cracked', 'battery', 'ghost'];
+  const NAME = { solar: 'Solar', wind: 'Wind', gas: 'Gas', import: 'Import', cracked: 'Cracked', battery: 'Battery', ghost: 'Ghost' };
+  $('brick-gallery').innerHTML = '<div class="lab-row" style="justify-content:space-around;align-items:flex-end">' +
+    KINDS.map((k) => `<div class="lab-cell">${A.brick(k, { size: 'l', glow: k !== 'ghost' && k !== 'cracked' })}<b>${NAME[k]}</b></div>`).join('') + '</div>';
+  $('brick-sizes').innerHTML = '<div class="lab-row" style="justify-content:space-around">' + KINDS.map((k) =>
+    `<div class="lab-cell"><div class="lab-row" style="align-items:flex-end;gap:4px">${['xs', 's', 'm', 'l'].map((s) => A.brick(k, { size: s })).join('')}</div>${NAME[k]}</div>`).join('') + '</div>';
+  $('brick-grey').innerHTML = '<div class="lab-row" style="justify-content:space-around;align-items:flex-end">' +
+    ['solar', 'wind', 'gas', 'import', 'cracked', 'battery'].map((k) => `<div class="lab-cell">${A.brick(k, { size: 'l' })}<div>${A.brick(k, { size: 's' })}${A.brick(k, { size: 'xs' })}</div><b>${NAME[k]}</b></div>`).join('') + '</div>';
+
+  // ───────────── 3 towers ─────────────
+  const SLOTS = [{ solar: 6, wind: 6, gas: 7, demand: 12 }, { solar: 6, wind: 6, gas: 3, demand: 8 }, { solar: 8, wind: 6, gas: 6, demand: 14 }, { solar: 0, wind: 4, gas: 6, demand: 8 }];
+  function towers(anim) {
+    const bs = 38;
+    let h = `<div class="col rail-col"><div class="gl-rail" style="height:230px;color:#fff">
+      <div class="gl-rail-item k-solar"><span class="gl-rail-ic">${A.icon('sun', { size: 26 })}</span><span><small>Solar</small><b>&euro;0</b></span></div>
+      <div class="gl-rail-item k-wind"><span class="gl-rail-ic">${A.icon('turbine', { size: 26 })}</span><span><small>Wind</small><b>&euro;10</b></span></div>
+      <div class="gl-rail-item k-gas"><span class="gl-rail-ic">${A.icon('flame', { size: 26 })}</span><span><small>Gas</small><b>&euro;90</b></span></div></div></div>`;
+    SLOTS.forEach((s, i) => {
+      const n = s.solar + s.wind + s.gas;
+      const wl = 8 + 0.5 * bs + Math.ceil(s.demand / 2) * 0.5 * bs;
+      const price = s.demand > s.solar + s.wind ? '€90' : s.demand > s.solar ? '€10' : '€0';
+      let b = '';
+      let k = 0;
+      ['solar', 'wind', 'gas'].forEach((kind) => { for (let j = 0; j < s[kind]; j++) b += A.brick(kind, { size: 'm', anim: anim || '', i: k++ }); });
+      h += `<div class="col"><span class="nm">${A.icon(A.slotSky(i).key, { size: 20 })} ${A.slotSky(i).name}</span>
+        <div class="lab-cyl-wrap"><div class="gl-cyl" style="--cw:104px;--ch:${Math.max(220, Math.ceil(n / 2) * 19 + 70)}px"><div class="gl-tower">${b}</div></div>
+        <div class="gl-waterline" style="bottom:${wl}px"><b>${s.demand} Bricks</b></div></div>${A.coin(price, { kind: 'plain', size: 'm' })}</div>`;
+    });
+    $('towers').innerHTML = h;
+  }
+  towers();
+
+  // ───────────── 4 coins ─────────────
+  $('coin-row').innerHTML = [A.coin('+45', { kind: 'plus' }), A.coin('−20', { kind: 'minus' }), A.coin('90', { kind: 'plain' }), A.coin('+€45', { kind: 'plus', size: 'l' }), A.coin('−€20', { kind: 'minus', size: 'l' }), A.coin('€90', { kind: 'plain', size: 's' }),
+    A.coin('€', { round: true, size: 's' }), A.coin('€', { round: true }), A.coin('€', { round: true, size: 'l' }), A.coin('+€5', { round: true, kind: 'plus', size: 'l' }), A.coin('−€5', { round: true, kind: 'minus', size: 'l' })].join('');
+  const wallet = () => document.querySelector('#wallet');
+  $('wallet').innerHTML = A.coin('€1,000', { kind: 'plain', size: 's' });
+
+  // ───────────── 5 dials (morph-rendered) ─────────────
+  const fuseDial = () => A.dial({ min: 0, max: 4, value: S.load, label: 'Grid draw', valueText: S.load + '/3', size: 'l',
+    zones: [{ from: 0, to: 2, cls: 'ok', label: 'SAFE' }, { from: 2, to: 3, cls: 'warn', label: 'MAX' }, { from: 3, to: 4, cls: 'bad', label: 'OVERLOAD', short: 'OVER' }], ticks: [0, 1, 2, 3, 4] });
+  const hzDial = () => A.dial({ min: 49.5, max: 50.5, value: S.hz, face: 'parch', label: 'System frequency', size: 'l', valueText: S.hz.toFixed(2) + ' Hz',
+    zones: [{ from: 49.5, to: 49.6, cls: 'bad', label: 'Blackout' }, { from: 49.6, to: 49.85, cls: 'warn', label: 'Warning' }, { from: 49.85, to: 50.15, cls: 'ok', label: 'Safe' }, { from: 50.15, to: 50.4, cls: 'warn', label: 'Warning' }, { from: 50.4, to: 50.5, cls: 'bad', label: 'Blackout' }],
+    ticks: [{ v: 49.5, label: '49.5' }, { v: 49.75, label: '49.75' }, { v: 50, label: '50' }, { v: 50.25, label: '50.25' }, { v: 50.5, label: '50.5' }] });
+  const smallDials = () => [
+    A.dial({ min: 0, max: 4, value: 1, label: 'Grid draw', valueText: '1/3', size: 's', zones: [{ from: 0, to: 2, cls: 'ok', label: 'SAFE' }, { from: 2, to: 3, cls: 'warn', label: 'MAX' }, { from: 3, to: 4, cls: 'bad', label: 'OVERLOAD' }], ticks: [0, 1, 2, 3, 4] }),
+    A.dial({ min: 0, max: 4, value: 3, label: 'Grid draw', valueText: '3/3', size: 'xs', zones: [{ from: 0, to: 2, cls: 'ok' }, { from: 2, to: 3, cls: 'warn' }, { from: 3, to: 4, cls: 'bad' }], ticks: [0, 2, 4] }),
+    A.dial({ min: 0, max: 4, value: 4, label: 'Overload!', valueText: '4/3', size: 's', sublabel: 'FUSE TRIPPED', zones: [{ from: 0, to: 2, cls: 'ok' }, { from: 2, to: 3, cls: 'warn' }, { from: 3, to: 4, cls: 'bad', label: 'OVERLOAD', short: 'OVER' }], ticks: [0, 1, 2, 3, 4] }),
+  ].join('');
+
+  // ───────────── 6 rockers / levers ─────────────
+  const rockers = () => `<div class="lab-row" style="align-items:flex-start;gap:18px">
+      ${A.rocker({ on: S.rk[1], label: 'Group 1: Kitchen', onLabel: 'AAN', offLabel: 'UIT', act: 'lab:rk', data: { id: 1 } })}
+      ${A.rocker({ on: S.rk[2], label: 'Group 2: EV charger', onLabel: 'AAN', offLabel: 'UIT', act: 'lab:rk', data: { id: 2 } })}
+      ${A.rocker({ on: S.rk[3], label: 'Main switch', act: 'lab:rk', data: { id: 3 } })}
+      ${A.rocker({ on: true, label: 'Locked', onLabel: 'AAN', disabled: true })}</div>
+    <div style="margin-top:14px">${A.rocker({ on: S.hems, style: 'pill', label: 'Smart HEMS Autopilot', act: 'lab:hems' })}</div>
+    <div class="lab-cap" style="margin-top:8px">state: ${JSON.stringify(S.rk)} hems ${S.hems}</div>`;
+  const levers = () => `<div class="lab-row" style="justify-content:space-around;align-items:flex-start">
+      <div class="lab-cell">${A.lever({ value: S.lv, max: 3, act: 'lab:lv', label: 'Gas turbines', data: { id: 'a' } })}<b>Gas turbines: ${S.lv}</b></div>
+      <div class="lab-cell">${A.lever({ value: S.lv2, max: 2, act: 'lab:lv', size: 's', label: 'Small lever', data: { id: 'b' } })}<b>Small: ${S.lv2}</b></div></div>`;
+
+  // ───────────── 7 panels ─────────────
+  $('panels').innerHTML =
+    A.panel(`<div class="lab-row" style="align-items:center">${A.meeple('blue', { size: 'm' })}<span>Navy panel (default in dark).</span></div><p class="mute" style="margin:6px 0 0">Brass frame with rivets.</p>`, { title: 'Meterkast (3x25 A)' }) +
+    A.panel(`Parchment panel, always light.${'<br>' + A.plaque('Engraved nameplate', { size: 's' })}`, { cls: 'parch', title: 'Parchment' }) +
+    A.panel(`Iron panel with copper-less frame.<br>${A.coin('+€90', { kind: 'plus' })} ${A.coin('−€20', { kind: 'minus' })}`, { cls: 'iron', title: 'Iron' }) +
+    A.panel(`Copper-framed panel.`, { cls: 'copper navy', title: 'Copper' }) +
+    `<div class="lab-stage pad"><div class="lab-row" style="align-items:center">${A.plaque('Offer')} ${A.plaque('Needs repair', { cls: 'red' })} ${A.plaque('Wood sign', { cls: 'wood' })} ${A.plaque('Dark', { cls: 'dark' })} ${A.plaque('Large', { size: 'l' })}</div>
+      <div class="lab-row" style="margin-top:12px;align-items:flex-end">${['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'teal', 'white', 'black', 'brown'].map((c) => A.meeple(c, { size: 'm', shadow: true })).join('')}${A.meeple('#e0344a', { size: 'xs' })}${A.meeple('#e0344a', { size: 's' })}${A.meeple('#e0344a', { size: 'l' })}</div>
+      <div style="margin-top:12px"><span class="gl-emboss" style="font-size:1.3rem;background:#233">Embossed</span> <span class="gl-engraved" style="font-size:1.3rem;background:#e6d29c;padding:0 6px">Engraved</span> <span class="gl-brass-text" style="font-size:1.6rem">Brass text</span></div>
+      <div class="gl-hazard" style="margin-top:12px;height:12px"></div></div>`;
+
+  // ───────────── 8 sky ─────────────
+  $('sky-strip').innerHTML = [0, 1, 2, 3].map((i) => A.sky(i)).join('');
+  $('sky-single').innerHTML = `<div style="width:150px">${A.sky('Night', { label: true })}</div><div style="width:150px">${A.sky('afternoon')}</div><div style="width:60px">${A.sky(3, { label: false })}</div>` +
+    `<code class="lab-cap">${JSON.stringify(A.slotSky(2))}</code>`;
+
+  // ───────────── 9 fx ─────────────
+  $('shake-target').innerHTML = `<div id="shk" style="display:inline-flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)">${A.rocker({ on: false, label: 'Main fuse', onLabel: 'AAN', offLabel: 'UIT' })}${A.brick('cracked', { size: 'l' })}${A.brick('import', { size: 'm', glow: true })}<span id="trip-note" style="font-weight:800">Fuse OK</span></div>`;
+  $('spin-row').innerHTML = `<svg class="gl-spin" width="60" height="60" viewBox="0 0 100 100" aria-label="spinning turbine"><g fill="#6ccbff"><circle cx="50" cy="50" r="7"/><path d="M50 50L44 6Q50 0 56 6Z"/><path d="M50 50L44 6Q50 0 56 6Z" transform="rotate(120 50 50)"/><path d="M50 50L44 6Q50 0 56 6Z" transform="rotate(240 50 50)"/></g></svg><span class="lab-cap">gl-spin</span>
+    ${A.brick('cracked', { size: 'l' })}<span class="lab-cap">crack pulse</span>${A.brick('solar', { size: 'l', anim: 'pop' })}<span class="lab-cap">pop</span>`;
+  const sfxNames = GL.sfx.names;
+  $('sfx-row').innerHTML = sfxNames.map((n) => `<button class="btn small" data-lab="sfx:${n}">${n}</button>`).join('');
+
+  // ───────────── 10 table ─────────────
+  const cyl = (kind, n) => `<div class="gl-cyl" style="--cw:92px;--ch:200px"><div class="gl-tower">${A.bricks(kind, n, { size: 'm' })}</div></div>`;
+  $('table').innerHTML = `<div style="display:flex;gap:6px;justify-content:center">${cyl('solar', 8)}${cyl('wind', 6)}${cyl('gas', 4)}</div>
+    <div>${A.panel(`<div class="lab-row" style="justify-content:center">${A.dial({ min: 49.5, max: 50.5, value: 50.02, face: 'parch', size: 's', label: 'Hz', valueText: '50.02', zones: [{ from: 49.5, to: 49.6, cls: 'bad' }, { from: 49.6, to: 49.85, cls: 'warn' }, { from: 49.85, to: 50.15, cls: 'ok', label: 'Safe' }, { from: 50.15, to: 50.4, cls: 'warn' }, { from: 50.4, to: 50.5, cls: 'bad' }], ticks: [49.5, 50, 50.5] })}</div>`, { title: 'Balance', cls: 'navy' })}</div>
+    <div><div class="lab-row" style="justify-content:center;align-items:flex-end">${A.meeple('red', { shadow: true })}${A.meeple('blue', { shadow: true, size: 'l' })}${A.meeple('yellow', { shadow: true })}${A.meeple('green', { shadow: true, size: 's' })}</div>
+      <div class="lab-row" style="justify-content:center;margin-top:12px">${A.coin('€', { round: true, size: 'l' })}${A.coin('€', { round: true })}${A.coin('+€45', { kind: 'plus' })}</div>
+      <div class="lab-row" style="justify-content:center;margin-top:12px">${A.bricks('battery', 3, { size: 's' })}${A.bricks('cracked', 2, { size: 's' })}${A.bricks('ghost', 2, { size: 's' })}</div></div>`;
+
+  // ───────────── live (morph) sections ─────────────
+  function renderLive() {
+    GL.morph($('dial-fuse'), fuseDial());
+    GL.morph($('dial-hz'), hzDial());
+    GL.morph($('dial-small'), smallDials());
+    GL.morph($('rockers'), rockers());
+    GL.morph($('levers'), levers());
+    $('o-load').textContent = S.load; $('o-hz').textContent = S.hz.toFixed(2);
+  }
+  renderLive();
+
+  // ───────────── toolbar + actions ─────────────
+  function sync() {
+    $('b-theme').textContent = 'Theme: ' + S.theme; $('b-theme').setAttribute('aria-pressed', S.theme !== 'auto');
+    $('b-motion').textContent = 'Motion: ' + S.motion; $('b-motion').setAttribute('aria-pressed', S.motion === 'reduced');
+    $('b-sound').textContent = 'Sound: ' + (GL.sfx.muted ? 'off' : 'on'); $('b-sound').setAttribute('aria-pressed', !GL.sfx.muted);
+    $('b-grey').textContent = 'Greyscale: ' + (S.grey ? 'on' : 'off'); $('b-grey').setAttribute('aria-pressed', S.grey);
+  }
+  function setTheme(t) { S.theme = t; if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); sync(); }
+  function setMotion(m) { S.motion = m; if (m === 'reduced') root.setAttribute('data-motion', 'reduce'); else root.removeAttribute('data-motion'); sync(); }
+  function setGrey(g) { S.grey = g; root.classList.toggle('grey', g); sync(); }
+  window.addEventListener('gl:sfx', sync);
+
+  const FX = {
+    clack: () => { GL.fx.shake($('shk'), { kind: 'clack' }); GL.sfx.play('clack'); GL.fx.haptic('clack'); $('trip-note').textContent = 'Fuse OK'; },
+    trip: () => { GL.fx.shake($('shk'), { kind: 'trip' }); GL.fx.burst($('shk'), 'fuse'); GL.sfx.play('alarm'); GL.fx.haptic('alarm'); $('trip-note').textContent = 'FUSE TRIPPED ⚡ (icon + words, not only a shake)'; },
+    haptic: () => GL.fx.haptic('win'),
+  };
+  document.addEventListener('click', (ev) => {
+    const el = ev.target.closest('[data-lab],[data-act]');
+    if (!el) return;
+    const lab = el.getAttribute('data-lab');
+    const act = el.getAttribute('data-act');
+    if (act === 'lab:rk') { const id = el.dataset.id; S.rk[id] = !S.rk[id]; GL.sfx.play('clack'); renderLive(); return; }
+    if (act === 'lab:hems') { S.hems = !S.hems; GL.sfx.play('click'); renderLive(); return; }
+    if (act === 'lab:lv') { const v = +el.dataset.value; if (el.dataset.id === 'a') S.lv = v; else S.lv2 = v; GL.sfx.play('click'); renderLive(); return; }
+    if (!lab) return;
+    if (lab === 'theme') setTheme({ auto: 'dark', dark: 'light', light: 'auto' }[S.theme]);
+    else if (lab === 'motion') setMotion(S.motion === 'normal' ? 'reduced' : 'normal');
+    else if (lab === 'sound') { GL.sfx.toggle(); sync(); }
+    else if (lab === 'grey') setGrey(!S.grey);
+    else if (lab === 'pour') towers('pour');
+    else if (lab === 'pop') { const f = document.querySelector('#spin-row .gl-brick.pop'); if (f) { f.classList.remove('pop'); void f.getBoundingClientRect(); f.classList.add('pop'); } GL.sfx.play('click'); }
+    else if (lab === 'coin+') { GL.fx.coin(el, '+€45', true); GL.sfx.play('coin'); }
+    else if (lab === 'coin-') { GL.fx.coin(el, '−€20', false); GL.sfx.play('click'); }
+    else if (lab === 'coinTo') { GL.fx.coin(el, '+€90', true, { to: '#wallet' }); GL.sfx.play('coin'); }
+    else if (lab === 'floatText') GL.floatText('+€10', true);
+    else if (lab.indexOf('burst:') === 0) { GL.fx.burst(el, lab.slice(6)); GL.sfx.play(lab.slice(6) === 'good' ? 'ding' : 'whoosh'); }
+    else if (lab.indexOf('sfx:') === 0) { const ok = GL.sfx.play(lab.slice(4)); $('sfx-info').textContent = lab.slice(4) + ' -> ' + (ok ? 'played' : GL.sfx.muted ? 'muted' : 'not played (no audio / no gesture yet)'); }
+    else if (FX[lab]) FX[lab]();
+  });
+  document.addEventListener('input', (ev) => {
+    const el = ev.target;
+    if (el.id === 'r-load') { S.load = +el.value; renderLive(); }
+    if (el.id === 'r-hz') { S.hz = +el.value; renderLive(); }
+  });
+
+  // query params for automation: ?theme=light&motion=reduce&grey=1
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme') === 'dark' || q.get('theme') === 'light') setTheme(q.get('theme'));
+  if (q.get('motion') === 'reduce') setMotion('reduced');
+  if (q.get('grey') === '1') setGrey(true);
+  sync();
+
+  // ───────────── 11 perf ─────────────
+  function perf() {
+    const box = $('perf-box');
+    const kinds = ['solar', 'wind', 'gas', 'import', 'cracked', 'battery'];
+    const t0 = performance.now();
+    let h = '';
+    for (let i = 0; i < 80; i++) h += A.brick(kinds[i % kinds.length], { size: 's' });
+    box.innerHTML = h;
+    const t1 = performance.now();
+    const els = box.querySelectorAll('*').length;
+    $('perf-out').textContent = `80 bricks: ${els} elements in the DOM = ${(els / 80).toFixed(2)} per brick; build+insert ${(t1 - t0).toFixed(1)} ms; html ${(h.length / 1024).toFixed(1)} kB (${Math.round(h.length / 80)} B per brick)`;
+    return { els, per: els / 80, ms: t1 - t0 };
+  }
+  window.__perf = perf();
+
+  // ───────────── 12 self-checks ─────────────
+  const out = [];
+  const T = (name, ok, extra) => out.push(`<span class="${ok ? 'ok' : 'bad'}">${ok ? 'PASS' : 'FAIL'}</span> ${name}${extra ? ' &mdash; ' + extra : ''}`);
+  const tmp = document.createElement('div');
+  tmp.innerHTML = A.brick('solar', { size: 'm' });
+  const b = tmp.firstElementChild;
+  T('brick: role=img + aria-label', b.getAttribute('role') === 'img' && b.getAttribute('aria-label') === 'Solar brick', b.getAttribute('aria-label'));
+  T('brick: 2 elements (svg + use)', tmp.querySelectorAll('*').length === 2);
+  T('brick: unknown kind falls back to ghost', /k-ghost/.test(A.brick('nope')));
+  T('brick: label is escaped', !/<img/.test(A.brick('solar', { label: '<img src=x onerror=1>' })));
+  T('plaque: text is escaped', A.plaque('<img src=x onerror=1>').indexOf('<img') < 0);
+  T('coin: text is escaped', A.coin('<b>x</b>').indexOf('<b>x') < 0);
+  T('panel: title is escaped', A.panel('x', { title: '"><script>' }).indexOf('<script>') < 0);
+  T('rocker: aria-pressed + data-act + data', /aria-pressed="true"/.test(A.rocker({ on: true, act: 'a:b', data: { dayIndex: 2 } })) && /data-act="a:b"/.test(A.rocker({ act: 'a:b' })) && /data-day-index="2"/.test(A.rocker({ act: 'a:b', data: { dayIndex: 2 } })));
+  T('rocker: rejects hostile data keys', A.rocker({ data: { 'x" onclick="1': 1 } }).indexOf('onclick') < 0);
+  T('lever: stops carry data-value', (A.lever({ value: 1, max: 3, act: 'x:y' }).match(/data-value="\d"/g) || []).length === 4);
+  T('meeple: hostile colour is rejected', A.meeple('red;background:url(x)').indexOf('url(') < 0);
+  T('dial: role=meter + aria values', /role="meter"/.test(A.dial({ min: 0, max: 4, value: 2 })) && /aria-valuenow="2"/.test(A.dial({ min: 0, max: 4, value: 2 })));
+  T('dial: needle is a CSS-transform node', /class="gl-needle" style="transform:rotate\(0deg\)"/.test(A.dial({ min: 0, max: 4, value: 2 })));
+  T('sky: stringifies to HTML and carries data', String(A.sky(1)).indexOf('gl-sky') >= 0 && A.sky(1).gradient.indexOf('linear-gradient') === 0 && A.slotSky('Evening').i === 3);
+  T('palette: token values', A.palette.solar === '#c6e03a' && A.palette.crackGlow === '#ff4a2a' && A.palette.skyEvening === '#6b3fa0');
+  T('sprite injected once', document.querySelectorAll('#gl-sprite').length === 1 && !!document.getElementById('gl-b-cracked'));
+  T('fx.coin returns an element in the overlay', !!GL.fx.coin({ x: 40, y: 40 }, '+€1', true) && !!document.querySelector('.gl-fx-layer .gl-coin'));
+  GL.fx.clear();
+  T('GL.floatText delegates to GL.fx', GL.floatText.toString().indexOf('fx.coin') >= 0);
+  T('sfx: API shape', typeof GL.sfx.play === 'function' && typeof GL.sfx.toggle === 'function' && typeof GL.sfx.muted === 'boolean', 'available=' + GL.sfx.available);
+  T('perf: <= 3 elements per brick', window.__perf.per <= 3, window.__perf.per + ' per brick');
+  $('checks').innerHTML = out.join('\n');
+  window.__checks = { pass: out.filter((l) => l.indexOf('>PASS<') > 0).length, total: out.length };
+  Promise.all(GL.sfx.names.map((n) => GL.sfx._render(n).then((r) => [n, r]))).then((rs) => { window.__sfx = rs; });
+})();
+</script>
+</body>
+</html>

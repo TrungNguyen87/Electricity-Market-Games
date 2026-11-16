@@ -3,6 +3,9 @@
 Scope: `visual_step_by_step_gameplay_design.md` (the "4 levels, 1–3 players" design) and the existing app in this repo.
 Result: a new server‑authoritative implementation, **GridLock Live** (`gridlock-live/`), that fixes the problems below.
 
+> **Update:** the visual layer has since been rebuilt as a board-game UI (cutaway home + Meterkast fuse + HEMS, producer yard, guardian
+> control desk, Fix-It Bazaar, host tabletop, curtain-pull reveals). See [`BOARD_GAME_UI_IMPLEMENTATION.md`](./BOARD_GAME_UI_IMPLEMENTATION.md).
+
 ---
 
 ## 1. What is good and kept

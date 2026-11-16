@@ -1,0 +1,329 @@
+/* ============================================================================================================
+   GridLock Live - art primitives (owner: art).   Companion of js/art.js, js/fx.js, js/sfx.js.  Style guide: /lab.html
+   Look: brass-and-enamel board-game toys (docs/art/*.jpg).  No images, no web-fonts: only CSS + the inline SVG sprite
+   that js/art.js injects.  Everything animated is transform / opacity / stroke-dashoffset only.
+
+   Sections: 1 tokens  2 text effects  3 bricks  4 coins  5 meeples  6 panel+plaque  7 rocker  8 lever  9 dial
+             10 wood table + glass cylinder + price rail + waterline  11 sky tiles  12 keyframes + helpers  13 fx layer
+             14 reduced motion
+   ============================================================================================================ */
+
+/* ---------- 1. tokens -------------------------------------------------------------------------------- */
+:root {
+  /* the brick set (docs/art/02-brick-set.jpg) */
+  --brick-solar: #c6e03a; --brick-wind: #6ccbff; --brick-gas: #ffa31a; --brick-import: #e0344a;
+  --brick-cracked: #5a0f12; --crack-glow: #ff4a2a; --brick-battery: #b266ff;
+  /* metal / wood / paper */
+  --brass: #c9a24a; --brass-dark: #8a6a22; --copper: #b4642f; --wood: #8a5a32; --navy: #14203a; --parchment: #f2e6c9;
+  --brass-hi: #f3dc8e; --brass-lo: #5a4210; --ink-brass: #2b1d05; --steel: #3a414d; --steel-hi: #8c95a6;
+  /* slot skies */
+  --sky-night: #1d2350; --sky-morning: #f4a259; --sky-afternoon: #58b4f0; --sky-evening: #6b3fa0;
+  /* gauge zones (always paired with a word or a shape - never colour alone) */
+  --zone-safe: #35d07f; --zone-warn: #ffc83d; --zone-bad: #ff4d4d; --zone-cool: #4aa3ff;
+  /* composite brass finish used by panels / plaques / dial bezels */
+  --brass-frame: linear-gradient(145deg, #f3dc8e 0%, #c9a24a 26%, #8a6a22 52%, #d9b65c 76%, #7a5a1c 100%);
+  --brass-flat: linear-gradient(180deg, #f2dc92 0%, #cfa94c 55%, #a98230 100%);
+  --rivet: radial-gradient(circle 5.2px at 42% 38%, #fff6cc 0 .8px, #e6c36a 1.9px, #a07a26 3.6px, #3a2a08 5px, transparent 5.3px);
+  /* theme dependent: DARK (default) */
+  --gl-panel-face: linear-gradient(180deg, #1d2c50 0%, #14203a 55%, #0f1a31 100%);
+  --gl-panel-ink: #f2e6c9; --gl-panel-mute: #b8c3e0; --gl-panel-line: rgba(243, 220, 142, .28);
+  --gl-wood-a: #9a6a3c; --gl-wood-b: #74482a; --gl-wood-seam: rgba(30, 14, 4, .55);
+  --gl-glass-edge: rgba(215, 232, 255, .5); --gl-glass-fill: rgba(170, 205, 255, .07); --gl-glass-hi: rgba(255, 255, 255, .22);
+  --gl-slot: rgba(255, 255, 255, .06); --gl-shadow: 0 6px 16px rgba(0, 0, 0, .4);
+  --gl-hair: rgba(255, 255, 255, .14);
+  --gl-brass-text-hi: #fff1b8; --gl-brass-text-mid: #d9b45a; --gl-brass-text-lo: #a07a22;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --gl-panel-face: linear-gradient(180deg, #f9efd6 0%, #f0e0b8 60%, #e6d29c 100%);
+    --gl-panel-ink: #2b1d05; --gl-panel-mute: #6a5424; --gl-panel-line: rgba(90, 66, 16, .35);
+    --gl-wood-a: #c68e55; --gl-wood-b: #a8723f; --gl-wood-seam: rgba(70, 36, 10, .45);
+    --gl-glass-edge: rgba(70, 100, 150, .55); --gl-glass-fill: rgba(90, 140, 210, .09); --gl-glass-hi: rgba(255, 255, 255, .7);
+    --gl-slot: rgba(20, 32, 58, .07); --gl-shadow: 0 4px 12px rgba(40, 30, 10, .22);
+    --gl-hair: rgba(20, 32, 58, .16);
+    --gl-brass-text-hi: #c9972a; --gl-brass-text-mid: #9a6c12; --gl-brass-text-lo: #5e3f06;
+  }
+}
+:root[data-theme="light"] {
+  --gl-panel-face: linear-gradient(180deg, #f9efd6 0%, #f0e0b8 60%, #e6d29c 100%);
+  --gl-panel-ink: #2b1d05; --gl-panel-mute: #6a5424; --gl-panel-line: rgba(90, 66, 16, .35);
+  --gl-wood-a: #c68e55; --gl-wood-b: #a8723f; --gl-wood-seam: rgba(70, 36, 10, .45);
+  --gl-glass-edge: rgba(70, 100, 150, .55); --gl-glass-fill: rgba(90, 140, 210, .09); --gl-glass-hi: rgba(255, 255, 255, .7);
+  --gl-slot: rgba(20, 32, 58, .07); --gl-shadow: 0 4px 12px rgba(40, 30, 10, .22);
+  --gl-hair: rgba(20, 32, 58, .16);
+  --gl-brass-text-hi: #c9972a; --gl-brass-text-mid: #9a6c12; --gl-brass-text-lo: #5e3f06;
+}
+
+.gl-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- 2. text effects ----------------------------------------------------------------------------- */
+.gl-engraved { color: rgba(56, 38, 6, .92); text-shadow: 0 1px 0 rgba(255, 244, 200, .7); letter-spacing: .04em; font-weight: 800; }
+.gl-emboss { color: #f4e3b0; text-shadow: 0 -1px 0 rgba(0, 0, 0, .65), 0 1px 0 rgba(255, 255, 255, .14); letter-spacing: .04em; font-weight: 800; }
+.gl-brass-text { background: linear-gradient(180deg, var(--gl-brass-text-hi, #fff1b8), var(--gl-brass-text-mid, #d9b45a) 55%, var(--gl-brass-text-lo, #a07a22)); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 900; text-shadow: none; }
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) { .gl-brass-text { color: var(--brass); } }
+.gl-hazard { background: repeating-linear-gradient(-45deg, #f2c200 0 9px, #23252b 9px 18px); border-radius: 4px; min-height: 8px; }
+
+/* ---------- 3. bricks: translucent isometric cubes (SVG <use> of js/art.js sprite, 1 element + <use> each) ---- */
+.gl-brick { display: inline-block; flex: none; vertical-align: middle; height: var(--bs, 38px); width: calc(var(--bs, 38px) * .84375); overflow: visible; }
+.gl-brick.s-xs { --bs: 18px; --iw: 21; } .gl-brick.s-s { --bs: 26px; --iw: 15; } .gl-brick.s-m { --bs: 38px; --iw: 11; } .gl-brick.s-l { --bs: 60px; --iw: 9; }
+.gl-brick.glow.k-solar { filter: drop-shadow(0 0 5px rgba(198, 224, 58, .75)); }
+.gl-brick.glow.k-wind { filter: drop-shadow(0 0 5px rgba(108, 203, 255, .75)); }
+.gl-brick.glow.k-gas { filter: drop-shadow(0 0 5px rgba(255, 163, 26, .8)); }
+.gl-brick.glow.k-import { filter: drop-shadow(0 0 5px rgba(224, 52, 74, .8)); }
+.gl-brick.glow.k-battery { filter: drop-shadow(0 0 5px rgba(178, 102, 255, .8)); }
+.gl-brick.shadow { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+.gl-brick.dim { opacity: .42; }
+/* a cracked brick always carries a static ember glow; the pulse is an optional extra (see keyframes) */
+.gl-brick.k-cracked { filter: drop-shadow(0 0 3px var(--crack-glow)); animation: gl-crack-pulse 1.9s ease-in-out infinite; }
+.gl-brick.k-cracked.calm { animation: none; }
+.gl-brick.k-ghost { opacity: .9; color: var(--mute, #9fb0d8); }
+.gl-brick.pour { animation: gl-pour .55s cubic-bezier(.3, .8, .4, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.gl-brick.pop { animation: gl-pop .35s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.gl-bricks { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 1px; }
+
+/* iso stacking helper: cubes overlap by one top-face so a column reads as a tower */
+.gl-stack { display: flex; flex-direction: column-reverse; align-items: center; }
+.gl-stack > .gl-brick + .gl-brick { margin-bottom: calc(var(--bs, 38px) * -.5); }
+.gl-stack > .gl-brick.s-xs { --bs: 18px; } .gl-stack > .gl-brick.s-s { --bs: 26px; } .gl-stack > .gl-brick.s-m { --bs: 38px; } .gl-stack > .gl-brick.s-l { --bs: 60px; }
+/* a flat 2-wide column (the host towers, docs/art/07) */
+.gl-grid-bricks { display: grid; grid-template-columns: repeat(var(--cols, 2), max-content); gap: 1px; justify-content: center; align-content: end; }
+
+/* ---------- 4. coins ---------------------------------------------------------------------------------- */
+.gl-coin { --cs: 28px; display: inline-flex; align-items: center; gap: .3em; vertical-align: middle; padding: .12em .62em .12em .16em; min-height: var(--cs);
+  border-radius: 999px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; color: #3a2706; font-size: max(14px, calc(var(--cs) * .56)); /* text scales with the coin but never drops below the 14px phone minimum */
+  background: linear-gradient(180deg, #fff0b0 0%, #e8c25c 46%, #b98621 100%);
+  box-shadow: inset 0 0 0 2px rgba(122, 84, 16, .6), inset 0 0 0 3px rgba(255, 238, 178, .75), 0 2px 0 #7a5410, 0 3px 5px rgba(0, 0, 0, .35); }
+.gl-coin.s-s { --cs: 22px; } .gl-coin.s-m { --cs: 28px; } .gl-coin.s-l { --cs: 40px; }
+.gl-coin > b { font-weight: 900; text-shadow: 0 1px 0 rgba(255, 244, 200, .65); }
+.gl-coin-d { display: inline-grid; place-items: center; width: calc(var(--cs) - 6px); height: calc(var(--cs) - 6px); border-radius: 50%; font-style: normal; font-weight: 900; font-size: 1em;
+  background: radial-gradient(circle at 35% 30%, #f6f1e2 0 14%, #c9cdd3 55%, #8e949e 100%); color: #4a4f58; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .5); }
+.gl-coin.k-plus { color: #07300f; background: linear-gradient(180deg, #e5ffc0 0%, #8fe06a 46%, #3f9a35 100%);
+  box-shadow: inset 0 0 0 2px rgba(10, 80, 30, .6), inset 0 0 0 3px rgba(235, 255, 200, .7), 0 2px 0 #1f6a22, 0 3px 5px rgba(0, 0, 0, .35); }
+.gl-coin.k-minus { color: #fff; background: linear-gradient(180deg, #ff9a8c 0%, #d2374a 46%, #8c1428 100%);
+  box-shadow: inset 0 0 0 2px rgba(80, 0, 12, .6), inset 0 0 0 3px rgba(255, 190, 180, .6), 0 2px 0 #5c0a18, 0 3px 5px rgba(0, 0, 0, .35); }
+.gl-coin.k-minus > b { text-shadow: 0 1px 1px rgba(60, 0, 8, .8); }
+.gl-coin.round { justify-content: center; width: var(--cs); padding: 0; border-radius: 50%; }
+.gl-coin.round > b { font-size: 1.05em; }
+.gl-coin.round.long { font-size: calc(var(--cs) * .38); letter-spacing: -.02em; }
+
+/* ---------- 5. meeples ---------------------------------------------------------------------------------- */
+.gl-meeple { display: inline-block; flex: none; vertical-align: middle; color: var(--mp, #4aa3ff); height: var(--ms, 30px); width: calc(var(--ms, 30px) * .91); overflow: visible; }
+.gl-meeple.s-xs { --ms: 18px; } .gl-meeple.s-s { --ms: 24px; } .gl-meeple.s-m { --ms: 32px; } .gl-meeple.s-l { --ms: 48px; }
+.gl-meeple.shadow { filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .45)); }
+
+/* ---------- 6. brass rivet panel + plaque ---------------------------------------------------------------- */
+.gl-panel { position: relative; color: var(--gl-panel-ink); border: 7px solid transparent; border-radius: 16px; padding: 12px 22px;
+  background: var(--rivet) left 5px top 5px / 12px 12px no-repeat, var(--rivet) right 5px top 5px / 12px 12px no-repeat,
+    var(--rivet) left 5px bottom 5px / 12px 12px no-repeat, var(--rivet) right 5px bottom 5px / 12px 12px no-repeat,
+    var(--gl-panel-face) padding-box, var(--brass-frame) border-box;
+  background-origin: padding-box, padding-box, padding-box, padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, padding-box, padding-box, padding-box, border-box;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 4px 12px rgba(0, 0, 0, .28), 0 3px 0 var(--brass-lo), var(--gl-shadow); }
+.gl-panel.navy { --gl-panel-face: linear-gradient(180deg, #1d2c50 0%, #14203a 55%, #0f1a31 100%); --gl-panel-ink: #f2e6c9; --gl-panel-mute: #b8c3e0; }
+.gl-panel.parch { --gl-panel-face: linear-gradient(180deg, #f9efd6 0%, #f0e0b8 60%, #e6d29c 100%); --gl-panel-ink: #2b1d05; --gl-panel-mute: #6a5424; }
+.gl-panel.iron { --gl-panel-face: linear-gradient(180deg, #3a414d 0%, #262b34 100%); --gl-panel-ink: #e8ecf8; --gl-panel-mute: #aab3c8; }
+.gl-panel.copper { --brass-frame: linear-gradient(145deg, #f0a977 0%, #b4642f 30%, #7a3e18 55%, #d38752 78%, #6a3414 100%); }
+.gl-panel.plain { background: var(--gl-panel-face) padding-box, var(--brass-frame) border-box; background-origin: padding-box, border-box; background-clip: padding-box, border-box; }
+.gl-panel-head { display: flex; justify-content: center; margin: -2px 0 8px; }
+.gl-panel-body { position: relative; }
+.gl-panel .mute, .gl-panel-mute { color: var(--gl-panel-mute); }
+
+.gl-plaque { display: inline-block; position: relative; padding: .3em 1.15em; border-radius: 6px; font-weight: 900; font-size: .85rem; line-height: 1.15; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--ink-brass); text-shadow: 0 1px 0 rgba(255, 244, 200, .8); text-align: center;
+  background: radial-gradient(circle at 7px 50%, #6a4f14 0 1.6px, rgba(255, 244, 200, .8) 2.2px 2.8px, transparent 3.2px), radial-gradient(circle at calc(100% - 7px) 50%, #6a4f14 0 1.6px, rgba(255, 244, 200, .8) 2.2px 2.8px, transparent 3.2px), var(--brass-flat);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(0, 0, 0, .3), 0 1px 0 var(--brass-lo), 0 3px 5px rgba(0, 0, 0, .3); }
+.gl-plaque.s-s { font-size: .72rem; padding: .22em 1.25em; } .gl-plaque.s-l { font-size: 1.1rem; padding: .35em 1.4em; }
+.gl-plaque.dark { color: #f4e3b0; text-shadow: 0 -1px 0 rgba(0, 0, 0, .7); background: radial-gradient(circle at 7px 50%, #d9b45a 0 1.6px, transparent 2.4px), radial-gradient(circle at calc(100% - 7px) 50%, #d9b45a 0 1.6px, transparent 2.4px), linear-gradient(180deg, #2a3140, #181d28);
+  box-shadow: inset 0 0 0 1px rgba(243, 220, 142, .55), inset 0 1px 0 rgba(255, 255, 255, .12), 0 3px 5px rgba(0, 0, 0, .35); }
+.gl-plaque.wood { color: #3a1f0a; background: radial-gradient(circle at 7px 50%, #3a1f0a 0 1.6px, transparent 2.4px), radial-gradient(circle at calc(100% - 7px) 50%, #3a1f0a 0 1.6px, transparent 2.4px), linear-gradient(180deg, #d5a86a, #a8723f); text-shadow: 0 1px 0 rgba(255, 230, 190, .55); }
+.gl-plaque.red { color: #fff; text-shadow: 0 1px 1px rgba(60, 0, 8, .8); background: linear-gradient(180deg, #e8604f, #b8232e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 3px 5px rgba(0, 0, 0, .35); }
+
+/* ---------- 7. rocker switch (button, aria-pressed) + HEMS pill ----------------------------------------------- */
+.gl-rocker { display: inline-flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px; min-width: 56px; min-height: 48px; background: transparent; color: var(--gl-panel-ink, inherit); border-radius: 12px; touch-action: manipulation; }
+.gl-rocker:focus-visible { outline: 3px solid var(--blue, #4aa3ff); outline-offset: 2px; }
+.gl-rocker[disabled] { opacity: .45; cursor: not-allowed; }
+.gl-rk-lab { font-size: .8rem; font-weight: 800; letter-spacing: .02em; line-height: 1.15; text-align: center; max-width: 11em; }
+.gl-rk-frame { position: relative; display: block; width: 62px; height: 66px; border-radius: 9px; perspective: 160px;
+  background: linear-gradient(180deg, #151922, #2a303b 40%, #1b2029); box-shadow: inset 0 0 0 2px #0c0f15, inset 0 0 0 3px rgba(255, 255, 255, .12), inset 0 8px 10px rgba(0, 0, 0, .55), 0 1px 0 rgba(255, 255, 255, .35), 0 2px 4px rgba(0, 0, 0, .35); }
+.gl-rk-cap { position: absolute; inset: 7px 7px 7px; display: grid; place-items: center; border-radius: 6px; transform-origin: 50% 50%; transition: transform .16s cubic-bezier(.3, 1.6, .5, 1), background .16s;
+  background: linear-gradient(180deg, #6f7886 0%, #4b535f 48%, #343a45 52%, #20252e 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .5), 0 3px 0 #0b0e14, 0 4px 6px rgba(0, 0, 0, .5);
+  color: #e8ecf8; font-weight: 900; font-size: .78rem; letter-spacing: .08em; transform: rotateX(-24deg) translateY(2px); }
+.gl-rk-cap > b { font-weight: 900; transform: translateZ(0); text-shadow: 0 1px 0 rgba(0, 0, 0, .6); }
+.gl-rocker.is-on .gl-rk-cap { transform: rotateX(24deg) translateY(-2px); color: #eaffee;
+  background: linear-gradient(180deg, #5fe27a 0%, #2fae4a 48%, #1f8a3a 52%, #14612a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(0, 40, 10, .5), 0 -3px 0 #0b3a17, 0 -4px 7px rgba(60, 255, 110, .25); }
+.gl-rocker.is-off .gl-rk-cap { color: #ffd8d4; background: linear-gradient(180deg, #8f3a3a 0%, #6a2427 48%, #4d1519 52%, #34090d 100%); }
+.gl-rk-led { position: absolute; top: 3px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #3a3f48; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
+.gl-rocker.is-on .gl-rk-led { background: #7dff9a; box-shadow: 0 0 6px 1px rgba(100, 255, 140, .8); }
+.gl-rocker.is-off .gl-rk-led { background: #ff6a5a; box-shadow: 0 0 5px 1px rgba(255, 90, 70, .55); }
+.gl-rocker:active:not([disabled]) .gl-rk-cap { transform: rotateX(0) scale(.96); }
+/* pill variant (Smart HEMS Autopilot ON/OFF, docs/art/04) */
+.gl-rocker.pill { flex-direction: row; gap: 10px; padding: 4px 6px; }
+.gl-rocker.pill .gl-rk-lab { text-align: left; font-size: .95rem; }
+.gl-rocker.pill .gl-rk-frame { width: 86px; height: 44px; border-radius: 999px; perspective: none; display: flex; align-items: center; padding: 0 12px; justify-content: flex-start;
+  background: linear-gradient(180deg, #4a515d, #6a7280); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .55), inset 0 0 0 2px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .3); transition: background .2s; }
+.gl-rocker.pill.is-on .gl-rk-frame { background: linear-gradient(180deg, #1f6fe0, #4aa8ff); justify-content: flex-start; }
+.gl-rocker.pill.is-off .gl-rk-frame { justify-content: flex-end; }
+.gl-rk-st { font-weight: 900; letter-spacing: .08em; font-size: .85rem; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 40, .6); }
+.gl-rocker.pill .gl-rk-cap { inset: 4px auto 4px 4px; width: 36px; border-radius: 50%; transform: none; transition: left .2s, transform .2s; left: 4px;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0 20%, #dfe4ee 55%, #aab3c6 100%); box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 -2px 3px rgba(0, 0, 0, .2); }
+.gl-rocker.pill.is-on .gl-rk-cap { transform: translateX(40px); }
+.gl-rocker.pill.is-off .gl-rk-cap { transform: none; }
+.gl-rocker.pill .gl-rk-led { display: none; }
+
+/* ---------- 8. brass lever (stepped, 0..max) ---------------------------------------------------------------- */
+.gl-lever { --lw: 230px; position: relative; width: var(--lw); max-width: 100%; aspect-ratio: 100 / 66; margin-inline: auto; border-radius: 50% 50% 12px 12px / 80% 80% 12px 12px;
+  background: radial-gradient(circle at 50% 100%, rgba(0, 0, 0, .55) 0 24%, transparent 24.5%), radial-gradient(circle at 50% 100%, transparent 0 56%, rgba(0, 0, 0, .35) 56.5% 58%, transparent 58.5%), var(--brass-frame);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), inset 0 3px 0 rgba(255, 255, 255, .35), 0 3px 0 var(--brass-lo), var(--gl-shadow); }
+.gl-lever.s-s { --lw: 180px; } .gl-lever.s-l { --lw: 290px; }
+.gl-lv-arm { position: absolute; left: 50%; bottom: 18.2%; width: 9px; height: 65.2%; margin-left: -4.5px; border-radius: 5px; transform-origin: 50% 100%; pointer-events: none; z-index: 3;
+  transform: rotate(calc(-43deg + 86deg * var(--v, 0) / var(--max, 3))); transition: transform .5s cubic-bezier(.3, 1.5, .5, 1);
+  background: linear-gradient(90deg, #6c727c, #f2f4f8 46%, #6c727c); box-shadow: 1px 2px 3px rgba(0, 0, 0, .5); }
+.gl-lv-knob { position: absolute; top: -13px; left: 50%; width: 27px; height: 27px; margin-left: -13.5px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffc2b8 0 10%, #e8412f 38%, #9a1c16 78%, #5a0c08 100%); box-shadow: inset 0 -2px 3px rgba(0, 0, 0, .4), 0 2px 4px rgba(0, 0, 0, .5); }
+.gl-lever::after { content: ""; position: absolute; left: 50%; bottom: 5.3%; width: 17%; aspect-ratio: 1; margin-left: -8.5%; border-radius: 50%; z-index: 4; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #fff4c4 0 14%, #d9b45a 36%, #8a6a22 72%, #4a3608 100%); box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
+.gl-lv-stop { position: absolute; z-index: 2; width: 46px; height: 46px; margin: 0 0 -23px -23px; display: grid; place-items: center; border-radius: 50%; padding: 0; color: #f4e3b0; font-weight: 900; font-size: 1.1rem; font-variant-numeric: tabular-nums; touch-action: manipulation;
+  background: radial-gradient(circle at 50% 40%, #2a3140, #121722); box-shadow: inset 0 0 0 2px #d9b45a, inset 0 0 0 3px rgba(0, 0, 0, .6), 0 2px 3px rgba(0, 0, 0, .5); text-shadow: 0 -1px 0 #000; }
+.gl-lv-stop[aria-pressed="true"] { color: #1b1204; background: radial-gradient(circle at 50% 35%, #fff2b0, #e8b93e 70%); box-shadow: inset 0 0 0 2px #7a5410, 0 0 0 3px rgba(255, 220, 110, .55), 0 0 10px rgba(255, 200, 70, .6); text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+.gl-lv-stop:focus-visible { outline: 3px solid var(--blue, #4aa3ff); outline-offset: 2px; }
+.gl-lv-stop[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* ---------- 9. dial: semicircular brass gauge (SVG) --------------------------------------------------------- */
+.gl-dial { display: block; width: var(--dw, 280px); max-width: 100%; margin-inline: auto; }
+.gl-dial.s-xs { --dw: 140px; } .gl-dial.s-s { --dw: 200px; } .gl-dial.s-m { --dw: 280px; } .gl-dial.s-l { --dw: 380px; }
+.gl-dial svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gl-dial .bz { fill: url(#gl-g-brass); stroke: rgba(40, 28, 4, .75); stroke-width: 1.2; }
+.gl-dial .bz2 { fill: none; stroke: rgba(255, 244, 200, .55); stroke-width: 1; }
+.gl-dial .face { stroke: rgba(0, 0, 0, .7); stroke-width: 2; }
+.gl-dial.face-dark .face { fill: url(#gl-g-face-dark); }
+.gl-dial.face-parch .face { fill: url(#gl-g-face-parch); }
+.gl-dial .gl-z { fill: none; stroke-width: 13; stroke-linecap: butt; }
+.gl-dial .z-ok { stroke: var(--zone-safe); } .gl-dial .z-warn { stroke: var(--zone-warn); } .gl-dial .z-bad { stroke: var(--zone-bad); } .gl-dial .z-cool { stroke: var(--zone-cool); }
+.gl-dial .gl-zrim { fill: none; stroke: rgba(0, 0, 0, .45); stroke-width: 15.5; }
+.gl-dial .tk { stroke-width: 1.3; stroke-linecap: round; } .gl-dial .tk.mn { stroke-width: 1; opacity: .75; }
+.gl-dial.face-dark .tk { stroke: #cdd6ee; }
+.gl-dial.face-parch .tk { stroke: #4a3714; }
+.gl-dial .tl { font: 800 12px/1 "Segoe UI", system-ui, sans-serif; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.gl-dial.face-dark .tl { fill: #dfe6f8; } .gl-dial.face-parch .tl { fill: #3a2a10; }
+.gl-dial .zl { font: 900 10.5px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; text-anchor: middle; text-transform: uppercase; }
+.gl-dial .zl.z-ok { fill: var(--zone-safe); stroke: none; } .gl-dial .zl.z-warn { fill: var(--zone-warn); stroke: none; } .gl-dial .zl.z-bad { fill: var(--zone-bad); stroke: none; } .gl-dial .zl.z-cool { fill: var(--zone-cool); stroke: none; }
+.gl-dial.face-parch .zl.z-ok { fill: #1c7a45; } .gl-dial.face-parch .zl.z-warn { fill: #8a6200; } .gl-dial.face-parch .zl.z-bad { fill: #b3232a; } .gl-dial.face-parch .zl.z-cool { fill: #1f5fa8; }
+.gl-dial .screw { fill: url(#gl-g-hub); stroke: rgba(40, 28, 4, .8); stroke-width: .8; } .gl-dial .screwslot { stroke: rgba(40, 28, 4, .85); stroke-width: 1; stroke-linecap: round; fill: none; }
+/* HTML caption plate under the gauge: label + big readout + state word (always >= 14px, whatever the dial scale) */
+.gl-dial-cap { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "lab val" "sub val"; align-items: center; column-gap: 12px; margin: -2px 5% 0; padding: 7px 14px 8px; border-radius: 4px 4px 12px 12px; position: relative;
+  background: linear-gradient(180deg, #3a2f12, #1c1507); box-shadow: inset 0 0 0 1px rgba(243, 220, 142, .55), inset 0 1px 0 rgba(255, 255, 255, .12), 0 3px 6px rgba(0, 0, 0, .35); }
+.gl-dial-label { grid-area: lab; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; font-size: .9rem; line-height: 1.15; color: #f4e3b0; text-shadow: 0 -1px 0 #000; }
+.gl-dial-val { grid-area: val; font-size: 1.75rem; font-weight: 900; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 rgba(0, 0, 0, .55); text-align: right; }
+.gl-dial-sub { grid-area: sub; font-size: .9rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; line-height: 1.15; color: #9be8b8; }
+.gl-dial[data-zone="warn"] .gl-dial-sub { color: #ffd666; } .gl-dial[data-zone="bad"] .gl-dial-sub { color: #ff9a8f; } .gl-dial[data-zone="cool"] .gl-dial-sub { color: #8cc8ff; }
+.gl-dial-label:empty, .gl-dial-sub:empty { display: none; }
+.gl-dial.s-xs .zl, .gl-dial.s-s .zl { display: none; }
+.gl-dial.s-xs .gl-dial-label, .gl-dial.s-xs .gl-dial-sub { display: none; } .gl-dial.s-xs .gl-dial-cap { grid-template-columns: 1fr; grid-template-areas: "val"; margin: -2px 12% 0; } .gl-dial.s-xs .gl-dial-val { text-align: center; font-size: 1.35rem; }
+.gl-dial.s-s .gl-dial-cap { margin: -2px 3% 0; padding: 6px 10px 7px; } .gl-dial.s-s .gl-dial-val { font-size: 1.45rem; }
+.gl-dial .gl-needle { transform-box: view-box; transform-origin: 0 0; transition: transform .9s cubic-bezier(.3, 1.4, .5, 1); animation: gl-needle-in .9s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.gl-dial .nd { fill: #f6e6b6; stroke: #2a1d05; stroke-width: 1.4; stroke-linejoin: round; }
+.gl-dial.face-parch .nd { fill: #2c2110; stroke: #f6ecd0; stroke-width: 1; }
+.gl-dial .nd2 { fill: #d9b45a; stroke: #2a1d05; stroke-width: 1; }
+.gl-dial .hub { fill: url(#gl-g-hub); stroke: rgba(40, 28, 4, .8); stroke-width: 1.2; }
+.gl-dial .hubdot { fill: #3a2a08; }
+.gl-dial[data-zone="bad"] .gl-nshake { animation: gl-needle-shake .22s linear .9s infinite; }
+
+
+/* ---------- 10. wooden table, glass cylinder, price rail, demand waterline ----------------------------------- */
+.gl-wood { --plank: 132px; color: #fff4e0; position: relative; isolation: isolate;
+  background: radial-gradient(ellipse at 50% 38%, transparent 52%, rgba(0, 0, 0, .42) 100%),
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--plank) - 2px), var(--gl-wood-seam) calc(var(--plank) - 2px) var(--plank)),
+    linear-gradient(90deg, rgba(255, 214, 150, .12) 0 33%, transparent 33% 66%, rgba(0, 0, 0, .14) 66% 100%) 0 0 / calc(var(--plank) * 3) 100%,
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 2px, rgba(0, 0, 0, .055) 2px 5px, transparent 5px 11px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .03) 0 1px, transparent 1px 38px),
+    linear-gradient(180deg, var(--gl-wood-a), var(--gl-wood-b)); }
+.gl-wood.shelf { box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .25), inset 0 6px 16px rgba(0, 0, 0, .3); border-radius: 14px; }
+
+.gl-cyl { position: relative; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; align-content: flex-start; width: var(--cw, 96px); min-height: var(--ch, 220px); margin: 16px auto 12px; padding: 8px 4px 6px;
+  border-radius: 10px 10px 26px 26px / 10px 10px 22px 22px; border: 2px solid var(--gl-glass-edge);
+  background: linear-gradient(90deg, var(--gl-glass-hi) 0 4%, transparent 4% 12%, rgba(255, 255, 255, .05) 12% 16%, transparent 16% 80%, rgba(255, 255, 255, .06) 88% 92%, var(--gl-glass-hi) 96% 100%), var(--gl-glass-fill);
+  box-shadow: inset 0 0 16px rgba(255, 255, 255, .1), 0 8px 14px rgba(0, 0, 0, .35); }
+.gl-cyl::before { content: ""; position: absolute; left: -7px; right: -7px; top: -14px; height: 20px; border-radius: 50% / 9px; z-index: 2;
+  background: linear-gradient(180deg, #b97c45 0%, #8a5a32 50%, #5e3a1c 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .28), 0 3px 4px rgba(0, 0, 0, .4); }
+.gl-cyl::after { content: ""; position: absolute; left: -5px; right: -5px; bottom: -9px; height: 16px; border-radius: 0 0 50% 50% / 0 0 10px 10px; z-index: 0;
+  background: linear-gradient(180deg, #8a5a32, #4c2e14); box-shadow: 0 3px 5px rgba(0, 0, 0, .45); }
+.gl-cyl > * { position: relative; z-index: 1; }
+
+.gl-rail { display: flex; flex-direction: column-reverse; justify-content: space-around; gap: 6px; }
+.gl-rail-item { display: flex; align-items: center; gap: 8px; font-weight: 900; line-height: 1.05; }
+.gl-rail-item .gl-rail-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; }
+.gl-rail-item .gl-rail-ic svg { width: 100%; height: 100%; }
+.gl-rail-item small { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+.gl-rail-item b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.gl-rail-item::after { content: ""; flex: 1; min-width: 14px; height: 0; border-top: 2px solid currentColor; opacity: .5; }
+.gl-rail-item.k-solar { color: var(--brick-solar); } .gl-rail-item.k-wind { color: var(--brick-wind); } .gl-rail-item.k-gas { color: var(--brick-gas); } .gl-rail-item.k-import { color: #ff6a7c; } .gl-rail-item.k-battery { color: var(--brick-battery); }
+:root[data-theme="light"] .gl-rail-item.k-solar { color: #7a8a00; } :root[data-theme="light"] .gl-rail-item.k-wind { color: #1b79b5; } :root[data-theme="light"] .gl-rail-item.k-gas { color: #b86a00; } :root[data-theme="light"] .gl-rail-item.k-import { color: #c01f36; } :root[data-theme="light"] .gl-rail-item.k-battery { color: #7a2fcc; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .gl-rail-item.k-solar { color: #7a8a00; } :root:not([data-theme="dark"]) .gl-rail-item.k-wind { color: #1b79b5; }
+  :root:not([data-theme="dark"]) .gl-rail-item.k-gas { color: #b86a00; } :root:not([data-theme="dark"]) .gl-rail-item.k-import { color: #c01f36; } :root:not([data-theme="dark"]) .gl-rail-item.k-battery { color: #7a2fcc; }
+}
+.gl-wood .gl-rail-item.k-solar, .gl-panel.navy .gl-rail-item.k-solar { color: var(--brick-solar); } .gl-wood .gl-rail-item.k-wind, .gl-panel.navy .gl-rail-item.k-wind { color: var(--brick-wind); }
+.gl-wood .gl-rail-item.k-gas, .gl-panel.navy .gl-rail-item.k-gas { color: var(--brick-gas); } .gl-wood .gl-rail-item.k-import, .gl-panel.navy .gl-rail-item.k-import { color: #ff6a7c; } .gl-wood .gl-rail-item.k-battery, .gl-panel.navy .gl-rail-item.k-battery { color: var(--brick-battery); }
+
+.gl-waterline { position: relative; height: 0; border-top: 3px solid #ff5a4d; box-shadow: 0 0 9px rgba(255, 90, 77, .75); margin: 6px 0; }
+.gl-waterline > b { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); padding: .12em .75em; border-radius: 999px; white-space: nowrap; font-size: .9rem; font-weight: 900; color: #fff; background: var(--navy); border: 2px solid #ff7a6a; font-variant-numeric: tabular-nums; }
+
+/* ---------- 11. sky tiles (time slots) ------------------------------------------------------------------------ */
+.gl-sky { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; min-height: 52px; min-width: 96px; color: #fff; isolation: isolate; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), inset 0 -10px 18px rgba(0, 0, 0, .18); }
+.gl-sky .gl-sky-art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.gl-sky .gl-sky-t { display: inline-flex; align-items: center; gap: .4em; font-weight: 900; font-size: 1.05rem; text-shadow: 0 1px 3px rgba(0, 0, 0, .65); padding: 4px 8px; }
+.gl-sky .gl-sky-ic { width: 1.5em; height: 1.5em; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+.gl-sky.sky-0 { background: linear-gradient(180deg, #0f1438 0%, #1d2350 60%, #2d3a7c 100%); }
+.gl-sky.sky-1 { background: linear-gradient(180deg, #7a5aa8 0%, #f4a259 62%, #ffd890 100%); }
+.gl-sky.sky-2 { background: linear-gradient(180deg, #2f86d6 0%, #58b4f0 60%, #bfe6ff 100%); }
+.gl-sky.sky-3 { background: linear-gradient(180deg, #2c1b5c 0%, #6b3fa0 55%, #e8745a 100%); }
+.gl-sky-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 3px #b8923a, 0 0 0 5px #5a4210, 0 6px 12px rgba(0, 0, 0, .35); }
+.gl-sky-strip > .gl-sky { border-radius: 0; }
+
+/* ---------- 12. keyframes + helpers (all gated by the reduced-motion rules in section 14) ---------------------- */
+@keyframes gl-pour { from { transform: translateY(-170%) scale(.92); opacity: 0; } 55% { opacity: 1; } 70% { transform: translateY(5%) scale(1.03); } 85% { transform: translateY(-2%); } to { transform: none; opacity: 1; } }
+@keyframes gl-pop { 0% { transform: scale(.4); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes gl-crack-pulse { 0%, 100% { filter: drop-shadow(0 0 2px var(--crack-glow)); } 50% { filter: drop-shadow(0 0 8px var(--crack-glow)) brightness(1.18); } }
+@keyframes gl-spark { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx, 0), var(--dy, -30px)) scale(.2); opacity: 0; } }
+@keyframes gl-coin-fly { 0% { transform: translate(var(--x0, 0), var(--y0, 0)) scale(.6); opacity: 0; } 14% { opacity: 1; transform: translate(var(--x0, 0), calc(var(--y0, 0px) - 12px)) scale(1.12); } 100% { transform: translate(var(--x1, 0), var(--y1, -90px)) scale(.9); opacity: 0; } }
+@keyframes gl-clack { 0% { transform: none; } 12% { transform: translateY(5px) rotate(-1.4deg); } 30% { transform: translate(-3px, 1px) rotate(.9deg); } 55% { transform: translate(2px, 0) rotate(-.5deg); } 100% { transform: none; } }
+@keyframes gl-trip { 0%, 100% { transform: none; } 8% { transform: translate(-7px, 2px) rotate(-1.2deg); } 18% { transform: translate(7px, -2px) rotate(1.2deg); } 28% { transform: translate(-6px, 1px) rotate(-1deg); } 40% { transform: translate(5px, -1px) rotate(.8deg); } 55% { transform: translate(-3px, 0); } 75% { transform: translate(2px, 0); } }
+@keyframes gl-flow { to { stroke-dashoffset: -12; } }
+@keyframes gl-spin { to { transform: rotate(360deg); } }
+@keyframes gl-needle-in { from { transform: rotate(-90deg); } }
+@keyframes gl-needle-shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.6px); } }
+@keyframes gl-bob { 50% { transform: translateY(-4px); } }
+.gl-anim-pour { animation: gl-pour .55s cubic-bezier(.3, .8, .4, 1) backwards; }
+.gl-anim-pop { animation: gl-pop .35s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.gl-anim-clack { animation: gl-clack .42s ease-out; }
+.gl-anim-trip { animation: gl-trip .7s ease-in-out; }
+.gl-spin { animation: gl-spin 2.4s linear infinite; transform-origin: center; transform-box: fill-box; }
+.gl-spin.slow { animation-duration: 6s; } .gl-spin.fast { animation-duration: 1s; }
+.gl-bob { animation: gl-bob 1.4s ease-in-out infinite; }
+/* particle-flow wire: draw on any SVG <path>/<line>; --spd scales the speed, static dots remain without motion */
+.gl-flow { fill: none; stroke-dasharray: 1 11; stroke-linecap: round; stroke-width: 4; animation: gl-flow calc(1.1s / var(--spd, 1)) linear infinite; }
+.gl-flow.rev { animation-direction: reverse; }
+/* spark sprinkle on any element (decorative; the shake + the words/icon carry the meaning) */
+.gl-sparkle { position: relative; }
+.gl-sparkle::before, .gl-sparkle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: #ffe27a; box-shadow: 0 0 6px 2px rgba(255, 220, 100, .9); animation: gl-spark .8s ease-out infinite; --dx: -26px; --dy: -22px; pointer-events: none; }
+.gl-sparkle::after { --dx: 24px; --dy: -30px; animation-delay: .35s; }
+/* a state that must read without motion: the static ring + badge a tripped/blown thing wears */
+.gl-flash-static { outline: 3px solid var(--zone-bad); outline-offset: 2px; border-radius: 10px; }
+
+/* ---------- 13. fx layer (js/fx.js: floating coins, sparks) --------------------------------------------------- */
+.gl-fx-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 90; }
+.gl-fx-item { position: absolute; left: 0; top: 0; will-change: transform, opacity; text-shadow: 0 2px 6px rgba(0, 0, 0, .5); font-size: 1.2rem; }
+.gl-fx-item .gl-coin { --cs: 34px; font-size: 1.05rem; }
+.gl-fx-p { position: absolute; left: 0; top: 0; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; will-change: transform, opacity; }
+.gl-fx-p.bar { width: 3px; height: 11px; border-radius: 2px; margin: -5px 0 0 -1.5px; }
+
+/* ---------- 14. reduced motion -------------------------------------------------------------------------------- */
+/* style.css already kills all animation/transition for prefers-reduced-motion; restated here so art.css is safe on its
+   own, and so lab.html can emulate it with <html data-motion="reduce"> (a media query cannot be toggled from script).
+   Every animated primitive keeps a meaningful static state: bricks are simply there, the cracked brick keeps its ember
+   glow, the dial still shows the needle position + zone word, the rocker shows ON/OFF text + LED, wires stay dotted. */
+@media (prefers-reduced-motion: reduce) {
+  .gl-brick, .gl-dial .gl-needle, .gl-dial .gl-nshake, .gl-rk-cap, .gl-lv-arm, .gl-sparkle::before, .gl-sparkle::after, .gl-spin, .gl-flow, .gl-bob { animation: none !important; transition: none !important; }
+}
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; }
