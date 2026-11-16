@@ -276,7 +276,7 @@
       lede = trips > 0 ? `${b('tripped', trips)} could not be paired: the cable tripped and the exporters lost ${trips === 1 ? 'it' : 'them'}. ` : 'A soaker in the East and an injector in the West were paired up, so the cable cooled down without touching 50 Hz. ';
       lede += paid != null ? `The bounty of ${e('bounty', bounty)} per brick cost ${e('paid', paid)} in total.` : `The bounty was ${e('bounty', bounty)} per brick.`;
     }
-    const parts = [`cable limit ${n('cap2', cap)} bricks`, `${b('overload2', over)} too many`, plural(n('pairs2', pairs), 'pair', 'pairs'), `${n('trips', trips)} pipe ${trips === 1 ? 'trip' : 'trips'}`];
+    const parts = [`cable limit ${n('cap2', cap)} bricks`, `${b('overload2', over)} too many`, plural(n('pairs2', pairs), 'pair', 'pairs'), `${n('trips', trips)} cable ${trips === 1 ? 'trip' : 'trips'}`];
     if (paid != null) parts.push(`${e('paid2', paid)} of bounty paid`);
     return {
       kind: over === 0 ? 'calm' : trips > 0 ? 'tripped' : 'paired', headline, lede,

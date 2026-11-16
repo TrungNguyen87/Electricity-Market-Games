@@ -11,7 +11,8 @@
     "start": "node server/server.js",
     "dev": "node --watch server/server.js",
     "test": "node test/run-all.js",
-    "shoot": "node test/visual/shoot.mjs"
+    "shoot": "node test/visual/shoot.mjs",
+    "record": "node test/video/record.mjs"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

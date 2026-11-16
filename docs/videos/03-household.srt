@@ -1,0 +1,95 @@
+1
+00:00:00,040 --> 00:00:04,200
+Household - Plan a smart home and keep the fuse happy
+
+2
+00:00:04,200 --> 00:00:10,720
+You are a Household: an electric car, a washing machine and a battery. Your goal: the lowest bill.
+
+3
+00:00:10,720 --> 00:00:15,160
+The Game Master starts the level and planning begins.
+
+4
+00:00:15,160 --> 00:00:20,720
+Spark, the little lightning bolt, gives tips. Tap the ✕ when you do not need them.
+
+5
+00:00:20,720 --> 00:00:27,280
+Four tabs: Night, Morning, Afternoon, Evening. Each shows a live price: ▼ cheap, ◆ middle, ▲ dear.
+
+6
+00:00:27,280 --> 00:00:33,880
+Tap a tab to look at that time of day. The evening is the expensive one today.
+
+7
+00:00:33,880 --> 00:00:39,080
+Tap the car. It asks which charge you want to move to this time.
+
+8
+00:00:39,080 --> 00:00:43,800
+Pick the Evening charge. It moves to the cheap, sunny afternoon.
+
+9
+00:00:43,800 --> 00:00:49,520
+Tap the washer to run your laundry in the same sunny hour.
+
+10
+00:00:49,520 --> 00:00:55,760
+The Meterkast (fuse box) shows your load: SAFE, MAX or OVERLOAD. Three bricks is the limit.
+
+11
+00:00:55,760 --> 00:01:01,320
+Careful: car + laundry + battery charge in the same hour is one brick too many.
+
+12
+00:01:01,320 --> 00:01:06,720
+The fuse trips: 4/3. The charge is cancelled, the battery goes back to idle.
+
+13
+00:01:06,720 --> 00:01:12,440
+Fix it: set the battery to idle, or move one load to another hour.
+
+14
+00:01:12,440 --> 00:01:18,440
+Better: in the dear evening let the battery power the house (the ↑ switch).
+
+15
+00:01:18,440 --> 00:01:23,520
+HEMS Autopilot can plan the whole day for you. Pick one of three presets.
+
+16
+00:01:23,520 --> 00:01:28,440
+Price-Reactive moves the car and the laundry to the cheapest hours.
+
+17
+00:01:28,440 --> 00:01:33,720
+Max Self-Consumption never draws more than 2 bricks, so the fuse stays safe.
+
+18
+00:01:33,720 --> 00:01:43,880
+Grid Trader keeps the battery full to trade or help the grid later.
+
+19
+00:01:43,880 --> 00:01:49,920
+Careful: when other homes also pick Lowest Bill, everybody rushes to the same cheap hours.
+
+20
+00:01:49,920 --> 00:01:53,680
+Happy with the plan? Press I'm done to lock it in.
+
+21
+00:01:53,680 --> 00:01:58,760
+The Game Master closes planning. The market clears and prices are locked.
+
+22
+00:01:58,760 --> 00:02:05,400
+Your bill: bricks × price for every time of day, and how much you saved compared with your old habit.
+
+23
+00:02:05,400 --> 00:02:12,120
+Then comes the day over screen: stars and medals show how smart your plan was.
+
+24
+00:02:12,120 --> 00:02:15,680
+Next: Producer: keep the lights on

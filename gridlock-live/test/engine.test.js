@@ -315,7 +315,7 @@ const randLegal = (R, withBat = true) => {
   }
   return sc;
 };
-const BANNED = /EPEX|ETPA|BRP|Balance Responsible|merit order|imbalance settlement|redispatch|congestion management|FCR|aFRR|IDCONS|unit commitment|marginal clearing|Regeltoestand/i;
+const BANNED = /EPEX|ETPA|BRP|Balance Responsible|merit order|imbalance settlement|redispatch|congestion management|FCR|aFRR|IDCONS|unit commitment|marginal clearing|Regeltoestand|day-ahead|TenneT|aggregator|\bpipe\b/i;
 
 console.log('household plan (battery + fuse)');
 t('constants: FUSE_MAX=3, BAT_START=SOC_CAP=2', () => {

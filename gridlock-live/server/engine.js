@@ -726,7 +726,7 @@ export class Game {
       st.imports = sum(mk.stacks.map((x) => x.import));
     }
     const top = mk.price.indexOf(Math.max(...mk.price));
-    this.log('⚖️', 'Market', `Day-ahead cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info', { kind: 'clear', slot: top, amount: mk.price[top] });
+    this.log('⚖️', 'Market', `cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info', { kind: 'clear', slot: top, amount: mk.price[top] });
     const imp = mk.stacks.reduce((n, st) => n + st.import, 0);
     if (imp > 0) {
       const impSlot = mk.stacks.findIndex((st) => st.import > 0);
@@ -1061,8 +1061,8 @@ export class Game {
       history: [],
     };
     this.deadline = L.live.end;
-    if (Math.abs(res) >= 1) this.log(res < 0 ? '🔻' : '🔺', 'TenneT', `${SLOT_NAMES[s]}: grid is ${res < 0 ? 'SHORT' : 'LONG'} by ${Math.abs(res)} brick(s) - ${this.hzOf(res).toFixed(2)} Hz`, 'bad', { kind: 'info', slot: s, amount: Math.abs(res) });
-    else this.log('🟢', 'TenneT', `${SLOT_NAMES[s]}: the grid is in balance (50.00 Hz).`, 'good', { kind: 'info', slot: s, amount: 0 });
+    if (Math.abs(res) >= 1) this.log(res < 0 ? '🔻' : '🔺', 'Grid desk', `${SLOT_NAMES[s]}: grid is ${res < 0 ? 'SHORT' : 'LONG'} by ${Math.abs(res)} brick(s) - ${this.hzOf(res).toFixed(2)} Hz`, 'bad', { kind: 'info', slot: s, amount: Math.abs(res) });
+    else this.log('🟢', 'Grid desk', `${SLOT_NAMES[s]}: the grid is in balance (50.00 Hz).`, 'good', { kind: 'info', slot: s, amount: 0 });
     void gd;
   }
 
@@ -1156,7 +1156,7 @@ export class Game {
     if (Math.abs(lv.res) < 1 && lv.startRes !== 0) {
       lv.end = Math.min(lv.end, now + 2500);
       this.deadline = lv.end;
-      this.log('🟢', 'TenneT', '50.00 Hz restored!', 'good', { kind: 'restore', slot: lv.slot });
+      this.log('🟢', 'Grid desk', '50.00 Hz restored!', 'good', { kind: 'restore', slot: lv.slot });
     }
     this.touch();
   }
@@ -1204,9 +1204,9 @@ export class Game {
     if (blackout) {
       g.blackouts++;
       for (const a of L.actors.values()) if (!a.co) a.ledger.penalty -= BLACKOUT_FINE;
-      this.log('🌑', 'TenneT', `${SLOT_NAMES[s]}: BLACKOUT at ${hz.toFixed(2)} Hz! Everybody pays a €${BLACKOUT_FINE} fine.`, 'bad', { kind: 'blackout', slot: s, amount: BLACKOUT_FINE });
+      this.log('🌑', 'Grid desk', `${SLOT_NAMES[s]}: BLACKOUT at ${hz.toFixed(2)} Hz! Everybody pays a €${BLACKOUT_FINE} fine.`, 'bad', { kind: 'blackout', slot: s, amount: BLACKOUT_FINE });
     } else if (lv.startRes !== 0) {
-      this.log('✅', 'TenneT', `${SLOT_NAMES[s]} settled at ${hz.toFixed(2)} Hz.`, 'good', { kind: 'info', slot: s });
+      this.log('✅', 'Grid desk', `${SLOT_NAMES[s]} settled at ${hz.toFixed(2)} Hz.`, 'good', { kind: 'info', slot: s });
     }
     L.slotLog.push({ slot: s, startRes: lv.startRes, endRes: lv.res, hz, blackout, assistUp: lv.assistUp, assistDown: lv.assistDown, reserve: lv.reserveUsedNow, fees });
   }
