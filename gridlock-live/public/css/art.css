@@ -90,12 +90,12 @@
 
 /* ---------- 4. coins ---------------------------------------------------------------------------------- */
 .gl-coin { --cs: 28px; display: inline-flex; align-items: center; gap: .3em; vertical-align: middle; padding: .12em .62em .12em .16em; min-height: var(--cs);
-  border-radius: 999px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; color: #3a2706; font-size: calc(var(--cs) * .56);
+  border-radius: 999px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; color: #3a2706; font-size: max(14px, calc(var(--cs) * .56)); /* text scales with the coin but never drops below the 14px phone minimum */
   background: linear-gradient(180deg, #fff0b0 0%, #e8c25c 46%, #b98621 100%);
   box-shadow: inset 0 0 0 2px rgba(122, 84, 16, .6), inset 0 0 0 3px rgba(255, 238, 178, .75), 0 2px 0 #7a5410, 0 3px 5px rgba(0, 0, 0, .35); }
-.gl-coin.s-s { --cs: 22px; font-size: 14px; } /* phone minimum text size: never derive the small coin's text from its diameter (12.3px) */ .gl-coin.s-m { --cs: 28px; } .gl-coin.s-l { --cs: 40px; }
+.gl-coin.s-s { --cs: 22px; } .gl-coin.s-m { --cs: 28px; } .gl-coin.s-l { --cs: 40px; }
 .gl-coin > b { font-weight: 900; text-shadow: 0 1px 0 rgba(255, 244, 200, .65); }
-.gl-coin-d { display: inline-grid; place-items: center; width: calc(var(--cs) - 6px); height: calc(var(--cs) - 6px); border-radius: 50%; font-style: normal; font-weight: 900; font-size: .95em;
+.gl-coin-d { display: inline-grid; place-items: center; width: calc(var(--cs) - 6px); height: calc(var(--cs) - 6px); border-radius: 50%; font-style: normal; font-weight: 900; font-size: 1em;
   background: radial-gradient(circle at 35% 30%, #f6f1e2 0 14%, #c9cdd3 55%, #8e949e 100%); color: #4a4f58; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .5); }
 .gl-coin.k-plus { color: #07300f; background: linear-gradient(180deg, #e5ffc0 0%, #8fe06a 46%, #3f9a35 100%);
   box-shadow: inset 0 0 0 2px rgba(10, 80, 30, .6), inset 0 0 0 3px rgba(235, 255, 200, .7), 0 2px 0 #1f6a22, 0 3px 5px rgba(0, 0, 0, .35); }
