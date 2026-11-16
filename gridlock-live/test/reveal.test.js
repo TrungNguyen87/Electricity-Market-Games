@@ -145,7 +145,7 @@ t('L3 and L4: the Bazaar (nothing missing / nothing repaired / all repaired / so
   s = story(4, pub4([gopSlot({ flow: 4, overload: 1, relief: 1, sponge: 1, inject: 1 })], { stats: { overload: 1, pipeTrips: 0, bountyPaid: 120 } })); checkText(s, 'paired');
   assert.match(s.headline, /asked to carry 4 bricks but holds only 3: the extra brick was relieved by paired actions/); assert.match(s.lede, /bounty of €60 per brick cost €120 in total/); assert.match(s.doYou, /1 pair\b/);
   s = story(4, pub4([gopSlot({ flow: 6, overload: 3, relief: 1, sponge: 1, inject: 1 })], { guardian: { bursts: 2, spent: 0 }, stats: { overload: 3, pipeTrips: 2, bountyPaid: 120 } })); checkText(s, 'tripped');
-  assert.match(s.headline, /1 of the 3 extra bricks were relieved/); assert.match(s.lede, /2 bricks could not be paired: the pipe tripped/);
+  assert.match(s.headline, /1 of the 3 extra bricks were relieved/); assert.match(s.lede, /2 bricks could not be paired: the cable tripped/);
 });
 t('a frozen pub is never mutated, and the same pub always gives the same story', () => {
   const p = J(pub1({ demand: [3, 6, 9, 3], stacks: [stk(0, 6, 9), stk(6, 3, 9), stk(9, 3, 9), stk(0, 3, 9)], hh: [home([2, 1], 2, 'price'), home([2, 1], 2, 'price')], hems: { price: 2 } }));
@@ -273,7 +273,7 @@ t('every story from 60 random engine games: clean text, numbers are facts, claim
         assert.equal(s.facts.peak, Math.max(...pub.gop.slots.map((x) => Math.abs(x.flow))));
         if (pub.stats.overload === 0) assert.match(s.headline, /never overloaded/);
         else { assert.equal(s.facts.pairs, sum(pub.gop.slots.map((x) => x.relief))); assert.equal(s.facts.overload, pub.stats.overload); }
-        if (pub.stats.pipeTrips === 0) assert.ok(!/pipe tripped/.test(all), label + ': the pipe never tripped');
+        if (pub.stats.pipeTrips === 0) assert.ok(!/cable tripped/.test(all), label + ': the cable never tripped');
       }
       n++;
     }

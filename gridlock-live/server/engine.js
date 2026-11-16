@@ -641,7 +641,7 @@ export class Game {
       case 'GOPACS':
         this.openGopacs();
         if (this.L.gop.total === 0) {
-          this.log('🔌', 'DSO', 'No pipe is overloaded today - nothing to fix.', 'good', { kind: 'info' });
+          this.log('🔌', 'DSO', 'No cable is overloaded today - nothing to fix.', 'good', { kind: 'info' });
           return this.advance(now);
         }
         this.deadline = now + this.settings.gopacsSec * 1000;
@@ -937,7 +937,7 @@ export class Game {
     L.gop = { slots, total, bounty: L.guardian.bounty };
     for (let s = 0; s < 4; s++)
       if (slots[s].overload > 0)
-        this.log('🔥', 'DSO', `${SLOT_ICONS[s]} ${SLOT_NAMES[s]}: pipe carries ${Math.abs(slots[s].flow)} of max ${L.cap} bricks - OVERLOAD!`, 'bad', { kind: 'info', slot: s, amount: slots[s].overload });
+        this.log('🔥', 'DSO', `${SLOT_ICONS[s]} ${SLOT_NAMES[s]}: cable carries ${Math.abs(slots[s].flow)} of max ${L.cap} bricks - OVERLOAD!`, 'bad', { kind: 'info', slot: s, amount: slots[s].overload });
   }
 
   setBounty(a, v) {
@@ -1022,7 +1022,7 @@ export class Game {
         L.guardian.bursts += left;
         L.guardian.ledger.penalty -= left * 50;
         g.burst = left;
-        this.log('💥', 'DSO', `${SLOT_NAMES[s]}: the pipe tripped! ${left} brick(s) were cut off.`, 'bad', { kind: 'info', slot: s, amount: left });
+        this.log('💥', 'DSO', `${SLOT_NAMES[s]}: the cable tripped! ${left} brick(s) were cut off.`, 'bad', { kind: 'info', slot: s, amount: left });
       } else if (g.overload > 0) {
         this.log('✅', 'DSO', `${SLOT_NAMES[s]}: congestion solved (${g.relief} brick(s) paired up and shifted).`, 'good', { kind: 'gop-pair', slot: s, amount: g.relief });
       }
@@ -1277,7 +1277,7 @@ export class Game {
         if (gdBlack === 0) stars = 1;
         if (stars >= 1 && stable) stars = 2;
         if (stars >= 2 && g.bursts === 0 && g.spent <= 450) stars = 3;
-        notes.push(`Blackouts: ${gdBlack}`, `Worst frequency deviation: ${g.worstDev.toFixed(2)} Hz`, `Reserve + bounty spend: €${g.spent}`, `Pipe trips: ${g.bursts}`);
+        notes.push(`Blackouts: ${gdBlack}`, `Worst frequency deviation: ${g.worstDev.toFixed(2)} Hz`, `Reserve + bounty spend: €${g.spent}`, `Cable trips: ${g.bursts}`);
       }
       results[g.id] = { net: this.netOf(g), stars, headline: stars === 3 ? 'The lights stayed on!' : 'Keep 50 Hz steady', notes, kpi: stars };
       for (const c of L.coGuardians) results[c.id] = { ...results[g.id] };

@@ -273,7 +273,7 @@
       const pr = n('pairs', pairs), ov = n('overload', over), ext = over === 1 ? 'extra brick' : 'extra bricks';
       const rel = pairs >= over ? (over === 1 ? `the ${ext} was` : `all ${ov} ${ext} were`) : `${pr} of the ${ov} ${ext} ${over === 1 ? 'was' : 'were'}`;
       headline = `The East-West cable was asked to carry ${b('peak', peak)} but holds only ${n('cap', cap)}: ${rel} relieved by paired actions.`;
-      lede = trips > 0 ? `${b('tripped', trips)} could not be paired: the pipe tripped and the exporters lost ${trips === 1 ? 'it' : 'them'}. ` : 'A soaker in the East and an injector in the West were paired up, so the cable cooled down without touching 50 Hz. ';
+      lede = trips > 0 ? `${b('tripped', trips)} could not be paired: the cable tripped and the exporters lost ${trips === 1 ? 'it' : 'them'}. ` : 'A soaker in the East and an injector in the West were paired up, so the cable cooled down without touching 50 Hz. ';
       lede += paid != null ? `The bounty of ${e('bounty', bounty)} per brick cost ${e('paid', paid)} in total.` : `The bounty was ${e('bounty', bounty)} per brick.`;
     }
     const parts = [`cable limit ${n('cap2', cap)} bricks`, `${b('overload2', over)} too many`, plural(n('pairs2', pairs), 'pair', 'pairs'), `${n('trips', trips)} pipe ${trips === 1 ? 'trip' : 'trips'}`];
@@ -665,7 +665,7 @@
       <div class="rv-plate"><div class="rv-plate-t"><span aria-hidden="true">🔌</span> East-West cable</div>
         <div class="rv-pipe ${a.over ? 'over' : 'ok'}" role="img" aria-label="Busiest hour: ${a.peak} bricks on a cable that holds ${a.cap}"><i style="width:${pct}%"></i><span class="cap" style="left:50%"></span><b>${a.peak} / ${a.cap}</b></div>
         <div class="rv-plate-r"><span>${a.over ? 'Paired relief' : 'Pairs needed'}</span><b class="${a.trips ? 'warn' : a.over ? 'ok' : ''}">${a.pairs} / ${a.over}</b></div>
-        ${a.trips ? `<div class="rv-plate-r"><span>Pipe trips</span><b class="bad">${a.trips}</b></div>` : ''}</div></div>`;
+        ${a.trips ? `<div class="rv-plate-r"><span>Cable trips</span><b class="bad">${a.trips}</b></div>` : ''}</div></div>`;
   }
 
   // the tokens on the table: one blue (West injects) + one green (East soaks) cube joined by a gold arc per pair; a cracked cube per tripped brick
