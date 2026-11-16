@@ -7,19 +7,25 @@
   const S = { pub: null, me: null, id: null, code: null, sel: null, sellSlot: 2, moved: false, coachOff: null, lastHtml: '', prevNet: null, prevSlot: null, error: null, joined: false };
   let api;
 
+  const urlParams = new URLSearchParams(location.search);
+  const slotParam = urlParams.get('slot');
+  const isEmbed = urlParams.get('embed') === '1';
+  const keyPrefix = slotParam ? `gl.${slotParam}.` : 'gl.';
+  const backingStore = slotParam ? sessionStorage : localStorage;
+
   const store = {
-    get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
-    del: (k) => { try { localStorage.removeItem(k); } catch {} },
+    get: (k) => { try { return backingStore.getItem(keyPrefix + k); } catch { return null; } },
+    set: (k, v) => { try { backingStore.setItem(keyPrefix + k, v); } catch {} },
+    del: (k) => { try { backingStore.removeItem(keyPrefix + k); } catch {} },
   };
 
   // ── room code from URL: /join/ABCD or ?room=ABCD ──
   const urlCode = (() => {
     const m = location.pathname.match(/\/join\/([A-Za-z]{4})/);
-    const q = new URLSearchParams(location.search).get('room');
+    const q = urlParams.get('room');
     return ((m && m[1]) || q || '').toUpperCase();
   })();
-  S.code = urlCode || store.get('gl.code') || '';
+  S.code = urlCode || store.get('code') || '';
 
   function toast(msg) {
     const t = document.createElement('div');
@@ -32,9 +38,9 @@
 
   function join(name, code, role) {
     S.code = code.toUpperCase();
-    store.set('gl.code', S.code);
-    store.set('gl.name', name);
-    const token = store.get('gl.token.' + S.code);
+    store.set('code', S.code);
+    store.set('name', name);
+    const token = store.get('token.' + S.code);
     api.send({ t: 'join', code: S.code, name, token, role });
   }
 
@@ -42,16 +48,16 @@
     onStatus: (s) => connEl.classList.toggle('hide', s === 'online'),
     onOpen: () => {
       // auto-rejoin after reconnect / reload
-      const token = S.code && store.get('gl.token.' + S.code);
-      if (token || S.joined) join(store.get('gl.name') || 'Player', S.code);
+      const token = S.code && store.get('token.' + S.code);
+      if (token || S.joined) join(store.get('name') || 'Player', S.code);
       else render();
     },
     onMessage: (m) => {
       if (m.t === 'welcome') {
         S.id = m.id;
         S.joined = true;
-        store.set('gl.token.' + m.code, m.token);
-        store.set('gl.code', m.code);
+        store.set('token.' + m.code, m.token);
+        store.set('code', m.code);
         S.code = m.code;
         try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
       } else if (m.t === 'state') {
@@ -64,7 +70,7 @@
         if (m.fatal) {
           S.error = m.msg;
           S.joined = false;
-          if (m.gone) store.del('gl.token.' + S.code);
+          if (m.gone) store.del('token.' + S.code);
           render();
         } else toast(m.msg);
       }
@@ -92,17 +98,25 @@
 
   // ───────────────────────── views ─────────────────────────
   function joinView() {
-    const saved = store.get('gl.name') || '';
+    const saved = store.get('name') || urlParams.get('name') || '';
     return `<div class="ph-main"><div class="card join-card col">
       <h1>⚡ GridLock Live</h1>
-      <p class="mute">Join the electricity market game. Enter the 4-letter code from the big screen.</p>
+      <p class="mute">Join the multiplayer Dutch electricity market game. Enter the 4-letter code from the host screen.</p>
       ${S.error ? `<div class="badc" role="alert"><b>${esc(S.error)}</b></div>` : ''}
       <label class="mute" for="code">Room code</label>
       <input id="code" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(S.code)}" placeholder="ABCD">
       <label class="mute" for="name">Your name</label>
       <input id="name" maxlength="16" autocomplete="off" value="${esc(saved)}" placeholder="e.g. Sanne">
       <button class="btn primary big" data-act="join">Join game →</button>
-    </div></div>`;
+    </div>
+    ${isEmbed ? '' : `<div class="card col">
+      <div class="mute" style="font-size:.9rem">Facilitator or testing on one screen?</div>
+      <div class="row wrap">
+        <a class="btn grow center" href="/host" style="text-decoration:none">🖥️ Open Host Screen</a>
+        <a class="btn good grow center" href="/demo" style="text-decoration:none">🧪 Split View: Host + 2 Phones</a>
+      </div>
+    </div>`}
+    </div>`;
   }
 
   function header() {

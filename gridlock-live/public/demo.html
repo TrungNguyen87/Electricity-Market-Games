@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridLock Live — Multi-Screen Preview</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚡%3C/text%3E%3C/svg%3E">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  .demo-shell { display: grid; grid-template-rows: auto 1fr; height: 100dvh; }
+  .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .demo-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: 10px; padding: 10px; min-height: 0; height: 100%; }
+  .demo-phones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
+  .demo-frame { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg); }
+  .demo-frame-hd { padding: 6px 12px; font-size: .85rem; font-weight: 700; background: var(--panel2); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .demo-frame iframe { border: 0; width: 100%; height: 100%; flex: 1; background: var(--bg); }
+  @media (max-width: 1100px) {
+    html, body { height: auto; overflow: auto; }
+    .demo-shell { height: auto; }
+    .demo-grid { grid-template-columns: 1fr; height: auto; }
+    .demo-frame iframe { min-height: 540px; }
+    .demo-phones { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="demo-shell">
+  <div class="demo-bar">
+    <b>⚡ GridLock Live — Split Multiplayer Preview</b>
+    <span class="mute" style="font-size:.9rem">Copy the 4-letter Room Code from Host into both Phones to test live interaction.</span>
+    <div class="grow"></div>
+    <a class="btn small" href="/" style="text-decoration:none">📱 Phone View Only</a>
+    <a class="btn small primary" href="/host" style="text-decoration:none">🖥️ Full Host Screen</a>
+  </div>
+  <div class="demo-grid">
+    <div class="demo-frame">
+      <div class="demo-frame-hd"><span>🖥️ Host / Projector Screen</span><span class="mute">/host</span></div>
+      <iframe src="/host?embed=1" title="Host Screen"></iframe>
+    </div>
+    <div class="demo-phones">
+      <div class="demo-frame">
+        <div class="demo-frame-hd"><span>📱 Phone 1 (Sanne)</span><span class="mute">Player A</span></div>
+        <iframe src="/?slot=p1&name=Sanne&embed=1" title="Player 1 Phone"></iframe>
+      </div>
+      <div class="demo-frame">
+        <div class="demo-frame-hd"><span>📱 Phone 2 (Bram)</span><span class="mute">Player B</span></div>
+        <iframe src="/?slot=p2&name=Bram&embed=1" title="Player 2 Phone"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

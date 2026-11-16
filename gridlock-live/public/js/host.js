@@ -12,6 +12,49 @@
     del: (k) => { try { localStorage.removeItem(k); } catch {} },
   };
 
+  const isEmbed = new URLSearchParams(location.search).get('embed') === '1';
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+  }
+
+  function hostDialog({ title, message, inputDefault, confirmLabel = 'Confirm', onConfirm }) {
+    const existing = document.getElementById('gl-modal');
+    if (existing) existing.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'gl-modal';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(4,8,20,.78);display:flex;align-items:center;justify-content:center;padding:16px;';
+    wrap.innerHTML = `<div class="card col" style="max-width:440px;width:100%;border-color:var(--blue)">
+      <h3>${esc(title)}</h3>
+      ${message ? `<p class="mute" style="margin:0">${esc(message)}</p>` : ''}
+      ${inputDefault !== undefined ? `<input id="gl-modal-in" value="${esc(inputDefault)}" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:1rem">` : ''}
+      <div class="row" style="justify-content:flex-end;margin-top:6px">
+        <button class="btn small" id="gl-modal-cancel">Cancel</button>
+        <button class="btn small primary" id="gl-modal-ok">${esc(confirmLabel)}</button>
+      </div>
+    </div>`;
+    document.body.appendChild(wrap);
+    const inp = wrap.querySelector('#gl-modal-in');
+    if (inp) { inp.focus(); inp.select(); }
+    const close = () => wrap.remove();
+    wrap.querySelector('#gl-modal-cancel').onclick = close;
+    wrap.querySelector('#gl-modal-ok').onclick = () => {
+      const val = inp ? inp.value : true;
+      close();
+      onConfirm(val);
+    };
+    if (inp) {
+      inp.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') wrap.querySelector('#gl-modal-ok').click();
+        if (ev.key === 'Escape') close();
+      });
+    }
+  }
+
   function hostKey() {
     const q = new URLSearchParams(location.search).get('key');
     if (q) { store.set('gl.hostkey', q); history.replaceState(null, '', location.pathname); }
@@ -35,10 +78,19 @@
     createRoom();
   }
   function createRoom() {
-    let key = hostKey();
+    const key = hostKey();
     if (H.info.needsKey && !key) {
-      key = prompt('This server is protected. Enter the host key:') || '';
-      store.set('gl.hostkey', key);
+      hostDialog({
+        title: 'Host key required',
+        message: 'This server is protected. Enter the host key to create a room:',
+        inputDefault: '',
+        confirmLabel: 'Create Room',
+        onConfirm: (val) => {
+          store.set('gl.hostkey', val || '');
+          api.send({ t: 'host:create', key: val || '' });
+        },
+      });
+      return;
     }
     api.send({ t: 'host:create', key });
   }
@@ -57,7 +109,7 @@
         } else if (m.t === 'err') {
           if (m.gone) { store.del('gl.host'); createRoom(); }
           else if (m.fatal) { store.del('gl.hostkey'); root.innerHTML = `<div class="card" style="margin:40px"><h2>${esc(m.msg)}</h2><p>Reload the page to try again.</p></div>`; }
-          else alert(m.msg);
+          else toast(m.msg);
         }
       },
     });
@@ -249,7 +301,9 @@
       ${H.code ? `<div class="pill">Room <b style="letter-spacing:.2em;font-size:1.1rem">${H.code}</b></div><div class="pill mute" id="topurl">${esc(joinUrl().replace(/^https?:\/\//, ''))}</div>` : ''}
       <div class="lv">${[1, 2, 3, 4].map((l) => `<span class="${pub.level === l ? 'on' : pub.level > l || pub.phase === 'FINAL' ? 'done' : ''}">L${l}</span>`).join('')}</div>
       <div class="steps">${(pub.phases || []).map((p, i) => { const idx = pub.phases.indexOf(pub.phase); return `<span class="${p === pub.phase ? 'on' : i < idx ? 'past' : ''}">${PHASE[p]}</span>`; }).join('')}</div>
-      <div class="grow"></div><div class="timer ${secs != null && secs <= 5 && !pub.paused ? 'low' : ''}" id="tmr" style="font-size:2.2rem">${pub.paused ? '⏸ ' : ''}${secs != null ? GL.clock(secs) : ''}</div>`;
+      <div class="grow"></div>
+      ${isEmbed ? '' : `<a class="btn small" href="/" style="text-decoration:none">📱 Player Join</a><a class="btn small" href="/demo" style="text-decoration:none">🧪 Split Preview</a>`}
+      <div class="timer ${secs != null && secs <= 5 && !pub.paused ? 'low' : ''}" id="tmr" style="font-size:2.2rem">${pub.paused ? '⏸ ' : ''}${secs != null ? GL.clock(secs) : ''}</div>`;
   }
 
   function render() {
@@ -291,24 +345,72 @@
     const d = b.dataset;
     switch (d.act) {
       case 'next': api.send({ t: 'h:next' }); break;
-      case 'reset': if (confirm('Go back to the lobby and clear all scores?')) api.send({ t: 'h:reset' }); break;
+      case 'reset':
+        hostDialog({
+          title: 'Back to lobby?',
+          message: 'Go back to the lobby and clear all scores?',
+          confirmLabel: 'Reset to Lobby',
+          onConfirm: () => api.send({ t: 'h:reset' }),
+        });
+        break;
       case 'pause': api.send({ t: 'h:pause', v: d.v === '1' }); break;
       case 'time': api.send({ t: 'h:time', sec: Number(d.sec) }); break;
-      case 'level': if (confirm(`Jump to Level ${d.level}? Scores of the current level are kept.`)) api.send({ t: 'h:level', level: Number(d.level) }); break;
-      case 'restart': if (confirm('Replay this level from the briefing?')) api.send({ t: 'h:restart' }); break;
+      case 'level':
+        hostDialog({
+          title: `Jump to Level ${d.level}?`,
+          message: 'Scores of the current level are kept.',
+          confirmLabel: `Start Level ${d.level}`,
+          onConfirm: () => api.send({ t: 'h:level', level: Number(d.level) }),
+        });
+        break;
+      case 'restart':
+        hostDialog({
+          title: 'Replay this level?',
+          message: 'Replay this level from the briefing?',
+          confirmLabel: 'Replay Level',
+          onConfirm: () => api.send({ t: 'h:restart' }),
+        });
+        break;
       case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.v) }); break;
-      case 'kick': if (confirm('Remove this player?')) api.send({ t: 'h:kick', id: d.id }); break;
+      case 'kick':
+        hostDialog({
+          title: 'Remove player?',
+          message: 'Remove this player from the room? A bot will take over their seat.',
+          confirmLabel: 'Remove',
+          onConfirm: () => api.send({ t: 'h:kick', id: d.id }),
+        });
+        break;
       case 'cycle': {
         const order = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
         api.send({ t: 'h:role', id: d.id, role: order[(order.indexOf(d.role) + 1) % 3] });
         break;
       }
-      case 'note': { const t = prompt('Message for the ticker:'); if (t) api.send({ t: 'h:note', text: t }); break; }
-      case 'editurl': {
-        const v = prompt('Address phones should use (no trailing slash), e.g. http://192.168.1.20:3000', H.joinBase);
-        if (v) { H.joinBase = v.trim(); store.set('gl.base', H.joinBase); H.last.stage = ''; H.last.top = ''; render(); }
+      case 'note':
+        hostDialog({
+          title: 'Announce to players',
+          message: 'Send a message to the live cause & effect ticker:',
+          inputDefault: '',
+          confirmLabel: 'Send',
+          onConfirm: (t) => { if (t && t.trim()) api.send({ t: 'h:note', text: t.trim() }); },
+        });
         break;
-      }
+      case 'editurl':
+        hostDialog({
+          title: 'Change public join address',
+          message: 'Address phones should use (no trailing slash), e.g. http://192.168.1.20:3000',
+          inputDefault: H.joinBase || '',
+          confirmLabel: 'Update URL',
+          onConfirm: (v) => {
+            if (v && v.trim()) {
+              H.joinBase = v.trim();
+              store.set('gl.base', H.joinBase);
+              H.last.stage = '';
+              H.last.top = '';
+              render();
+            }
+          },
+        });
+        break;
     }
   });
 })();
