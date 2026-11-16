@@ -224,10 +224,10 @@ The videos are silent by design (the machine that produced them has no text-to-s
    (`chapters[].t` seconds, `chapters[].narration`).
 2. **Record or synthesise one audio file per video** (any tool: Audacity, GarageBand, your phone's voice recorder, or a text-to-speech
    service). Start each sentence at its time; leave the title card (first ≈ 4 s) and end card (last ≈ 3 s) for the intro/outro lines.
-3. **Mux the audio** without re-encoding the picture:
+3. **Mux the audio** without re-encoding the picture (`-af apad` pads a voice-over that ends early with silence; without it, `-shortest` cuts the picture off where the audio ends):
 
 ```bash
-ffmpeg -i docs/videos/03-household.mp4 -i my-voice-03.m4a -map 0:v -map 1:a -c:v copy -c:a aac -b:a 160k -shortest 03-household-voiced.mp4
+ffmpeg -i docs/videos/03-household.mp4 -i my-voice-03.m4a -map 0:v -map 1:a -c:v copy -c:a aac -b:a 160k -af apad -shortest 03-household-voiced.mp4
 ```
 
 *Per-sentence clips instead of one long recording?* Place each at its start time with `adelay` and mix:
@@ -261,7 +261,7 @@ npm run record -- --only 03 --fast      # dry run in ≈ 40 s: checks the scene 
 ```
 
 * **Record one thing at a time** and close other heavy programs: filming is real time and stutters when the CPU is busy.
-* A **scene** is one file in `test/video/scenes/` (copy `_template.mjs`). It calls helpers such as `d.press(...)`, `d.caption(...)`, `d.joinPhone(...)`, `d.until(...)`.
+* A **scene** is one file in `test/video/scenes/` (copy `_template.mjs`). It calls director helpers such as `d.caption(...)`, `d.tap(...)`, `d.until(...)`, and toolbox functions from `kit.mjs` such as `press(d, ...)` and `joinPhone(d, ...)`.
   Captions are plain friendly English; `**word**` highlights gold. Full API, options (`--size 1600x900` for smaller files, `--crf`, `--preset`) and
   how the stage is built: [`gridlock-live/test/video/README.md`](../gridlock-live/test/video/README.md).
 * The server for the recording is started with `PUBLIC_URL=http://192.168.1.20:3000`, so the join address on screen looks like a real classroom network.
@@ -269,7 +269,7 @@ npm run record -- --only 03 --fast      # dry run in ≈ 40 s: checks the scene 
 ## 5. What the videos deliberately simplify
 
 * **Phones are shown as iframes** next to the host screen so one video shows both sides; the address bar above a phone is a drawn label.
-* **Some states are created by hidden players** (robots that join and plan) so a room feels full; and some videos jump straight to a later level
+* **Some states are created by hidden players** (scripted WebSocket clients that join and plan, not the game's own 🤖 robots) so a room feels full; and some videos jump straight to a later level
   (the host's real **Level** buttons) instead of playing every earlier phase. The captions say when that happens.
 * **Native browser dialogs** (the *Announce* text box and the "Jump to Level?" question) cannot be filmed in a headless browser; video 02 shows a stand-in
   panel for the Announce box, and the level jump is accepted silently. Real users will see their browser's own dialog.

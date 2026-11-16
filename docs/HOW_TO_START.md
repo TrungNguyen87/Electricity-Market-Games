@@ -7,7 +7,7 @@
 
 ```
  players' phones  ──┐
- (2 – 30 people)    │      the same Wi-Fi / hotspot
+ (1 – 30 people)    │      the same Wi-Fi / hotspot
                     ├──►  your laptop runs the game server  ──►  projector / TV shows the HOST SCREEN
  Game Master ───────┘      (npm start)                           (you, the Game Master, press the buttons)
 ```
@@ -18,9 +18,9 @@
 |---|---|
 | A laptop with **Node.js 18 or newer** | check with `node --version`. Windows, macOS and Linux all work. |
 | A **projector or TV** (or a shared screen) | the host screen is designed for **1366×768 up to 1920×1080**. |
-| **Phones** for the players | any modern browser (Chrome, Safari, Firefox). Nothing to install. |
+| **Phones** for the players | any modern browser, nothing to install (tested in Chromium; Safari and Firefox are untested). |
 | A **network the phones and laptop share** | classroom Wi-Fi, or a hotspot from a spare phone (see step 3). Internet is **not** needed. |
-| **60 – 90 minutes** | four levels of ≈ 10–15 minutes plus the short story cards in between. 2 players can play a single level in 15 minutes. |
+| **60 – 90 minutes** | four levels of ≈ 10–18 minutes plus the short story cards in between. 2 players can play a single level in 15 minutes. |
 
 Best group: about **3 Households : 3 Producers : 1 Grid Guardian** (7 players). Any number from **1 to 30** works — missing roles are played by robots 🤖.
 
@@ -40,7 +40,7 @@ npm install
 npm start
 ```
 
-You should see:
+After two header lines from npm, you should see:
 
 ```
   GridLock Live is running on port 3000
@@ -83,7 +83,7 @@ Tell the players:
 
 1. **Scan the QR code** with the phone camera — *or* open the address and type the 4-letter code.
 2. Type **your name** (up to 16 characters) and tap **Join game →**.
-3. Tap a **role card**:
+3. You are given a role automatically (its card says **Your role**). Tap another **role card** if you want to swap:
 
 | Card | You are… | You play with… |
 |---|---|---|
@@ -106,7 +106,7 @@ Look at the three counters above the roster.
 
 ## Step 7 — Check the timings (optional, 30 seconds)
 
-On the **Timings** plate use **−** / **+**:
+On the **Timings** plate use **−** / **+** (10-second steps; 3-second steps for the live slot). On a narrow window the names are shortened to Planning / Bazaar / Cable / Live slot.
 
 | Setting | Default | Make it shorter when… | Make it longer when… |
 |---|---|---|---|
@@ -115,11 +115,11 @@ On the **Timings** plate use **−** / **+**:
 | Cable crunch | 40 s | — | Level 4 is new to everyone |
 | Live grid per slot | 15 s | experienced group | new group (20–25 s) |
 
-**Auto-advance** (on by default) moves on when the timer ends *or when everybody has pressed "I'm done"*. Turn it **off** if you want to step through every phase yourself with the big button. You can always add time with **+30 s** during a phase.
+**Auto-advance** (on by default) moves on when the timer ends *or when every player has locked in* (the 🔒 button on the phone). It also moves on by itself about 20 s after the market clears. Turn it **off** if you want to step through the phases yourself with the big button (the four live-grid slots of Levels 2–4 still run on their own timer; use **Pause** to hold them). You can always add time with **+30 s** during a phase.
 
 ## Step 8 — Press **▶ START GAME**
 
-The host screen and every phone show the **Level 1 briefing card**. From here the Game Master presses the big button on the right to move on. Everything the Game Master needs to say is on the **Game Master card**.
+(The button needs at least one player in the roster.) The host screen and every phone show the **Level 1 briefing card**. From here the Game Master presses the big button on the right to move on. Everything the Game Master needs to say is on the **Game Master card**.
 
 ➡ Continue with the **[Gameplay tutorial](./GAMEPLAY_TUTORIAL.md)**.
 
@@ -131,7 +131,7 @@ The host screen and every phone show the **Level 1 briefing card**. From here th
 - [ ] `npm test` passes (≈ 1 minute: unit tests plus a complete simulated 4-level game).
 - [ ] Laptop and a test phone are on the **same network**; the phone can open the join address.
 - [ ] The projector shows the lobby at full screen; the room code is readable from the back row.
-- [ ] Phone volume is on if you want the clicks and the fuse **CLACK!** (there is a 🔊 button on every screen to mute).
+- [ ] Phone volume is on if you want the clicks and the fuse **CLACK!** (there is a 🔊 button in the host's top bar and in every phone's header to mute).
 - [ ] A spare hotspot is ready in case the venue network blocks device-to-device traffic.
 
 ## Troubleshooting
@@ -140,9 +140,9 @@ The host screen and every phone show the **Level 1 briefing card**. From here th
 |---|---|
 | A phone cannot open the page | Same network? Try the hotspot. Check the firewall prompt. Use the address printed as `Players (LAN)`, not `localhost`. |
 | The QR code opens the wrong address | Click **Phones can't connect? Change the address**, or restart with `PUBLIC_URL=http://<laptop-ip>:3000 npm start`. |
-| `No room "ABCD"` on the phone | The code is typed wrong, **or the server was restarted** (rooms live in memory). Open the host screen again for a new code. |
-| The host screen says "Room not found" after a restart | Reload `/host` — it creates a fresh room. |
-| A player joined **after** the game started | They wait as "joined, plays from the next level" and enter at the start of the next level. |
+| `No room "ABCD"` on the phone | The code is typed wrong, **or the server was restarted** (rooms live in memory). Check the code on the host screen: after a restart it is a new one. |
+| The server was restarted while the host screen was open | The host screen opens a fresh lobby with a **new room code** by itself (or reload `/host`). Phones have to join again with the new code. |
+| A player joined **after** the game started | Their phone says "You are in! Pull up a chair", the host roster shows "(next level)", and they enter at the start of the next level. |
 | Everything froze on a phone | Pull down to reload — the phone rejoins with its old role and money. |
 | `EADDRINUSE` / port already in use | Another program uses port 3000: start with `PORT=3100 npm start`. |
 | Host key prompt appears | The server was started with `HOST_KEY=…`. Open `/host?key=<your key>` once; the browser remembers it. |

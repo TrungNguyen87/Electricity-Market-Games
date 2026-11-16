@@ -25,7 +25,7 @@ market calls it.
 - **Three roles with real decisions:** shift your car and laundry to cheap hours (and don't blow the fuse), commit exactly enough gas, keep 50 Hz steady.
 - **Tactile toys, not spreadsheets:** translucent energy bricks, glass towers with a demand waterline, a brass frequency seesaw, a cracked-brick repair bazaar, an east–west cable.
 - **A host screen built for a room:** staged market-clearing animation, live seesaw with flying player badges, news tape, facilitator script, pause / +30 s / replay.
-- **Zero jargon until the reveal:** the real names (day-ahead auction, merit order, imbalance, intraday market, congestion) appear only on the post-level cards.
+- **Almost no jargon until the reveal:** the real names (day-ahead auction, merit order, imbalance, intraday market, congestion) are explained on the post-level cards; only two small labels, "(Intraday)" and "(GOPACS bounty)", show up earlier on the Level 3–4 screens.
 - **Classroom-proof:** 1–30 players, robots fill empty roles, phones reconnect automatically, late joiners wait for the next level, light and dark themes, reduced-motion and colour-blind-safe (shapes + icons, never colour alone).
 - **Server-authoritative:** all rules run once on the server; phones only send intents. No build step, no database, two dependencies (`ws`, `qrcode`).
 
@@ -60,7 +60,7 @@ Needs **Node.js ≥ 18**. Phones and laptop must share a network (a phone hotspo
 | Role | Job | Wins by… | Stars |
 |---|---|---|---|
 | 🏠 **Household** | schedule 2 EV charges, 1 wash and the battery across the 4 slots | the lowest bill, no tripped fuse | 10 / 30 / 60 % saved vs. the "old habit" |
-| ⚡ **Producer** | commit gas for each slot; later repair broken promises and help balance | profit without imports, idle gas or fees | no imports · ≤ 2 idle gas · no fees |
+| ⚡ **Producer** | commit gas for each slot; later repair broken promises and help balance | profit without imports, idle gas or fees | no imports · ≤ 2 idle gas · profit (L1) / fees ≤ 5 % of revenue (L2–4) |
 | 🛡️ **Guardian** | L1 predict the peak price; later hold 50 Hz and set bounties | no blackout, steady frequency, a modest budget | no blackout · ±0.15 Hz · no cable trip & ≤ €450 |
 
 The complete guide for the Game Master and every role — what you can do, what to expect, and what changes as the difficulty rises —

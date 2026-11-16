@@ -40,4 +40,4 @@ npm start            # then open http://localhost:3000/host and let players scan
 |---|---|
 | `gridlock-live/` | the multiplayer game: Node server (`server/`), phone + host web apps (`public/`), tests (`test/`) |
 | `docs/` | guides, design spec, reference art (`docs/art/`), screenshots, tutorial videos (`docs/videos/`) |
-| `src/`, `server.ts` | the earlier single-browser React simulator (not connected to `gridlock-live`) |
+| `src/`, `server.ts` | the earlier React prototype with its own small Express/WebSocket server (not connected to `gridlock-live`) |
