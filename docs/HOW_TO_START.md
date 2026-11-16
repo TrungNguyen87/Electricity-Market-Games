@@ -52,7 +52,7 @@ After two header lines from npm, you should see:
 * The `Players (LAN)` line is the address your phones will use. Your number will differ. If the laptop has several network cards you may see several lines.
 * Port 3000 in use? Start on another one: `PORT=3100 npm start` (Windows PowerShell: `$env:PORT=3100; npm start`).
 
-> **Just trying it out alone?** Skip the phones: open the host screen (step 4) and, in a second browser window, open `http://localhost:3000` and join as a player. A private/incognito window gives you a second independent player.
+> **Just trying it out alone?** Skip the phones: open **http://localhost:3000/demo**. The *split view* shows the host screen and **two phones side by side in one browser tab** (pre-named Sanne and Bram). Copy the 4-letter room code from the host into both phones and join. The two phones are independent players even though they share one browser. (The links *Player join* and *Split preview* also appear at the top of the host lobby, and under the join form on a phone.)
 
 ## Step 3 — Put laptop and phones on the same network
 
@@ -154,7 +154,7 @@ On the **Timings** plate use **−** / **+** (10-second steps; 3-second steps fo
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `3000` | port of the server |
-| `PUBLIC_URL` | – | the address printed in the QR code (needed behind a tunnel/proxy) |
+| `PUBLIC_URL` | – | the address printed in the QR code (needed behind a tunnel/proxy). `APP_URL` is accepted as an alias when `PUBLIC_URL` is not set |
 | `HOST_KEY` | – | secret needed to open `/host` and create rooms (set it on any public server) |
 | `MAX_PLAYERS` | `30` | players per room |
 

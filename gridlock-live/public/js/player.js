@@ -24,16 +24,20 @@
   const S = { pub: null, me: null, id: null, code: null, sel: null, sellSlot: 2, moved: false, coachOff: null, lastHtml: '', prevNet: null, prevSlot: null, error: null, joined: false, ui: {} };
   let api;
 
+  // With ?slot=p1 the store lives in sessionStorage and 'gl.name' becomes 'gl.p1.name', so several phones can play in ONE browser
+  // (split-view demo) without sharing a player identity. Without a slot it is plain localStorage, exactly as before.
+  const backing = () => (GL.slot ? sessionStorage : localStorage);
+  const keyFor = (k) => (GL.slot ? String(k).replace(/^gl\./, 'gl.' + GL.slot + '.') : k);
   const store = {
-    get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
-    del: (k) => { try { localStorage.removeItem(k); } catch {} },
+    get: (k) => { try { return backing().getItem(keyFor(k)); } catch { return null; } },
+    set: (k, v) => { try { backing().setItem(keyFor(k), v); } catch {} },
+    del: (k) => { try { backing().removeItem(keyFor(k)); } catch {} },
   };
 
   // ── room code from URL: /join/ABCD or ?room=ABCD ──
   const urlCode = (() => {
     const m = location.pathname.match(/\/join\/([A-Za-z]{4})/);
-    const q = new URLSearchParams(location.search).get('room');
+    const q = GL.params.get('room');
     return ((m && m[1]) || q || '').toUpperCase();
   })();
   S.code = urlCode || store.get('gl.code') || '';

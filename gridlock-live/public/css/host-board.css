@@ -363,3 +363,10 @@
   .hb-restored { animation: none; }
   .hb-beam, .hb-hang, .hb-stack > .gl-brick, .hb-cyl > .hb-wl { transition: none !important; }
 }
+
+/* facilitator shortcuts in the lobby top bar (not shown when embedded or during play) */
+.hb-nav { flex: none; display: flex; gap: 8px; align-items: center; }
+.hb-nav-a { display: inline-flex; align-items: center; min-height: 38px; padding: 4px 14px; border-radius: 999px; font-weight: 800; font-size: 15px; text-decoration: none; white-space: nowrap;
+  background: var(--brass-flat); color: var(--ink-brass); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 0 #7a5410, 0 3px 5px rgba(0, 0, 0, .4); }
+.hb-nav-a:hover { filter: brightness(1.08); }
+.hb-nav-a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }

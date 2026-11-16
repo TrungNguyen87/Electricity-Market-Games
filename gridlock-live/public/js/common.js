@@ -3,6 +3,14 @@
 (function () {
   const GL = (window.GL = window.GL || {});
 
+  // URL flags (several players in one browser / embedding in the split-view demo page):
+  //   ?slot=p1   isolate this page's storage (sessionStorage + 'gl.p1.*' keys) so two phones in one browser stay two players
+  //   ?embed=1   the page is shown inside /demo: hide the facilitator navigation links
+  //   ?name=Ann  pre-fill the join form
+  GL.params = new URLSearchParams(location.search);
+  GL.slot = (GL.params.get('slot') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+  GL.embed = GL.params.get('embed') === '1';
+
   GL.SLOTS = ['Night', 'Morning', 'Afternoon', 'Evening'];
   GL.SLOT_ICON = ['🌙', '🌅', '☀️', '🌆'];
   GL.ROLE = {

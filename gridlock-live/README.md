@@ -48,6 +48,9 @@ address and type the 4-letter code). Press **START GAME**. Full walkthrough with
 
 Needs **Node.js ≥ 18**. Phones and laptop must share a network (a phone hotspot works well).
 
+**Try it alone on one screen:** open **http://localhost:3000/demo** — the host screen and two phones side by side in a single browser tab
+(each phone keeps its own identity via `?slot=p1` / `?slot=p2`; `?embed=1` hides the facilitator links, `?name=Ann` pre-fills the name).
+
 ## How a session works
 
 | Level | Name | New toy | Phases | Who feels the pressure |
@@ -82,7 +85,7 @@ is **[docs/GAMEPLAY_TUTORIAL.md](../docs/GAMEPLAY_TUTORIAL.md)**. Short captione
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `3000` | HTTP + WebSocket port |
-| `PUBLIC_URL` | – | address printed in the QR code (set it behind a tunnel or proxy) |
+| `PUBLIC_URL` | – | address printed in the QR code (set it behind a tunnel or proxy); `APP_URL` is accepted as an alias |
 | `HOST_KEY` | – | secret needed to open `/host` and create rooms (set on any public server) |
 | `MAX_ROOMS` / `MAX_PLAYERS` | `60` / `30` | limits |
 | `ROOM_TTL_HOURS` | `8` | idle empty rooms are deleted after this |

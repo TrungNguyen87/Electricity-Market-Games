@@ -108,13 +108,14 @@ export default {
     await d.caption('The **leaderboard** ranks players by stars first, then euros.', { narration: 'The leaderboard shows stars first and euros second, for every role and for everybody together. Celebrate the best results.' });
     await d.spotArea('host', '.rv-main', { ms: 3200, pad: 4 });
 
-    // announce: a native prompt() does not show in a video, so the stage draws what the browser would show
+    // announce: the game's own in-page dialog (it renders on screen, so it is filmed for real)
     d.dialogText = 'Great teamwork, everybody! Level 2 is next.';
-    await d.caption('**Announce** puts your own message on the news feed.', { narration: 'The Announce button lets you send your own message to everybody. Type it, press OK, and it appears in the news feed.' });
-    await d.tap('host', '[data-act="note"]', { pre: 800, post: 100 });
-    await d.panel('prompt', `<h3>Your browser asks: Message for the ticker:</h3><div style="background:#fff;color:#111;padding:16px 20px;border-radius:10px;font-size:34px;font-weight:600">${d.dialogText}</div><div style="text-align:right;margin-top:16px"><span style="display:inline-block;padding:10px 34px;border-radius:8px;background:#2a6bd6;color:#fff;font-weight:800;font-size:28px">OK</span></div>`, { x: 330, y: 330, w: 820, cls: 'brass' });
-    await d.beat(3);
-    await d.panelOff('prompt');
+    await d.caption('**Announce** puts your own message on the news feed.', { narration: 'The Announce button lets you send your own message to everybody. Type it, press Send, and it appears in the news feed.' });
+    await d.tap('host', '[data-act="note"]', { pre: 800, post: 300 });
+    await d.until('host', () => !!document.getElementById('gl-modal-in'), undefined, 6000);
+    await d.type('host', '#gl-modal-in', d.dialogText);
+    await d.beat(1);
+    await d.tap('host', '#gl-modal-ok', { pre: 500 });
     await d.beat(0.6);
     await d.frame('host').locator('.h-side').first().evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }));
     await d.beat(1.2);

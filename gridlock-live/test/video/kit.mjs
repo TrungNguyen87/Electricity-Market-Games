@@ -126,10 +126,20 @@ export async function quietTo(d, phase, level = null) {
   await d.phase(phase, { level });
   return d.hostPub();
 }
-/** jump to a level with the host's own Level button (its confirm() is accepted by the director) */
+/** jump to a level with the host's own Level button; the in-page "Jump to Level n?" dialog is answered in the SAME tick, so it is never filmed */
 export async function quietLevel(d, n) {
-  await d.frame('host').locator(`[data-act="level"][data-level="${n}"]`).evaluate((el) => el.click());
+  await d.frame('host').locator(`[data-act="level"][data-level="${n}"]`).evaluate((el) => {
+    el.click();
+    const ok = document.getElementById('gl-modal-ok'); // hostDialog() builds the dialog synchronously
+    if (ok) ok.click();
+  });
   await d.phase('BRIEF', { level: n });
+}
+
+/** on camera: press the confirm button of the host's in-page dialog (after a Level / Back-to-lobby / Announce press) */
+export async function confirmDialog(d, o = {}) {
+  await d.until('host', () => !!document.getElementById('gl-modal-ok'), undefined, 6000);
+  await d.tap('host', '#gl-modal-ok', { pre: 900, ...o });
 }
 
 /** while a LIVE slot is on, keep pushing its deadline out (a slot with a shortage lasts 60 s, a balanced one only 4 s) so nothing ends under the camera */

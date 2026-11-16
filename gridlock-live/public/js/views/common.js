@@ -211,7 +211,7 @@
   // ───────────────────────────── 1. JOIN ─────────────────────────────
   function join(ctx) {
     const { S } = ctx;
-    const saved = ctx.store.get('gl.name') || '';
+    const saved = ctx.store.get('gl.name') || GL.params.get('name') || '';
     const code = String(S.code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
     const err = S.error
       ? `<div class="cm-alert" role="alert">${svgUse('warn', 'cm-alert-ic')}<div><b>That did not work</b><span>${esc(S.error)}</span></div></div>`
@@ -234,6 +234,10 @@
           <input id="name" class="cm-name-in" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" value="${esc(saved)}" placeholder="e.g. Sanne">
           <button class="cm-btn cm-btn-go" data-act="join"><span>Join game →</span></button>
         </div>
+        ${GL.embed ? '' : `<nav class="cm-fac gl-panel" aria-label="Facilitator shortcuts">
+          <p class="cm-hint">Facilitator, or testing on one screen?</p>
+          <div class="cm-fac-row"><a class="cm-fac-a" href="/host">🖥️ Open host screen</a><a class="cm-fac-a is-demo" href="/demo">🧪 Split view: host + 2 phones</a></div>
+        </nav>`}
       </div></main>`;
   }
 
@@ -705,7 +709,7 @@
   // ───────────────────────────── legacy renderers (fallback only) ─────────────────────────────
   function legacyJoin(ctx) {
     const { S } = ctx;
-    const saved = ctx.store.get('gl.name') || '';
+    const saved = ctx.store.get('gl.name') || GL.params.get('name') || '';
     return `<div class="ph-main"><div class="card join-card col">
       <h1>⚡ GridLock Live</h1>
       <p class="mute">Join the electricity market game. Enter the 4-letter code from the big screen.</p>

@@ -1,5 +1,5 @@
 // Host / projector SHELL. It owns the connection, room create/resume, join URL, rendering (#top / #stage / #side through
-// GL.morph), timers, delegated actions (incl. the confirm()/prompt() ones), phase-entry tracking and the ticker event bus.
+// GL.morph), timers, delegated actions (incl. the in-page confirm / text dialogs), phase-entry tracking and the ticker event bus.
 // What is drawn lives in js/host/*.js:
 //   GL.host.stages[PHASE](pub, H) -> html for #stage      GL.host.top(pub, H) -> #top      GL.host.side(pub, H) -> #side
 //   GL.onHostRender(fn(stageEl, pub, H))   runs after any #top/#stage/#side patch
@@ -20,6 +20,59 @@
     set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
     del: (k) => { try { localStorage.removeItem(k); } catch {} },
   };
+
+  // ── in-page dialogs (replace the native confirm()/prompt()/alert(): they render on the projector, can be filmed and tested) ──
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.setAttribute('role', 'status');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+  }
+
+  /** hostDialog({title, message, inputDefault, confirmLabel, onConfirm(value)}). inputDefault !== undefined adds a text field. */
+  function hostDialog({ title, message, inputDefault, confirmLabel = 'Confirm', onConfirm }) {
+    const old = document.getElementById('gl-modal');
+    if (old) old.remove();
+    const opener = document.activeElement;
+    const wrap = document.createElement('div');
+    wrap.id = 'gl-modal';
+    wrap.className = 'gl-modal';
+    wrap.innerHTML = `<div class="card col gl-modal-card" role="dialog" aria-modal="true" aria-labelledby="gl-modal-t">
+      <h3 id="gl-modal-t">${esc(title)}</h3>
+      ${message ? `<p class="mute gl-modal-msg">${esc(message)}</p>` : ''}
+      ${inputDefault !== undefined ? `<input id="gl-modal-in" class="gl-modal-in" value="${esc(inputDefault)}" aria-label="${esc(title)}" autocomplete="off">` : ''}
+      <div class="row gl-modal-btns"><button type="button" class="btn small" id="gl-modal-cancel">Cancel</button><button type="button" class="btn small primary" id="gl-modal-ok">${esc(confirmLabel)}</button></div>
+    </div>`;
+    document.body.appendChild(wrap);
+    const inp = wrap.querySelector('#gl-modal-in');
+    const ok = wrap.querySelector('#gl-modal-ok');
+    const cancel = wrap.querySelector('#gl-modal-cancel');
+    const close = () => {
+      wrap.remove();
+      try { if (opener && opener.focus && document.body.contains(opener)) opener.focus(); } catch {}
+    };
+    cancel.onclick = close;
+    ok.onclick = () => {
+      const val = inp ? inp.value : true;
+      close();
+      onConfirm(val);
+    };
+    wrap.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); close(); }
+      else if (ev.key === 'Enter' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); ok.click(); }
+      else if (ev.key === 'Tab') {
+        // keep keyboard focus inside the dialog
+        const f = [...wrap.querySelectorAll('input,button')];
+        const i = f.indexOf(document.activeElement);
+        if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); }
+        else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); }
+      }
+    });
+    if (inp) { inp.focus(); inp.select(); } else ok.focus();
+    return wrap;
+  }
 
   function hostKey() {
     const q = new URLSearchParams(location.search).get('key');
@@ -44,10 +97,19 @@
     createRoom();
   }
   function createRoom() {
-    let key = hostKey();
+    const key = hostKey();
     if (H.info.needsKey && !key) {
-      key = prompt('This server is protected. Enter the host key:') || '';
-      store.set('gl.hostkey', key);
+      hostDialog({
+        title: 'Host key required',
+        message: 'This server is protected. Enter the host key to create a room:',
+        inputDefault: '',
+        confirmLabel: 'Create room',
+        onConfirm: (val) => {
+          store.set('gl.hostkey', val || '');
+          api.send({ t: 'host:create', key: val || '' });
+        },
+      });
+      return;
     }
     api.send({ t: 'host:create', key });
   }
@@ -71,7 +133,7 @@
         } else if (m.t === 'err') {
           if (m.gone) { store.del('gl.host'); createRoom(); }
           else if (m.fatal) { store.del('gl.hostkey'); root.innerHTML = `<div class="card" style="margin:40px"><h2>${esc(m.msg)}</h2><p>Reload the page to try again.</p></div>`; }
-          else alert(m.msg);
+          else toast(m.msg);
         }
       },
     });
@@ -183,27 +245,37 @@
     const d = b.dataset;
     switch (d.act) {
       case 'next': api.send({ t: 'h:next' }); break;
-      case 'reset': if (confirm('Go back to the lobby and clear all scores?')) api.send({ t: 'h:reset' }); break;
+      case 'reset':
+        hostDialog({ title: 'Back to lobby?', message: 'Go back to the lobby and clear all scores?', confirmLabel: 'Back to lobby', onConfirm: () => api.send({ t: 'h:reset' }) });
+        break;
       case 'pause': api.send({ t: 'h:pause', v: d.v === '1' }); break;
       case 'time': api.send({ t: 'h:time', sec: Number(d.sec) }); break;
-      case 'level': if (confirm(`Jump to Level ${d.level}? Scores of the current level are kept.`)) api.send({ t: 'h:level', level: Number(d.level) }); break;
-      case 'restart': if (confirm('Replay this level from the briefing?')) api.send({ t: 'h:restart' }); break;
+      case 'level':
+        hostDialog({ title: `Jump to Level ${d.level}?`, message: 'Scores of the current level are kept.', confirmLabel: `Start Level ${d.level}`, onConfirm: () => api.send({ t: 'h:level', level: Number(d.level) }) });
+        break;
+      case 'restart':
+        hostDialog({ title: 'Replay this level?', message: 'Replay this level from the briefing?', confirmLabel: 'Replay level', onConfirm: () => api.send({ t: 'h:restart' }) });
+        break;
       case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.v) }); break;
-      case 'kick': if (confirm('Remove this player?')) api.send({ t: 'h:kick', id: d.id }); break;
+      case 'kick':
+        hostDialog({ title: 'Remove player?', message: 'Remove this player from the room? If nobody else has their role, a robot takes over.', confirmLabel: 'Remove', onConfirm: () => api.send({ t: 'h:kick', id: d.id }) });
+        break;
       case 'cycle': {
         const order = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
         api.send({ t: 'h:role', id: d.id, role: order[(order.indexOf(d.role) + 1) % 3] });
         break;
       }
-      case 'note': { const t = prompt('Message for the ticker:'); if (t) api.send({ t: 'h:note', text: t }); break; }
-      case 'editurl': {
-        const v = prompt('Address phones should use (no trailing slash), e.g. http://192.168.1.20:3000', H.joinBase);
-        if (v) { H.joinBase = v.trim(); store.set('gl.base', H.joinBase); H.last.stage = ''; H.last.top = ''; render(); }
+      case 'note':
+        hostDialog({ title: 'Announce to the players', message: 'This message appears on the news tape and in the cause-and-effect list (up to 140 characters).', inputDefault: '', confirmLabel: 'Send',
+          onConfirm: (t) => { if (t && String(t).trim()) api.send({ t: 'h:note', text: String(t).trim().slice(0, 140) }); } });
         break;
-      }
+      case 'editurl':
+        hostDialog({ title: 'Change the join address', message: 'The address phones should use (no trailing slash), for example http://192.168.1.20:3000', inputDefault: H.joinBase || '', confirmLabel: 'Update address',
+          onConfirm: (v) => { if (v && String(v).trim()) { H.joinBase = String(v).trim(); store.set('gl.base', H.joinBase); H.last.stage = ''; H.last.top = ''; render(); } } });
+        break;
     }
   });
 
   // test hooks / other files: GL.hostApp.H, .send, .api, .render()
-  GL.hostApp = { H, send: (o) => H.send(o), render, get api() { return api; } };
+  GL.hostApp = { H, send: (o) => H.send(o), render, dialog: hostDialog, toast, get api() { return api; } };
 })();

@@ -15,7 +15,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, '..', 'public');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST_KEY = process.env.HOST_KEY || '';
-const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+const APP_URL = process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL' ? process.env.APP_URL : '';
+const PUBLIC_URL = (process.env.PUBLIC_URL || APP_URL || '').replace(/\/+$/, '');
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 60;
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 30;
 const ROOM_TTL_MS = (Number(process.env.ROOM_TTL_HOURS) || 8) * 3600 * 1000;
@@ -83,6 +84,7 @@ const server = http.createServer(async (req, res) => {
     let rel = url.pathname;
     if (rel === '/' || /^\/join\/?/.test(rel)) rel = '/index.html';
     if (rel === '/host') rel = '/host.html';
+    if (rel === '/demo') rel = '/demo.html';
     const file = path.normalize(path.join(PUBLIC, rel));
     if (!file.startsWith(PUBLIC + path.sep) && file !== PUBLIC) {
       res.writeHead(403, headers);

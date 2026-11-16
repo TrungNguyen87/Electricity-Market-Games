@@ -651,7 +651,22 @@ export async function advance(host, { timeout = 12000, real = false } = {}) {
   return readPhase(host);
 }
 
-/** Jump to level n ([data-act="level"][data-level=n]; the confirm() is auto-accepted). Starts the game first when in the lobby. */
+/**
+ * Answer the host's in-page dialog (#gl-modal: "Jump to Level 3?", "Back to lobby?", the Announce text box ...).
+ * `text` types into the dialog's text field first (Announce / host key / join address). Returns false when no dialog showed up
+ * (an older server used native confirm()/prompt(), which the console collector auto-accepts).
+ */
+export async function confirmHostDialog(host, { text = null, timeout = 3000, real = false } = {}) {
+  try {
+    await host.waitForSelector('#gl-modal-ok', { state: 'visible', timeout });
+  } catch {
+    return false;
+  }
+  if (text != null) await host.fill('#gl-modal-in', String(text));
+  return hostClick(host, '#gl-modal-ok', { real });
+}
+
+/** Jump to level n ([data-act="level"][data-level=n] + the "Jump to Level n?" dialog). Starts the game first when in the lobby. */
 export async function jumpToLevel(host, n, { timeout = 12000, real = false } = {}) {
   n = Number(n);
   let s = await readPhase(host);
@@ -659,6 +674,8 @@ export async function jumpToLevel(host, n, { timeout = 12000, real = false } = {
   if (!(await hostClick(host, `[data-act="level"][data-level="${n}"]`, { real }))) {
     host.glLog.push({ type: 'harness', page: host.glLabel, t: Date.now() - T0, text: `jumpToLevel: level button ${n} not found, used h:level` });
     await hostSend(host, { t: 'h:level', level: n });
+  } else {
+    await confirmHostDialog(host, { real });
   }
   return waitPhase(host, 'BRIEF', { level: n, timeout });
 }

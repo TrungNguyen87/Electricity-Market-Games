@@ -85,6 +85,7 @@ export default {
     const more = await addBots(d, [['Greta', 'HOUSEHOLD'], ['Femke', 'HOUSEHOLD']]); // join "for the next level"
     Object.assign(bots, more);
     await d.tap('host', '[data-act="level"][data-level="3"]', { caption: 'Level 3 adds the **Fix-It Bazaar**. The Game Master jumps to Level 3.', narration: 'Level 3 adds the Fix-It Bazaar, a market where players repair their promises. The Game Master jumps to Level 3.', pre: 900 });
+    await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 3 });
     await rosterIs(d, 5);
     await d.caption('This time we **skip the planning**: lock in, clear the market, and the **Fix-It Bazaar** opens.', { narration: 'This time we skip the planning. The Producer locks in, the Game Master clears the market, and the Fix-It Bazaar opens.' });

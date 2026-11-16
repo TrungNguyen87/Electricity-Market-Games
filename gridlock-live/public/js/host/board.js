@@ -663,7 +663,9 @@
 
   // ───────────────────────── top bar ─────────────────────────
   // the phase track gets its own row when it cannot sit next to the plates (the stage height depends on it)
-  const topWraps = (pub) => window.innerWidth - 40 < 1260 + ((pub.phases || []).length || 4) * 138;
+  // facilitator shortcuts (player join page, split-view demo): shown while setting up (lobby), never when embedded in /demo (?embed=1)
+  const showNav = (pub) => !GL.embed && pub.phase === 'LOBBY';
+  const topWraps = (pub) => window.innerWidth - 40 < 1260 + ((pub.phases || []).length || 4) * 138 + (showNav(pub) ? 250 : 0);
   function top(pub, H) {
     const secs = GL.secsLeft(pub);
     const idx = (pub.phases || []).indexOf(pub.phase);
@@ -677,6 +679,7 @@
       ${H.code ? `<div class="hb-room pill" aria-label="Room code ${esc(H.code)}"><span class="hb-room-l">Room</span><b class="hb-room-c">${esc(H.code)}</b></div><div class="hb-url pill mute" id="topurl">${url}</div>` : ''}
       <div class="lv" role="group" aria-label="Level">${lvls}</div>
       <div class="steps" role="group" aria-label="Phases of the day" style="--n:${(pub.phases || []).length || 4}">${steps}</div>
+      ${showNav(pub) ? `<nav class="hb-nav" aria-label="Facilitator shortcuts"><a class="hb-nav-a" href="/">📱 Player join</a><a class="hb-nav-a" href="/demo">🧪 Split preview</a></nav>` : ''}
       <button type="button" class="hb-snd" data-act="board:sound" aria-pressed="${!muted}" aria-label="${muted ? 'Sound is off, turn on' : 'Sound is on, turn off'}">${muted ? '🔇' : '🔊'}</button>
       <div class="hb-watch"><span class="hb-watch-crown" aria-hidden="true"></span><div class="hb-watch-face"><span class="timer${secs != null && secs <= 5 && !pub.paused ? ' low' : ''}" id="tmr">${pub.paused ? '⏸ ' : ''}${secs != null ? GL.clock(secs) : ''}</span></div></div>
     </div>`;

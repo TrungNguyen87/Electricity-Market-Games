@@ -66,6 +66,7 @@ export default {
 
     // ───────── Level 2: LIVE ─────────
     await d.tap('host', '[data-act="level"][data-level="2"]', { caption: 'From Level 2 the game goes **live**: the weather can surprise everybody.', narration: 'From Level 2 on the game goes live. After the market closes, the real weather can differ from the forecast, and that is when the Grid Guardian gets busy.', pre: 900 });
+    await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 2 });
     await quietTo(d, 'PLAN', 2);
     plan(bots.Pieter, ...SMART); fit(); await sleep(900);
@@ -104,6 +105,7 @@ export default {
 
     // ───────── Level 3: pre-book ─────────
     await d.tap('host', '[data-act="level"][data-level="3"]', { caption: 'In Level 3 you can **pre-book** backup, before the problem happens.', narration: 'In Level 3 you can book your backup in advance, before the problem happens. That is cheaper.', pre: 900 });
+    await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 3 });
     await quietTo(d, 'PLAN', 3);
     fit(); await sleep(700);
@@ -126,6 +128,7 @@ export default {
 
     // ───────── Level 4: the cable bounty ─────────
     await d.tap('host', '[data-act="level"][data-level="4"]', { caption: 'In Level 4 the **cable between East and West** can overload.', narration: 'In Level 4 power cannot simply teleport. The cable between the East and the West has a maximum size, and it can overload.', pre: 900 });
+    await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 4 });
     await quietTo(d, 'PLAN', 4);
     plan(bots.Pieter, ...NIGHT); plan(bots.Femke, ...NIGHT); plan(bots.Greta, ...SMART); fit(); await sleep(900);

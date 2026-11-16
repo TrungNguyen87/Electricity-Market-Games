@@ -59,8 +59,9 @@ scenes/*.mjs   One file per video
 * **Timing is deterministic.** `freezeTimers()` turns auto-advance off and makes every timer long; `keepLive()` keeps pushing a
   LIVE slot's deadline out (a slot with a shortage lasts 60 s, a balanced one only 4 s). Scenes wait on real state
   (`d.phase()`, `d.until()`), never on fixed sleeps, and then add a deliberate reading pause (`d.beat()`).
-* **Native dialogs** (the Announce `prompt()`, the `confirm()` of the Level buttons) are accepted by the director. They are not
-  rendered in headless video, so a scene shows their effect instead (the news feed) and may draw a stand-in panel.
+* **Host dialogs are in-page** (`#gl-modal`: "Jump to Level n?", "Back to lobby?", the Announce text box). They render on screen, so a scene
+  films them for real: press the button, then `kit.confirmDialog(d)` (or `d.tap('host', '#gl-modal-ok')`); for Announce first
+  `d.type('host', '#gl-modal-in', text)`. `kit.quietLevel(d, n)` jumps level and confirms in the same tick so the dialog is never filmed.
 * **Captions** are shown at least 3 s (about 1 s + 1 s per 18 characters, max 8 s). `**word**` is highlighted gold, `==word==`
   green. Start times are recorded relative to the first frame and become the `.srt` and the chapter list.
 * **`npm start` is real**: `captureNpmStart()` runs the genuine `npm start` on a free port, grabs its output, and only rewrites the

@@ -284,3 +284,12 @@ Cross-owner collaboration happens only through the APIs above.
 **Harness (`test/visual/shoot.mjs`)** — see its README. File names use lowercase roles (`L1-PLAN-household-dark.png`), lobby is `L0-LOBBY-*`, LIVE slots `-s1..-s3`.
 Extra flags: `--level all`, `--audit` (tap-target/text-size audit), `--settle-for RESULTS=22000` (wait for timed overlays), `--host-viewport`, `--full-page`, `--freeze`.
 A single-phase run takes ~3 s. Always pass your own `--out DIR`.
+
+**Added by the merge with `main` (multi-session / embed support)**
+- URL flags, parsed once in `common.js`: `GL.params` (URLSearchParams), `GL.slot` (`?slot=p1`: the phone's `store` switches to **sessionStorage** and rewrites keys `gl.x` → `gl.p1.x`,
+  so several phones can play in one browser — views keep using `ctx.store` with plain `gl.*` keys), `GL.embed` (`?embed=1`: hide facilitator links; used by `/demo`), `?name=` (join-form prefill).
+- Host dialogs are **in-page**, never native: `hostDialog({title, message, inputDefault, confirmLabel, onConfirm})` in `host.js` (also `GL.hostApp.dialog`, `GL.hostApp.toast`).
+  DOM contract for tools: `#gl-modal` > `[role=dialog]`, `#gl-modal-in` (text field), `#gl-modal-ok`, `#gl-modal-cancel`; Esc cancels, Enter confirms.
+  Harness helper: `confirmHostDialog(host, {text})` in `test/visual/lib.mjs` (`jumpToLevel` uses it).
+- `/demo` (`public/demo.html`) shows the host and two slot-isolated phones side by side. The facilitator shortcuts (Player join / Split preview) are shown in the host **lobby** only.
+- Server: `APP_URL` is an alias for `PUBLIC_URL`; `/demo` is served.

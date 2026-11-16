@@ -470,3 +470,12 @@ body:has(#conn:not(.hide)) .cm-dot { background: #ff5a5f; box-shadow: 0 0 0 2px 
   .cm-me > .gl-meeple { display: none; }
   .cm-pod-nm, .cm-pod-st { font-size: .875rem; }
 }
+
+/* facilitator shortcuts under the join card (hidden when the page is embedded with ?embed=1) */
+.cm-fac { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; }
+.cm-fac .cm-hint { margin: 0; }
+.cm-fac-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cm-fac-a { flex: 1 1 140px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; border-radius: 12px; text-align: center; text-decoration: none; font-weight: 800; font-size: 14px; color: inherit;
+  background: var(--panel2); border: 1px solid var(--line); }
+.cm-fac-a.is-demo { background: var(--green); border-color: transparent; color: #03210f; }
+.cm-fac-a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }

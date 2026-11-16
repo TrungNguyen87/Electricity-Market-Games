@@ -45,6 +45,7 @@ export default {
 
     // ───────── Level 2: the live grid ─────────
     await d.tap('host', '[data-act="level"][data-level="2"]', { caption: 'Level 2 · **The Cloud Surprise**. New toy: the **live grid**. The weather can differ from the forecast.', narration: 'Level 2 is called the Cloud Surprise. The new toy is the live grid: after the market closes, the real weather can differ from the forecast, and the grid has to be kept in balance in real time.', pre: 900 });
+    await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 2 });
     await d.beat(2.6);
     await d.spotArea('host', '.hf-brief .hf-fps, .hf-brief .hf-toy', { ms: 2600, pad: 6 }).catch(() => {});
@@ -87,6 +88,7 @@ export default {
 
     // ───────── Level 3: the Fix-It Bazaar ─────────
     await d.tap('host', '[data-act="level"][data-level="3"]', { caption: 'Level 3 · **The Fix-It Shop**. New toy: a **market floor** where players trade bricks to repair their promises.', narration: 'Level 3 is the Fix-It Shop. The new toy is a market floor where players trade bricks with each other to repair their promises before delivery.', pre: 900 });
+    await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 3 });
     await d.beat(2.8);
     await quietTo(d, 'PLAN', 3);
@@ -123,6 +125,7 @@ export default {
 
     // ───────── Level 4: the East-West map ─────────
     await d.tap('host', '[data-act="level"][data-level="4"]', { caption: 'Level 4 · **Master of the Grid**. New toy: the **East-West map**. Power cannot teleport.', narration: 'Level 4 is Master of the Grid. The new toy is the East-West map. Power cannot teleport: the cable between the sunny East and the busy West has a maximum size.', pre: 900 });
+    await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 4 });
     await d.beat(2.8);
     await quietTo(d, 'PLAN', 4);
@@ -160,6 +163,7 @@ export default {
     await hostSend(d, { t: 'h:setting', key: 'auto', value: true });
     await sleep(500);
     await d.tap('host', '[data-act="reset"]', { caption: '**Back to lobby** keeps the same players, so you can play again with new roles.', narration: 'Back to lobby keeps the same players in the room, so you can play again, perhaps with new roles.', pre: 900 });
+    await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('LOBBY');
     await d.beat(3);
     await d.end();

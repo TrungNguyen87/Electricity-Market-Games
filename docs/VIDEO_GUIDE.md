@@ -271,8 +271,9 @@ npm run record -- --only 03 --fast      # dry run in ≈ 40 s: checks the scene 
 * **Phones are shown as iframes** next to the host screen so one video shows both sides; the address bar above a phone is a drawn label.
 * **Some states are created by hidden players** (scripted WebSocket clients that join and plan, not the game's own 🤖 robots) so a room feels full; and some videos jump straight to a later level
   (the host's real **Level** buttons) instead of playing every earlier phase. The captions say when that happens.
-* **Native browser dialogs** (the *Announce* text box and the "Jump to Level?" question) cannot be filmed in a headless browser; video 02 shows a stand-in
-  panel for the Announce box, and the level jump is accepted silently. Real users will see their browser's own dialog.
+* **Host dialogs:** these videos were recorded before the game's *Announce* box and its "Jump to Level?" question became **in-page dialogs** (they used to be native browser pop-ups,
+  which a headless browser cannot film). So video 02 shows a stand-in panel for the Announce box and the level jumps in 04–06 are accepted silently. The game now shows a real dialog
+  (**Jump to Level 3? — Cancel / Start Level 3**), and the recorder's scenes press it on camera: `npm run record` produces versions that show the real dialog.
 * **`npm install` is not shown running** (it can take minutes); video 01 prints the real `npm start` output with only the port and the network address normalised.
 * **The QR code is shown but not scanned**; phones join by typing the address and room code, which works exactly the same.
 
