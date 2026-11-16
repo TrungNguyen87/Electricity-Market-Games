@@ -79,6 +79,20 @@ const zeros = () => [0, 0, 0, 0];
 const uid = () => crypto.randomBytes(6).toString('hex');
 const floorEps = (x) => Math.floor(x + 1e-9);
 
+/**
+ * Per-level counters for the host's end-of-level story (js/host/reveal.js). Plain numbers only - nothing private.
+ * Published as pub.stats (see statsView); the raw counters live in L.stats and start from zero every level.
+ */
+const newStats = () => ({
+  hems: null, // { price, self, trader, manual, total } at day-ahead close
+  habitDemand: zeros(), // what the street would draw per slot if every home kept the old "everything in the evening" habit
+  evBySlot: zeros(), laundryBySlot: zeros(), batChargeBySlot: zeros(), batUseBySlot: zeros(), // homes doing it, per slot, at day-ahead close
+  shedFuses: 0, fuseHomes: 0, imports: 0, idleGas: 0, standbyCost: 0,
+  offers: 0, trades: 0, tradesFlex: 0, tradeEur: 0, holesOpen: zeros(), holesClose: null,
+  assistUp: 0, assistDown: 0, reservePre: 0, reserveBooked: 0, reserveLive: 0, helperIds: {},
+  bountyPaid: 0,
+});
+
 /** Battery request vector: exactly 4 finite numbers -> ints clamped to -1..1; anything else -> zeros. */
 function normBat(bat) {
   if (!Array.isArray(bat) || bat.length !== 4) return zeros();
@@ -407,6 +421,7 @@ export class Game {
       slotLog: [],
       cap: Math.max(2, Math.ceil(Hc * 0.75)),
       botFlexUsed: zeros(),
+      stats: newStats(),
     };
     this.phase = 'BRIEF';
     this.phaseStarted = Date.now();
@@ -575,6 +590,7 @@ export class Game {
     if (idx < 0) return false;
     // leaving hooks
     if (this.phase === 'GOPACS') this.finishGopacs();
+    if (this.phase === 'INTRADAY') this.L.stats.holesClose = this.holesNow();
     if (this.phase === 'LIVE' && this.L.live && this.L.live.active) {
       // "Next" during live delivery settles this slot and moves to the next one
       const s = this.L.live.slot;
@@ -687,6 +703,28 @@ export class Game {
       const slots = [0, 1, 2, 3].filter((s) => plan.shed[s]);
       if (slots.length) trips.push({ h, slots, plan });
     }
+    // stats snapshot for the end-of-level story: plans can no longer change after this point
+    {
+      const st = L.stats;
+      const hemsNow = { price: 0, self: 0, trader: 0, manual: 0, total: 0 };
+      const habit = householdPlan({ ...NAIVE, bat: zeros() }).grid;
+      for (const h of L.hh) {
+        const plan = householdPlan(h.sched);
+        hemsNow[normHems(h.sched.hems) || 'manual']++;
+        hemsNow.total++;
+        for (let s = 0; s < 4; s++) {
+          st.habitDemand[s] += habit[s];
+          if (Array.isArray(h.sched.ev) && h.sched.ev.includes(s)) st.evBySlot[s]++;
+          if (h.sched.laundry === s) st.laundryBySlot[s]++;
+          if (plan.bat[s] > 0) st.batChargeBySlot[s]++;
+          if (plan.bat[s] < 0) st.batUseBySlot[s]++;
+          if (plan.shed[s]) st.shedFuses++;
+        }
+        if (plan.shed.some(Boolean)) st.fuseHomes++;
+      }
+      st.hems = hemsNow;
+      st.imports = sum(mk.stacks.map((x) => x.import));
+    }
     const top = mk.price.indexOf(Math.max(...mk.price));
     this.log('⚖️', 'Market', `Day-ahead cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info', { kind: 'clear', slot: top, amount: mk.price[top] });
     const imp = mk.stacks.reduce((n, st) => n + st.import, 0);
@@ -775,10 +813,16 @@ export class Game {
       for (let i = 0; i < n; i++)
         L.listings.push({ id: uid(), slot: s, price: 110, sellerId: 'flexco', sellerName: '🤖 FlexCo', tech: 'flex' });
     }
+    L.stats.holesOpen = this.holesNow();
   }
 
   holes(p, s) {
     return Math.max(0, -this.pos(p, s, true));
+  }
+
+  /** Bricks still missing per slot (all producers), from what the players can see right now. */
+  holesNow() {
+    return [0, 1, 2, 3].map((s) => sum(this.L.prod.map((p) => this.holes(p, s))));
   }
 
   list(a, slot, price) {
@@ -786,7 +830,8 @@ export class Game {
     slot = clamp(int(slot), 0, 3);
     price = clamp(Math.round(int(price, 60) / 5) * 5, 5, 200);
     if (this.sellable(a, slot) < 1) return 'You have no spare brick for that slot';
-    this.L.listings.push({ id: uid(), slot, price, sellerId: a.id, sellerName: a.name, tech: a.role === 'HOUSEHOLD' ? 'battery' : 'spare' });
+    this.L.listings.push({ id: uid(), slot, price, sellerId: a.id, sellerName: a.name, tech: this.listingTech(a, slot) });
+    this.L.stats.offers++;
     this.log('🏷️', a.name, `offers a ${SLOT_NAMES[slot]} brick for €${price}`, 'info', { kind: 'list', slot, amount: price });
     a.locked = false;
     return null;
@@ -812,6 +857,9 @@ export class Game {
     L.listings.splice(i, 1);
     a.bought[l.slot] += 1;
     a.ledger.intraday -= l.price;
+    L.stats.trades++;
+    L.stats.tradeEur += l.price;
+    if (l.sellerId === 'flexco') L.stats.tradesFlex++;
     if (l.sellerId !== 'flexco') {
       const sel = L.actors.get(l.sellerId);
       if (sel) {
@@ -841,6 +889,19 @@ export class Game {
     return null;
   }
 
+  /** What a listed brick "is", for display only (cube colour on the bazaar table). Mirrors buy(): renewables are sold before gas. */
+  listingTech(a, slot) {
+    if (a.role === 'HOUSEHOLD') return 'battery';
+    const acc = this.L.da && this.L.da.acc[a.id];
+    if (!acc) return 'gas';
+    const taken = this.listedBy(a.id, slot); // bricks this seller already has on offer in the slot
+    const sol = Math.max(0, floorEps((a.fleet.solar[slot] - acc.solar[slot]) * this.factor('solar', slot, true)));
+    const win = Math.max(0, floorEps((a.fleet.wind[slot] - acc.wind[slot]) * this.factor('wind', slot, true)));
+    if (taken < sol) return 'solar';
+    if (taken < sol + win) return 'wind';
+    return 'gas';
+  }
+
   sellableExcludingListed(a, s) {
     if (a.role === 'HOUSEHOLD') return a.soc - this.L.listings.filter((l) => l.sellerId === a.id).length;
     return this.renewSpare(a, s) + this.gasSpare(a, s) - this.listedBy(a.id, s);
@@ -852,6 +913,7 @@ export class Game {
     slot = clamp(int(slot), 0, 3);
     if (g.reserve[slot] >= 2) return 'Max 2 reserve bricks per slot';
     g.reserve[slot]++;
+    this.L.stats.reservePre++;
     g.spent += RESERVE_PRE;
     g.ledger.reserve -= RESERVE_PRE;
     this.log('🛡️', g.name, `pre-booked backup reserve for ${SLOT_NAMES[slot]} (€${RESERVE_PRE})`, 'info', { kind: 'reserve', slot, amount: RESERVE_PRE });
@@ -916,6 +978,7 @@ export class Game {
     g[side]++;
     g.relief = Math.min(g.sponge, g.inject, g.overload);
     const bounty = L.gop.bounty;
+    L.stats.bountyPaid += bounty;
     a.ledger.bounty += bounty;
     L.guardian.spent += bounty;
     L.guardian.ledger.bounty -= bounty;
@@ -943,6 +1006,7 @@ export class Game {
       if (n > 0) {
         g.relief += n;
         g.botRelief = n;
+        L.stats.bountyPaid += 2 * n * b;
         L.guardian.spent += 2 * n * b;
         L.guardian.ledger.bounty -= 2 * n * b;
       }
@@ -1023,6 +1087,8 @@ export class Game {
         a.ledger.regulation += price + PRESS;
         lv.res += 1;
         lv.assistUp++;
+        L.stats.assistUp++;
+        L.stats.helperIds[a.id] = 1;
         this.log('🔥', a.name, `ramped up gas: +1 brick (earns €${price + PRESS})`, 'good', { kind: 'assist-up', slot: s, amount: price + PRESS });
       } else {
         const room = Math.max(0, this.pos(a, s)) - a.downUsed[s];
@@ -1031,6 +1097,8 @@ export class Game {
         a.ledger.regulation += DOWN_PAY;
         lv.res -= 1;
         lv.assistDown++;
+        L.stats.assistDown++;
+        L.stats.helperIds[a.id] = 1;
         this.log('✂️', a.name, `curtailed 1 surplus brick (earns €${DOWN_PAY})`, 'good', { kind: 'assist-down', slot: s, amount: DOWN_PAY });
       }
     } else {
@@ -1040,6 +1108,8 @@ export class Game {
         a.ledger.regulation += price + PRESS;
         lv.res += 1;
         lv.assistUp++;
+        L.stats.assistUp++;
+        L.stats.helperIds[a.id] = 1;
         this.log('🔋', a.name, `discharged the home battery: +1 brick (earns €${price + PRESS})`, 'good', { kind: 'assist-up', slot: s, amount: price + PRESS });
       } else {
         if (a.soc >= SOC_CAP) return 'Your battery is full';
@@ -1047,6 +1117,8 @@ export class Game {
         a.ledger.regulation += DOWN_PAY;
         lv.res -= 1;
         lv.assistDown++;
+        L.stats.assistDown++;
+        L.stats.helperIds[a.id] = 1;
         this.log('🔌', a.name, `charged the home battery: -1 brick (earns €${DOWN_PAY})`, 'good', { kind: 'assist-down', slot: s, amount: DOWN_PAY });
       }
     }
@@ -1067,7 +1139,8 @@ export class Game {
     if (g.reserve[s] > 0) {
       g.reserve[s]--;
       cost = 0; // pre-booked, already paid
-    }
+      L.stats.reserveBooked++;
+    } else L.stats.reserveLive++;
     g.reserveUsed[s]++;
     g.spent += cost;
     g.ledger.reserve -= cost;
@@ -1154,6 +1227,8 @@ export class Game {
       }
       p.wasted = waste;
       p.ledger.standby -= waste * STANDBY;
+      L.stats.idleGas += waste;
+      L.stats.standbyCost += waste * STANDBY;
     }
     const price = L.da.price;
     const peak = L.da.peakSlot;
@@ -1278,6 +1353,46 @@ export class Game {
   }
 
   // ───────────────────────── views ─────────────────────────
+  /** pub.stats: the per-level counters as plain numbers / number arrays (no ids, no names, nothing private). */
+  statsView() {
+    const L = this.L;
+    const st = L.stats;
+    const gs = L.gop ? L.gop.slots : [];
+    return {
+      level: this.level,
+      hems: st.hems ? { ...st.hems } : null,
+      habitDemand: st.habitDemand.slice(),
+      evBySlot: st.evBySlot.slice(),
+      laundryBySlot: st.laundryBySlot.slice(),
+      batChargeBySlot: st.batChargeBySlot.slice(),
+      batUseBySlot: st.batUseBySlot.slice(),
+      shedFuses: st.shedFuses,
+      fuseHomes: st.fuseHomes,
+      imports: st.imports,
+      idleGas: st.idleGas,
+      standbyCost: st.standbyCost,
+      offers: st.offers,
+      trades: st.trades,
+      tradesFlex: st.tradesFlex,
+      tradeEur: st.tradeEur,
+      holesOpen: st.holesOpen.slice(),
+      holesClose: st.holesClose ? st.holesClose.slice() : null,
+      assistUp: st.assistUp,
+      assistDown: st.assistDown,
+      helpers: Object.keys(st.helperIds).length,
+      reservePre: st.reservePre,
+      reserveBooked: st.reserveBooked,
+      reserveLive: st.reserveLive,
+      blackouts: L.guardian.blackouts,
+      overload: L.gop ? L.gop.total : 0,
+      pairs: sum(gs.map((g) => g.relief)),
+      soaked: sum(gs.map((g) => g.sponge)),
+      injected: sum(gs.map((g) => g.inject)),
+      pipeTrips: L.guardian.bursts,
+      bountyPaid: st.bountyPaid,
+    };
+  }
+
   publicView(now = Date.now()) {
     const L = this.L;
     const v = {
@@ -1325,7 +1440,7 @@ export class Game {
     v.events = L.events.filter((e) => e.known || e.revealed).map((e) => ({ id: e.id, slot: e.slot, tech: e.tech, icon: e.icon, label: e.label, factor: e.factor, revealed: e.revealed }));
     v.counts = { hh: L.hh.length, prod: L.prod.length, bots: [...L.actors.values()].filter((a) => !a.human).length };
     v.cap = L.cap;
-    v.listings = L.listings.map((l) => ({ id: l.id, slot: l.slot, price: l.price, seller: l.sellerName, sellerId: l.sellerId }));
+    v.listings = L.listings.map((l) => ({ id: l.id, slot: l.slot, price: l.price, seller: l.sellerName, sellerId: l.sellerId, tech: l.tech }));
     if (L.gop) v.gop = { slots: L.gop.slots, bounty: L.gop.bounty, total: L.gop.total, cap: L.cap };
     if (L.live) {
       const lv = L.live;
@@ -1340,6 +1455,7 @@ export class Game {
       };
     }
     v.slotLog = L.slotLog;
+    v.stats = this.statsView();
     v.guardian = { name: L.guardian.name, human: L.guardian.human, spent: L.guardian.spent, blackouts: L.guardian.blackouts, bounty: L.guardian.bounty };
     if (this.phase === 'RESULTS' || this.phase === 'FINAL') {
       v.results = Object.fromEntries(Object.entries(L.results || {}).map(([k, r]) => [k, { ...r, name: (L.actors.get(k) || {}).name, role: (L.actors.get(k) || {}).role }]));

@@ -209,6 +209,30 @@ t('household can sell a battery brick, battery drains', () => {
   assert.ok(h.ledger.intraday === 60);
 });
 
+t('published listings carry a display tech: battery / solar / wind / gas / flex (renewables are listed before gas)', () => {
+  const g = toIntraday();
+  const h = g.L.hh[0];
+  assert.equal(g.list(h, 3, 60), null);
+  const seen = new Set(g.publicView().listings.map((l) => l.tech));
+  assert.ok(seen.has('flex'), 'FlexCo robot offer is flex');
+  assert.ok(seen.has('battery'), 'household offer is a battery brick');
+  // a producer with spare capacity: tech must follow the sale order (solar, then wind, then gas) and never be undefined
+  const p = g.L.prod.find((x) => [0, 1, 2, 3].some((s) => g.sellable(x, s) > 0));
+  assert.ok(p, 'some producer has a spare brick in some slot');
+  const s = [0, 1, 2, 3].find((k) => g.sellable(p, k) > 0);
+  const order = ['solar', 'wind', 'gas'];
+  let last = -1;
+  while (g.sellable(p, s) > 0) {
+    assert.equal(g.list(p, s, 90), null);
+    const mine = g.L.listings.filter((l) => l.sellerId === p.id && l.slot === s);
+    const tech = mine[mine.length - 1].tech;
+    assert.ok(order.includes(tech), 'producer tech is solar|wind|gas, got ' + tech);
+    assert.ok(order.indexOf(tech) >= last, 'renewables are offered before gas');
+    last = order.indexOf(tech);
+  }
+  for (const l of g.publicView().listings) assert.ok(['battery', 'solar', 'wind', 'gas', 'flex'].includes(l.tech), 'public tech ' + l.tech);
+});
+
 console.log('level 4 - congestion');
 function toGopacs() {
   const g = room(['HOUSEHOLD', 'HOUSEHOLD', 'PRODUCER', 'PRODUCER', 'GUARDIAN']);
@@ -724,6 +748,119 @@ t('replaying a banked level with h:level (jumpToLevel) REPLACES its score; money
   g.reset();
   assert.deepEqual(totals(g), [0, 0, 0]);
   assert.deepEqual(sumBanked(g), [0, 0, 0]);
+});
+
+console.log('pub.stats (per-level counters feeding the end-of-level reveal)');
+t('pub.stats: plain numbers only, zero at every level start, and every counter agrees with the plans / market / slot log it summarises', () => {
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const leaves = (o, path, out = []) => {
+    if (o === null) out.push([path, null]);
+    else if (Array.isArray(o)) o.forEach((x, i) => leaves(x, `${path}[${i}]`, out));
+    else if (typeof o === 'object') Object.keys(o).forEach((k) => leaves(o[k], `${path}.${k}`, out));
+    else out.push([path, o]);
+    return out;
+  };
+  let sawTrades = false, sawHoles = false, sawHelpers = false, sawReserve = false, sawPairs = false;
+  for (const seed of [11, 12, 13, 14]) {
+    const R = rng(seed * 104729);
+    const g = room(['HOUSEHOLD', 'HOUSEHOLD', 'HOUSEHOLD', 'PRODUCER', 'PRODUCER', 'GUARDIAN']);
+    let guard = 0;
+    while (g.phase !== 'FINAL' && guard++ < 400) {
+      const L = g.L;
+      if (g.phase === 'BRIEF') {
+        const s0 = g.publicView().stats;
+        assert.equal(s0.level, g.level);
+        assert.equal(s0.hems, null, 'no HEMS snapshot before the day-ahead close');
+        for (const [path, v] of leaves(s0, 'stats')) assert.ok(v === null || (typeof v === 'number' && Number.isFinite(v)), `${path} = ${v}`);
+        for (const k of ['trades', 'tradeEur', 'offers', 'assistUp', 'assistDown', 'helpers', 'reservePre', 'reserveBooked', 'reserveLive', 'pairs', 'bountyPaid', 'shedFuses', 'idleGas', 'imports', 'blackouts', 'pipeTrips'])
+          assert.equal(s0[k], 0, `${k} starts every level at 0`);
+        assert.deepEqual(s0.habitDemand, [0, 0, 0, 0]);
+      }
+      if (g.phase === 'PLAN') {
+        L.hh.forEach((h, i) => assert.equal(g.setSched(h, g.level === 4 ? (i % 2 === 0 ? { ev: [0, 3], laundry: 0, bat: [0, 0, 0, 0], hems: null } : { ev: [2, 1], laundry: 2, bat: [0, 0, 0, 0], hems: 'price' }) : randLegal(R)), null)); // L4: the East homes stay out of the afternoon, the West homes herd into it -> the cable overloads
+        L.prod.forEach((p) => g.autoFit(p));
+      }
+      if (g.phase === 'INTRADAY') {
+        for (const h of L.hh) if (R() < 0.7) g.list(h, Math.floor(R() * 4), 40 + 5 * Math.floor(R() * 8));
+        for (const p of L.prod) for (let s = 0; s < 4; s++) while (g.holes(p, s) > 0 && R() < 0.8) { const l = L.listings.filter((x) => x.slot === s).sort((a, b) => a.price - b.price)[0]; if (!l || g.buy(p, l.id)) break; }
+        if (R() < 0.7) g.prebuy(L.guardian, Math.floor(R() * 4));
+      }
+      if (g.phase === 'GOPACS') for (const a of [...L.hh, ...L.prod]) for (let s = 0; s < 4; s++) if (R() < 0.8) g.gop(a, s);
+      if (g.phase === 'LIVE' && L.live && L.live.active) {
+        for (const h of L.hh) if (R() < 0.5) g.assist(h);
+        for (const p of L.prod) if (R() < 0.5) g.assist(p);
+        if (R() < 0.5) g.reserve(L.guardian);
+      }
+      if (g.phase === 'RESULTS') {
+        const pv = g.publicView();
+        const st = pv.stats;
+        const Hc = L.hh.length;
+        for (const [path, v] of leaves(st, 'stats')) assert.ok(v === null || (typeof v === 'number' && Number.isFinite(v)), `${path} = ${v}`);
+        assert.equal(st.level, g.level);
+        assert.deepEqual(st.hems, pv.hems, 'HEMS snapshot = the live count (plans are frozen after planning)');
+        assert.equal(st.hems.total, Hc);
+        assert.deepEqual(st.habitDemand, [2 * Hc, Hc, Hc, 3 * Hc], 'the old "everything in the evening" habit: 2 + 1 + 1 + 3 bricks per home');
+        for (let s = 0; s < 4; s++) {
+          assert.equal(st.evBySlot[s], pv.plans.hh.filter((h) => h.sched.ev.includes(s)).length);
+          assert.equal(st.laundryBySlot[s], pv.plans.hh.filter((h) => h.sched.laundry === s).length);
+          assert.equal(st.batChargeBySlot[s], pv.plans.hh.filter((h) => h.bat[s] > 0).length);
+          assert.equal(st.batUseBySlot[s], pv.plans.hh.filter((h) => h.bat[s] < 0).length);
+        }
+        assert.equal(sum(st.evBySlot), 2 * Hc);
+        assert.equal(sum(st.laundryBySlot), Hc);
+        assert.equal(st.shedFuses, sum(pv.plans.hh.map((h) => h.shed.filter(Boolean).length)));
+        assert.equal(st.fuseHomes, pv.plans.hh.filter((h) => h.shed.some(Boolean)).length);
+        assert.equal(st.imports, sum(pv.market.stacks.map((x) => x.import)));
+        assert.equal(st.idleGas, sum(L.prod.map((p) => p.wasted)));
+        assert.equal(st.standbyCost, st.idleGas * 20);
+        assert.equal(st.blackouts, pv.guardian.blackouts);
+        if (g.level >= 3) {
+          assert.ok(Array.isArray(st.holesClose) && st.holesClose.length === 4, 'holes were counted when the Fix-It Bazaar closed');
+          assert.equal(st.trades, sum(L.prod.map((p) => sum(p.bought))), 'every trade is one bought brick');
+          assert.ok(st.tradesFlex <= st.trades && st.tradeEur >= 5 * st.trades);
+          assert.ok(sum(st.holesClose) <= sum(st.holesOpen) + 4 * Hc, 'sanity: holes left cannot exceed what opened plus the surprises');
+          assert.equal(st.reservePre, sum(L.guardian.reserve) + st.reserveBooked, 'pre-booked reserve is either still in the vault or was used');
+        } else {
+          assert.equal(st.trades, 0);
+          assert.equal(st.holesClose, null);
+          assert.deepEqual(st.holesOpen, [0, 0, 0, 0]);
+        }
+        if (g.level >= 2) {
+          assert.equal(st.assistUp, sum(pv.slotLog.map((x) => x.assistUp)));
+          assert.equal(st.assistDown, sum(pv.slotLog.map((x) => x.assistDown)));
+          assert.equal(st.reserveBooked + st.reserveLive, sum(pv.slotLog.map((x) => x.reserve)));
+          assert.ok(st.helpers <= st.assistUp + st.assistDown && (st.helpers > 0) === (st.assistUp + st.assistDown > 0));
+        } else assert.equal(st.assistUp + st.assistDown + st.helpers, 0);
+        if (g.level === 4) {
+          assert.equal(st.overload, pv.gop.total);
+          assert.equal(st.pairs, sum(pv.gop.slots.map((x) => x.relief)));
+          assert.equal(st.soaked, sum(pv.gop.slots.map((x) => x.sponge)));
+          assert.equal(st.injected, sum(pv.gop.slots.map((x) => x.inject)));
+          assert.equal(st.pipeTrips, L.guardian.bursts);
+          assert.ok(st.bountyPaid >= 0 && st.pairs <= st.overload);
+        }
+        sawTrades ||= st.trades > 0; sawHoles ||= sum(st.holesOpen) > 0; sawHelpers ||= st.helpers > 0; sawReserve ||= st.reserveBooked + st.reserveLive > 0; sawPairs ||= st.pairs > 0;
+      }
+      g.advance();
+    }
+    assert.equal(g.phase, 'FINAL', 'seed ' + seed);
+  }
+  assert.ok(sawTrades && sawHoles && sawHelpers && sawReserve, 'the random games must exercise the Bazaar, the live help and the reserve, otherwise this test proves nothing');
+  assert.ok(sawPairs, 'at least one seed must pair a cable relief');
+});
+t('pub.stats is absent in the lobby, and replaying a level (restartLevel) zeroes its counters again', () => {
+  const g = new Game('STAT', 'h');
+  g.addPlayer('A', 'HOUSEHOLD');
+  assert.equal(g.publicView().stats, undefined);
+  g.start();
+  go(g, 'PLAN');
+  g.L.prod.forEach((p) => g.autoFit(p));
+  go(g, 'RESULTS');
+  assert.ok(g.publicView().stats.habitDemand.some((x) => x > 0));
+  g.restartLevel();
+  const s = g.publicView().stats;
+  assert.deepEqual(s.habitDemand, [0, 0, 0, 0]);
+  assert.equal(s.hems, null);
 });
 
 console.log(`\n${passed} engine tests passed${process.exitCode ? ' (with failures)' : ''}`);
