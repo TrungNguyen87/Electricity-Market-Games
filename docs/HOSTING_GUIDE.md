@@ -48,6 +48,8 @@ Run the automated checks any time: `npm test` (20 engine tests + a full 4‑leve
 npm start                                     # terminal 1
 cloudflared tunnel --url http://localhost:3000   # terminal 2 – prints https://<random>.trycloudflare.com
 # or: ngrok http 3000
+
+.\bin\cloudflared.exe tunnel --url http://localhost:3000
 ```
 
 Start the server with the public address so the QR code is right:

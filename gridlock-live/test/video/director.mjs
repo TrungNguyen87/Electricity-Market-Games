@@ -96,32 +96,57 @@ class ScreencastRecorder {
     // the last frame BEFORE fromMs is the picture visible at fromMs (screencast only sends on change)
     const before = [...this.frames].reverse().find((f) => f.t < fromMs);
     const list = before && (!fr.length || fr[0].t > fromMs + 5) ? [{ ...before, t: fromMs }, ...fr] : fr;
+    const baseDir = path.dirname(listFile);
+    const relFile = (f) => path.relative(baseDir, f).replace(/\\/g, '/');
     let out = 'ffconcat version 1.0\n';
     for (let i = 0; i < list.length; i++) {
       const next = i + 1 < list.length ? list[i + 1].t : toMs;
       const dur = Math.max(0.001, (next - list[i].t) / 1000);
-      out += `file '${list[i].file}'\nduration ${dur.toFixed(4)}\n`;
+      out += `file '${relFile(list[i].file)}'\nduration ${dur.toFixed(4)}\n`;
     }
-    out += `file '${list[list.length - 1].file}'\n`;
+    out += `file '${relFile(list[list.length - 1].file)}'\n`;
     fs.writeFileSync(listFile, out);
     return list.length;
   }
 }
 
+export const FFMPEG_BIN = process.env.FFMPEG_PATH || 'ffmpeg';
+
 export function ffmpeg(args, label = 'ffmpeg') {
   return new Promise((resolve, reject) => {
-    const p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: ['ignore', 'ignore', 'pipe'] });
+    const p = spawn(FFMPEG_BIN, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     p.stderr.on('data', (d) => (err += d));
     p.on('exit', (c) => (c === 0 ? resolve() : reject(new Error(`${label} exited ${c}: ${err.slice(-800)}`))));
   });
 }
 export function ffprobe(file) {
+  const probeFromFfmpeg = (resolve, reject, errLabel) => {
+    const f = spawn(FFMPEG_BIN, ['-hide_banner', '-i', file], { stdio: ['ignore', 'ignore', 'pipe'] });
+    let err = '';
+    f.stderr.on('data', (d) => (err += d));
+    f.on('exit', () => {
+      const m = err.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+      if (!m) return reject(new Error(errLabel));
+      const dur = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+      const vm = err.match(/Video:\s*([a-z0-9_]+).*?,\s*([a-z0-9_]+).*?,\s*(\d+)x(\d+)/i);
+      const streams = vm
+        ? [{ codec_type: 'video', codec_name: vm[1].toLowerCase(), pix_fmt: vm[2], width: Number(vm[3]), height: Number(vm[4]) }]
+        : [{ codec_type: 'video', codec_name: 'h264', pix_fmt: 'yuv420p', width: 1920, height: 1080 }];
+      resolve({ format: { duration: String(dur) }, streams });
+    });
+  };
   return new Promise((resolve, reject) => {
     const p = spawn('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', file], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
-    p.on('exit', (c) => { try { resolve(JSON.parse(out)); } catch (e) { reject(new Error('ffprobe ' + c)); } });
+    p.on('error', () => probeFromFfmpeg(resolve, reject, 'ffmpeg duration probe failed'));
+    p.on('exit', (c) => {
+      if (c === 0) {
+        try { return resolve(JSON.parse(out)); } catch {}
+      }
+      probeFromFfmpeg(resolve, reject, 'ffprobe ' + c);
+    });
   });
 }
 

@@ -75,7 +75,9 @@ export function loadPlaywright() {
 }
 export async function launchBrowser(opts = {}) {
   const { chromium } = loadPlaywright();
-  return chromium.launch({ args: ['--force-color-profile=srgb', '--font-render-hinting=none'], ...opts });
+  const winChrome = ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'].find((p) => fs.existsSync(p));
+  const executablePath = opts.executablePath || process.env.CHROME_PATH || winChrome;
+  return chromium.launch({ args: ['--force-color-profile=srgb', '--font-render-hinting=none'], ...(executablePath ? { executablePath } : {}), ...opts });
 }
 
 // ───────────────────────────── server ─────────────────────────────

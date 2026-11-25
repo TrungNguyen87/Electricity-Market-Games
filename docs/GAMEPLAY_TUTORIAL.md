@@ -3,10 +3,16 @@
 For the **Game Master** and for the three kinds of **players**. Every section starts with the simplest version of the game (Level 1) and
 then shows what changes as the difficulty rises.
 
-> 🎬 Videos: [01 Start the game](./videos/01-start-the-game.mp4) · [02 Game Master runs a level](./videos/02-game-master-run-a-level.mp4) ·
-> [03 Household](./videos/03-household.mp4) · [04 Producer](./videos/04-producer.mp4) · [05 Guardian](./videos/05-guardian.mp4) ·
-> [06 Levels 2–4: what's new](./videos/06-levels-2-to-4-whats-new.mp4) — details in [VIDEO_GUIDE.md](./VIDEO_GUIDE.md).
-> Setting up first? → [HOW_TO_START.md](./HOW_TO_START.md).
+> 🎬 **Narrated Videos (with Spoken Audio + Captions) & Detailed Guides:** See the categorized hub in [docs/tutorials/README.md](./tutorials/README.md) and [VIDEO_GUIDE.md](./VIDEO_GUIDE.md).
+>
+> * **Category 1 — Setup:** [01 Start the game](./videos/01-setup/01-start-the-game.mp4) · [HOW_TO_START.md](./HOW_TO_START.md)
+> * **Category 2 — Role Guides:** [02 Game Master](./videos/02-roles/02-game-master-run-a-level.mp4) · [03 Household](./videos/02-roles/03-household.mp4) · [04 Producer](./videos/02-roles/04-producer.mp4) · [05 Guardian](./videos/02-roles/05-guardian.mp4)
+> * **Category 3 — Level-by-Level Guides & Videos:**
+>   * [Level 1 (Host)](./tutorials/level-1/HOST_GUIDE.md) · [Level 1 (Players)](./tutorials/level-1/PLAYER_GUIDE.md) · [Video 07](./videos/03-levels/07-level-1-sunny-bargain.mp4)
+>   * [Level 2 (Host)](./tutorials/level-2/HOST_GUIDE.md) · [Level 2 (Players)](./tutorials/level-2/PLAYER_GUIDE.md) · [Video 08](./videos/03-levels/08-level-2-cloud-surprise.mp4)
+>   * [Level 3 (Host)](./tutorials/level-3/HOST_GUIDE.md) · [Level 3 (Players)](./tutorials/level-3/PLAYER_GUIDE.md) · [Video 09](./videos/03-levels/09-level-3-fix-it-shop.mp4)
+>   * [Level 4 (Host)](./tutorials/level-4/HOST_GUIDE.md) · [Level 4 (Players)](./tutorials/level-4/PLAYER_GUIDE.md) · [Video 10](./videos/03-levels/10-level-4-master-of-the-grid.mp4)
+>   * [06 Levels 2–4 Overview](./videos/03-levels/06-levels-2-to-4-whats-new.mp4)
 
 **Contents**
 1. [The whole game in one minute](#1-the-whole-game-in-one-minute)
@@ -64,7 +70,7 @@ Players keep the same role for the whole game. Money and stars add up across lev
 
 ## 3. Game Master guide
 
-> 🎬 [Video 02 – Game Master runs a level](./videos/02-game-master-run-a-level.mp4) · [Video 06 – What's new in levels 2–4](./videos/06-levels-2-to-4-whats-new.mp4)
+> 🎬 [Video 02 – Game Master runs a level](./videos/02-roles/02-game-master-run-a-level.mp4) · [Video 06 – What's new in levels 2–4](./videos/03-levels/06-levels-2-to-4-whats-new.mp4)
 
 ### 3.1 Your job
 
@@ -105,20 +111,20 @@ The **Game Master card** (top right) shows, for the current phase, **what to say
 | Phase | You do | What you say / ask | What to expect |
 |---|---|---|---|
 | **Briefing** | press **▶ Start level** once everybody has read their role card | "Only one market exists today: the daily price auction. The weather forecast is perfect." | murmurs of "what do I do?" — fine |
-| **Plan the day** (90 s) | watch the towers; use **+30 s** if needed | ❓ "Households: what happens to the price if *everybody* moves to the afternoon?" Point at a tower whose price just jumped and ask who caused it. | the towers' prices **change live** while people tap; households experiment, producers argue about gas |
+| **Plan the day** (90 s) | watch the towers; use **+30 s** if needed | ❓ "Households: what happens to the price if *everybody* moves to the afternoon?" *(Expected: if too many pile in, cheap solar/wind runs out and gas turns on at €90!)* Point at a tower whose price just jumped and ask who caused it. | the towers' prices **change live** while people tap; households experiment, producers argue about gas |
 | **Market clears** | press **⏭ Close planning & clear market** (or wait for the timer) | "The cheapest bricks are used first. The last brick we need sets the price for **everybody**." | **the big moment:** cubes pour into the glass towers, a white waterline drops, price tags flip. Households that kept the *old evening habit* see an expensive evening (€90 ◆ in orange, or a red ▲ €100 when gas ran short) and often gasp |
-| **Clearing debrief** | press **Continue ▶** when the discussion fades (with Auto-advance on the game continues by itself after about 20 s, so untick it for a longer talk) | ❓ "Why did the evening price jump? Did only the person who used the gas pay for it?" Ask a Household how much they saved; ask Producers who over-committed gas. | stars and bills on phones |
+| **Clearing debrief** | press **Continue ▶** when the discussion fades (with Auto-advance on the game continues by itself after about 20 s, so untick it for a longer talk) | ❓ "Why did the evening price jump? Did only the person who used the gas pay for it?" *(Expected: everyone in that hour paid €90 because the last needed brick sets one clearing price for all.)* Ask a Household how much they saved; ask Producers who over-committed gas. | stars and bills on phones |
 | **Day over** | wait for the **curtain-pull card** (≈ 20 s, you can close it with ✕ / Esc / **Got it** and replay with **🎴 Replay reveal**) | read the headline aloud; ask "What was the one thing that surprised you?" | the card names *Day-ahead auction · merit-order pricing* and shows real numbers from **your** room |
 
 Then press **▶ Level 2**.
 
 ### 3.4 What changes at higher levels (and what to say)
 
-| Level | Briefing line | New thing to watch | A good question | Spoiler alert (keep it secret!) |
+| Level | Briefing line | New thing to watch | A good question & expected answer | Spoiler alert (keep it secret!) |
 |---|---|---|---|---|
-| **2 – Cloud Surprise** | "After the market, the real weather can differ from the forecast. If you deliver less or more than you promised, you pay." | the **LIVE grid**: brass seesaw tilts, Hz dial, helper badges fly onto the pans | "Who should pay for the backup — the person who caused the problem, or everybody?" | a **storm cloud** hits the solar in the Afternoon and a **wind gust** in the Night. Don't reveal them in the planning phase. |
-| **3 – Fix-It Shop** | "Now you can trade bricks with each other to repair your promise before delivery. A weather radar warns you about *one* problem." | the **Fix-It Bazaar floor**: offers vs. cracked cubes, a stopwatch, coin trades | "Is it cheaper to buy a brick now, or to pay the fee later?" | the radar shows the **Evening wind lull** (no secret), but the unannounced **Morning haze** that halves solar is: keep it quiet |
-| **4 – Master of the Grid** | "Power can't teleport. The east–west cable has a maximum size. If everyone chases cheap sunny hours in the East, the cable overloads." | the **east–west map**: cable load, paired relief arcs | "Why do we need a *pair* of actions — one in the East, one in the West?" | the radar shows a **cloud bank** in the Afternoon (no secret), but the unannounced **wind lull** in the Evening is: keep it quiet |
+| **2 – Cloud Surprise** | "After the market, the real weather can differ from the forecast. If you deliver less or more than you promised, you pay." | the **LIVE grid**: brass seesaw tilts, Hz dial, helper badges fly onto the pans | **"Who should pay for the backup — the person who caused the problem, or everybody?"** *(Expected: short producers pay `price + €100` imbalance fees to fund helpers; if nobody fixes it and ±0.40 Hz hits, everyone pays a €100 blackout fine.)* · [Full Level 2 Host Guide](./tutorials/level-2/HOST_GUIDE.md) | a **storm cloud** hits the solar in the Afternoon and a **wind gust** in the Night. Don't reveal them in the planning phase. |
+| **3 – Fix-It Shop** | "Now you can trade bricks with each other to repair your promise before delivery. A weather radar warns you about *one* problem." | the **Fix-It Bazaar floor**: offers vs. cracked cubes, a stopwatch, coin trades | **"Is it cheaper to buy a brick now, or to pay the fee later?"** *(Expected: buying at €60–€90 or even FlexCo's €110 beats paying up to €190 imbalance later.)* · [Full Level 3 Host Guide](./tutorials/level-3/HOST_GUIDE.md) | the radar shows the **Evening wind lull** (no secret), but the unannounced **Morning haze** that halves solar is: keep it quiet |
+| **4 – Master of the Grid** | "Power can't teleport. The east–west cable has a maximum size. If everyone chases cheap sunny hours in the East, the cable overloads." | the **east–west map**: cable load, paired relief arcs | **"Why do we need a *pair* of actions — one in the East, one in the West?"** *(Expected: cutting one side alone knocks the 50 Hz seesaw out of balance; a matched pair relieves the cable while keeping 50.00 Hz steady.)* · [Full Level 4 Host Guide](./tutorials/level-4/HOST_GUIDE.md) | the radar shows a **cloud bank** in the Afternoon (no secret), but the unannounced **wind lull** in the Evening is: keep it quiet |
 
 **Level 2 in the live grid.** Each of the four slots plays in real time (15 s each by default; a balanced slot ends in 4 s). Press **⏭ Skip this slot** to move on early. **Read the news tape aloud** when someone helps ("Sanne discharged the home battery: +1 brick"). If nobody reacts, nudge the Guardian: *"Watch the needle!"*
 
@@ -158,7 +164,7 @@ Then press **▶ Level 2**.
 
 ## 4. Household guide
 
-> 🎬 [Video 03 – Household](./videos/03-household.mp4)
+> 🎬 [Video 03 – Household](./videos/02-roles/03-household.mp4)
 
 ### 4.1 Who you are
 
@@ -219,7 +225,7 @@ Put the car **and** the laundry **and** a battery **Charge** in the same slot �
 
 ## 5. Producer guide
 
-> 🎬 [Video 04 – Producer](./videos/04-producer.mp4)
+> 🎬 [Video 04 – Producer](./videos/02-roles/04-producer.mp4)
 
 ### 5.1 Who you are
 
@@ -268,7 +274,7 @@ You own power plants. **Your goal: sell as many bricks as you can at the best pr
 
 ## 6. Grid Guardian guide
 
-> 🎬 [Video 05 – Guardian](./videos/05-guardian.mp4)
+> 🎬 [Video 05 – Guardian](./videos/02-roles/05-guardian.mp4)
 
 ### 6.1 Who you are
 

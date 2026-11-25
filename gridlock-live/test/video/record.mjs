@@ -2,6 +2,7 @@
 // Records the GridLock Live tutorial videos.   node test/video/record.mjs [--only 01,03] [--out DIR] [--size 1920x1080] ...
 // Real game, real browsers, real server: see README.md in this folder.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as L from '../visual/lib.mjs';
@@ -10,7 +11,7 @@ import { writeManifest } from './manifest.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..', '..'); // repo root
-const SCRATCH = process.env.VIDEO_SCRATCH || path.join(process.env.TMPDIR || '/tmp', 'gridlock-video-scratch');
+const SCRATCH = process.env.VIDEO_SCRATCH || path.join(process.env.TMPDIR || os.tmpdir(), 'gridlock-video-scratch');
 
 const HELP = `
 node test/video/record.mjs [options]

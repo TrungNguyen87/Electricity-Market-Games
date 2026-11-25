@@ -21,9 +21,11 @@ npm start            # then open http://localhost:3000/host and let players scan
 
 | I want to… | Read |
 |---|---|
-| **run a session** (setup in 10 minutes) | [docs/HOW_TO_START.md](docs/HOW_TO_START.md) |
-| **learn the roles** — Game Master, Household, Producer, Guardian — and what changes as the levels get harder | [docs/GAMEPLAY_TUTORIAL.md](docs/GAMEPLAY_TUTORIAL.md) |
-| **watch** short captioned tutorial videos | [docs/VIDEO_GUIDE.md](docs/VIDEO_GUIDE.md) |
+| **browse all guides & videos by category** | [docs/tutorials/README.md](docs/tutorials/README.md) |
+| **run a session** (setup, player cap & per-role CPUs) | [docs/HOW_TO_START.md](docs/HOW_TO_START.md) |
+| **learn the roles** — Game Master, Household, Producer, Guardian | [docs/GAMEPLAY_TUTORIAL.md](docs/GAMEPLAY_TUTORIAL.md) |
+| **read level-by-level Host & Player guides** (Levels 1–4) | [Level 1](docs/tutorials/level-1/HOST_GUIDE.md) · [Level 2](docs/tutorials/level-2/HOST_GUIDE.md) · [Level 3](docs/tutorials/level-3/HOST_GUIDE.md) · [Level 4](docs/tutorials/level-4/HOST_GUIDE.md) |
+| **watch** narrated tutorial videos (with spoken audio & captions) | [docs/VIDEO_GUIDE.md](docs/VIDEO_GUIDE.md) |
 | host it online (tunnel, Docker, Render, Fly.io) | [docs/HOSTING_GUIDE.md](docs/HOSTING_GUIDE.md) |
 | see the full project README (features, scripts, layout) | [gridlock-live/README.md](gridlock-live/README.md) |
 | understand the design | [docs/BOARD_GAME_UI_SPEC.md](docs/BOARD_GAME_UI_SPEC.md) · [docs/BOARD_GAME_UI_IMPLEMENTATION.md](docs/BOARD_GAME_UI_IMPLEMENTATION.md) · [docs/GAME_DESIGN_REVIEW.md](docs/GAME_DESIGN_REVIEW.md) |

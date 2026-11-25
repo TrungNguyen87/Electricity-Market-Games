@@ -69,12 +69,16 @@
 .hf-qrcap { font-weight: 900; font-size: max(18px, calc(var(--u) * 22)); letter-spacing: .02em; }
 
 .hf-roles { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 14); }
-.hf-rolecard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "hd n" "tag n" "stack n"; column-gap: 10px; align-items: center; padding: calc(var(--u) * 8) calc(var(--u) * 16) calc(var(--u) * 8); border-radius: 12px; color: #2b1d05;
+.hf-rolecard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "hd n" "tag n" "stack n" "cpu cpu"; column-gap: 10px; align-items: center; padding: calc(var(--u) * 8) calc(var(--u) * 16) calc(var(--u) * 8); border-radius: 12px; color: #2b1d05;
   background: linear-gradient(180deg, #fffaea, #f2e6c9 60%, #e4d29e); border-top: calc(var(--u) * 9) solid var(--rc); box-shadow: 0 6px 12px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(138, 106, 34, .35); }
 .hf-rolecard:nth-child(1) { transform: rotate(-.6deg); } .hf-rolecard:nth-child(3) { transform: rotate(.6deg); }
 .hf-rc-hd { grid-area: hd; display: flex; align-items: center; gap: 8px; font-size: max(20px, calc(var(--u) * 26)); font-weight: 900; line-height: 1.1; }
 .hf-rc-tag { grid-area: tag; font-size: max(18px, calc(var(--u) * 19)); font-weight: 600; color: #5b4a1e; line-height: 1.15; }
 .hf-rolecard .hf-rc-stack { grid-area: stack; margin-top: 2px; }
+.hf-rc-cpu { grid-area: cpu; display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(91, 74, 30, .28); font-weight: 800; font-size: max(16px, calc(var(--u) * 18)); color: #4a3608; }
+.hf-rc-cpu span { margin-right: auto; }
+.hf-rc-cpu output { min-width: 28px; text-align: center; font: 900 max(18px, calc(var(--u) * 22)) / 1 var(--hf-mono); color: #2b1d05; }
+.hf-knob.sm { width: max(30px, calc(var(--u) * 32)); height: max(30px, calc(var(--u) * 32)); font-size: max(18px, calc(var(--u) * 22)); }
 .hf-rc-count { grid-area: n; font: 900 max(44px, calc(var(--u) * 78)) / 1 var(--hf-serif); color: var(--rc); text-shadow: 0 2px 0 rgba(255, 255, 255, .6), 0 0 0 #000; -webkit-text-stroke: 1.5px rgba(43, 29, 5, .55); }
 
 .hf-lobby-b { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) max(300px, calc(var(--u) * 400)); gap: calc(var(--u) * 14); }

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node server/server.js",
+    "start:public": "node start-public.mjs",
     "dev": "node --watch server/server.js",
     "test": "node test/run-all.js",
     "shoot": "node test/visual/shoot.mjs",

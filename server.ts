@@ -19,7 +19,7 @@ const APP_URL =
   process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL'
     ? process.env.APP_URL
     : '';
-const PUBLIC_URL = (process.env.PUBLIC_URL || APP_URL || '').replace(/\/+$/, '');
+const PUBLIC_URL = (process.env.PUBLIC_URL || APP_URL || '').trim().replace(/\/+$/, '');
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 60;
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 30;
 const ROOM_TTL_MS = (Number(process.env.ROOM_TTL_HOURS) || 8) * 3600 * 1000;
@@ -115,16 +115,19 @@ function hostAction(ws: TrackedWebSocket, g: any, m: Record<string, any>) {
         intradaySec: [15, 300],
         gopacsSec: [15, 300],
         liveSlotSec: [6, 60],
+        maxPlayers: [0, MAX_PLAYERS],
+        cpuHousehold: [0, 10],
+        cpuProducer: [0, 10],
+        cpuGuardian: [0, 3],
       };
       const key = String(m.key);
       if (key === 'auto') {
         g.settings.auto = !!m.value;
-      } else if (lim[key]) {
+      } else if (Object.hasOwn(lim, key)) {
         const [min, max] = lim[key];
-        g.settings[key] = Math.max(
-          min,
-          Math.min(max, Math.round(Number(m.value) || min))
-        );
+        const raw = Number(m.value);
+        const val = Number.isFinite(raw) ? Math.round(raw) : min;
+        g.settings[key] = Math.max(min, Math.min(max, val));
       }
       g.touch();
       break;
@@ -291,7 +294,9 @@ function handleWsMessage(ws: TrackedWebSocket, m: Record<string, any>) {
       p = [...g.players.values()].find((x: any) => safeEq(x.token, m.token));
     }
     if (!p) {
-      if (g.players.size >= MAX_PLAYERS) {
+      const maxP = Number.isFinite(Number(g.settings.maxPlayers)) ? Number(g.settings.maxPlayers) : MAX_PLAYERS;
+      const playerCap = Math.min(MAX_PLAYERS, Math.max(0, maxP));
+      if (g.players.size >= playerCap) {
         return sendJson(ws, { t: 'err', fatal: true, msg: 'This room is full' });
       }
       p = g.addPlayer(m.name, m.role);
@@ -358,7 +363,7 @@ async function startServer() {
   });
 
   app.get('/api/qr', async (req, res) => {
-    const text = typeof req.query.text === 'string' ? req.query.text : '';
+    const text = (typeof req.query.text === 'string' ? req.query.text : '').trim();
     if (!/^https?:\/\/[\w.:\-\/?=&%#@~+,;\[\]]{4,300}$/.test(text)) {
       res.status(400).send('bad text');
       return;
@@ -366,7 +371,7 @@ async function startServer() {
     try {
       const svg = await QRCode.toString(text, {
         type: 'svg',
-        margin: 1,
+        margin: 2,
         errorCorrectionLevel: 'M',
         color: { dark: '#0b1020', light: '#ffffff' },
       });

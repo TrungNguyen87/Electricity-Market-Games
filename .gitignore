@@ -2,7 +2,10 @@ node_modules/
 build/
 dist/
 coverage/
+.venv-video/
+bin/
 .DS_Store
 *.log
 .env*
+docs/videos/
 !.env.example

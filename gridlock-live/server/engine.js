@@ -213,7 +213,7 @@ export class Game {
     this.deadline = null;
     this.paused = false;
     this.pausedLeft = 0;
-    this.settings = { planSec: 90, intradaySec: 60, gopacsSec: 40, liveSlotSec: 15, auto: true };
+    this.settings = { planSec: 90, intradaySec: 60, gopacsSec: 40, liveSlotSec: 15, auto: true, maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0 };
     this.ticker = [];
     this.tickerSeq = 0; // monotonic ticker id, survives start()/reset() so the host never sees an id twice
     this.L = null;
@@ -341,17 +341,26 @@ export class Game {
     const hhHumans = humans.filter((p) => p.role === 'HOUSEHOLD');
     const prHumans = humans.filter((p) => p.role === 'PRODUCER');
     const gdHumans = humans.filter((p) => p.role === 'GUARDIAN');
+    const cpuH = Math.max(0, int(this.settings.cpuHousehold, 0));
+    const cpuP = Math.max(0, int(this.settings.cpuProducer, 0));
+    const cpuG = Math.max(0, int(this.settings.cpuGuardian, 0));
     const botStyle = level >= 4 ? SMART : NAIVE;
     const freshSched = (base) => ({ ...structuredClone(base), bat: zeros(), hems: null });
 
     const hh = [];
     hhHumans.forEach((p) => hh.push({ ...mkBase(p, 'HOUSEHOLD', hh.length), sched: freshSched(NAIVE) }));
+    for (let k = 0; k < cpuH; k++) {
+      hh.push({ ...mkBase(null, 'HOUSEHOLD', hh.length, `🤖 Home ${hh.length + 1}`), sched: freshSched(botStyle) });
+    }
     while (hh.length < minHP) {
       const a = { ...mkBase(null, 'HOUSEHOLD', hh.length, `🤖 Home ${hh.length + 1}`), sched: freshSched(botStyle) };
       hh.push(a);
     }
     const prod = [];
     prHumans.forEach((p) => prod.push(mkBase(p, 'PRODUCER', prod.length)));
+    for (let k = 0; k < cpuP; k++) {
+      prod.push(mkBase(null, 'PRODUCER', prod.length, `🤖 Producer ${prod.length + 1}`));
+    }
     while (prod.length < minHP) prod.push(mkBase(null, 'PRODUCER', prod.length, `🤖 Producer ${prod.length + 1}`));
 
     const Hc = hh.length;
@@ -386,10 +395,18 @@ export class Game {
     }
 
     let guardian;
+    let coGuardians = [];
     if (gdHumans.length) {
       guardian = mkBase(gdHumans[0], 'GUARDIAN', 0);
+      coGuardians = gdHumans.slice(1).map((p, i) => ({ ...mkBase(p, 'GUARDIAN', i + 1), co: true }));
+      for (let k = 0; k < cpuG; k++) {
+        coGuardians.push({ ...mkBase(null, 'GUARDIAN', coGuardians.length + 1, `🤖 Grid Bot ${k + 1}`), co: true });
+      }
     } else {
       guardian = mkBase(null, 'GUARDIAN', 0, '🤖 Grid Bot');
+      for (let k = 1; k < cpuG; k++) {
+        coGuardians.push({ ...mkBase(null, 'GUARDIAN', k, `🤖 Grid Bot ${k + 1}`), co: true });
+      }
     }
     Object.assign(guardian, {
       predict: null,
@@ -401,7 +418,6 @@ export class Game {
       bursts: 0,
       worstDev: 0,
     });
-    const coGuardians = gdHumans.slice(1).map((p) => ({ ...mkBase(p, 'GUARDIAN', 0), co: true }));
 
     const actors = new Map();
     [...hh, ...prod, guardian, ...coGuardians].forEach((a) => actors.set(a.id, a));
@@ -531,7 +547,8 @@ export class Game {
   start() {
     if (this.phase !== 'LOBBY') return false;
     const active = [...this.players.values()].filter((p) => !p.kicked);
-    if (active.length === 0) return false;
+    const cpuTotal = Math.max(0, int(this.settings.cpuHousehold, 0)) + Math.max(0, int(this.settings.cpuProducer, 0)) + Math.max(0, int(this.settings.cpuGuardian, 0));
+    if (active.length === 0 && cpuTotal === 0) return false;
     this.ticker = [];
     this.setupLevel(1);
     this.touch();
@@ -1161,14 +1178,15 @@ export class Game {
     this.touch();
   }
 
-  /** Bot Guardian fires reserves at ~45% of the window if no human Guardian is playing. */
+  /** Bot Guardian fires reserves at ~45% of the window if no human Guardian is playing, or ~65% if a CPU Guardian co-pilots. */
   botGuardianTick(now) {
     const L = this.L;
     const lv = L.live;
     if (!lv || !lv.active || lv.botDone) return;
-    if (L.guardian.human) return;
+    const hasCpuCo = L.coGuardians && L.coGuardians.some((g) => !g.human);
+    if (L.guardian.human && !hasCpuCo) return;
     const progress = (now - lv.started) / (lv.end - lv.started || 1);
-    if (progress < 0.45) return;
+    if (progress < (L.guardian.human ? 0.65 : 0.45)) return;
     lv.botDone = true;
     let guard = 0;
     while (Math.abs(lv.res) >= 1 && guard++ < 20) {

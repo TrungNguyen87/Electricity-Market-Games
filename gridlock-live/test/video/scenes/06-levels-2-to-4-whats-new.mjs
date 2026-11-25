@@ -11,7 +11,7 @@ export default {
   title: 'Levels 2 to 4',
   subtitle: 'How the game gets harder, one new toy at a time',
   chip: 'Tutorial 06 · Levels 2 to 4',
-  next: 'Start your own game with video 01',
+  next: 'Level 1: The Sunny Bargain',
   endTitle: 'You are ready to play',
   endSub: 'Every level adds **one new toy**. Keep the Game Master card in sight, and have fun.',
   steps: 15,

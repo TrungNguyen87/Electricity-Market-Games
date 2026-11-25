@@ -15,8 +15,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, '..', 'public');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST_KEY = process.env.HOST_KEY || '';
-const APP_URL = process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL' ? process.env.APP_URL : '';
-const PUBLIC_URL = (process.env.PUBLIC_URL || APP_URL || '').replace(/\/+$/, '');
+const APP_URL = process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL' ? process.env.APP_URL.trim() : '';
+const PUBLIC_URL = (process.env.PUBLIC_URL || APP_URL || '').trim().replace(/\/+$/, '');
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 60;
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 30;
 const ROOM_TTL_MS = (Number(process.env.ROOM_TTL_HOURS) || 8) * 3600 * 1000;
@@ -72,12 +72,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(JSON.stringify({ publicUrl: PUBLIC_URL, lan: lanUrls(), needsKey: !!HOST_KEY, port: PORT }));
     }
     if (url.pathname === '/api/qr') {
-      const text = url.searchParams.get('text') || '';
+      const text = (url.searchParams.get('text') || '').trim().replace(/\s+/g, '');
       if (!/^https?:\/\/[\w.:\-\/?=&%#@~+,;\[\]]{4,300}$/.test(text)) {
         res.writeHead(400, headers);
         return res.end('bad text');
       }
-      const svg = await QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0b1020', light: '#ffffff' } });
+      const svg = await QRCode.toString(text, { type: 'svg', margin: 2, errorCorrectionLevel: 'M', color: { dark: '#0b1020', light: '#ffffff' } });
       res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=3600', ...headers });
       return res.end(svg);
     }
@@ -181,7 +181,9 @@ function handle(ws, m) {
     let p = null;
     if (m.token) p = [...g.players.values()].find((x) => safeEq(x.token, m.token));
     if (!p) {
-      if (g.players.size >= MAX_PLAYERS) return send(ws, { t: 'err', fatal: true, msg: 'This room is full' });
+      const maxP = Number.isFinite(Number(g.settings.maxPlayers)) ? Number(g.settings.maxPlayers) : MAX_PLAYERS;
+      const playerCap = Math.min(MAX_PLAYERS, Math.max(0, maxP));
+      if (g.players.size >= playerCap) return send(ws, { t: 'err', fatal: true, msg: 'This room is full' });
       p = g.addPlayer(m.name, m.role);
     }
     p.connected = true;
@@ -225,9 +227,22 @@ function hostAction(ws, g, m) {
       g.addTime(Math.max(-60, Math.min(120, Number(m.sec) || 0)));
       break;
     case 'h:setting': {
-      const lim = { planSec: [20, 600], intradaySec: [15, 300], gopacsSec: [15, 300], liveSlotSec: [6, 60] };
+      const lim = {
+        planSec: [20, 600],
+        intradaySec: [15, 300],
+        gopacsSec: [15, 300],
+        liveSlotSec: [6, 60],
+        maxPlayers: [0, MAX_PLAYERS],
+        cpuHousehold: [0, 10],
+        cpuProducer: [0, 10],
+        cpuGuardian: [0, 3],
+      };
       if (m.key === 'auto') g.settings.auto = !!m.value;
-      else if (Object.hasOwn(lim, m.key)) g.settings[m.key] = Math.max(lim[m.key][0], Math.min(lim[m.key][1], Math.round(Number(m.value) || lim[m.key][0])));
+      else if (Object.hasOwn(lim, m.key)) {
+        const raw = Number(m.value);
+        const val = Number.isFinite(raw) ? Math.round(raw) : lim[m.key][0];
+        g.settings[m.key] = Math.max(lim[m.key][0], Math.min(lim[m.key][1], val));
+      }
       g.touch();
       break;
     }

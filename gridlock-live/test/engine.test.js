@@ -863,4 +863,33 @@ t('pub.stats is absent in the lobby, and replaying a level (restartLevel) zeroes
   assert.equal(s.hems, null);
 });
 
+t('independent CPU counts per role stack with human players and allow CPU-only start', () => {
+  const g0 = new Game('EMPTY', 'h');
+  assert.equal(g0.start(), false, 'cannot start with 0 humans and 0 explicit CPUs');
+
+  const gCpu = new Game('CPUS', 'h');
+  gCpu.settings.cpuHousehold = 2;
+  gCpu.settings.cpuProducer = 3;
+  gCpu.settings.cpuGuardian = 2;
+  assert.equal(gCpu.start(), true, 'can start with 0 humans when CPUs are configured');
+  assert.equal(gCpu.L.hh.length, 2);
+  assert.equal(gCpu.L.prod.length, 3);
+  assert.equal(gCpu.L.coGuardians.length, 1);
+
+  const gMix = new Game('MIX', 'h');
+  gMix.addPlayer('Alice', 'HOUSEHOLD');
+  gMix.addPlayer('Bob', 'PRODUCER');
+  gMix.addPlayer('Gus', 'GUARDIAN');
+  gMix.settings.cpuHousehold = 2;
+  gMix.settings.cpuProducer = 1;
+  gMix.settings.cpuGuardian = 1;
+  assert.equal(gMix.start(), true);
+  assert.equal(gMix.L.hh.length, 3, '1 human + 2 CPU households');
+  assert.equal(gMix.L.hh.filter((x) => !x.human).length, 2);
+  assert.equal(gMix.L.prod.length, 2, '1 human + 1 CPU producer');
+  assert.equal(gMix.L.prod.filter((x) => !x.human).length, 1);
+  assert.equal(gMix.L.guardian.human, true);
+  assert.equal(gMix.L.coGuardians.filter((x) => !x.human).length, 1, '1 CPU co-guardian');
+});
+
 console.log(`\n${passed} engine tests passed${process.exitCode ? ' (with failures)' : ''}`);

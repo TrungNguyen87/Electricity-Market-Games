@@ -13,14 +13,14 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { toSrt } from './director.mjs';
+import { toSrt, FFMPEG_BIN } from './director.mjs';
 import { writeManifest } from './manifest.mjs';
 
 /** seconds at which the caption text region of the video changes (cluster starts) */
 export function captionChanges(mp4, { fps = 25, thr = 1.5 } = {}) {
   const W = 480, H = 36, FR = W * H;
   return new Promise((resolve, reject) => {
-    const p = spawn('ffmpeg', ['-v', 'error', '-i', mp4, '-vf', `fps=${fps},crop=1700:140:200:940,scale=${W}:${H}:flags=area,format=gray`, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const p = spawn(FFMPEG_BIN, ['-v', 'error', '-i', mp4, '-vf', `fps=${fps},crop=1700:140:200:940,scale=${W}:${H}:flags=area,format=gray`, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { stdio: ['ignore', 'pipe', 'inherit'] });
     const hist = [];
     let buf = Buffer.alloc(0);
     let n = 0;

@@ -68,18 +68,19 @@
   }
 
   // ═════════════════════════════════════════════════ LOBBY ═════════════════════════════════════════════════
-  const LIM = { planSec: [20, 600, 10], intradaySec: [15, 300, 10], gopacsSec: [15, 300, 10], liveSlotSec: [6, 60, 3] };
-  const SHORT = { planSec: 'Planning', intradaySec: 'Bazaar', gopacsSec: 'Cable', liveSlotSec: 'Live slot' };
+  const LIM = { planSec: [20, 600, 10], intradaySec: [15, 300, 10], gopacsSec: [15, 300, 10], liveSlotSec: [6, 60, 3], maxPlayers: [0, 30, 1], cpuHousehold: [0, 10, 1], cpuProducer: [0, 10, 1], cpuGuardian: [0, 3, 1] };
+  const SHORT = { planSec: 'Planning', intradaySec: 'Bazaar', gopacsSec: 'Cable', liveSlotSec: 'Live slot', maxPlayers: 'Max players' };
+  const CPU_KEY = { HOUSEHOLD: 'cpuHousehold', PRODUCER: 'cpuProducer', GUARDIAN: 'cpuGuardian' };
 
-  function setRow(st, label, key, ic) {
+  function setRow(st, label, key, ic, unit = 's') {
     const [lo, hi, step] = LIM[key];
     const v = clamp(num(st[key], lo), lo, hi);
     const dn = Math.max(lo, v - step);
     const up = Math.min(hi, v + step);
     return `<div class="hf-set"><span class="hf-set-ic" aria-hidden="true">${ic}</span><span class="hf-set-l"><span class="lg">${label}</span><span class="sh" aria-hidden="true">${SHORT[key]}</span></span>
-      <button type="button" class="hf-knob" data-act="set" data-key="${key}" data-v="${dn}" aria-label="${label}: less (now ${v} seconds)"${v <= lo ? ' disabled' : ''}>−</button>
-      <output class="hf-set-v" aria-label="${v} seconds">${v}<small>s</small></output>
-      <button type="button" class="hf-knob" data-act="set" data-key="${key}" data-v="${up}" aria-label="${label}: more (now ${v} seconds)"${v >= hi ? ' disabled' : ''}>+</button></div>`;
+      <button type="button" class="hf-knob" data-act="set" data-key="${key}" data-v="${dn}" aria-label="${label}: less (now ${v}${unit ? ' ' + unit : ''})"${v <= lo ? ' disabled' : ''}>−</button>
+      <output class="hf-set-v" aria-label="${v}${unit ? ' ' + unit : ''}">${v}${unit ? `<small>${unit}</small>` : ''}</output>
+      <button type="button" class="hf-knob" data-act="set" data-key="${key}" data-v="${up}" aria-label="${label}: more (now ${v}${unit ? ' ' + unit : ''})"${v >= hi ? ' disabled' : ''}>+</button></div>`;
   }
 
   function lobby(pub, H) {
@@ -91,6 +92,8 @@
     const counts = { HOUSEHOLD: 0, PRODUCER: 0, GUARDIAN: 0 };
     players.forEach((p) => { if (counts[p.role] != null) counts[p.role]++; });
     const st = pub.settings || {};
+    const maxP = clamp(num(st.maxPlayers, 30), 0, 30);
+    const cpuTotal = ROLES.reduce((acc, k) => acc + clamp(num(st[CPU_KEY[k]], 0), 0, LIM[CPU_KEY[k]][1]), 0);
     const addr = esc(url.replace(/\/join\/.*/, ''));
 
     const tiles = (code || '····').split('').map((c, i) => `<span class="hf-tile" style="--i:${i}">${esc(c)}</span>`).join('');
@@ -108,13 +111,29 @@
 
     const roleCards = ROLES.map((k) => {
       const c = counts[k];
-      const shown = Math.min(c, 6);
-      const stack = c ? Array.from({ length: shown }, (_, i) => `<span class="hf-stk" style="--i:${i}">${meeple(k, 'l')}</span>`).join('') + (c > shown ? `<b class="hf-stk-more">+${c - shown}</b>` : '') : `<span class="hf-stk ghost" aria-hidden="true">${A.meeple('#8c95a6', { size: 'l' })}</span>`;
-      return `<div class="hf-rolecard" style="--rc:${roleColor(k)}" role="group" aria-label="${ROLE[k].name}: ${plural(c, 'player', 'players')}">
+      const cpuKey = CPU_KEY[k];
+      const [lo, hi, step] = LIM[cpuKey];
+      const cpu = clamp(num(st[cpuKey], 0), lo, hi);
+      const totalRole = c + cpu;
+      const shown = Math.min(c, 5);
+      const shownCpu = Math.min(cpu, 6 - shown);
+      const stack = (c || cpu)
+        ? Array.from({ length: shown }, (_, i) => `<span class="hf-stk" style="--i:${i}">${meeple(k, 'l')}</span>`).join('')
+          + Array.from({ length: shownCpu }, (_, i) => `<span class="hf-stk cpu" style="--i:${shown + i}" title="CPU player">${A.meeple('#8c95a6', { size: 'l' })}</span>`).join('')
+          + (totalRole > shown + shownCpu ? `<b class="hf-stk-more">+${totalRole - shown - shownCpu}</b>` : '')
+        : `<span class="hf-stk ghost" aria-hidden="true">${A.meeple('#8c95a6', { size: 'l' })}</span>`;
+      const tag = totalRole ? `${c} human · ${cpu} CPU` : 'Auto-filled by 1 CPU if empty';
+      return `<div class="hf-rolecard" style="--rc:${roleColor(k)}" role="group" aria-label="${ROLE[k].name}: ${plural(c, 'human', 'humans')}, ${plural(cpu, 'CPU', 'CPUs')}">
         <div class="hf-rc-hd"><span class="hf-rc-ic" aria-hidden="true">${ROLE[k].icon}</span><b>${ROLE[k].name}</b></div>
-        <small class="hf-rc-tag">${c ? ROLE_TAG[k] : 'A robot plays this seat'}</small>
+        <small class="hf-rc-tag">${tag}</small>
         <div class="hf-rc-stack" aria-hidden="true">${stack}</div>
-        <b class="hf-rc-count" aria-hidden="true">${c}</b></div>`;
+        <div class="hf-rc-cpu" aria-label="CPU count for ${ROLE[k].name}">
+          <span>🤖 CPU</span>
+          <button type="button" class="hf-knob sm" data-act="set" data-key="${cpuKey}" data-v="${Math.max(lo, cpu - step)}" aria-label="Remove CPU ${ROLE[k].name}"${cpu <= lo ? ' disabled' : ''}>−</button>
+          <output aria-label="${cpu} CPUs">${cpu}</output>
+          <button type="button" class="hf-knob sm" data-act="set" data-key="${cpuKey}" data-v="${Math.min(hi, cpu + step)}" aria-label="Add CPU ${ROLE[k].name}"${cpu >= hi ? ' disabled' : ''}>+</button>
+        </div>
+        <b class="hf-rc-count" aria-hidden="true">${totalRole}</b></div>`;
     }).join('');
 
     const seats = players.map((p) => {
@@ -128,12 +147,12 @@
     }).join('');
 
     const roster = `<section class="hf-roster" aria-label="Players">
-      <h2 class="hf-roster-h"><span>Players <b>${n}</b></span><span class="hf-rcounts" aria-hidden="true">${ROLES.map((k) => `<i style="--rc:${roleColor(k)}">${ROLE[k].icon} ${counts[k]}</i>`).join('')}</span><small>Tap a role to change it</small></h2>
-      ${n ? `<ul class="hf-seats">${seats}</ul>` : `<div class="hf-wait"><span class="hf-wait-m" aria-hidden="true">${A.meeple('#8c95a6', { size: 'l' })}</span><b>Waiting for players…</b><small>Scan the code with your phone camera to take a seat.</small></div>`}
-      ${n <= 12 ? '<p class="hf-roster-f">Empty seats are played by robots 🤖, so even one phone works. Best with about 3 Households, 3 Producers and 1 Guardian.</p>' : ''}</section>`;
+      <h2 class="hf-roster-h"><span>Players <b>${n}/${maxP}</b> · CPUs <b>${cpuTotal}</b></span><span class="hf-rcounts" aria-hidden="true">${ROLES.map((k) => `<i style="--rc:${roleColor(k)}">${ROLE[k].icon} ${counts[k]}+${clamp(num(st[CPU_KEY[k]], 0), 0, LIM[CPU_KEY[k]][1])}🤖</i>`).join('')}</span><small>Tap a role to change it</small></h2>
+      ${n ? `<ul class="hf-seats">${seats}</ul>` : `<div class="hf-wait"><span class="hf-wait-m" aria-hidden="true">${A.meeple('#8c95a6', { size: 'l' })}</span><b>${cpuTotal ? `${cpuTotal} CPU ${cpuTotal === 1 ? 'player' : 'players'} ready` : 'Waiting for players…'}</b><small>${cpuTotal ? 'Scan the QR code to add human players, or press START GAME to play with CPUs.' : 'Scan the code with your phone camera to take a seat, or add CPUs above.'}</small></div>`}
+      ${n <= 12 ? '<p class="hf-roster-f">Add CPUs to each role above, or leave empty seats to auto-fill with robots 🤖. Best with about 3 Households, 3 Producers and 1 Guardian.</p>' : ''}</section>`;
 
-    const plate = `<aside class="hf-plate gl-panel iron" aria-label="Game timings"><div class="gl-panel-head"><span class="gl-plaque">Timings</span></div>
-      ${setRow(st, 'Planning', 'planSec', '📝')}${setRow(st, 'Fix-It Bazaar', 'intradaySec', '🛒')}${setRow(st, 'Cable crunch', 'gopacsSec', '🔌')}${setRow(st, 'Live grid per slot', 'liveSlotSec', '⚡')}
+    const plate = `<aside class="hf-plate gl-panel iron" aria-label="Game setup and timings"><div class="gl-panel-head"><span class="gl-plaque">Setup &amp; Timings</span></div>
+      ${setRow(st, 'Max players', 'maxPlayers', '👥', '')}${setRow(st, 'Planning', 'planSec', '📝')}${setRow(st, 'Fix-It Bazaar', 'intradaySec', '🛒')}${setRow(st, 'Cable crunch', 'gopacsSec', '🔌')}${setRow(st, 'Live grid per slot', 'liveSlotSec', '⚡')}
       <label class="hf-auto" title="Moves on when the timer ends or all are ready. Turn off to step by hand."><input type="checkbox" data-act="auto"${st.auto ? ' checked' : ''}> <span>Auto-advance <small class="gl-sr">Moves on when the timer ends or all are ready.</small></span></label></aside>`;
 
     return wrap('hf-lobby', `hf-lobby hf-d-${dens}`, `${hero}<section class="hf-roles" aria-label="Seats by role">${roleCards}</section><div class="hf-lobby-b">${roster}${plate}</div>`);

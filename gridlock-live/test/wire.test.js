@@ -67,9 +67,12 @@ try {
   host.send({ t: 'h:setting', key: '__proto__', value: 50 });
   host.send({ t: 'h:setting', key: 'toString', value: 50 });
   host.send({ t: 'h:setting', key: 'planSec', value: 600 });
-  await until(() => host.state.settings.planSec === 600, 2000, 'planSec');
-  assert.deepEqual(Object.keys(host.state.settings).sort(), ['auto', 'gopacsSec', 'intradaySec', 'liveSlotSec', 'planSec'], JSON.stringify(host.state.settings));
-  ok('h:setting with prototype keys (constructor / __proto__ / toString) does not pollute settings');
+  host.send({ t: 'h:setting', key: 'cpuHousehold', value: 2 });
+  host.send({ t: 'h:setting', key: 'cpuProducer', value: 0 });
+  host.send({ t: 'h:setting', key: 'maxPlayers', value: 10 });
+  await until(() => host.state.settings.planSec === 600 && host.state.settings.cpuHousehold === 2 && host.state.settings.maxPlayers === 10, 2000, 'settings');
+  assert.deepEqual(Object.keys(host.state.settings).sort(), ['auto', 'cpuGuardian', 'cpuHousehold', 'cpuProducer', 'gopacsSec', 'intradaySec', 'liveSlotSec', 'maxPlayers', 'planSec'], JSON.stringify(host.state.settings));
+  ok('h:setting with prototype keys (constructor / __proto__ / toString) does not pollute settings and updates player/CPU controls');
 
   host.send({ t: 'h:next' });
   await until(() => host.state.phase === 'BRIEF', 3000, 'BRIEF');

@@ -2,7 +2,7 @@
 
 **Goal:** from "I just got the code" to "everybody is in the lobby and I press START" in about **10 minutes**.
 
-> 🎬 Prefer to watch? **[Video 01 – Start the game](./videos/01-start-the-game.mp4)** shows every step below (≈ 100 s).
+> 🎬 Prefer to watch? **[Video 01 – Start the game](./videos/01-setup/01-start-the-game.mp4)** shows every step below (≈ 100 s, with spoken narration & captions).
 > Next step after this page: **[Gameplay tutorial](./GAMEPLAY_TUTORIAL.md)** (what the Game Master and each role do).
 
 ```
@@ -95,14 +95,16 @@ Each player appears on the host screen as a coloured **meeple** (blue = Househol
 
 A phone that reloads, locks or loses signal **rejoins automatically** and keeps its role, plan and money.
 
-## Step 6 — Balance the roles (optional, 1 minute)
+## Step 6 — Balance roles, players & CPUs (optional, 1 minute)
 
-Look at the three counters above the roster.
+Look at the three role cards above the roster (`🏠 Smart Household`, `⚡ Power Producer`, `🛡️ Grid Guardian`).
 
 * Aim for roughly **3 : 3 : 1** (Households : Producers : Guardians). With a small group, 1 : 1 : 1 is fine.
-* To change someone's role, **tap the role chip next to their name** on the host screen — it cycles Household → Producer → Guardian. Players can also pick another card themselves while the lobby is open.
+* **Add CPUs per role independently:** Use the **🤖 CPU − / +** buttons directly on each role card to add or remove CPU players alongside human players (for example, 2 human Households + 2 CPU Households, or adding a CPU Guardian).
+* **Cap maximum human players:** Use **👥 Max players** in the **Setup & Timings** panel (`0–30`) to control how many phones can join the room.
+* **Change a human player's role:** **Tap the role chip next to their name** on the host screen — it cycles Household → Producer → Guardian. Players can also pick another card themselves while the lobby is open.
 * **✕** removes a player.
-* **Missing roles are played by robots** 🤖, so even a single phone can play. A second Guardian becomes a co-Guardian who shares the first one's controls.
+* **Auto-fill fallback:** If any required role is completely empty (`0` humans and `0` CPUs), the game automatically adds 1 robot 🤖 when starting — and you can even run a full game with CPUs alone (`0` phones)! A second Guardian (human or CPU) becomes a co-Guardian who helps manage the grid.
 
 ## Step 7 — Check the timings (optional, 30 seconds)
 
