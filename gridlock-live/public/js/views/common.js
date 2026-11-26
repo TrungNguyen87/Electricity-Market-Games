@@ -278,6 +278,7 @@
       <div class="cm-name"><b class="who" title="${esc(me.name)}">${esc(me.name)}</b><span class="cm-role-w">${esc(ROLE_SHORT[k] || '')}</span>${reg ? `<span class="cm-reg cm-reg-${reg === 'E' ? 'e' : 'w'}">${svgUse(reg === 'E' ? 'east' : 'west')}<span class="cm-reg-t">${reg === 'E' ? 'East' : 'West'}</span></span>` : ''}</div>
       ${playing ? `<div class="wallet cm-wallet" role="group" aria-label="This level ${esc(signed(net))}"><span class="cm-net" data-v="${net}">${coin(net, 'm')}</span></div>` : '<div class="wallet cm-wallet cm-wallet-off"></div>'}
       <div class="cm-row2"><span class="cm-pill" aria-label="${esc(pillLabel)}">${tab}<span class="cm-ph">${esc(phaseName)}</span></span>${tmr}${playing && total !== 0 ? `<span class="cm-total" role="group" aria-label="Running total ${esc(signed(total))}">${svgUse('coins', 'cm-total-ic')}<b>${esc(signed(total))}</b></span>` : ''}</div>
+      <button type="button" class="cm-help" data-act="tut:open" aria-label="Open interactive role tutorial">?</button>
       <button class="cm-snd${muted ? ' is-muted' : ''}" data-act="common:sound" aria-label="${muted ? 'Sound is off. Tap to turn it on' : 'Sound is on. Tap to mute'}">${svgUse(muted ? 'sndoff' : 'sndon')}</button>
       <div class="gl-sr" role="status" aria-live="polite">${esc(summaryText(ctx))}</div>
     </div>`;
@@ -344,6 +345,7 @@
       'cm-bg-wood',
       `<div class="cm-welcome">${svgUse('spark', 'cm-welcome-spark')}<div class="cm-welcome-t"><span class="gl-plaque cm-plq cm-plq-l">Welcome, ${esc(me.name)}!</span><p class="cm-sign">Pick your character. The host can still balance the teams.</p></div></div>
       <div class="cm-roles" role="radiogroup" aria-label="Choose your role">${cards}</div>
+      <div class="tut-cta-row"><button type="button" class="tut-open-btn" data-act="tut:open"><span class="tut-open-btn-ic" aria-hidden="true">?</span><span>How to play as ${esc(roleOf(me.role).name)}</span></button></div>
       <div class="cm-table-foot">${roster(pub)}<p class="cm-sign cm-wait" role="status"><span class="cm-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${n} ${n === 1 ? 'player' : 'players'} connected · waiting for the host</span></p></div>`
     );
   }
@@ -393,6 +395,7 @@
         ${track(pub.level)}
       </article>
       ${art('panel', mission, { cls: 'cm-mission', title: 'Your mission' })}
+      <div class="tut-cta-row"><button type="button" class="tut-open-btn" data-act="tut:open"><span class="tut-open-btn-ic" aria-hidden="true">?</span><span>Interactive ${esc(roleOf(k).name)} guide</span></button></div>
       ${waiting('Waiting for the host to start the level…')}`
     );
   }

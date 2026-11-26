@@ -118,6 +118,8 @@
   H.joinUrl = () => `${(H.joinBase || '').trim().replace(/\/+$/, '')}/join/${H.code}`;
   H.send = (o) => api && api.send(o);
 
+  root.innerHTML = `<div class="h-wrap"><div class="hb-top"><div class="hb-logo"><span class="hb-logo-t">⚡ GridLock Live</span></div><div class="grow"></div>${GL.embed ? '' : '<nav class="hb-nav"><a class="hb-nav-a" href="/join">📱 Player join</a><a class="hb-nav-a" href="/demo">🧪 Split preview</a></nav>'}</div><div class="h-body"><div class="h-stage"><div class="card col center" style="padding:32px"><h2>Connecting to GridLock Live host room…</h2><p class="mute">Setting up live WebSocket market engine</p></div></div><div class="h-side"></div></div></div>`;
+
   loadInfo().then(() => {
     api = GL.connect({
       onStatus: (s) => connEl.classList.toggle('hide', s === 'online'),
@@ -126,11 +128,17 @@
         if (m.t === 'host:ok') {
           H.code = m.code;
           store.set('gl.host', JSON.stringify({ code: m.code, token: m.hostToken }));
+          if (GL.embed && window.parent !== window) {
+            window.parent.postMessage({ type: 'gl:room', code: m.code }, '*');
+          }
         } else if (m.t === 'state') {
           H.pub = m.pub;
           trackPhase(m.pub);
           render();
           emitTicker(m.pub);
+          if (GL.embed && H.code && window.parent !== window) {
+            window.parent.postMessage({ type: 'gl:room', code: H.code }, '*');
+          }
         } else if (m.t === 'err') {
           if (m.gone) { store.del('gl.host'); createRoom(); }
           else if (m.fatal) { store.del('gl.hostkey'); root.innerHTML = `<div class="card" style="margin:40px"><h2>${esc(m.msg)}</h2><p>Reload the page to try again.</p></div>`; }

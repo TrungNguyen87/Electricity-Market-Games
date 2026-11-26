@@ -51,6 +51,9 @@
     if (navigator.vibrate) navigator.vibrate(60);
   }
 
+  const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', bazaar: 'bazaar', common: 'common', tut: 'tutorial' };
+  const uiFor = (name) => S.ui[name] || (S.ui[name] = {});
+
   function join(name, code, role) {
     S.code = code.toUpperCase();
     store.set('gl.code', S.code);
@@ -92,6 +95,25 @@
     },
   });
 
+  if (GL.embed) {
+    window.addEventListener('message', (e) => {
+      if (!e.data || e.data.type !== 'gl:prefill-code' || !e.data.code) return;
+      if (S.pub || S.joined) return;
+      const incoming = String(e.data.code).toUpperCase().slice(0, 4);
+      const codeInput = document.getElementById('code');
+      if (codeInput && document.activeElement !== codeInput && !codeInput.value) {
+        codeInput.value = incoming;
+        S.code = incoming;
+      } else if (!S.code) {
+        S.code = incoming;
+        S.lastHtml = '';
+        render();
+      }
+    });
+  }
+
+  setTimeout(() => { if (!S.pub) render(); }, 0);
+
   function sideEffects() {
     const me = S.me;
     if (me && me.net != null) {
@@ -112,8 +134,6 @@
   const send = (o) => api.send(o);
 
   // ───────────────────────── ctx ─────────────────────────
-  const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', bazaar: 'bazaar', common: 'common' };
-  const uiFor = (name) => S.ui[name] || (S.ui[name] = {});
   function rerender() {
     S.lastHtml = '';
     render();
@@ -170,8 +190,12 @@
       body = v.fn ? run(ctx, v.name, v.fn, v.name + '.' + pub.phase.toLowerCase()) : '<div class="card center mute">…</div>';
     } else if (pub.phase === 'RESULTS') body = run(ctx, 'common', C.results, 'common.results');
     else body = run(ctx, 'common', C.final, 'common.final');
+    if (GL.tutorial && typeof GL.tutorial.sync === 'function') {
+      run(ctx, 'tutorial', GL.tutorial.sync, 'tutorial.sync');
+    }
     const paused = pub.paused ? (C.paused ? run(ctx, 'common', C.paused, 'common.paused') : '<div class="card center warnc"><b>⏸ Paused by host</b></div>') : '';
-    return run(ctx, 'common', C.header, 'common.header') + `<div class="ph-main">${paused}${body}</div>` + (me.pending || pub.phase === 'LOBBY' ? '' : run(ctx, 'common', C.coach, 'common.coach'));
+    const tutModal = GL.tutorial && typeof GL.tutorial.render === 'function' ? run(ctx, 'tutorial', GL.tutorial.render, 'tutorial.render') : '';
+    return run(ctx, 'common', C.header, 'common.header') + `<div class="ph-main">${paused}${body}</div>` + (me.pending || pub.phase === 'LOBBY' ? '' : run(ctx, 'common', C.coach, 'common.coach')) + tutModal;
   }
 
   function render() {

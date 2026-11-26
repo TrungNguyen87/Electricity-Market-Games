@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GridLock Live — Multi-Screen Preview</title>
-<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/style.css?v=20261116">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚡%3C/text%3E%3C/svg%3E">
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; }
@@ -28,27 +28,53 @@
 <div class="demo-shell">
   <div class="demo-bar">
     <b>⚡ GridLock Live — Split Multiplayer Preview</b>
-    <span class="mute" style="font-size:.9rem">Copy the 4-letter Room Code from Host into both Phones to test live interaction.</span>
+    <span id="demo-room-pill" class="pill" style="display:none">Room <b id="demo-room-code" style="letter-spacing:.15em;color:var(--amber)"></b></span>
+    <span class="mute" style="font-size:.9rem">Tap "Join game →" on both phones, then press START GAME on the Host screen.</span>
     <div class="grow"></div>
-    <a class="btn small" href="/" style="text-decoration:none">📱 Phone View Only</a>
+    <a class="btn small" href="/join" style="text-decoration:none">📱 Phone View Only</a>
     <a class="btn small primary" href="/host" style="text-decoration:none">🖥️ Full Host Screen</a>
   </div>
   <div class="demo-grid">
     <div class="demo-frame">
       <div class="demo-frame-hd"><span>🖥️ Host / Projector Screen</span><span class="mute">/host</span></div>
-      <iframe src="/host?embed=1" title="Host Screen"></iframe>
+      <iframe id="f-host" src="/host?embed=1" title="Host Screen"></iframe>
     </div>
     <div class="demo-phones">
       <div class="demo-frame">
         <div class="demo-frame-hd"><span>📱 Phone 1 (Sanne)</span><span class="mute">Player A</span></div>
-        <iframe src="/?slot=p1&name=Sanne&embed=1" title="Player 1 Phone"></iframe>
+        <iframe id="f-p1" src="/join?slot=p1&name=Sanne&embed=1" title="Player 1 Phone"></iframe>
       </div>
       <div class="demo-frame">
         <div class="demo-frame-hd"><span>📱 Phone 2 (Bram)</span><span class="mute">Player B</span></div>
-        <iframe src="/?slot=p2&name=Bram&embed=1" title="Player 2 Phone"></iframe>
+        <iframe id="f-p2" src="/join?slot=p2&name=Bram&embed=1" title="Player 2 Phone"></iframe>
       </div>
     </div>
   </div>
 </div>
+<script>
+  (function () {
+    let activeCode = '';
+    const pill = document.getElementById('demo-room-pill');
+    const codeEl = document.getElementById('demo-room-code');
+    const p1 = document.getElementById('f-p1');
+    const p2 = document.getElementById('f-p2');
+    function broadcastCode(code) {
+      if (!code) return;
+      [p1, p2].forEach((f) => {
+        try { f && f.contentWindow && f.contentWindow.postMessage({ type: 'gl:prefill-code', code }, '*'); } catch {}
+      });
+    }
+    window.addEventListener('message', (e) => {
+      if (!e.data || e.data.type !== 'gl:room' || !e.data.code) return;
+      activeCode = e.data.code;
+      codeEl.textContent = activeCode;
+      pill.style.display = 'inline-flex';
+      broadcastCode(activeCode);
+    });
+    [p1, p2].forEach((f) => {
+      if (f) f.addEventListener('load', () => { if (activeCode) broadcastCode(activeCode); });
+    });
+  })();
+</script>
 </body>
 </html>

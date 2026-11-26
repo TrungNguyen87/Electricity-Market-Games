@@ -151,7 +151,7 @@ function hostAction(ws: TrackedWebSocket, g: any, m: Record<string, any>) {
       }
       break;
     case 'h:note':
-      g.log('📣', 'Host', String(m.text || '').slice(0, 140), 'info');
+      g.log('📣', 'Host', String(m.text || '').slice(0, 140), 'info', { kind: 'host' });
       g.touch();
       break;
     default:
@@ -191,7 +191,7 @@ function playerAction(
   let err: string | null = null;
   switch (m.t) {
     case 'sched':
-      err = g.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry });
+      err = g.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry, bat: m.bat, hems: m.hems });
       break;
     case 'gas':
       err = g.setGas(a, m.slot, m.n);
@@ -340,8 +340,28 @@ function broadcastRoom(r: RoomEntry) {
   r.sent = g.version;
 }
 
+function setNoStore(res: express.Response) {
+  res.setHeader(
+    'Cache-Control',
+    'no-store, no-cache, must-revalidate, proxy-revalidate'
+  );
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('Surrogate-Control', 'no-store');
+}
+
+function isPhoneRequest(req: express.Request): boolean {
+  if (req.query.room || req.query.slot || req.query.phone === '1') {
+    return true;
+  }
+  const ua = String(req.headers['user-agent'] || '');
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+}
+
 async function startServer() {
   const app = express();
+  app.set('etag', false);
+
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -349,11 +369,12 @@ async function startServer() {
   });
 
   app.get('/healthz', (_req, res) => {
+    setNoStore(res);
     res.json({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) });
   });
 
   app.get('/api/info', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+    setNoStore(res);
     res.json({
       publicUrl: PUBLIC_URL,
       lan: lanUrls(),
@@ -384,25 +405,34 @@ async function startServer() {
   });
 
   // Serve GridLock Live multiplayer routes
-  app.get(['/', '/join', '/join/:code'], (_req, res) => {
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+  app.get('/', (req, res) => {
+    setNoStore(res);
+    const entry = isPhoneRequest(req) ? 'index.html' : 'demo.html';
+    res.sendFile(path.join(PUBLIC_DIR, entry), { etag: false, lastModified: false });
+  });
+
+  app.get(['/join', '/join/:code'], (_req, res) => {
+    setNoStore(res);
+    res.sendFile(path.join(PUBLIC_DIR, 'index.html'), { etag: false, lastModified: false });
   });
 
   app.get(['/host', '/host.html'], (_req, res) => {
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(path.join(PUBLIC_DIR, 'host.html'));
+    setNoStore(res);
+    res.sendFile(path.join(PUBLIC_DIR, 'host.html'), { etag: false, lastModified: false });
   });
 
   app.get(['/demo', '/demo.html'], (_req, res) => {
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(path.join(PUBLIC_DIR, 'demo.html'));
+    setNoStore(res);
+    res.sendFile(path.join(PUBLIC_DIR, 'demo.html'), { etag: false, lastModified: false });
   });
 
   app.use(
     express.static(PUBLIC_DIR, {
+      etag: false,
+      lastModified: false,
+      maxAge: 0,
       setHeaders: (res) => {
-        res.setHeader('Cache-Control', 'no-cache');
+        setNoStore(res);
       },
     })
   );
@@ -417,6 +447,7 @@ async function startServer() {
   } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
+      base: '/classic/',
       server: { middlewareMode: true },
       appType: 'spa',
     });
@@ -523,6 +554,12 @@ async function startServer() {
     }
     if (PUBLIC_URL) console.log(`  PUBLIC_URL   : ${PUBLIC_URL}`);
   });
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(sig, () => process.exit(0));
+  }
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Fatal server startup error:', err);
+  process.exit(1);
+});
