@@ -296,6 +296,12 @@
       ${wire('base', g > 0)}${wire('hp', washing)}${wire('wash', washing)}${wire('bat', bat !== 0, bat < 0 ? 'dis' : '')}${wire('evf', chargingEv)}${wire('evc', chargingEv)}${wire('pv', m.sun[s], 'solar')}
       ${pvHtml(m)}
       ${carHtml(m)}
+      <g class="hs-trip-dark" aria-hidden="true">
+        <rect x="42" y="294" width="128" height="106" rx="6"/>
+        <rect x="200" y="294" width="174" height="148" rx="6"/>
+        <rect x="42" y="138" width="150" height="72" rx="6" opacity=".45"/>
+        <path class="hs-trip-bolt" d="M108 394l-14 22h11l-7 20 18-24h-11z"/>
+      </g>
     </svg>`;
   }
 
@@ -339,23 +345,24 @@
     return h;
   }
 
-  // battery rocker: three 44 px buttons (charge / idle / discharge) for the SELECTED slot
+  // battery rocker: dedicated card below the house so it never overlaps the EV or washer on small phones
   function rockerHtml(m) {
     const s = m.slot;
     const eff = m.eff[s];
     const req = m.req[s];
+    const after = m.soc[s];
     const dis = m.paused ? ' disabled' : '';
     const defs = [
       [1, 'Charge', '↓', 'Charge the battery'],
       [0, 'Idle', '–', 'Battery idle'],
-      [-1, 'Discharge', '↑', 'Battery powers the house'],
+      [-1, 'Use', '↑', 'Battery powers the house'],
     ];
     const seg = defs
-      .map(([v, name, ic]) => {
+      .map(([v, name, ic, aria]) => {
         const cancelled = v === req && v !== eff; // asked for it, the server said no (fuse / full / empty)
         const pressed = v === eff;
         return `<button type="button" role="radio" aria-checked="${pressed}" class="hr-seg v${v < 0 ? 'n' : v}${pressed ? ' is-on' : ''}${cancelled ? ' is-cancel' : ''}" data-act="house:bat" data-v="${v}" data-key="bat${v}"${dis}
-          aria-label="${esc(name + (pressed ? ', selected' : '') + (cancelled ? (m.shed[s] ? ', cancelled: fuse tripped' : v > 0 ? ', cancelled: battery full' : ', cancelled: battery empty') : ''))}"><span class="ic" aria-hidden="true">${ic}</span>${cancelled ? '<i class="x" aria-hidden="true">!</i>' : ''}</button>`;
+          aria-label="${esc(aria + (pressed ? ', selected' : '') + (cancelled ? (m.shed[s] ? ', cancelled: fuse tripped' : v > 0 ? ', cancelled: battery full' : ', cancelled: battery empty') : ''))}"><span class="ic" aria-hidden="true">${ic}</span><span>${name}</span>${cancelled ? '<i class="x" aria-hidden="true">!</i>' : ''}</button>`;
       })
       .join('');
     const state = eff > 0 ? 'Charging' : eff < 0 ? 'Powering the house' : 'Idle';
@@ -363,7 +370,15 @@
     let bad = false;
     if (m.shed[s]) { cap = '⚠ Charge cancelled'; bad = true; }
     else if (m.blocked[s]) { cap = req > 0 ? '⚠ Battery full' : '⚠ Battery empty'; bad = true; }
-    return `<div class="house-rocker" style="${at(224, 381)}" role="radiogroup" aria-label="Battery in the ${esc(SLOT_NAME[s])}: ${state}${m.shed[s] ? '. Charge cancelled, fuse tripped' : m.blocked[s] ? (req > 0 ? '. Battery is full' : '. Battery is empty') : ''}"><span class="hr-cap${bad ? ' is-bad' : ''}" aria-hidden="true">${cap}</span><div class="hr-segs">${seg}</div></div>`;
+    const bricks = [0, 1].map((i) => A().brick(i < after ? 'battery' : 'ghost', { size: 'xs', decorative: true })).join('');
+    return `<div class="house-bat-card">
+      <div class="hb-top">
+        <span class="hb-ttl">🔋 Battery</span>
+        <span class="house-soc-inline" role="img" aria-label="Battery holds ${after} of ${SOC_CAP} bricks after the ${esc(SLOT_NAME[s])}"><span class="bk">${bricks}</span><b>${after}/${SOC_CAP}</b></span>
+        <span class="hr-cap${bad ? ' is-bad' : ''}" aria-hidden="true">${cap}</span>
+      </div>
+      <div class="house-rocker" role="radiogroup" aria-label="Battery in the ${esc(SLOT_NAME[s])}: ${state}${m.shed[s] ? '. Charge cancelled, fuse tripped' : m.blocked[s] ? (req > 0 ? '. Battery is full' : '. Battery is empty') : ''}"><div class="hr-segs">${seg}</div></div>
+    </div>`;
   }
 
   // battery state-of-charge: battery bricks (the unit of energy) next to the wall unit; the words for blocked / shed live in the rocker caption
@@ -414,8 +429,6 @@
       ${hemsPill(m)}
       ${m.sun[s] ? `<div class="house-sunnote" style="${at(10, 12)}" aria-hidden="true">☀ Sun power is<br>on the street</div>` : ''}
       ${nodes(m)}
-      ${rockerHtml(m)}
-      ${batteryHud(m)}
       ${bubbleHtml(m)}
       ${hintHtml(m)}
       ${m.paused ? '<div class="house-paused" role="status">⏸ Paused</div>' : ''}
@@ -538,6 +551,22 @@
     u.slot = 2;
   }
 
+  function dockHtml(m) {
+    const s = m.slot;
+    const evOn = evHere(m, s);
+    const washOn = m.sched.laundry === s;
+    const eff = m.eff[s];
+    const batTxt = eff > 0 ? 'Charging' : eff < 0 ? 'Using' : 'Idle';
+    const gs = m.shed[s] ? m.attempt[s] : m.grid[s];
+    const tripped = !!m.shed[s];
+    return `<div class="house-dock" role="group" aria-label="Quick appliance controls for ${SLOT_NAME[s]}">
+      <button type="button" class="house-dock-btn${evOn ? ' is-on' : ''}" data-act="house:ev"><span>🚗 EV</span><small>${evOn ? 'On' : 'Move'}</small></button>
+      <button type="button" class="house-dock-btn${washOn ? ' is-on' : ''}" data-act="house:laundry"><span>🧺 Wash</span><small>${washOn ? 'On' : 'Move'}</small></button>
+      <button type="button" class="house-dock-btn${eff !== 0 ? ' is-on' : ''}" data-act="house:batCycle"><span>🔋 Bat</span><small>${batTxt}</small></button>
+      <button type="button" class="house-dock-btn${tripped ? ' is-bad' : ''}" data-act="house:meter"><span>⚡ Fuse</span><small>${tripped ? `${gs}/${m.fuse}!` : `${gs}/${m.fuse}`}</small></button>
+    </div>`;
+  }
+
   function plan(ctx) {
     const { pub, me } = ctx;
     if (!me.plan || !me.sched || !pub.market || !A().dial) return legacyPlan(ctx);
@@ -555,6 +584,8 @@
       <div role="tabpanel" id="house-panel" aria-labelledby="house-tab-${m.slot}" class="house-panel">
         ${summaryHtml(m)}
         ${stageHtml(m)}
+        ${dockHtml(m)}
+        ${rockerHtml(m)}
         ${tripHtml(m)}
         ${meterHtml(m)}
       </div>
@@ -727,6 +758,18 @@
       cur.hems = null;
       sendSched(ctx, cur, 'bat');
     },
+    'house:batCycle'(d, ctx) {
+      if (!phaseOk(ctx) || busy(ctx)) return false;
+      const u = ctx.ui;
+      const s = clampSlot(u.slot);
+      const cur = curSched(ctx);
+      const order = [0, -1, 1];
+      const next = order[(order.indexOf(cur.bat[s] | 0) + 1) % order.length];
+      u.bubble = null;
+      cur.bat[s] = next;
+      cur.hems = null;
+      sendSched(ctx, cur, 'bat');
+    },
     'house:grp'(d, ctx) {
       // the Meterkast switches are shortcuts to the same actions
       const g = Number(d.g);
@@ -875,6 +918,20 @@
         u.shedSeen = shed.slice();
         if (fresh.length) tripFx(rootEl, u, fresh[0]);
       }
+      const blk = S.me.plan.blocked;
+      if (!u.blkSeen) u.blkSeen = blk.slice();
+      else {
+        const curBlk = !!blk[u.slot] && !u.blkSeen[u.slot];
+        u.blkSeen = blk.slice();
+        if (curBlk) {
+          if (GL.sfx) GL.sfx.play('buzz');
+          if (GL.fx) {
+            GL.fx.haptic('err');
+            const rk = rootEl.querySelector('.house-rocker');
+            if (rk) GL.fx.shake(rk, { kind: 'clack' });
+          }
+        }
+      }
     } catch (err) {
       console.error('[house onRender]', err);
     }
@@ -888,17 +945,20 @@
       return;
     }
     const panel = rootEl.querySelector('.house-meter');
-    if (!panel) return;
-    if (GL.sfx) GL.sfx.play('clack');
+    const stage = rootEl.querySelector('.house-stage');
+    if (GL.sfx) GL.sfx.play('zap');
     if (GL.fx) {
-      GL.fx.shake(panel, { kind: 'trip' });
-      const dial = panel.querySelector('.gl-dial svg') || panel;
-      GL.fx.burst(dial, 'fuse');
-      GL.fx.haptic('clack');
+      if (stage) GL.fx.shake(stage, { kind: 'trip' });
+      if (panel) GL.fx.shake(panel, { kind: 'trip' });
+      const cable = rootEl.querySelector('.hn-cable') || (panel && (panel.querySelector('.gl-dial svg') || panel));
+      if (cable) GL.fx.burst(cable, 'fuse');
+      GL.fx.haptic('trip');
     }
-    panel.classList.remove('hm-trip-now');
-    void panel.offsetWidth;
-    panel.classList.add('hm-trip-now');
+    if (panel) {
+      panel.classList.remove('hm-trip-now');
+      void panel.offsetWidth;
+      panel.classList.add('hm-trip-now');
+    }
     const first = rootEl.querySelector('.house-coach.is-bad');
     if (first && first.scrollIntoView && !(GL.fx && GL.fx.reduced())) { /* keep the player where they are: the Meterkast reading is part of the stage */ }
   }

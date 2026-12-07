@@ -334,7 +334,7 @@
           <span class="cm-role-art"><span class="cm-art-bg"></span>${toyArt(k)}<span class="cm-role-pawn">${meepleOf(k, 'm')}</span></span>
           <span class="cm-role-body"><span class="cm-role-top"><b class="cm-role-name">${esc(r.name)}</b><span class="cm-here">${per[k] || 0} here</span></span>
             <span class="cm-role-pitch">${esc(c.pitch)}</span>
-            <span class="cm-role-toy"><span class="cm-toy-lab">Toy</span><span>${esc(c.toy)}</span></span></span>
+            <span class="cm-role-toy"><span class="cm-toy-lab">Toy</span><span>${esc(c.toy)}</span></span>${k === 'GUARDIAN' ? `<span class="cm-role-l1">${(pub.settings && pub.settings.disableL1Guardian) ? '🚫 Disabled in L1 · Active L2–L4' : '👀 L1: Forecast only · L2–L4: Active'}</span>` : ''}</span>
           <span class="cm-role-tag">${sel ? `${svgUse('check')} Your role` : 'Tap to pick'}</span>
         </button>`;
       })
@@ -382,6 +382,7 @@
     const mission = `<div class="cm-mission-top">${meepleOf(k, 'l')}<div><div class="cm-mission-you">You are the</div><b class="cm-mission-name">${esc(roleOf(k).name)}</b></div>${toyArt(k, 'is-sm')}</div>
       <p class="cm-mission-txt">${esc((GL.COACH[k] || {}).BRIEF || '')}</p>
       ${toyChips(k)}
+      ${pub.level === 1 && k === 'GUARDIAN' ? `<div class="cm-l1-switch"><p>${(pub.settings && pub.settings.disableL1Guardian) ? '🚫 Grid Guardian is disabled in Level 1. Pick Household or Producer to play this round!' : '👀 In Level 1, Guardian is an observer (forecast only). Want to play actively right away?'}</p><div class="cm-l1-btns"><button type="button" class="btn small" data-act="role" data-role="HOUSEHOLD">🏠 Switch to Household</button><button type="button" class="btn small" data-act="role" data-role="PRODUCER">⚡ Switch to Producer</button></div></div>` : ''}
       ${reg ? `<p class="cm-mission-reg cm-reg cm-reg-${reg === 'E' ? 'e' : 'w'}">${svgUse(reg === 'E' ? 'east' : 'west')}${reg === 'E' ? 'You live in the East: sunny countryside.' : 'You live in the West: the busy city.'}</p>` : ''}`;
     return screen(
       'cm-brief',

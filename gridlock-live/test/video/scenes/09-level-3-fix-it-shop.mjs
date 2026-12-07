@@ -1,6 +1,6 @@
 // 09 - Level 3 walkthrough: The Fix-It Shop (host + Producer phone).
 import { host, phone } from '../layouts.mjs';
-import { quickJoin, addBots, rosterIs, plan, lock, autofit, gas, hostSend, freezeTimers, keepLive, quietTo, sleep } from '../kit.mjs';
+import { quickJoin, addBots, rosterIs, plan, lock, autofit, gas, hostSend, freezeTimers, keepLive, quietTo, tapLevel, sleep } from '../kit.mjs';
 
 const SMART = [[2, 1], 2];
 
@@ -36,7 +36,7 @@ export default {
       },
     });
 
-    await d.tap('host', '[data-act="level"][data-level="3"]', {
+    await tapLevel(d, 3, {
       caption: 'Level 3 · **The Fix-It Shop**. New toys: the **Weather Radar** and **Fix-It Bazaar**.',
       narration: 'Level 3 is the Fix-It Shop. It adds a weather radar and an intraday market floor where players trade bricks to repair broken promises.',
       pre: 800,

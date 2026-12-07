@@ -1,6 +1,6 @@
 // 08 - Level 2 walkthrough: The Cloud Surprise (host + Guardian phone).
 import { host, phone } from '../layouts.mjs';
-import { quickJoin, addBots, rosterIs, plan, lock, autofit, gas, hostSend, freezeTimers, keepLive, quietTo, sleep } from '../kit.mjs';
+import { quickJoin, addBots, rosterIs, plan, lock, autofit, gas, hostSend, freezeTimers, keepLive, quietTo, tapLevel, sleep } from '../kit.mjs';
 
 const SMART = [[2, 1], 2];
 
@@ -36,7 +36,7 @@ export default {
       },
     });
 
-    await d.tap('host', '[data-act="level"][data-level="2"]', {
+    await tapLevel(d, 2, {
       caption: 'Level 2 · **The Cloud Surprise**. New toy: the **live 50 Hz grid**.',
       narration: 'In Level 2, the Cloud Surprise, the new toy is the live fifty hertz seesaw. Once the market closes, power is delivered slot by slot in real time.',
       pre: 800,

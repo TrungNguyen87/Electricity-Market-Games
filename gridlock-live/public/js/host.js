@@ -246,6 +246,7 @@
   root.addEventListener('change', (e) => {
     if (extra(e)) return;
     if (e.target.dataset.act === 'auto') api.send({ t: 'h:setting', key: 'auto', value: e.target.checked });
+    else if (e.target.dataset.act === 'disableL1Guardian') api.send({ t: 'h:setting', key: 'disableL1Guardian', value: e.target.checked });
   });
   root.addEventListener('click', (e) => {
     if (extra(e)) return;
@@ -265,7 +266,16 @@
       case 'restart':
         hostDialog({ title: 'Replay this level?', message: 'Replay this level from the briefing?', confirmLabel: 'Replay level', onConfirm: () => api.send({ t: 'h:restart' }) });
         break;
+      case 'replayRoles':
+        hostDialog({
+          title: 'Replay & pick roles?',
+          message: 'Return to the lobby so players can switch roles before replaying this level? Scores from other levels are kept.',
+          confirmLabel: 'Open role lobby',
+          onConfirm: () => api.send({ t: 'h:replayRoles', level: d.level ? Number(d.level) : undefined }),
+        });
+        break;
       case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.v) }); break;
+      case 'setstr': api.send({ t: 'h:setting', key: d.key, value: String(d.v || '') }); break;
       case 'kick':
         hostDialog({ title: 'Remove player?', message: 'Remove this player from the room? If nobody else has their role, a robot takes over.', confirmLabel: 'Remove', onConfirm: () => api.send({ t: 'h:kick', id: d.id }) });
         break;

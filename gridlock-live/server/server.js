@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
-import { Game } from './engine.js';
+import { Game, CPU_DIFFICULTIES } from './engine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, '..', 'public');
@@ -244,7 +244,11 @@ function hostAction(ws, g, m) {
         cpuGuardian: [0, 3],
       };
       if (m.key === 'auto') g.settings.auto = !!m.value;
-      else if (Object.hasOwn(lim, m.key)) {
+      else if (m.key === 'disableL1Guardian') g.settings.disableL1Guardian = !!m.value;
+      else if (m.key === 'cpuDifficulty') {
+        const v = String(m.value || '').toLowerCase();
+        if (CPU_DIFFICULTIES.includes(v)) g.settings.cpuDifficulty = v;
+      } else if (Object.hasOwn(lim, m.key)) {
         const raw = Number(m.value);
         const val = Number.isFinite(raw) ? Math.round(raw) : lim[m.key][0];
         g.settings[m.key] = Math.max(lim[m.key][0], Math.min(lim[m.key][1], val));
@@ -257,6 +261,9 @@ function hostAction(ws, g, m) {
       break;
     case 'h:restart':
       g.restartLevel();
+      break;
+    case 'h:replayRoles':
+      g.replayWithRoles(m.level);
       break;
     case 'h:reset':
       g.reset();
@@ -283,9 +290,16 @@ function playerAction(ws, g, id, m) {
   const p = g.players.get(id);
   if (!p) return send(ws, { t: 'err', fatal: true, msg: 'You were removed from the room', gone: true });
   if (m.t === 'role') {
-    if (g.phase !== 'LOBBY') return send(ws, { t: 'err', msg: 'Roles can only be changed in the lobby' });
-    g.setRole(id, String(m.role));
-    return;
+    const role = String(m.role);
+    if (g.phase === 'LOBBY') {
+      g.setRole(id, role);
+      return;
+    }
+    if (g.level === 1 && (g.phase === 'BRIEF' || g.phase === 'PLAN') && p.role === 'GUARDIAN' && (role === 'HOUSEHOLD' || role === 'PRODUCER')) {
+      g.switchRoleInLevel1(id, role);
+      return;
+    }
+    return send(ws, { t: 'err', msg: 'Roles can only be changed in the lobby (or Level 1 for Guardian)' });
   }
   const a = g.L ? g.L.actors.get(id) : null;
   if (!a || p.pending) return send(ws, { t: 'err', msg: 'You will join at the next level' });

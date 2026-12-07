@@ -21,6 +21,8 @@
   const root = document.getElementById('root');
   const connEl = document.getElementById('conn');
 
+  const IS_SIM = GL.params.get('sim') === '1';
+
   const S = { pub: null, me: null, id: null, code: null, sel: null, sellSlot: 2, moved: false, coachOff: null, lastHtml: '', prevNet: null, prevSlot: null, error: null, joined: false, ui: {} };
   let api;
 
@@ -48,7 +50,9 @@
     t.textContent = msg;
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 2600);
-    if (navigator.vibrate) navigator.vibrate(60);
+    if (GL.sfx) GL.sfx.play('buzz');
+    if (GL.fx && GL.fx.haptic) GL.fx.haptic('err');
+    else if (navigator.vibrate) navigator.vibrate(60);
   }
 
   const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', bazaar: 'bazaar', common: 'common', tut: 'tutorial' };
@@ -62,38 +66,68 @@
     api.send({ t: 'join', code: S.code, name, token, role });
   }
 
-  api = GL.connect({
-    onStatus: (s) => connEl.classList.toggle('hide', s === 'online'),
-    onOpen: () => {
-      // auto-rejoin after reconnect / reload
-      const token = S.code && store.get('gl.token.' + S.code);
-      if (token || S.joined) join(store.get('gl.name') || 'Player', S.code);
-      else render();
-    },
-    onMessage: (m) => {
-      if (m.t === 'welcome') {
-        S.id = m.id;
+  if (IS_SIM) {
+    connEl.classList.add('hide');
+    api = {
+      send(msg) {
+        try { window.parent.postMessage({ glSim: 'act', msg }, '*'); } catch {}
+      },
+    };
+    window.addEventListener('message', (ev) => {
+      const d = ev.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.glSim === 'state') {
+        S.pub = d.pub;
+        S.me = d.me;
+        S.id = d.me && d.me.id;
+        S.code = (d.pub && d.pub.code) || 'DEMO';
         S.joined = true;
-        store.set('gl.token.' + m.code, m.token);
-        store.set('gl.code', m.code);
-        S.code = m.code;
-        try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
-      } else if (m.t === 'state') {
-        S.pub = m.pub;
-        S.me = m.me;
         S.error = null;
         sideEffects();
         render();
-      } else if (m.t === 'err') {
-        if (m.fatal) {
-          S.error = m.msg;
-          S.joined = false;
-          if (m.gone) store.del('gl.token.' + S.code);
-          render();
-        } else toast(m.msg);
+      } else if (d.glSim === 'resetUi') {
+        S.ui = {};
+        S.sel = null;
+        S.coachOff = null;
+        S.lastHtml = '';
+      } else if (d.glSim === 'toast' && d.msg) {
+        toast(d.msg);
       }
-    },
-  });
+    });
+  } else {
+    api = GL.connect({
+      onStatus: (s) => connEl.classList.toggle('hide', s === 'online'),
+      onOpen: () => {
+        // auto-rejoin after reconnect / reload
+        const token = S.code && store.get('gl.token.' + S.code);
+        if (token || S.joined) join(store.get('gl.name') || 'Player', S.code);
+        else render();
+      },
+      onMessage: (m) => {
+        if (m.t === 'welcome') {
+          S.id = m.id;
+          S.joined = true;
+          store.set('gl.token.' + m.code, m.token);
+          store.set('gl.code', m.code);
+          S.code = m.code;
+          try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
+        } else if (m.t === 'state') {
+          S.pub = m.pub;
+          S.me = m.me;
+          S.error = null;
+          sideEffects();
+          render();
+        } else if (m.t === 'err') {
+          if (m.fatal) {
+            S.error = m.msg;
+            S.joined = false;
+            if (m.gone) store.del('gl.token.' + S.code);
+            render();
+          } else toast(m.msg);
+        }
+      },
+    });
+  }
 
   if (GL.embed) {
     window.addEventListener('message', (e) => {
@@ -314,4 +348,5 @@
 
   // test hooks / other files: GL.player.S, .send, .api, .ctx()
   GL.player = { S, send, get api() { return api; }, ctx: makeCtx, render, rerender };
+  if (IS_SIM) try { window.parent.postMessage({ glSim: 'ready' }, '*'); } catch {}
 })();

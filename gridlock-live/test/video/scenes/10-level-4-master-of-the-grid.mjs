@@ -1,6 +1,6 @@
 // 10 - Level 4 walkthrough: Master of the Grid (host + Guardian phone).
 import { host, phone } from '../layouts.mjs';
-import { quickJoin, addBots, rosterIs, plan, lock, autofit, hostSend, freezeTimers, keepLive, quietTo, sleep } from '../kit.mjs';
+import { quickJoin, addBots, rosterIs, plan, lock, autofit, hostSend, freezeTimers, keepLive, quietTo, tapLevel, sleep } from '../kit.mjs';
 
 const SMART = [[2, 1], 2];
 const NIGHT = [[0, 1], 0];
@@ -39,7 +39,7 @@ export default {
       },
     });
 
-    await d.tap('host', '[data-act="level"][data-level="4"]', {
+    await tapLevel(d, 4, {
       caption: 'Level 4 · **Master of the Grid**. New toy: the **East–West Cable**.',
       narration: 'Level 4 is Master of the Grid. Power cannot teleport: a transmission cable connects the sunny East and the busy West.',
       pre: 800,

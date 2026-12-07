@@ -548,7 +548,7 @@
     const rest = list.length - shown.length;
     const rows = shown.map((r, i) => {
       const pl = (pub.players || []).find((p) => p.id === r.id);
-      return `<li class="rv-row${i === 0 ? ' is-top' : ''}" data-key="rw-${esc(r.id)}">${rankBadge(i)}<span class="rv-who">${A.meeple(R.color, { size: i === 0 ? 'm' : 's' })}<span class="rv-nmw"><b class="rv-nm">${esc(r.name)}</b>${pl && pub.level >= 2 ? `<small class="rv-sig" aria-label="Total over all levels ${GL.signed(pl.total)}">Σ ${esc(GL.signed(pl.total))}</small>` : ''}</span></span>${starsHtml(r.stars)}<span class="rv-net">${A.coin(GL.signed(r.net), { kind: r.net < 0 ? 'minus' : 'plus', size: 's' })}</span>${i === 0 && r.headline ? `<span class="rv-hl">${esc(r.headline)}</span>` : ''}${i === 0 && roomy && Array.isArray(r.notes) && r.notes.length ? `<ul class="rv-notes">${r.notes.slice(0, 4).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</li>`;
+      return `<li class="rv-row is-click${i === 0 ? ' is-top' : ''}" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(r.id)}" title="Inspect ${esc(r.name)}'s screen" data-key="rw-${esc(r.id)}">${rankBadge(i)}<span class="rv-who">${A.meeple(R.color, { size: i === 0 ? 'm' : 's' })}<span class="rv-nmw"><b class="rv-nm">${esc(r.name)}</b>${pl && pub.level >= 2 ? `<small class="rv-sig" aria-label="Total over all levels ${GL.signed(pl.total)}">Σ ${esc(GL.signed(pl.total))}</small>` : ''}</span></span>${starsHtml(r.stars)}<span class="rv-net">${A.coin(GL.signed(r.net), { kind: r.net < 0 ? 'minus' : 'plus', size: 's' })}</span>${i === 0 && r.headline ? `<span class="rv-hl">${esc(r.headline)}</span>` : ''}${i === 0 && roomy && Array.isArray(r.notes) && r.notes.length ? `<ul class="rv-notes">${r.notes.slice(0, 4).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</li>`;
     }).join('');
     const more = rest > 0 ? `<li class="rv-more" data-key="more">+ ${rest} more<span class="gl-sr">: ${esc(list.slice(shown.length).map((r) => `${r.name} ${r.stars} of 3 stars`).join(', '))}</span></li>` : '';
     return `<section class="rv-col gl-panel plain role-${role.toLowerCase()}${list.length <= 4 ? ' few' : ''}" data-col="${role}" style="--rc:${R.color}" aria-label="${esc(R.name)}s">
@@ -562,7 +562,7 @@
     const rest = all.length - shown.length;
     return `<section class="rv-col gl-panel plain role-all${all.length <= 4 ? ' few' : ''}" data-col="ALL" aria-label="Overall ranking">
       <h3 class="rv-colh"><span class="rv-cup" aria-hidden="true">🏆</span><span>Overall</span><small>stars, then €</small></h3>
-      <ol class="rv-rows">${shown.map((p, i) => `<li class="rv-row${i === 0 ? ' is-top' : ''}" data-key="ov-${esc(p.id)}">${rankBadge(i)}<span class="rv-who">${A.meeple((ROLE[p.role] || {}).color, { size: 's' })}<b class="rv-nm">${esc(p.name)}</b></span><span class="rv-stars tot" role="img" aria-label="${p.stars} stars in total"><i class="rv-sm on"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#rv-star"/></svg></i><b>${p.stars}</b></span><span class="rv-net">${A.coin(GL.signed(p.total), { kind: p.total < 0 ? 'minus' : 'plus', size: 's' })}</span></li>`).join('') || '<li class="rv-empty">No players</li>'}${rest > 0 ? `<li class="rv-more" data-key="more">+ ${rest} more in the player list<span class="gl-sr">: ${esc(all.slice(shown.length).map((p) => `${p.name} ${p.stars} stars`).join(', '))}</span></li>` : ''}</ol></section>`;
+      <ol class="rv-rows">${shown.map((p, i) => `<li class="rv-row is-click${i === 0 ? ' is-top' : ''}" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(p.id)}" title="Inspect ${esc(p.name)}'s screen" data-key="ov-${esc(p.id)}">${rankBadge(i)}<span class="rv-who">${A.meeple((ROLE[p.role] || {}).color, { size: 's' })}<b class="rv-nm">${esc(p.name)}</b></span><span class="rv-stars tot" role="img" aria-label="${p.stars} stars in total"><i class="rv-sm on"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#rv-star"/></svg></i><b>${p.stars}</b></span><span class="rv-net">${A.coin(GL.signed(p.total), { kind: p.total < 0 ? 'minus' : 'plus', size: 's' })}</span></li>`).join('') || '<li class="rv-empty">No players</li>'}${rest > 0 ? `<li class="rv-more" data-key="more">+ ${rest} more in the player list<span class="gl-sr">: ${esc(all.slice(shown.length).map((p) => `${p.name} ${p.stars} stars`).join(', '))}</span></li>` : ''}</ol></section>`;
   }
 
   function marketStrip(pub) {
@@ -604,8 +604,199 @@
     if (R.fitKey !== k) { R.fitKey = k; R.lim = {}; R.noNotes = false; R.compact = false; }
   }
 
+  function loadPriceChart(pub) {
+    const m = pub.market || {};
+    const st = pub.stats || {};
+    const actD = arr4(m.demand);
+    const actP = arr4(m.price);
+    const habD = Array.isArray(st.habitDemand) && st.habitDemand.length === 4 ? arr4(st.habitDemand) : actD.slice();
+    const habP = Array.isArray(st.habitPrice) && st.habitPrice.length === 4 ? arr4(st.habitPrice) : actP.slice();
+    const maxD = Math.max(4, ...actD, ...habD);
+    const W = 760, H = 300, padL = 64, padR = 64, padT = 32, padB = 54;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const yD = (v) => padT + plotH - (v / maxD) * plotH;
+    const yP = (p) => padT + plotH - (Math.min(100, Math.max(0, p)) / 100) * plotH;
+    const xs = [0, 1, 2, 3].map((s) => padL + (s + 0.5) * (plotW / 4));
+    const bars = [0, 1, 2, 3].map((s) => {
+      const cx = xs[s], bw = 32;
+      const hd = habD[s], ad = actD[s];
+      const yh = yD(hd), ya = yD(ad);
+      const col = ad > hd && actP[s] >= 90 ? '#e0463c' : ad < hd ? '#35b45a' : '#2f7fc0';
+      return `<g>
+        <rect x="${cx - bw - 3}" y="${yh.toFixed(1)}" width="${bw}" height="${(padT + plotH - yh).toFixed(1)}" rx="6" fill="rgba(160,150,130,0.32)" stroke="#8c7d65" stroke-width="2" stroke-dasharray="4 3"/>
+        <rect x="${cx + 3}" y="${ya.toFixed(1)}" width="${bw}" height="${(padT + plotH - ya).toFixed(1)}" rx="6" fill="${col}" stroke="${INK}" stroke-width="2"/>
+        <text x="${cx - bw / 2 - 3}" y="${Math.max(18, yh - 6).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="#6b5d47">${hd}</text>
+        <text x="${cx + bw / 2 + 3}" y="${Math.max(18, ya - 6).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="900" fill="${INK}">${ad}</text>
+        <text x="${cx}" y="${H - 22}" text-anchor="middle" font-size="15" font-weight="800" fill="${INK}">${SI[s]} ${SL[s]}</text>
+        <text x="${cx}" y="${H - 5}" text-anchor="middle" font-size="12" font-weight="700" fill="${actP[s] >= 90 ? '#b8232e' : '#2d7a2a'}">€${actP[s]} (was €${habP[s]})</text>
+      </g>`;
+    }).join('');
+    const pLine = (arr, stroke, dash) => {
+      const pts = xs.map((x, s) => `${x.toFixed(1)},${yP(arr[s]).toFixed(1)}`).join(' ');
+      const dots = xs.map((x, s) => `<circle cx="${x.toFixed(1)}" cy="${yP(arr[s]).toFixed(1)}" r="${dash ? 4 : 6}" fill="${stroke}" stroke="#fff" stroke-width="2"/>`).join('');
+      return `<polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="${dash ? 3 : 4}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linecap="round" stroke-linejoin="round"/>${dots}`;
+    };
+    const yTicks = [0, 25, 50, 75, 100].map((p) => {
+      const y = yP(p).toFixed(1);
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(43,29,5,0.12)" stroke-width="1"/><text x="${W - padR + 8}" y="${+y + 4}" font-size="12" font-weight="700" fill="#7a4a22">€${p}</text>`;
+    }).join('');
+    let crowd = -1;
+    for (let s = 0; s < 4; s++) if (actD[s] > habD[s] && actP[s] >= 90 && actP[s] > habP[s]) crowd = s;
+    const note = crowd >= 0
+      ? `⚠️ Crowding effect: shifting load into <b>${SL[crowd]}</b> raised demand (${habD[crowd]} → ${actD[crowd]}) and pushed the price from €${habP[crowd]} to <b>€${actP[crowd]}</b>!`
+      : `✅ Spreading load kept peaks lower and avoided crowding spikes.`;
+    return `<section class="rv-chart-wrap gl-panel plain" aria-label="Load shift and price change">
+      <div class="rv-chart-head"><h3>📊 How load shifting changed demand &amp; prices</h3><span class="rv-chart-note">${note}</span></div>
+      <div class="rv-legend">
+        <span><i class="lg-box hab"></i> Old habit demand</span>
+        <span><i class="lg-box act"></i> Actual demand</span>
+        <span><i class="lg-line hab"></i> Old habit price</span>
+        <span><i class="lg-line act"></i> Actual price</span>
+      </div>
+      <svg class="rv-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Load shift and price chart">
+        ${yTicks}
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="${INK}" stroke-width="2"/>
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="${INK}" stroke-width="2"/>
+        <text x="14" y="${padT + plotH / 2}" text-anchor="middle" font-size="12" font-weight="800" fill="${INK}" transform="rotate(-90 14 ${padT + plotH / 2})">Bricks (demand)</text>
+        ${bars}
+        ${pLine(habP, '#8c7d65', '6 4')}
+        ${pLine(actP, '#d2374a', '')}
+      </svg>
+    </section>`;
+  }
+
+  function meritOrderChart(pub, slot) {
+    const m = pub.market || {};
+    const stacks = (m.stacks || [])[slot] || {};
+    const st = pub.stats || {};
+    const dem = arr4(m.demand)[slot];
+    const hab = Array.isArray(st.habitDemand) && st.habitDemand.length === 4 ? arr4(st.habitDemand)[slot] : dem;
+    const price = arr4(m.price)[slot];
+    const tiers = [
+      { key: 'solar', label: '☀ Solar', price: 0, off: n0(stacks.solar && stacks.solar.off), acc: n0(stacks.solar && stacks.solar.acc), col: '#4f9a3a' },
+      { key: 'wind', label: '≋ Wind', price: 10, off: n0(stacks.wind && stacks.wind.off), acc: n0(stacks.wind && stacks.wind.acc), col: '#2f7fc0' },
+      { key: 'gas', label: '🔥 Gas', price: 90, off: n0(stacks.gas && stacks.gas.off), acc: n0(stacks.gas && stacks.gas.acc), col: '#e07b24' },
+      { key: 'import', label: '⚡ Import', price: 100, off: n0(stacks.import), acc: n0(stacks.import), col: '#d9383a' },
+    ];
+    let cum = 0;
+    const totalSup = Math.max(dem, hab, tiers.reduce((a, t) => a + t.off, 0), 4);
+    const W = 760, H = 300, padL = 64, padR = 30, padT = 30, padB = 48;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const xOf = (b) => padL + (b / totalSup) * plotW;
+    const yOf = (p) => padT + plotH - (p / 105) * plotH;
+    const rects = tiers.map((t) => {
+      if (t.off <= 0) return '';
+      const x0 = xOf(cum), w = Math.max(2, xOf(cum + t.off) - x0);
+      const y = yOf(t.price);
+      const h = Math.max(14, padT + plotH - y);
+      cum += t.off;
+      return `<g>
+        <rect x="${x0.toFixed(1)}" y="${(t.price === 0 ? padT + plotH - 16 : y).toFixed(1)}" width="${w.toFixed(1)}" height="${(t.price === 0 ? 16 : h).toFixed(1)}" fill="${t.col}" fill-opacity="0.82" stroke="${INK}" stroke-width="2" rx="4"/>
+        <text x="${(x0 + w / 2).toFixed(1)}" y="${(t.price === 0 ? padT + plotH - 22 : Math.max(padT + 14, y - 6)).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${INK}">${t.label} €${t.price} (${t.acc}/${t.off})</text>
+      </g>`;
+    }).join('');
+    const xDem = xOf(dem).toFixed(1), xHab = xOf(hab).toFixed(1), yPr = yOf(price).toFixed(1);
+    const tabs = [0, 1, 2, 3].map((s) => `<button type="button" class="btn sm${s === slot ? ' active' : ''}" data-act="reveal:slot" data-slot="${s}">${SI[s]} ${SL[s]} (€${arr4(m.price)[s]})</button>`).join('');
+    return `<section class="rv-chart-wrap gl-panel plain" aria-label="Dynamic price settlement">
+      <div class="rv-chart-head"><h3>⚖️ How dynamic prices settled (${SL[slot]})</h3><div class="rv-slot-tabs">${tabs}</div></div>
+      <p class="rv-chart-sub">Supply lines up cheapest-first (merit order). Everyone pays the price of the <b>last brick needed</b> to meet demand: <b>€${price}</b>.</p>
+      <svg class="rv-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Merit order curve for ${SL[slot]}">
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="${INK}" stroke-width="2"/>
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="${INK}" stroke-width="2"/>
+        ${[0, 10, 50, 90, 100].map((p) => `<line x1="${padL}" y1="${yOf(p).toFixed(1)}" x2="${W - padR}" y2="${yOf(p).toFixed(1)}" stroke="rgba(43,29,5,0.1)"/><text x="${padL - 8}" y="${(yOf(p) + 4).toFixed(1)}" text-anchor="end" font-size="12" font-weight="700" fill="#7a4a22">€${p}</text>`).join('')}
+        ${rects}
+        ${hab !== dem ? `<line x1="${xHab}" y1="${padT}" x2="${xHab}" y2="${padT + plotH}" stroke="#8c7d65" stroke-width="2.5" stroke-dasharray="5 4"/><text x="${xHab}" y="${padT - 8}" text-anchor="middle" font-size="12" font-weight="700" fill="#6b5d47">Old habit (${hab})</text>` : ''}
+        <line x1="${xDem}" y1="${padT}" x2="${xDem}" y2="${padT + plotH}" stroke="#14203a" stroke-width="3.5"/>
+        <text x="${xDem}" y="${padT + 14}" text-anchor="middle" font-size="13" font-weight="900" fill="#14203a">Demand: ${dem}</text>
+        <line x1="${padL}" y1="${yPr}" x2="${W - padR}" y2="${yPr}" stroke="#d2374a" stroke-width="3" stroke-dasharray="7 4"/>
+        <circle cx="${xDem}" cy="${yPr}" r="7" fill="#ffd23a" stroke="${INK}" stroke-width="2.5"/>
+        <rect x="${W - padR - 118}" y="${Math.max(padT, +yPr - 26)}" width="114" height="24" rx="6" fill="#d2374a"/>
+        <text x="${W - padR - 61}" y="${Math.max(padT + 16, +yPr - 9)}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">Clearing: €${price}</text>
+        <text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="13" font-weight="800" fill="${INK}">Cumulative supply bricks (cheapest → most expensive)</text>
+      </svg>
+    </section>`;
+  }
+
+  function playerModalHtml(pub, id) {
+    if (!id) return '';
+    const players = (pub.players || []).filter((p) => !p.pending);
+    const idx = players.findIndex((p) => p.id === id);
+    if (idx < 0) return '';
+    const p = players[idx];
+    const prev = players[(idx - 1 + players.length) % players.length];
+    const next = players[(idx + 1) % players.length];
+    const res = (pub.results || {})[id] || {};
+    const plans = pub.plans || {};
+    let body = '';
+    if (p.role === 'HOUSEHOLD') {
+      const h = (plans.hh || []).find((x) => x.id === id);
+      const sc = (h && h.sched) || {};
+      const m = pub.market || {};
+      const pr = arr4(m.price);
+      const slots = [0, 1, 2, 3].map((s) => {
+        const hasEv = Array.isArray(sc.ev) && sc.ev.includes(s);
+        const hasWash = sc.laundry === s;
+        const bat = Array.isArray(sc.bat) ? sc.bat[s] : 0;
+        const tripped = Array.isArray(h && h.shed) && h.shed[s];
+        return `<div class="rv-pm-slot${tripped ? ' is-trip' : ''}">
+          <div class="rv-pm-sh">${SI[s]} <b>${SL[s]}</b><span>€${pr[s]}</span></div>
+          <div class="rv-pm-badges">
+            <span class="rv-pm-b">🏠 Base</span>
+            ${hasEv ? '<span class="rv-pm-b on">🚗 EV</span>' : ''}
+            ${hasWash ? '<span class="rv-pm-b on">🧺 Wash</span>' : ''}
+            ${bat > 0 ? '<span class="rv-pm-b on">🔋 +1</span>' : bat < 0 ? '<span class="rv-pm-b dis">🔋 −1</span>' : ''}
+            ${tripped ? '<span class="rv-pm-b bad">⚡ Breaker tripped!</span>' : '<span class="rv-pm-b ok">✔ Fuse OK</span>'}
+          </div>
+        </div>`;
+      }).join('');
+      body = `<div class="rv-pm-meta"><span>Auto-pilot: <b>${esc((h && h.hems) || 'none')}</b></span><span>Level net: <b>${esc(GL.signed(res.net || 0))}</b></span><span>Stars: <b>${'★'.repeat(res.stars || 0)}${'☆'.repeat(3 - (res.stars || 0))}</b></span></div>
+        <div class="rv-pm-grid">${slots}</div>`;
+    } else if (p.role === 'PRODUCER') {
+      const prd = (plans.prod || []).find((x) => x.id === id);
+      const gas = (prd && prd.gas) || [0, 0, 0, 0];
+      const trades = (prd && prd.trades) || 0;
+      const m = pub.market || {};
+      const slots = [0, 1, 2, 3].map((s) => `<div class="rv-pm-slot">
+        <div class="rv-pm-sh">${SI[s]} <b>${SL[s]}</b><span>€${arr4(m.price)[s]}</span></div>
+        <div class="rv-pm-badges">
+          <span class="rv-pm-b">🔥 Gas offered: <b>${gas[s] || 0}</b></span>
+        </div>
+      </div>`).join('');
+      body = `<div class="rv-pm-meta"><span>Bazaar trades: <b>${trades}</b></span><span>Level net: <b>${esc(GL.signed(res.net || 0))}</b></span><span>Stars: <b>${'★'.repeat(res.stars || 0)}${'☆'.repeat(3 - (res.stars || 0))}</b></span></div>
+        <div class="rv-pm-grid">${slots}</div>`;
+    } else {
+      const g = (plans.guardian && plans.guardian.id === id) ? plans.guardian : (plans.guardian || {});
+      const gd = pub.guardian || {};
+      const resSum = Array.isArray(g.reserve) ? g.reserve.reduce((a, b) => a + n0(b), 0) : n0(g.res);
+      body = `<div class="rv-pm-meta"><span>Level net: <b>${esc(GL.signed(res.net || 0))}</b></span><span>Blackouts: <b>${n0(gd.blackouts)}</b></span><span>Stars: <b>${'★'.repeat(res.stars || 0)}${'☆'.repeat(3 - (res.stars || 0))}</b></span></div>
+        <div class="rv-pm-grid"><div class="rv-pm-slot"><div class="rv-pm-sh">🛡️ <b>Guardian actions</b></div><div class="rv-pm-badges">
+          <span class="rv-pm-b">Pre-booked: <b>${resSum}</b></span>
+          <span class="rv-pm-b">Bounty: <b>€${n0(g.bounty != null ? g.bounty : gd.bounty)}</b></span>
+          <span class="rv-pm-b">Spent: <b>€${n0(gd.spent)}</b></span>
+        </div></div></div>`;
+    }
+    const notes = Array.isArray(res.notes) && res.notes.length ? `<ul class="rv-pm-notes">${res.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
+    const R = ROLE[p.role] || {};
+    return `<div id="rv-player-modal" class="rv-pm-ov" role="dialog" aria-modal="true" aria-label="Player screen inspector">
+      <div class="rv-pm-card gl-panel">
+        <header class="rv-pm-head">
+          <button type="button" class="btn sm" data-act="reveal:inspect" data-id="${esc(prev.id)}">◀ Prev</button>
+          <div class="rv-pm-title">${A.meeple(R.color || '#8c95a6', { size: 'm' })}<div><b>${esc(p.name)}</b><small>${esc(R.name || p.role)}${p.isBot ? ' · 🤖 CPU' : ''}</small></div></div>
+          <div class="rv-pm-nav">
+            <button type="button" class="btn sm" data-act="reveal:inspect" data-id="${esc(next.id)}">Next ▶</button>
+            <button type="button" class="btn sm bad" data-act="reveal:inspectClose" aria-label="Close">✕</button>
+          </div>
+        </header>
+        ${body}
+        ${notes}
+      </div>
+    </div>`;
+  }
+
   function stage(pub, H) {
     const R = state(H);
+    if (!R.viewTab) R.viewTab = 'scores';
+    if (R.settleSlot == null) R.settleSlot = 0;
     if (pub.phase === 'RESULTS') {
       if (!R.stories[pub.level]) { R.stories[pub.level] = story(pub.level, pub); save(R); } // snapshot: replays later still show THIS session's numbers
       if (!R.shownFor[pub.level] && !R.arming) {
@@ -621,13 +812,30 @@
     const stEl = doc.getElementById('stage');
     const roomy = !!stEl && stEl.clientHeight >= 900 && !R.noNotes && !R.compact;
     const lim = (k) => (R.lim[k] == null ? Infinity : R.lim[k]);
-    const cols = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'].map((role) => ({ role, list: Object.entries(pub.results || {}).map(([id, r]) => ({ id, ...r })).filter((r) => r.role === role && !(pub.actors.find((a) => a.id === r.id) || {}).co).sort((a, b) => b.stars - a.stars || b.net - a.net) }));
+    const hideGuard = pub.level === 1 && pub.settings && pub.settings.disableL1Guardian;
+    const roleList = hideGuard ? ['HOUSEHOLD', 'PRODUCER'] : ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
+    const cols = roleList.map((role) => ({ role, list: Object.entries(pub.results || {}).map(([id, r]) => ({ id, ...r })).filter((r) => r.role === role && !(pub.actors.find((a) => a.id === r.id) || {}).co).sort((a, b) => b.stars - a.stars || b.net - a.net) }));
+    const firstP = (pub.players || []).find((p) => !p.pending);
+    const tabs = `<div class="rv-tabs" role="tablist" aria-label="Results view">
+      <button type="button" class="btn sm${R.viewTab === 'scores' ? ' active' : ''}" data-act="reveal:tab" data-tab="scores">🏆 Scores</button>
+      <button type="button" class="btn sm${R.viewTab === 'chart' ? ' active' : ''}" data-act="reveal:tab" data-tab="chart">📊 Load &amp; Prices</button>
+      <button type="button" class="btn sm${R.viewTab === 'settle' ? ' active' : ''}" data-act="reveal:tab" data-tab="settle">⚖️ Price Settlement</button>
+    </div>`;
+    const mainBody = R.viewTab === 'chart'
+      ? loadPriceChart(pub)
+      : R.viewTab === 'settle'
+        ? meritOrderChart(pub, R.settleSlot)
+        : `<div class="rv-main${hideGuard ? ' cols-3' : ''}">${cols.map((c) => roleCol(pub, c.role, c.list, lim(c.role), roomy)).join('')}${overallCol(pub, lim('ALL'))}</div>${gridHealth(pub)}${marketStrip(pub)}`;
     return `<div class="rv-stage${R.compact ? ' compact' : ''}" data-level="${pub.level}"><div class="rv-table gl-wood shelf">
       <header class="rv-head"><div class="rv-banner"><span class="rv-banner-in"><b class="rv-day">Day over!</b><span class="rv-lv">Level ${pub.level} · ${esc(pub.levelName || LEVEL_NAMES[pub.level] || '')}</span></span></div>
-        <button type="button" class="btn rv-btn" data-act="reveal:replay"><span aria-hidden="true">🎴</span> Replay reveal</button></header>
-      <div class="rv-main">${cols.map((c) => roleCol(pub, c.role, c.list, lim(c.role), roomy)).join('')}${overallCol(pub, lim('ALL'))}</div>
-      ${gridHealth(pub)}${marketStrip(pub)}
-      ${cards(pub, H)}
+        ${tabs}
+        <div class="rv-head-acts">
+          ${firstP ? `<button type="button" class="btn sm" data-act="reveal:inspect" data-id="${esc(firstP.id)}">👤 Inspect Players</button>` : ''}
+          <button type="button" class="btn rv-btn" data-act="reveal:replay"><span aria-hidden="true">🎴</span> Replay reveal</button>
+        </div></header>
+      ${mainBody}
+      ${R.viewTab === 'scores' ? cards(pub, H) : ''}
+      ${playerModalHtml(pub, R.inspectId)}
       <p class="gl-sr" aria-live="polite" data-key="summary">${esc(summaryText(pub))}</p></div></div>`;
   }
 
@@ -862,6 +1070,10 @@
   GL.host.actions['reveal:replay'] = { click() { replay(); return false; } };
   GL.host.actions['reveal:open'] = { click(d) { const c = CARDS[(+d.level || 1) - 1]; const H = curH(); if (c && H && state(H).unlocked[c.level]) open(c.level); return false; } };
   GL.host.actions['reveal:close'] = { click() { close(); return false; } };
+  GL.host.actions['reveal:tab'] = { click(d) { const H = curH(); if (!H) return false; state(H).viewTab = d.tab || 'scores'; rerender(); return false; } };
+  GL.host.actions['reveal:slot'] = { click(d) { const H = curH(); if (!H) return false; state(H).settleSlot = clamp(+d.slot || 0, 0, 3); rerender(); return false; } };
+  GL.host.actions['reveal:inspect'] = { click(d) { const H = curH(); if (!H) return false; state(H).inspectId = d.id || null; rerender(); return false; } };
+  GL.host.actions['reveal:inspectClose'] = { click() { const H = curH(); if (!H) return false; state(H).inspectId = null; rerender(); return false; } };
 
   doc.addEventListener('keydown', (e) => {
     const H = curH();
@@ -890,7 +1102,7 @@
       closeNow();
       return;
     }
-    if (pub.phase === 'BRIEF' && R.shownFor[pub.level]) { delete R.shownFor[pub.level]; delete R.stories[pub.level]; save(R); }
+    if (pub.phase === 'BRIEF' && R.shownFor[pub.level]) { delete R.shownFor[pub.level]; delete R.stories[pub.level]; R.inspectId = null; R.viewTab = 'scores'; save(R); }
     if (R.open != null && pub.phase !== 'RESULTS' && pub.phase !== 'FINAL') { const l = R.open; closeNow(); unseal(l, false); }
     if (R.open != null) place();
     // measure: if a column overflows, first drop the champion's notes, then hide rows (the rest becomes "+ n more"), then the extras
@@ -918,7 +1130,7 @@
   });
 
   GL.host.stages.RESULTS = stage;
-  GL.host.reveal = { cards, replay, open, close, story, CARDS, digest };
+  GL.host.reveal = { cards, replay, open, close, story, CARDS, digest, playerModal: (pub, H) => playerModalHtml(pub, state(H).inspectId) };
 
   // ── the legacy table, kept for floor.js FINAL until its podium exists ──────────────────────────────────────────
   const { eur: geur, signed } = GL;

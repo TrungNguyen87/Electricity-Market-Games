@@ -64,6 +64,8 @@ try {
   await until(() => stray.errs.length, 2000, 'bad code error');
   console.log('  ✓ unknown room code rejected');
 
+  assert.equal(host.state.settings.auto, false, 'auto-advance defaults to false');
+  host.send({ t: 'h:setting', key: 'auto', value: true });
   host.send({ t: 'h:setting', key: 'planSec', value: 20 });
   host.send({ t: 'h:setting', key: 'liveSlotSec', value: 6 });
   host.send({ t: 'h:setting', key: 'intradaySec', value: 15 });
@@ -85,8 +87,8 @@ try {
     await until(() => host.state.phase === 'PLAN', 3000, 'PLAN');
     seen.add('PLAN');
     await sleep(150);
-    // households shift to smart slots, producers auto-fit, guardian predicts; one household stays naive
-    by('HOUSEHOLD').slice(0, 2).forEach((p) => act(p, { t: 'sched', ev0: 2, ev1: 1, laundry: 2 }));
+    // smart household shifts to cheap slots while phones[1] stays naive (avoiding 3-way crowding), producers auto-fit, guardian predicts
+    act(by('HOUSEHOLD')[0], { t: 'sched', ev0: 2, ev1: 1, laundry: 2 });
     by('PRODUCER').forEach((p) => act(p, { t: 'autofit' }));
     act(by('GUARDIAN')[0], { t: 'predict', slot: 3 });
     await sleep(200);

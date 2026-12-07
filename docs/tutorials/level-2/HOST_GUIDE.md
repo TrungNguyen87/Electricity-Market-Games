@@ -67,5 +67,7 @@ Each slot plays sequentially (`Night → Morning → Afternoon → Evening`). Ca
 
 ---
 
-## 4. Timing & CPU Notes
-- If the room has **no human Guardian**, the **🤖 Grid Bot** automatically activates reserve at ~45% of the slot timer. For the most exciting Level 2 experience, make sure at least 1 human is in the Guardian seat (or lengthen `liveSlotSec` to `20–25 s` in the lobby for bigger classrooms).
+## 4. Timing, Charts & Replay Notes
+- **Results & Charts:** After the curtain-pull card, use **📊 Load & Prices**, **⚖️ Price Settlement**, and **👤 Inspect Players** to show which Households saved battery bricks for the storm and which Producers committed spare gas.
+- **Replay:** Use **↺ Replay level** (same roles) or **🎭 Pick roles** (back to lobby) if the room wants a second attempt.
+- **CPUs:** If the room has **no human Guardian**, the **🤖 Grid Bot** automatically activates reserve at ~45% of the slot timer (faster on **Hard**). For the most exciting Level 2 experience, put at least 1 human in the Guardian seat (or set `liveSlotSec` to `20–25 s` for larger groups).

@@ -172,7 +172,7 @@
   };
 
   // ── haptics ──
-  const PATTERNS = { tap: 12, clack: [30, 40, 70], alarm: [90, 60, 90, 60, 180], win: [25, 40, 25], coin: 14 };
+  const PATTERNS = { tap: 12, clack: [30, 40, 70], alarm: [90, 60, 90, 60, 180], trip: [70, 35, 110, 40, 70], err: [45, 35, 45], win: [25, 40, 25], coin: 14 };
   fx.haptics = true;
   fx.haptic = function (pattern) {
     try {

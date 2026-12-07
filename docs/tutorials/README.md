@@ -42,4 +42,4 @@ Each level has **separate Host instructions**, **separate Player instructions** 
 | **Level 3 · The Fix-It Shop** | [Level 3 Host Guide](./level-3/HOST_GUIDE.md) | [Level 3 Player Guide](./level-3/PLAYER_GUIDE.md) | [09 — Level 3: The Fix-It Shop](../videos/03-levels/09-level-3-fix-it-shop.mp4) |
 | **Level 4 · Master of the Grid** | [Level 4 Host Guide](./level-4/HOST_GUIDE.md) | [Level 4 Player Guide](./level-4/PLAYER_GUIDE.md) | [10 — Level 4: Master of the Grid](../videos/03-levels/10-level-4-master-of-the-grid.mp4) |
 
-> See [VIDEO_GUIDE.md](../VIDEO_GUIDE.md) for the full chapter-by-chapter video breakdown, `.srt` subtitle files, and narration script.
+> **New!** Use **`🎭 Demo Roles`** in the Host Lobby to demonstrate every phone screen live in < 90 seconds, and see [VIDEO_GUIDE.md](../VIDEO_GUIDE.md) for the redesigned **4 × 35-second visual micro-clip** format.

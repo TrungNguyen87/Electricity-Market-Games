@@ -14,9 +14,12 @@ Level 1 introduces **only one market**: the daily price auction.
 
 ## 2. Lobby Setup Before Starting
 1. **Recommended mix:** Aim for roughly **3 Households : 3 Producers : 1 Guardian**.
-2. **Using CPUs alongside players:** Use the **🤖 CPU −/+** buttons on each role card in the lobby to add CPU players independently to any role (e.g., if you have 2 human Households and 1 human Producer, add 1 CPU Household, 2 CPU Producers, and 1 CPU Guardian). Set **👥 Max players** in **Setup & Timings** if you want to cap room size.
-3. **Recommended Level 1 timer:** Set **Planning** to `90 s` (or `120 s` for first-time players) and leave **Auto-advance** checked (or uncheck it if you want to pause and discuss after the market clears).
-4. Press **▶ START GAME** to land on the Level 1 Briefing.
+   - *Level 1 note:* In Level 1, the **Grid Guardian** only predicts the peak-price hour (observer role). Recommend that players who want active controls pick **Household** or **Producer** in Level 1 (or use the 1-tap switch button on their phone!), and switch into Guardian for Levels 2–4 — or use **🎭 Pick roles** after Level 1.
+2. **Using CPUs & Difficulty:** Use **🤖 CPU −/+** on each role card to add CPUs, and pick **CPU AI** (`Easy` / `Normal` / `Hard`). On **Hard**, CPUs actively shift loads to the cheapest slots and match gas tightly.
+3. **Adaptive Scaling:** Prices and renewable/gas supply automatically scale with the number of Households — so if everyone shifts into the same cheap hour, it fills up and spikes to **€90**!
+4. **Recommended Level 1 timer:** Set **Planning** to `90 s`. **Auto-advance** is **unchecked by default** so you stay in control of classroom pacing.
+5. **Explain roles live (optional):** Press **🎭 Demo Roles** in the lobby to open the interactive phone simulator on the projector and show Household, Producer, and Guardian controls before starting.
+6. Press **▶ START GAME** to land on the Level 1 Briefing.
 
 ---
 
@@ -56,18 +59,22 @@ Level 1 introduces **only one market**: the daily price auction.
   - *"Producers: if solar costs €0 to run, why did your solar bricks earn €90 when gas set the price?"*
     - **Expected answer:** Every accepted seller receives the same clearing price (`€90`), regardless of fuel cost. That extra margin (*inframarginal rent*) is how solar and wind farms pay back their upfront construction costs when they run for €0–€10.
 - **If the room blinked and missed it:** Press **▶ Replay clearing** to pour the bricks again.
+- **Want to re-run this level?** Press **↺ Replay level** (same roles) or **🎭 Pick roles** (back to lobby to swap roles) right from the Market Cleared screen.
 - **Action:** When discussion winds down, press **Continue ▶**.
 
-### Phase 4 · Results & Story Card (`RESULTS`)
+### Phase 4 · Results, Charts & Player Inspector (`RESULTS`)
 - **What happens:** A **curtain-pull story card** pops up showing what happened in your actual room (e.g., whether people piled into the Afternoon, whether imports occurred, and how much households saved).
+- **Explore the 3 Results Tabs:**
+  - **🏆 Scores:** Role columns & overall ranking. Click **any player row** (or **👤 Inspect Players**) to open their exact phone plan, fuse trips, and bill breakdown on the big screen!
+  - **📊 Load & Prices:** Visualizes **Old Habit Demand vs. Actual Demand** and **Price Change** per slot (highlighting crowding spikes).
+  - **⚖️ Price Settlement:** Shows the **Merit-Order Staircase** (`☀️ Solar → 🌬️ Wind → 🔥 Gas → 🚢 Import`) and the exact **Uniform Clearing Price** line for each slot.
 - **What to say:** Read the headline aloud and ask: *"What surprised you most in round one?"*
   - **Expected answers to listen for:**
     - One extra car or laundry load can jump a whole slot from **€0/€10** to **€90** for everyone.
     - If everyone chases the same cheap solar hour (*herding*), it can stop being cheap.
     - Discharging the home battery in the Evening saves **€90–€100** per brick without touching the fuse.
-    - Stacking Home + EV + Laundry + Battery Charge (`4/3`) trips the Meterkast fuse and cancels the charge.
-- **Optional:** Press **✕ / Got it** to reveal the leaderboard (stars first, euros break ties). Use **📣 Announce** to post a congratulatory note on the news tape.
-- **Action:** Press **▶ Level 2** when ready for *The Cloud Surprise* (or **↺ Replay level** if the group wants a second try at Level 1 first).
+    - Stacking Home + EV + Laundry + Battery Charge (`4/3`) trips the Meterkast fuse, darkens the house, and cancels the charge.
+- **Action:** Press **▶ Level 2** when ready for *The Cloud Surprise*, or **↺ Replay level** / **🎭 Pick roles** if the group wants another round.
 
 ---
 

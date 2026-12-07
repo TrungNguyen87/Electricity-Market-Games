@@ -196,11 +196,10 @@
     // ▼ ◆ ▲ + €number (never colour alone)
     priceChip: (p, extra = '') => `<span class="chip ${GL.priceClass(p)}">${GL.priceArrow(p)} €${p}${extra}</span>`,
 
-    // "I'm done" / "Locked in" toggle button
+    // "I'm done" / "Locked in" compact floating pill button
     lockBtn(ctx, label) {
-      return ctx.me.locked
-        ? `<button class="btn big" data-act="unlock">✅ Locked in - tap to change</button>`
-        : `<button class="btn good big" data-act="lock">${label || '🔒 I\'m done'}</button>`;
+      const done = !!(ctx.me && ctx.me.locked);
+      return `<div class="cm-lock-bar"><button type="button" class="cm-lock-btn${done ? ' is-done' : ''}" data-act="${done ? 'unlock' : 'lock'}">${done ? '✅ Locked · Tap to edit' : (label || '✓ I\'m done')}</button></div>`;
     },
 
     // weather-radar card (empty string when there is no warning)

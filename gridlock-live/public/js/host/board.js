@@ -165,7 +165,7 @@
       const imp = slots.filter((s) => M.st(s).import > 0);
       imp.slice(0, 2).forEach((s) => out.push({ icon: '🚢', text: `${bricksTxt(M.st(s).import)} had to be imported in the ${SLOTS[s]} at €${PRICE.import}.` }));
     }
-    if (phase === 'CLEARING' && pub.level === 1) out.push({ icon: '🔮', text: 'Guardians: were your price guesses right?' });
+    if (phase === 'CLEARING' && pub.level === 1 && !(pub.settings && pub.settings.disableL1Guardian)) out.push({ icon: '🔮', text: 'Guardians: were your price guesses right?' });
     // 6) radar + live
     (pub.events || []).filter((e) => !e.revealed).forEach((e) => out.push({ icon: '📡', text: `Radar: ${e.label} (${SLOTS[e.slot]}).` }));
     if (phase === 'LIVE' && pub.live) {
@@ -435,7 +435,9 @@
       <div class="hb-ready-row">${items}</div></div>`;
   }
   function strip(pub, G, mode) {
-    const replay = mode === 'clearing' ? '<button type="button" class="btn hb-btn hb-replay" data-key="replay" data-act="board:replay" aria-label="Replay the clearing animation">▶ Replay clearing</button>' : '';
+    const replay = mode === 'clearing'
+      ? '<button type="button" class="btn hb-btn hb-replay" data-key="replay" data-act="board:replay" aria-label="Replay the clearing animation">▶ Replay clearing</button>'
+      : '';
     return `<div class="hb-strip" data-key="strip"><div class="hb-coach"><span aria-hidden="true">💬</span><span>${esc(COACH[mode])}</span></div>${replay}</div>`;
   }
 
@@ -632,7 +634,7 @@
   // ───────────────────────── side panel: Game master card, controls, roster, cause and effect ─────────────────────────
   function side(pub, H) {
     const sc = pub.phase === 'LOBBY' ? GL.SCRIPT.LOBBY : pub.phase === 'FINAL' ? GL.SCRIPT.FINAL : (GL.SCRIPT[pub.level] || {})[pub.phase];
-    const nextLabel = { LOBBY: '▶ START GAME', BRIEF: '▶ Start level', PLAN: '⏭ Close planning & clear market', CLEARING: 'Continue ▶', INTRADAY: '⏭ Close the Fix-It Bazaar', GOPACS: '⏭ Settle the grid', LIVE: '⏭ Skip this slot', RESULTS: pub.level >= 4 ? 'Final podium ▶' : `▶ Level ${pub.level + 1}`, FINAL: '↺ Back to lobby' }[pub.phase];
+    const nextLabel = { LOBBY: pub.replayLevel ? `▶ START LEVEL ${pub.replayLevel}` : '▶ START GAME', BRIEF: '▶ Start level', PLAN: '⏭ Close planning & clear market', CLEARING: 'Continue ▶', INTRADAY: '⏭ Close the Fix-It Bazaar', GOPACS: '⏭ Settle the grid', LIVE: '⏭ Skip this slot', RESULTS: pub.level >= 4 ? 'Final podium ▶' : `▶ Level ${pub.level + 1}`, FINAL: '↺ Back to lobby' }[pub.phase];
     const card = sc ? `<section class="hb-gm" aria-label="Game master card">
         <header><span class="hb-gm-tag">Game master card</span><h3>${esc(sc.title)}</h3></header>
         <div class="hb-gm-say">${(sc.say || []).map((t) => `<p>${esc(t)}</p>`).join('')}</div>
@@ -641,13 +643,23 @@
     const running = pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
     const ctl = `<section class="hb-ctl" aria-label="Host controls">
       <button class="btn primary big hb-btn hb-go" data-act="${pub.phase === 'FINAL' ? 'reset' : 'next'}">${nextLabel}</button>
-      ${running ? `<div class="hb-ctl-row">
+      ${running ? `<div class="hb-ctl-3">
         <button class="btn small hb-btn" data-act="pause" data-v="${pub.paused ? 0 : 1}">${pub.paused ? '▶ Resume' : '⏸ Pause'}</button>
-        <button class="btn small hb-btn" data-act="time" data-sec="30">+30 s</button><button class="btn small hb-btn" data-act="time" data-sec="-10">−10 s</button>
-        <button class="btn small hb-btn" data-act="note">📣 Announce</button>
-        <button class="btn small hb-btn" data-act="restart">↺ Replay level</button></div>
-        <div class="hb-ctl-row hb-levels" role="group" aria-label="Jump to level">${[1, 2, 3, 4].map((l) => `<button class="btn small hb-btn ${pub.level === l ? 'primary is-on' : ''}" data-act="level" data-level="${l}" ${pub.level === l ? 'aria-current="true"' : ''}>Level ${l}</button>`).join('')}</div>
-        <label class="hb-auto"><input type="checkbox" data-act="auto" ${pub.settings.auto ? 'checked' : ''}> <span>Auto-advance</span></label>` : ''}
+        <button class="btn small hb-btn" data-act="time" data-sec="30">+30 s</button>
+        <button class="btn small hb-btn" data-act="time" data-sec="-10">−10 s</button>
+      </div>
+      <details class="hb-more">
+        <summary><span>⚙️ More controls</span><i>▾</i></summary>
+        <div class="hb-more-body">
+          <div class="hb-ctl-3">
+            <button class="btn small hb-btn" data-act="note">📣 Announce</button>
+            <button class="btn small hb-btn" data-act="restart">↺ Replay</button>
+            <button class="btn small hb-btn" data-act="replayRoles">🎭 Roles</button>
+          </div>
+          <div class="hb-levels" role="group" aria-label="Jump to level">${[1, 2, 3, 4].map((l) => `<button class="btn small hb-btn ${pub.level === l ? 'primary is-on' : ''}" data-act="level" data-level="${l}" ${pub.level === l ? 'aria-current="true"' : ''}>L${l}</button>`).join('')}</div>
+          <label class="hb-auto"><input type="checkbox" data-act="auto" ${pub.settings.auto ? ' checked' : ''}> <span>Auto-advance</span></label>
+        </div>
+      </details>` : ''}
     </section>`;
     const pls = pub.players || [];
     const roster = pub.phase === 'LOBBY' ? '' : `<section class="hb-roster" aria-label="Players">
@@ -680,6 +692,7 @@
       <div class="lv" role="group" aria-label="Level">${lvls}</div>
       <div class="steps" role="group" aria-label="Phases of the day" style="--n:${(pub.phases || []).length || 4}">${steps}</div>
       ${showNav(pub) ? `<nav class="hb-nav" aria-label="Facilitator shortcuts"><a class="hb-nav-a" href="/join">📱 Player join</a><a class="hb-nav-a" href="/demo">🧪 Split preview</a></nav>` : ''}
+      ${pub.phase === 'LOBBY' || pub.phase === 'BRIEF' ? `<button type="button" class="btn small hb-btn hb-demo-btn" data-act="sim:open">🎭 Demo Roles</button>` : ''}
       <button type="button" class="hb-snd" data-act="board:sound" aria-pressed="${!muted}" aria-label="${muted ? 'Sound is off, turn on' : 'Sound is on, turn off'}">${muted ? '🔇' : '🔊'}</button>
       <div class="hb-watch"><span class="hb-watch-crown" aria-hidden="true"></span><div class="hb-watch-face"><span class="timer${secs != null && secs <= 5 && !pub.paused ? ' low' : ''}" id="tmr">${pub.paused ? '⏸ ' : ''}${secs != null ? GL.clock(secs) : ''}</span></div></div>
     </div>`;

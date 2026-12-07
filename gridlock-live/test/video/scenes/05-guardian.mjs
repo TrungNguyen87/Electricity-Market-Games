@@ -1,6 +1,6 @@
 // 05 - The Grid Guardian: peak-price forecaster (L1), live frequency dial + reserve (L2), pre-booking the vault (L3), cable bounty (L4).
 import { host, phone } from '../layouts.mjs';
-import { quickJoin, addBots, rosterIs, plan, lock, autofit, hostSend, freezeTimers, extendLive, keepLive, press, quietTo, quietLevel, sleep } from '../kit.mjs';
+import { quickJoin, addBots, rosterIs, plan, lock, autofit, hostSend, freezeTimers, extendLive, keepLive, press, quietTo, quietLevel, tapLevel, sleep } from '../kit.mjs';
 
 const SMART = [[2, 1], 2];
 const NIGHT = [[0, 1], 0]; // car + laundry both at night: 3 bricks, exactly the fuse limit
@@ -65,7 +65,7 @@ export default {
     await d.snap('verdict');
 
     // ───────── Level 2: LIVE ─────────
-    await d.tap('host', '[data-act="level"][data-level="2"]', { caption: 'From Level 2 the game goes **live**: the weather can surprise everybody.', narration: 'From Level 2 on the game goes live. After the market closes, the real weather can differ from the forecast, and that is when the Grid Guardian gets busy.', pre: 900 });
+    await tapLevel(d, 2, { caption: 'From Level 2 the game goes **live**: the weather can surprise everybody.', narration: 'From Level 2 on the game goes live. After the market closes, the real weather can differ from the forecast, and that is when the Grid Guardian gets busy.', pre: 900 });
     await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 2 });
     await quietTo(d, 'PLAN', 2);
@@ -104,7 +104,7 @@ export default {
     await d.spot('p1', '[data-act="desk:reserve"][data-dir="down"]', { ms: 3600 });
 
     // ───────── Level 3: pre-book ─────────
-    await d.tap('host', '[data-act="level"][data-level="3"]', { caption: 'In Level 3 you can **pre-book** backup, before the problem happens.', narration: 'In Level 3 you can book your backup in advance, before the problem happens. That is cheaper.', pre: 900 });
+    await tapLevel(d, 3, { caption: 'In Level 3 you can **pre-book** backup, before the problem happens.', narration: 'In Level 3 you can book your backup in advance, before the problem happens. That is cheaper.', pre: 900 });
     await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 3 });
     await quietTo(d, 'PLAN', 3);
@@ -127,7 +127,7 @@ export default {
     await d.spotArea('p1', '.ds-drawers', { ms: 3600, pad: 6 });
 
     // ───────── Level 4: the cable bounty ─────────
-    await d.tap('host', '[data-act="level"][data-level="4"]', { caption: 'In Level 4 the **cable between East and West** can overload.', narration: 'In Level 4 power cannot simply teleport. The cable between the East and the West has a maximum size, and it can overload.', pre: 900 });
+    await tapLevel(d, 4, { caption: 'In Level 4 the **cable between East and West** can overload.', narration: 'In Level 4 power cannot simply teleport. The cable between the East and the West has a maximum size, and it can overload.', pre: 900 });
     await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 4 });
     await quietTo(d, 'PLAN', 4);

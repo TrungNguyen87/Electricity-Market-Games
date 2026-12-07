@@ -23,7 +23,14 @@ npm start
 The console prints the host URL and your LAN address(es), e.g. `Players (LAN): http://192.168.1.20:3000`.
 Open **http://localhost:3000/host** on the laptop. The host screen shows a QR code and a 4‑letter room code. Phones scan the QR (or open the address and type the code).
 
-Run the automated checks any time: `npm test` (20 engine tests + a full 4‑level end‑to‑end game with 7 simulated phones).
+Run the automated checks any time: `npm test` (unit tests, HEMS tests, jargon lint, reveal tests, wire tests, and a full 4‑level simulated game).
+
+### Facilitator Controls at a Glance
+- **🎭 Demo Roles:** Interactive phone simulator in the lobby to demonstrate Household, Producer, and Guardian live before Level 1.
+- **CPU AI (`Easy` / `Normal` / `Hard`):** Choose how smart CPU bots play (on **Hard**, bots shift loads to cheapest hours and match gas tightly).
+- **Auto-advance (off by default):** Unchecked by default so the host controls classroom pacing; toggle it on anytime for a hands-off flow.
+- **Adaptive Scaling:** Supply & prices automatically scale to player count so crowding into cheap hours causes real price spikes.
+- **Replay & Inspect:** Replay any level (**↺ Replay level** / **🎭 Pick roles**) from Market Cleared or Results, and inspect **📊 Load & Prices**, **⚖️ Price Settlement**, and **👤 Inspect Players** after each round.
 
 ## 2. Choose a hosting option
 

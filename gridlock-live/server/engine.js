@@ -30,6 +30,30 @@ export const FLEET = {
   gas: [3, 3, 3, 3],
 };
 
+export const CPU_DIFFICULTIES = ['easy', 'normal', 'hard'];
+
+/**
+ * Adaptive scenario fleet scaled to household count `Hc`.
+ * For Hc <= 1, keeps the classic FLEET so solo tests behave identically.
+ * For Hc >= 2, tightens renewables so coordinated shifting stays €0-€10,
+ * while everyone piling (3*Hc) into Morning or Afternoon overflows renewables into Gas (€90).
+ */
+export function fleetFor(Hc) {
+  const n = Math.max(1, Math.trunc(Number(Hc) || 1));
+  if (n <= 1) {
+    return {
+      solar: FLEET.solar.slice(),
+      wind: FLEET.wind.slice(),
+      gas: FLEET.gas.slice(),
+    };
+  }
+  return {
+    solar: [0, Math.max(1, Math.round(n * 1.35)), Math.max(2, Math.round(n * 1.75)), 0],
+    wind: [Math.max(2, Math.round(n * 1.65)), Math.max(1, Math.round(n * 0.75)), Math.max(1, Math.round(n * 0.55)), Math.max(1, Math.round(n * 0.65))],
+    gas: [3 * n, 3 * n, 3 * n, 3 * n],
+  };
+}
+
 export const NAIVE = { ev: [3, 0], laundry: 3 }; // "everything in the evening" habit
 export const SMART = { ev: [2, 1], laundry: 2 };
 
@@ -86,6 +110,7 @@ const floorEps = (x) => Math.floor(x + 1e-9);
 const newStats = () => ({
   hems: null, // { price, self, trader, manual, total } at day-ahead close
   habitDemand: zeros(), // what the street would draw per slot if every home kept the old "everything in the evening" habit
+  habitPrice: zeros(), // what each slot would have cost if every home kept the naive habit (with full gas cover)
   evBySlot: zeros(), laundryBySlot: zeros(), batChargeBySlot: zeros(), batUseBySlot: zeros(), // homes doing it, per slot, at day-ahead close
   shedFuses: 0, fuseHomes: 0, imports: 0, idleGas: 0, standbyCost: 0,
   offers: 0, trades: 0, tradesFlex: 0, tradeEur: 0, holesOpen: zeros(), holesClose: null,
@@ -213,7 +238,8 @@ export class Game {
     this.deadline = null;
     this.paused = false;
     this.pausedLeft = 0;
-    this.settings = { planSec: 90, intradaySec: 60, gopacsSec: 40, liveSlotSec: 15, auto: true, maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0 };
+    this.settings = { planSec: 90, intradaySec: 60, gopacsSec: 40, liveSlotSec: 15, auto: false, disableL1Guardian: false, maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0, cpuDifficulty: 'normal' };
+    this.replayLevel = null;
     this.ticker = [];
     this.tickerSeq = 0; // monotonic ticker id, survives start()/reset() so the host never sees an id twice
     this.L = null;
@@ -341,19 +367,24 @@ export class Game {
     const hhHumans = humans.filter((p) => p.role === 'HOUSEHOLD');
     const prHumans = humans.filter((p) => p.role === 'PRODUCER');
     const gdHumans = humans.filter((p) => p.role === 'GUARDIAN');
+    const cpuDiff = CPU_DIFFICULTIES.includes(this.settings.cpuDifficulty) ? this.settings.cpuDifficulty : 'normal';
     const cpuH = Math.max(0, int(this.settings.cpuHousehold, 0));
     const cpuP = Math.max(0, int(this.settings.cpuProducer, 0));
     const cpuG = Math.max(0, int(this.settings.cpuGuardian, 0));
-    const botStyle = level >= 4 ? SMART : NAIVE;
     const freshSched = (base) => ({ ...structuredClone(base), bat: zeros(), hems: null });
+    const botInitSched = (idx) => {
+      if (cpuDiff === 'easy') return freshSched(NAIVE);
+      const alt = idx % 2 === 0 ? SMART : { ev: [1, 0], laundry: 2 };
+      return freshSched(alt);
+    };
 
     const hh = [];
     hhHumans.forEach((p) => hh.push({ ...mkBase(p, 'HOUSEHOLD', hh.length), sched: freshSched(NAIVE) }));
     for (let k = 0; k < cpuH; k++) {
-      hh.push({ ...mkBase(null, 'HOUSEHOLD', hh.length, `🤖 Home ${hh.length + 1}`), sched: freshSched(botStyle) });
+      hh.push({ ...mkBase(null, 'HOUSEHOLD', hh.length, `🤖 Home ${hh.length + 1}`), sched: botInitSched(hh.length) });
     }
     while (hh.length < minHP) {
-      const a = { ...mkBase(null, 'HOUSEHOLD', hh.length, `🤖 Home ${hh.length + 1}`), sched: freshSched(botStyle) };
+      const a = { ...mkBase(null, 'HOUSEHOLD', hh.length, `🤖 Home ${hh.length + 1}`), sched: botInitSched(hh.length) };
       hh.push(a);
     }
     const prod = [];
@@ -364,35 +395,7 @@ export class Game {
     while (prod.length < minHP) prod.push(mkBase(null, 'PRODUCER', prod.length, `🤖 Producer ${prod.length + 1}`));
 
     const Hc = hh.length;
-    // Fleet split: solar -> even-index producers, wind -> odd-index producers (or p0), gas -> everybody
-    const owners = {
-      solar: prod.filter((_, i) => i % 2 === 0),
-      wind: prod.filter((_, i) => i % 2 === 1),
-      gas: prod,
-    };
-    if (owners.wind.length === 0) owners.wind = [prod[0]];
-    for (const p of prod) {
-      p.fleet = { solar: zeros(), wind: zeros(), gas: zeros() };
-      p.gas = zeros(); // committed gas per slot (the Producer's decision)
-      p.bought = zeros();
-      p.sold = zeros();
-      p.soldGas = zeros();
-      p.soldRenew = zeros();
-      p.rampUsed = zeros();
-      p.downUsed = zeros();
-      p.spongeUsed = zeros();
-      p.injectUsed = zeros();
-      p.cut = zeros();
-    }
-    for (const tech of TECHS) {
-      for (let s = 0; s < 4; s++) {
-        const total = FLEET[tech][s] * Hc;
-        const os = owners[tech];
-        os.forEach((o, i) => {
-          o.fleet[tech][s] = Math.floor(total / os.length) + (i < total % os.length ? 1 : 0);
-        });
-      }
-    }
+    this.distributeFleet(prod, Hc);
 
     let guardian;
     let coGuardians = [];
@@ -435,8 +438,10 @@ export class Game {
       gop: null,
       live: null,
       slotLog: [],
-      cap: Math.max(2, Math.ceil(Hc * 0.75)),
+      cap: Hc <= 1 ? 2 : Math.max(1, Math.floor(Hc * 0.65)),
       botFlexUsed: zeros(),
+      botIntradayDone: false,
+      botGopacsDone: false,
       stats: newStats(),
     };
     this.phase = 'BRIEF';
@@ -444,6 +449,43 @@ export class Game {
     this.deadline = null;
     // bots commit their gas sensibly at lock-in time (see botPlan)
     this.log('🎬', 'Host', `Level ${level}: ${LEVEL_NAMES[level]}`, 'info', { kind: 'info' });
+  }
+
+  /** Distribute adaptive fleet across producers for household count `Hc`. Preserves existing gas commits (clamped). */
+  distributeFleet(prod, Hc) {
+    const fleetTotals = fleetFor(Hc);
+    const owners = {
+      solar: prod.filter((_, i) => i % 2 === 0),
+      wind: prod.filter((_, i) => i % 2 === 1),
+      gas: prod,
+    };
+    if (owners.wind.length === 0 && prod.length > 0) owners.wind = [prod[0]];
+    for (const p of prod) {
+      p.fleet = { solar: zeros(), wind: zeros(), gas: zeros() };
+      p.gas = Array.isArray(p.gas) ? p.gas : zeros();
+      p.bought = p.bought || zeros();
+      p.sold = p.sold || zeros();
+      p.soldGas = p.soldGas || zeros();
+      p.soldRenew = p.soldRenew || zeros();
+      p.rampUsed = p.rampUsed || zeros();
+      p.downUsed = p.downUsed || zeros();
+      p.spongeUsed = p.spongeUsed || zeros();
+      p.injectUsed = p.injectUsed || zeros();
+      p.cut = p.cut || zeros();
+    }
+    for (const tech of TECHS) {
+      const os = owners[tech];
+      if (!os.length) continue;
+      for (let s = 0; s < 4; s++) {
+        const total = fleetTotals[tech][s];
+        os.forEach((o, i) => {
+          o.fleet[tech][s] = Math.floor(total / os.length) + (i < total % os.length ? 1 : 0);
+        });
+      }
+    }
+    for (const p of prod) {
+      for (let s = 0; s < 4; s++) p.gas[s] = clamp(int(p.gas[s], 0), 0, p.fleet.gas[s]);
+    }
   }
 
   // ───────────────────────── market math ─────────────────────────
@@ -549,8 +591,80 @@ export class Game {
     const active = [...this.players.values()].filter((p) => !p.kicked);
     const cpuTotal = Math.max(0, int(this.settings.cpuHousehold, 0)) + Math.max(0, int(this.settings.cpuProducer, 0)) + Math.max(0, int(this.settings.cpuGuardian, 0));
     if (active.length === 0 && cpuTotal === 0) return false;
-    this.ticker = [];
-    this.setupLevel(1);
+    if (!this.replayLevel) this.ticker = [];
+    const target = this.replayLevel ? clamp(int(this.replayLevel, 1), 1, 4) : 1;
+    this.replayLevel = null;
+    this.setupLevel(target);
+    this.touch();
+    return true;
+  }
+
+  /** Reopen the lobby so players can pick new roles before replaying `level`. Keeps other-level scores intact. */
+  replayWithRoles(level) {
+    const lvl = clamp(int(level || this.level || 1, 1), 1, 4);
+    if (this.phase === 'RESULTS' && this.level) {
+      for (const p of this.players.values()) this.unbank(p);
+    }
+    this.replayLevel = lvl;
+    this.phase = 'LOBBY';
+    this.level = 0;
+    this.L = null;
+    this.deadline = null;
+    this.paused = false;
+    for (const p of this.players.values()) p.pending = false;
+    this.log('🎭', 'Host', `Reopened lobby to replay Level ${lvl} — pick your role!`, 'info', { kind: 'info' });
+    this.touch();
+    return true;
+  }
+
+  /** Allow a Level 1 Guardian (observer-only) to switch into Household or Producer during BRIEF/PLAN. */
+  switchRoleInLevel1(playerId, newRole) {
+    if (this.level !== 1 || !['BRIEF', 'PLAN'].includes(this.phase) || !this.L) return false;
+    if (!['HOUSEHOLD', 'PRODUCER'].includes(newRole)) return false;
+    const p = this.players.get(playerId);
+    const L = this.L;
+    const oldActor = L.actors.get(playerId);
+    if (!p || !oldActor || oldActor.role !== 'GUARDIAN') return false;
+
+    p.role = newRole;
+    if (L.guardian.id === playerId) {
+      const botGuard = {
+        ...L.guardian,
+        id: 'bot-guardian-0',
+        human: false,
+        name: '🤖 Grid Bot',
+        locked: true,
+      };
+      L.guardian = botGuard;
+      L.actors.set(botGuard.id, botGuard);
+    } else {
+      L.coGuardians = L.coGuardians.filter((c) => c.id !== playerId);
+    }
+
+    const base = {
+      id: p.id,
+      human: true,
+      role: newRole,
+      name: p.name,
+      region: (L.hh.length + L.prod.length) % 2 === 0 ? 'E' : 'W',
+      idx: newRole === 'HOUSEHOLD' ? L.hh.length : L.prod.length,
+      soc: SOC_CAP,
+      locked: false,
+      ledger: { da: 0, intraday: 0, fuel: 0, standby: 0, imbalance: 0, regulation: 0, bounty: 0, reserve: 0, penalty: 0 },
+    };
+
+    if (newRole === 'HOUSEHOLD') {
+      base.sched = { ...structuredClone(NAIVE), bat: zeros(), hems: null };
+      L.hh.push(base);
+      L.Hc = L.hh.length;
+      L.cap = L.Hc <= 1 ? 2 : Math.max(1, Math.floor(L.Hc * 0.65));
+      this.distributeFleet(L.prod, L.Hc);
+    } else {
+      L.prod.push(base);
+      this.distributeFleet(L.prod, L.Hc);
+    }
+    L.actors.set(p.id, base);
+    this.log('🔄', p.name, `switched to ${this.roleLabel(newRole)} for Level 1`, 'info', { kind: 'info' });
     this.touch();
     return true;
   }
@@ -578,6 +692,7 @@ export class Game {
   reset() {
     this.phase = 'LOBBY';
     this.level = 0;
+    this.replayLevel = null;
     this.L = null;
     this.deadline = null;
     this.paused = false;
@@ -644,6 +759,7 @@ export class Game {
     for (const a of L.actors.values()) a.locked = !a.human;
     switch (ph) {
       case 'PLAN':
+        this.botDraftPlan();
         this.deadline = now + this.settings.planSec * 1000;
         break;
       case 'CLEARING':
@@ -675,26 +791,112 @@ export class Game {
     }
   }
 
+  cpuDifficulty() {
+    return CPU_DIFFICULTIES.includes(this.settings.cpuDifficulty) ? this.settings.cpuDifficulty : 'normal';
+  }
+
+  /** Exhaustive legal household schedule search for Hard CPU: minimizes bill under current prices + battery arbitrage. */
+  optimizeHardHousehold(h) {
+    const mk = this.computeMarket();
+    const price = mk.price;
+    const BV = [-1, 0, 1];
+    let best = null;
+    let bestScore = Infinity;
+    for (let a = 0; a < 4; a++) {
+      for (let b = a + 1; b < 4; b++) {
+        for (let l = 0; l < 4; l++) {
+          for (const b0 of BV) {
+            for (const b1 of BV) {
+              for (const b2 of BV) {
+                for (const b3 of BV) {
+                  const cand = { ev: [a, b], laundry: l, bat: [b0, b1, b2, b3], hems: null };
+                  const pl = householdPlan(cand);
+                  if (pl.shed.some(Boolean) || pl.blocked.some(Boolean)) continue;
+                  // Compute marginal bill if this household picks cand (using current price, plus slight crowding penalty)
+                  let bill = 0;
+                  let batPenalty = 0;
+                  for (let s = 0; s < 4; s++) {
+                    bill += price[s] * pl.grid[s];
+                    // Prefer keeping 1 brick of battery if level >= 2 and price[s] is similar, unless arbitrage gain is large
+                    if (pl.bat[s] !== 0) batPenalty += 0.5;
+                  }
+                  const score = bill + batPenalty;
+                  if (score < bestScore) {
+                    bestScore = score;
+                    best = cand;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    if (best) h.sched = best;
+  }
+
+  /** Called on entering PLAN so live towers reflect initial CPU behavior immediately. */
+  botDraftPlan() {
+    const L = this.L;
+    const diff = this.cpuDifficulty();
+    if (diff === 'hard') {
+      for (const h of L.hh) if (!h.human) this.optimizeHardHousehold(h);
+    } else if (diff === 'normal') {
+      L.hh.filter((h) => !h.human).forEach((h, i) => {
+        h.sched = { ...(i % 2 === 0 ? SMART : { ev: [1, 0], laundry: 2 }), bat: zeros(), hems: null };
+      });
+    }
+    this.botPlan();
+  }
+
   // Bots (and unattended humans) behave sensibly so a small group still gets a full market.
   botPlan() {
     const L = this.L;
+    const diff = this.cpuDifficulty();
+    // 1) Bot Households react to difficulty
+    const hhBots = L.hh.filter((h) => !h.human);
+    if (diff === 'hard') {
+      for (const h of hhBots) this.optimizeHardHousehold(h);
+    } else if (diff === 'normal') {
+      hhBots.forEach((h, i) => {
+        if (this.level >= 4 || i % 2 === 0) h.sched = { ...(i % 2 === 0 ? SMART : { ev: [1, 0], laundry: 2 }), bat: zeros(), hems: null };
+      });
+    }
+
+    // 2) Bot Producers commit gas
     const mk = this.computeMarket();
-    // Bots top up gas to exactly the shortfall at the time of clearing, split across bot producers.
     const bots = L.prod.filter((p) => !p.human);
-    if (!bots.length) return;
-    for (let s = 0; s < 4; s++) {
-      let need = mk.gasNeed[s];
-      if (need <= 0) continue;
-      let i = 0;
-      while (need > 0) {
-        const p = bots[i % bots.length];
-        if (p.gas[s] < p.fleet.gas[s]) {
-          p.gas[s]++;
-          need--;
-        } else if (bots.every((b) => b.gas[s] >= b.fleet.gas[s])) break;
-        i++;
-        if (i > 500) break;
+    if (bots.length) {
+      for (let s = 0; s < 4; s++) {
+        let need = mk.gasNeed[s];
+        if (diff === 'easy' && need > 0) need = Math.max(0, need + ((s + bots.length) % 2 === 0 ? -1 : 1));
+        if (need > 0) {
+          let i = 0;
+          while (need > 0) {
+            const p = bots[i % bots.length];
+            if (p.gas[s] < p.fleet.gas[s]) {
+              p.gas[s]++;
+              need--;
+            } else if (bots.every((b) => b.gas[s] >= b.fleet.gas[s])) break;
+            i++;
+            if (i > 500) break;
+          }
+        }
+        // Hard producers in Levels 2-4 keep 1 strategic spare gas brick in sunny/windy slots for Bazaar/Live profits
+        if (diff === 'hard' && this.level >= 2 && this.renewFleet(s) >= L.Hc) {
+          const p = bots[s % bots.length];
+          if (p && p.gas[s] < p.fleet.gas[s] && p.gas[s] <= Math.ceil(mk.gasNeed[s] / bots.length)) {
+            p.gas[s]++;
+          }
+        }
       }
+    }
+
+    // 3) Bot Guardian Level 1 peak prediction
+    if (this.level === 1 && !L.guardian.human && !this.settings.disableL1Guardian) {
+      const fin = this.computeMarket();
+      if (diff === 'easy') L.guardian.predict = this.seed % 4;
+      else L.guardian.predict = fin.price.indexOf(Math.max(...fin.price));
     }
   }
 
@@ -741,6 +943,16 @@ export class Game {
       }
       st.hems = hemsNow;
       st.imports = sum(mk.stacks.map((x) => x.import));
+      // Baseline prices if every household kept the naive evening habit (with full gas available)
+      const fleetTotals = fleetFor(L.Hc);
+      for (let s = 0; s < 4; s++) {
+        const baselineOffers = [
+          { pid: 'b', tech: 'solar', units: fleetTotals.solar[s] },
+          { pid: 'b', tech: 'wind', units: fleetTotals.wind[s] },
+          { pid: 'b', tech: 'gas', units: fleetTotals.gas[s] },
+        ];
+        st.habitPrice[s] = clearSlot(st.habitDemand[s], baselineOffers).price;
+      }
     }
     const top = mk.price.indexOf(Math.max(...mk.price));
     this.log('⚖️', 'Market', `cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info', { kind: 'clear', slot: top, amount: mk.price[top] });
@@ -805,6 +1017,7 @@ export class Game {
 
   predict(a, slot) {
     if (this.phase !== 'PLAN' || a.role !== 'GUARDIAN') return 'Not now';
+    if (this.level === 1 && this.settings.disableL1Guardian) return 'Grid Guardian is disabled in Level 1';
     this.L.guardian.predict = clamp(int(slot), 0, 3);
     return null;
   }
@@ -940,6 +1153,10 @@ export class Game {
   // ───────────────────────── GOPACS (grid congestion) ─────────────────────────
   openGopacs() {
     const L = this.L;
+    if (!L.guardian.human) {
+      const diff = this.cpuDifficulty();
+      L.guardian.bounty = diff === 'easy' ? 50 : 80;
+    }
     const slots = [];
     let total = 0;
     for (let s = 0; s < 4; s++) {
@@ -1178,15 +1395,115 @@ export class Game {
     this.touch();
   }
 
-  /** Bot Guardian fires reserves at ~45% of the window if no human Guardian is playing, or ~65% if a CPU Guardian co-pilots. */
+  /** Bot Intraday activity: Hard/Normal CPUs list spare bricks, buy holes, and pre-book reserves. */
+  botIntradayTick(now) {
+    const L = this.L;
+    if (L.botIntradayDone || !this.deadline) return;
+    const diff = this.cpuDifficulty();
+    if (diff === 'easy') return;
+    const totalMs = Math.max(1000, this.settings.intradaySec * 1000);
+    const prog = (now - this.phaseStarted) / totalMs;
+    if (prog < (diff === 'hard' ? 0.25 : 0.45)) return;
+    L.botIntradayDone = true;
+
+    const holes = this.holesNow();
+    // 1) Bot households list spare battery bricks on slots with holes
+    for (const h of L.hh) {
+      if (h.human) continue;
+      for (let s = 0; s < 4; s++) {
+        if (holes[s] > 0 && this.sellable(h, s) > 0) {
+          this.list(h, s, diff === 'hard' ? 85 : 95);
+          break;
+        }
+      }
+    }
+    // 2) Bot producers list spare capacity on slots with holes
+    for (const p of L.prod) {
+      if (p.human) continue;
+      for (let s = 0; s < 4; s++) {
+        if (holes[s] > 0 && this.sellable(p, s) > 0) {
+          const isRenew = this.renewSpare(p, s) > 0;
+          const ask = diff === 'hard' ? (isRenew ? 55 : 95) : (isRenew ? 65 : 105);
+          this.list(p, s, ask);
+        }
+      }
+    }
+    // 3) Bot producers with holes buy cheapest listings below imbalance penalty
+    for (const p of L.prod) {
+      if (p.human) continue;
+      for (let s = 0; s < 4; s++) {
+        let guard = 0;
+        while (this.holes(p, s) > 0 && guard++ < 10) {
+          const maxPay = L.da.price[s] + PRESS - 5;
+          const cands = L.listings.filter((l) => l.slot === s && l.sellerId !== p.id && l.price <= maxPay).sort((a, b) => a.price - b.price);
+          if (!cands.length) break;
+          if (this.buy(p, cands[0].id) !== null) break;
+          if (diff === 'normal') break;
+        }
+      }
+    }
+    // 4) Bot Guardian pre-books reserve on known bad radar slots
+    if (!L.guardian.human) {
+      for (const e of L.events) {
+        if (e.known && e.factor < 1 && L.guardian.reserve[e.slot] < (diff === 'hard' ? 2 : 1)) {
+          this.prebuy(L.guardian, e.slot);
+        }
+      }
+    }
+    this.touch();
+  }
+
+  /** Bot GOPACS activity: Hard CPUs actively claim cable bounties when profitable. */
+  botGopacsTick(now) {
+    const L = this.L;
+    if (L.botGopacsDone || !L.gop || !this.deadline) return;
+    const diff = this.cpuDifficulty();
+    if (diff !== 'hard') return;
+    const totalMs = Math.max(1000, this.settings.gopacsSec * 1000);
+    if ((now - this.phaseStarted) / totalMs < 0.35) return;
+    L.botGopacsDone = true;
+    const b = L.gop.bounty;
+    for (let s = 0; s < 4; s++) {
+      if (L.gop.slots[s].overload <= 0) continue;
+      for (const a of [...L.hh, ...L.prod]) {
+        if (a.human) continue;
+        const cap = this.gopCapFor(a, s);
+        if (cap.cap > 0 && (cap.side === 'sponge' ? b >= 40 : b >= 80)) {
+          this.gop(a, s);
+        }
+      }
+    }
+    this.touch();
+  }
+
+  /** Bot Live activity: Normal/Hard CPU households and producers assist to keep 50 Hz steady. */
+  botLiveTick(now) {
+    const L = this.L;
+    const lv = L.live;
+    if (!lv || !lv.active || lv.botAssistDone) return;
+    const diff = this.cpuDifficulty();
+    if (diff === 'easy') return;
+    const prog = (now - lv.started) / (lv.end - lv.started || 1);
+    if (prog < (diff === 'hard' ? 0.22 : 0.42)) return;
+    lv.botAssistDone = true;
+    for (const a of [...L.prod, ...L.hh]) {
+      if (a.human) continue;
+      if (Math.abs(lv.res) < 1) break;
+      this.assist(a);
+    }
+  }
+
+  /** Bot Guardian fires reserves at ~35-65% of the window depending on difficulty. */
   botGuardianTick(now) {
     const L = this.L;
     const lv = L.live;
     if (!lv || !lv.active || lv.botDone) return;
     const hasCpuCo = L.coGuardians && L.coGuardians.some((g) => !g.human);
     if (L.guardian.human && !hasCpuCo) return;
+    const diff = this.cpuDifficulty();
+    const baseThreshold = diff === 'hard' ? 0.35 : diff === 'easy' ? 0.65 : 0.45;
     const progress = (now - lv.started) / (lv.end - lv.started || 1);
-    if (progress < (L.guardian.human ? 0.65 : 0.45)) return;
+    if (progress < (L.guardian.human ? Math.max(0.65, baseThreshold) : baseThreshold)) return;
     lv.botDone = true;
     let guard = 0;
     while (Math.abs(lv.res) >= 1 && guard++ < 20) {
@@ -1282,7 +1599,7 @@ export class Game {
       const notes = [`Imports needed: ${imports}`, `Idle standby gas: ${p.wasted} brick(s)`, `Imbalance fees: €${fees}`];
       results[p.id] = { net: this.netOf(p), stars, headline: stars === 3 ? 'Reliable and profitable!' : 'Keep the lights on and your costs low', notes, kpi: this.netOf(p) };
     }
-    {
+    if (!(this.level === 1 && this.settings.disableL1Guardian)) {
       const g = L.guardian;
       let stars = 0;
       const notes = [];
@@ -1321,6 +1638,8 @@ export class Game {
     const L = this.L;
     let changed = false;
     if (this.phase === 'PLAN' || this.phase === 'INTRADAY' || this.phase === 'GOPACS') {
+      if (this.phase === 'INTRADAY') this.botIntradayTick(now);
+      if (this.phase === 'GOPACS') this.botGopacsTick(now);
       const hum = this.humanActors().filter((a) => !a.co);
       const allLocked = hum.length > 0 && hum.every((a) => a.locked);
       if (this.settings.auto && (allLocked || (this.deadline && now >= this.deadline))) {
@@ -1331,6 +1650,7 @@ export class Game {
     } else if (this.phase === 'LIVE') {
       const lv = L.live;
       if (lv && lv.active) {
+        this.botLiveTick(now);
         this.botGuardianTick(now);
         if (now >= lv.end) {
           this.endSlot(now);
@@ -1380,6 +1700,7 @@ export class Game {
       level: this.level,
       hems: st.hems ? { ...st.hems } : null,
       habitDemand: st.habitDemand.slice(),
+      habitPrice: st.habitPrice ? st.habitPrice.slice() : zeros(),
       evBySlot: st.evBySlot.slice(),
       laundryBySlot: st.laundryBySlot.slice(),
       batChargeBySlot: st.batChargeBySlot.slice(),
@@ -1418,6 +1739,7 @@ export class Game {
       phase: this.phase,
       level: this.level,
       levelName: LEVEL_NAMES[this.level] || '',
+      replayLevel: this.replayLevel || null,
       phases: this.phasesForLevel(),
       deadline: this.paused ? null : this.deadline,
       pausedLeft: this.paused ? this.pausedLeft : null,
@@ -1479,13 +1801,41 @@ export class Game {
       v.results = Object.fromEntries(Object.entries(L.results || {}).map(([k, r]) => [k, { ...r, name: (L.actors.get(k) || {}).name, role: (L.actors.get(k) || {}).role }]));
     }
     v.actors = [...L.actors.values()].map((a) => ({ id: a.id, name: a.name, role: a.role, human: a.human, region: a.region, locked: a.locked, co: !!a.co }));
-    // host-side extras: per-actor snapshot of plans so the facilitator can narrate
+    // host-side extras: per-actor snapshot of plans + recap so the facilitator can narrate and inspect player screens
+    const daPrice = L.da ? L.da.price : mk.price;
+    const daAcc = L.da ? L.da.acc : mk.acc;
     v.plans = {
       hh: L.hh.map((h) => {
         const plan = householdPlan(h.sched);
-        return { id: h.id, name: h.name, region: h.region, sched: h.sched, soc: h.soc, hems: normHems(h.sched.hems), bat: plan.bat, shed: plan.shed, grid: plan.grid };
+        const res = L.results && L.results[h.id];
+        const naive = sum(daPrice.map((pr, s) => pr * (1 + NAIVE.ev.filter((x) => x === s).length + (NAIVE.laundry === s ? 1 : 0))));
+        return {
+          id: h.id, name: h.name, human: h.human, region: h.region, sched: h.sched, soc: h.soc,
+          hems: normHems(h.sched.hems), bat: plan.bat, shed: plan.shed, grid: plan.grid,
+          ledger: h.ledger, net: this.netOf(h), bill: -h.ledger.da, naive,
+          stars: res ? res.stars : 0, headline: res ? res.headline : '', notes: res ? res.notes : [],
+        };
       }),
-      prod: L.prod.map((p) => ({ id: p.id, name: p.name, region: p.region, gas: p.gas, fleet: p.fleet })),
+      prod: L.prod.map((p) => {
+        const res = L.results && L.results[p.id];
+        return {
+          id: p.id, name: p.name, human: p.human, region: p.region, gas: p.gas, fleet: p.fleet,
+          acc: daAcc ? daAcc[p.id] : null, bought: p.bought, sold: p.sold, soldGas: p.soldGas, soldRenew: p.soldRenew,
+          rampUsed: p.rampUsed, downUsed: p.downUsed, spongeUsed: p.spongeUsed, injectUsed: p.injectUsed, cut: p.cut,
+          wasted: p.wasted || 0, ledger: p.ledger, net: this.netOf(p),
+          stars: res ? res.stars : 0, headline: res ? res.headline : '', notes: res ? res.notes : [],
+        };
+      }),
+      guardian: (() => {
+        const g = L.guardian;
+        const res = L.results && L.results[g.id];
+        return {
+          id: g.id, name: g.name, human: g.human, predict: g.predict, reserve: g.reserve, reserveUsed: g.reserveUsed,
+          bounty: g.bounty, spent: g.spent, blackouts: g.blackouts, bursts: g.bursts, worstDev: g.worstDev,
+          ledger: g.ledger, net: this.netOf(g),
+          stars: res ? res.stars : 0, headline: res ? res.headline : '', notes: res ? res.notes : [],
+        };
+      })(),
     };
     return v;
   }

@@ -106,6 +106,17 @@
       tone(c, out, { t, dur: 0.55, f: 1318.5, peak: 0.3 * v, att: 0.003 });
       tone(c, out, { t, dur: 0.3, f: 2637, peak: 0.07 * v, att: 0.003 });
     },
+    // electric breaker trip: sharp spark snap + power-down sag
+    zap(c, out, t, v) {
+      noise(c, out, { t, dur: 0.14, lp: 4200, peak: 0.34 * v });
+      tone(c, out, { t, dur: 0.28, f: 340, f2: 75, type: 'sawtooth', lp: 1100, peak: 0.28 * v, att: 0.003 });
+      tone(c, out, { t: t + 0.09, dur: 0.22, f: 180, f2: 52, type: 'triangle', peak: 0.22 * v });
+    },
+    // short error / blocked buzz
+    buzz(c, out, t, v) {
+      tone(c, out, { t, dur: 0.11, f: 165, f2: 140, type: 'sawtooth', lp: 650, peak: 0.24 * v, att: 0.004 });
+      tone(c, out, { t: t + 0.12, dur: 0.12, f: 145, f2: 120, type: 'sawtooth', lp: 600, peak: 0.22 * v, att: 0.004 });
+    },
   };
   sfx.names = Object.keys(VOICES);
   sfx.available = !!AC;

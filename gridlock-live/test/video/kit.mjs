@@ -66,16 +66,28 @@ export async function captureNpmStart() {
   const port = await freePort();
   const env = { ...process.env, PORT: String(port), FORCE_COLOR: '0', NO_COLOR: '1' };
   delete env.PUBLIC_URL; delete env.HOST_KEY;
-  const child = spawn('npm', ['start'], { cwd: APP_DIR, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  const isWin = process.platform === 'win32';
+  const child = spawn(isWin ? 'npm.cmd' : 'npm', ['start'], {
+    cwd: APP_DIR,
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: !isWin,
+    shell: isWin,
+  });
   let out = '';
   child.stdout.on('data', (b) => (out += b));
   child.stderr.on('data', (b) => (out += b));
   const t = Date.now();
   while (!/Players \(LAN\)|Host screen/.test(out) && Date.now() - t < 15000) await sleep(80);
   await sleep(300);
-  try { process.kill(-child.pid, 'SIGTERM'); } catch {}
-  await new Promise((r) => { child.once('exit', r); setTimeout(r, 2500); });
-  try { process.kill(-child.pid, 'SIGKILL'); } catch {}
+  if (isWin) {
+    try { spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch {}
+    await new Promise((r) => { child.once('exit', r); setTimeout(r, 2500); });
+  } else {
+    try { process.kill(-child.pid, 'SIGTERM'); } catch {}
+    await new Promise((r) => { child.once('exit', r); setTimeout(r, 2500); });
+    try { process.kill(-child.pid, 'SIGKILL'); } catch {}
+  }
   const mask = (l) =>
     l
       .replace(new RegExp(`:${port}\\b`, 'g'), ':3000')
@@ -134,6 +146,13 @@ export async function quietLevel(d, n) {
     if (ok) ok.click();
   });
   await d.phase('BRIEF', { level: n });
+}
+
+/** on camera: open More controls if needed and tap the Level n button */
+export async function tapLevel(d, n, opts = {}) {
+  const f = d.frame('host');
+  await f.locator('details.hb-more').first().evaluate((el) => { el.open = true; }).catch(() => {});
+  await d.tap('host', `[data-act="level"][data-level="${n}"]`, opts);
 }
 
 /** on camera: press the confirm button of the host's in-page dialog (after a Level / Back-to-lobby / Announce press) */

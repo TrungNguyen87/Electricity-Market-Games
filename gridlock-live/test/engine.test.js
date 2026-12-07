@@ -892,4 +892,67 @@ t('independent CPU counts per role stack with human players and allow CPU-only s
   assert.equal(gMix.L.coGuardians.filter((x) => !x.human).length, 1, '1 CPU co-guardian');
 });
 
+t('defaults (auto=false, cpuDifficulty=normal), adaptive crowding, hard AI, replayWithRoles, L1 guardian switch, habitPrice', () => {
+  const g = new Game('NEWF', 'h');
+  assert.equal(g.settings.auto, false);
+  assert.equal(g.settings.cpuDifficulty, 'normal');
+
+  // 5 households all shifting into Afternoon crowd out €0/€10 renewables and push Afternoon to €90 gas
+  for (let i = 1; i <= 5; i++) g.addPlayer('H' + i, 'HOUSEHOLD');
+  g.addPlayer('P1', 'PRODUCER');
+  g.addPlayer('G1', 'GUARDIAN');
+  assert.equal(g.start(), true);
+
+  // Level 1 Guardian can switch role during BRIEF/PLAN, rejected in Level 2+
+  const gId = g.L.guardian.id;
+  assert.equal(g.switchRoleInLevel1(gId, 'HOUSEHOLD'), true);
+  assert.equal(g.players.get(gId).role, 'HOUSEHOLD');
+  assert.equal(g.switchRoleInLevel1(gId, 'GUARDIAN'), false, 'cannot switch back to GUARDIAN');
+
+  go(g, 'PLAN');
+  for (const h of g.L.hh) g.setSched(h, { ev: [2, 1], laundry: 2, bat: [0, 0, 1, -1] });
+  for (const p of g.L.prod) g.autoFit(p);
+  go(g, 'CLEARING');
+  const pvClear = g.publicView(true);
+  assert.ok(pvClear.market.price[2] >= 90, 'crowding into Afternoon pushes price to €90+, got €' + pvClear.market.price[2]);
+  go(g, 'RESULTS');
+  const pv = g.publicView(true);
+  assert.ok(Array.isArray(pv.stats.habitPrice) && pv.stats.habitPrice.length === 4);
+  assert.ok(pv.plans && Array.isArray(pv.plans.hh) && pv.plans.hh.every((x) => Array.isArray(x.shed) && Array.isArray(x.grid)));
+
+  // replayWithRoles returns to LOBBY with replayLevel = 1
+  g.replayWithRoles(1);
+  assert.equal(g.phase, 'LOBBY');
+  assert.equal(g.publicView(true).replayLevel, 1);
+
+  // Hard CPU AI shifts household loads to cheaper slots & matches gas tightly
+  const gHard = new Game('HARD', 'h');
+  gHard.settings.cpuHousehold = 3;
+  gHard.settings.cpuProducer = 2;
+  gHard.settings.cpuGuardian = 1;
+  gHard.settings.cpuDifficulty = 'hard';
+  gHard.start();
+  go(gHard, 'PLAN');
+  gHard.botPlan();
+  const hardHh = gHard.L.hh[0];
+  assert.ok(hardHh.sched.laundry !== 3 || hardHh.sched.bat[3] === -1, 'hard bot avoids or offsets expensive evening');
+
+  // switchRoleInLevel1 rejected in Level 2
+  gHard.jumpToLevel(2);
+  const g2Id = gHard.L.guardian.id;
+  assert.equal(gHard.switchRoleInLevel1(g2Id, 'HOUSEHOLD'), false);
+
+  // disableL1Guardian disables Guardian predict & Level 1 Guardian scoring
+  const gNoG = new Game('NOGD', 'h');
+  gNoG.settings.disableL1Guardian = true;
+  gNoG.addPlayer('H1', 'HOUSEHOLD');
+  gNoG.addPlayer('P1', 'PRODUCER');
+  gNoG.addPlayer('G1', 'GUARDIAN');
+  gNoG.start();
+  go(gNoG, 'PLAN');
+  assert.equal(gNoG.predict(gNoG.L.guardian, 2), 'Grid Guardian is disabled in Level 1');
+  go(gNoG, 'RESULTS');
+  assert.equal(gNoG.publicView(true).results[gNoG.L.guardian.id], undefined, 'no L1 Guardian result when disabled');
+});
+
 console.log(`\n${passed} engine tests passed${process.exitCode ? ' (with failures)' : ''}`);

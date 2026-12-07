@@ -294,6 +294,10 @@
     const { pub, me } = ctx;
     const m = pub.market;
     if (pub.level === 1) {
+      if (pub.settings && pub.settings.disableL1Guardian) {
+        return chassis(`<div class="cm-l1-switch"><p>🚫 Grid Guardian is disabled in Level 1 by the host. Switch to Household or Producer to play this round, or wait for Level 2!</p><div class="cm-l1-btns"><button type="button" class="btn small" data-act="role" data-role="HOUSEHOLD">🏠 Switch to Household</button><button type="button" class="btn small" data-act="role" data-role="PRODUCER">⚡ Switch to Producer</button></div></div>
+          <p class="ds-wait">You will be active as Grid Guardian starting in Level 2…</p>`, 'is-standby');
+      }
       const sel = me.predict;
       const locked = !!me.locked;
       const cards = [0, 1, 2, 3].map((s) => {
@@ -304,7 +308,8 @@
           ${on ? `<span class="ds-flag" data-key="flag${s}">${sym('ds-flag', '', '0 0 30 46')}</span>` : ''}
         </button>`;
       }).join('');
-      return chassis(`${A.panel(`<div class="ds-forecast-head">${coach('Which part of the day will cost the most? <b>Plant your flag.</b>')}</div>
+      return chassis(`<div class="cm-l1-switch"><p>👀 In Level 1, Guardian only guesses the peak price. Want to play actively?</p><div class="cm-l1-btns"><button type="button" class="btn small" data-act="role" data-role="HOUSEHOLD">🏠 Switch to Household</button><button type="button" class="btn small" data-act="role" data-role="PRODUCER">⚡ Switch to Producer</button></div></div>
+        ${A.panel(`<div class="ds-forecast-head">${coach('Which part of the day will cost the most? <b>Plant your flag.</b>')}</div>
           <div class="ds-picks" role="radiogroup" aria-label="Which time of day will be the most expensive?">${cards}</div>
           <p class="ds-foot">Prices move while others plan. You score on the final prices.</p>`, { cls: 'navy ds-forecast', title: 'Peak Price Forecaster' })}
         ${lockBox(ctx, '🔒 Lock my forecast')}`, 'is-forecast');
@@ -323,6 +328,10 @@
     const m = pub.market;
     const strip = `<div class="ds-board" role="list" aria-label="Final price of each time of day">${[0, 1, 2, 3].map((s) => `<div role="listitem">${priceTile(ctx, s)}</div>`).join('')}</div>`;
     if (pub.level === 1) {
+      if (pub.settings && pub.settings.disableL1Guardian) {
+        return chassis(`<div class="cm-l1-switch"><p>🚫 Grid Guardian is disabled in Level 1 by the host. Switch to Household or Producer to play this round, or wait for Level 2!</p><div class="cm-l1-btns"><button type="button" class="btn small" data-act="role" data-role="HOUSEHOLD">🏠 Switch to Household</button><button type="button" class="btn small" data-act="role" data-role="PRODUCER">⚡ Switch to Producer</button></div></div>
+          <p class="ds-wait">You will be active as Grid Guardian starting in Level 2…</p>`, 'is-standby');
+      }
       const peak = Math.max(...m.price);
       const peaks = [0, 1, 2, 3].filter((s) => m.price[s] === peak);
       const pick = me.predict;

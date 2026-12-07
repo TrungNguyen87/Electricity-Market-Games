@@ -148,8 +148,9 @@ On the **Timings** plate use **−** / **+** (10-second steps; 3-second steps fo
 | Everything froze on a phone | Pull down to reload — the phone rejoins with its old role and money. |
 | `EADDRINUSE` / port already in use | Another program uses port 3000: start with `PORT=3100 npm start`. |
 | Host key prompt appears | The server was started with `HOST_KEY=…`. Open `/host?key=<your key>` once; the browser remembers it. |
-| The host screen looks cramped | Make the browser window at least **1366 px wide** (F11). Below 1100 px the layout switches to one column that scrolls. |
-| Start over completely | On the FINAL screen press **↺ Back to lobby** (clears scores), or restart the server. |
+| The host screen looks cramped | The host UI adapts down to smaller laptop/tablet screens; for full side-by-side projector view, use **1280 px+** (F11). |
+| Want to explain roles before starting | Click **🎭 Demo Roles** in the lobby to open the interactive phone simulator on the projector. |
+| Start over or switch roles | Press **↺ Replay level** or **🎭 Pick roles** from Market Cleared / Results, or **↺ Back to lobby** on the Final Podium. |
 
 ## Useful settings (environment variables)
 

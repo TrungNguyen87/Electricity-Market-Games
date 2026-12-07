@@ -70,8 +70,9 @@ try {
   host.send({ t: 'h:setting', key: 'cpuHousehold', value: 2 });
   host.send({ t: 'h:setting', key: 'cpuProducer', value: 0 });
   host.send({ t: 'h:setting', key: 'maxPlayers', value: 10 });
-  await until(() => host.state.settings.planSec === 600 && host.state.settings.cpuHousehold === 2 && host.state.settings.maxPlayers === 10, 2000, 'settings');
-  assert.deepEqual(Object.keys(host.state.settings).sort(), ['auto', 'cpuGuardian', 'cpuHousehold', 'cpuProducer', 'gopacsSec', 'intradaySec', 'liveSlotSec', 'maxPlayers', 'planSec'], JSON.stringify(host.state.settings));
+  host.send({ t: 'h:setting', key: 'cpuDifficulty', value: 'hard' });
+  await until(() => host.state.settings.planSec === 600 && host.state.settings.cpuHousehold === 2 && host.state.settings.maxPlayers === 10 && host.state.settings.cpuDifficulty === 'hard', 2000, 'settings');
+  assert.deepEqual(Object.keys(host.state.settings).sort(), ['auto', 'cpuDifficulty', 'cpuGuardian', 'cpuHousehold', 'cpuProducer', 'disableL1Guardian', 'gopacsSec', 'intradaySec', 'liveSlotSec', 'maxPlayers', 'planSec'], JSON.stringify(host.state.settings));
   ok('h:setting with prototype keys (constructor / __proto__ / toString) does not pollute settings and updates player/CPU controls');
 
   host.send({ t: 'h:next' });
@@ -184,6 +185,15 @@ try {
   const ids = host.state.ticker.map((e) => e.id);
   assert.ok(ids.every((x, i) => Number.isInteger(x) && (i === 0 || x < ids[i - 1])), 'ticker ids: ' + ids);
   ok('sched during CLEARING is refused and the plan stays; soc == plan.socEnd; ticker ids are strictly decreasing ints');
+
+  // 7) h:replayRoles returns to LOBBY with replayLevel set, and Level 1 Guardian can switch role
+  host.send({ t: 'h:replayRoles', level: 1 });
+  await until(() => host.state.phase === 'LOBBY' && host.state.replayLevel === 1, 3000, 'replayRoles lobby');
+  host.send({ t: 'h:next' });
+  await until(() => host.state.phase === 'BRIEF' && host.state.level === 1, 3000, 'L1 brief after replayRoles');
+  G.send({ t: 'role', role: 'HOUSEHOLD' });
+  await until(() => G.me && G.me.role === 'HOUSEHOLD', 2000, 'L1 guardian switched to HOUSEHOLD');
+  ok('h:replayRoles returns to LOBBY and Level 1 Guardian can switch to HOUSEHOLD');
 
   assert.ok(await alive());
   assert.ok(!/Error/.test(srvErr), 'server stderr: ' + srvErr.slice(0, 400));

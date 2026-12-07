@@ -625,9 +625,9 @@
         if (GL.fx) {
           GL.fx.shake(el, { kind: 'clack' });
           GL.fx.burst(el.querySelector('.yd-tray') || el, 'crack');
-          if (GL.fx.haptic) GL.fx.haptic('alarm');
+          if (GL.fx.haptic) GL.fx.haptic('trip');
         }
-        if (ctx.sfx) ctx.sfx.play('alarm');
+        if (ctx.sfx) ctx.sfx.play('zap');
       }
     } catch (e) {
       /* cosmetic */

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import QRCode from 'qrcode';
 // @ts-ignore - JS engine module inside gridlock-live
-import { Game } from './gridlock-live/server/engine.js';
+import { Game, CPU_DIFFICULTIES } from './gridlock-live/server/engine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -123,6 +123,11 @@ function hostAction(ws: TrackedWebSocket, g: any, m: Record<string, any>) {
       const key = String(m.key);
       if (key === 'auto') {
         g.settings.auto = !!m.value;
+      } else if (key === 'disableL1Guardian') {
+        g.settings.disableL1Guardian = !!m.value;
+      } else if (key === 'cpuDifficulty') {
+        const v = String(m.value || '').toLowerCase();
+        if (CPU_DIFFICULTIES.includes(v)) g.settings.cpuDifficulty = v;
       } else if (Object.hasOwn(lim, key)) {
         const [min, max] = lim[key];
         const raw = Number(m.value);
@@ -137,6 +142,9 @@ function hostAction(ws: TrackedWebSocket, g: any, m: Record<string, any>) {
       break;
     case 'h:restart':
       g.restartLevel();
+      break;
+    case 'h:replayRoles':
+      g.replayWithRoles(m.level);
       break;
     case 'h:reset':
       g.reset();
@@ -177,11 +185,16 @@ function playerAction(
     });
   }
   if (m.t === 'role') {
-    if (g.phase !== 'LOBBY') {
-      return sendJson(ws, { t: 'err', msg: 'Roles can only be changed in the lobby' });
+    const role = String(m.role);
+    if (g.phase === 'LOBBY') {
+      g.setRole(id, role);
+      return;
     }
-    g.setRole(id, String(m.role));
-    return;
+    if (g.level === 1 && (g.phase === 'BRIEF' || g.phase === 'PLAN') && p.role === 'GUARDIAN' && (role === 'HOUSEHOLD' || role === 'PRODUCER')) {
+      g.switchRoleInLevel1(id, role);
+      return;
+    }
+    return sendJson(ws, { t: 'err', msg: 'Roles can only be changed in the lobby (or Level 1 for Guardian)' });
   }
   const a = g.L ? g.L.actors.get(id) : null;
   if (!a || p.pending) {

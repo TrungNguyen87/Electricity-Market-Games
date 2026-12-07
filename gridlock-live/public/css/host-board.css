@@ -119,6 +119,8 @@
 .hb-btn.btn:hover { filter: brightness(1.07); }
 .hb-btn.btn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 0 #7a5410; }
 .hb-replay.btn { flex: none; white-space: nowrap; }
+.hb-strip-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+.hb-demo-btn.btn { min-height: 40px !important; padding: 4px 12px !important; font-size: 16px !important; white-space: nowrap; }
 .hb-ready { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 4) calc(var(--u) * 10); border-radius: 14px; background: rgba(0, 0, 0, .22); box-shadow: inset 0 0 0 1px rgba(243, 220, 142, .25); min-height: calc(var(--u) * 58); }
 .hb-ready.is-empty { justify-content: center; font-size: max(18px, calc(var(--u) * 22)); color: #b8c3e0; }
 .hb-ready-hd { flex: none; display: inline-flex; align-items: center; gap: 8px; }
@@ -267,8 +269,8 @@
 
 /* ---------- 9. side panel: Game master card, brass controls, meeple roster, cause and effect ---------- */
 .h-side:has(> .hb-side) { overflow: auto; }
-.hb-side { display: flex; flex-direction: column; gap: 12px; padding-right: 2px; }
-.hb-gm { position: relative; max-height: 44vh; overflow: auto; padding: 12px 18px 16px; color: #2b1d05; border-radius: 6px; border: 2px solid #8a6a22;
+.hb-side { display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+.hb-gm { position: relative; max-height: 42vh; overflow: auto; padding: 10px 14px 12px; color: #2b1d05; border-radius: 6px; border: 2px solid #8a6a22;
   background: radial-gradient(circle at 12px 12px, #6a4f14 0 2px, transparent 3px), radial-gradient(circle at calc(100% - 12px) 12px, #6a4f14 0 2px, transparent 3px), repeating-linear-gradient(0deg, rgba(120, 90, 30, .05) 0 2px, transparent 2px 6px), linear-gradient(180deg, #f9efd6, #f0e0b8 60%, #e6d29c);
   box-shadow: inset 0 0 0 4px rgba(255, 244, 200, .65), inset 0 0 36px rgba(138, 106, 34, .25), 0 6px 16px rgba(0, 0, 0, .4); }
 .hb-gm::after { content: ""; position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; background: linear-gradient(135deg, transparent 50%, #c9ae6c 50%, #e8d7a4); border-top-left-radius: 6px; box-shadow: -2px -2px 4px rgba(0, 0, 0, .15); }
@@ -278,10 +280,16 @@
 .hb-gm p { margin: 6px 0; font-size: 18px; line-height: 1.4; }
 .hb-gm-ask { padding: 8px 12px; border-left: 6px solid #b4642f; border-radius: 0 8px 8px 0; background: rgba(180, 100, 47, .14); font-weight: 800; color: #5a2a0a; }
 .hb-gm-tip { padding-top: 8px; border-top: 2px dashed rgba(90, 66, 16, .45); color: #5b4a1e; }
-.hb-ctl { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: linear-gradient(180deg, #3a414d, #262b34); box-shadow: inset 0 0 0 2px #8a6a22, 0 6px 14px rgba(0, 0, 0, .35); color: #e8ecf8; }
-.hb-ctl-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.hb-ctl .btn.small { min-height: 44px; padding: 6px 12px; font-size: 18px; }
-.hb-ctl .hb-go.btn { min-height: 72px; font-size: 22px; background: linear-gradient(180deg, #fff0b0, #e8c25c 50%, #b98621); width: 100%; border-radius: 16px; }
+.hb-ctl { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: linear-gradient(180deg, #3a414d, #262b34); box-shadow: inset 0 0 0 2px #8a6a22, 0 6px 14px rgba(0, 0, 0, .35); color: #e8ecf8; }
+.hb-ctl-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.hb-ctl .btn.small { min-height: 40px; padding: 4px 6px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb-ctl .hb-go.btn { min-height: 56px; font-size: 20px; background: linear-gradient(180deg, #fff0b0, #e8c25c 50%, #b98621); width: 100%; border-radius: 16px; }
+.hb-more { border-top: 1px dashed rgba(243, 220, 142, .3); padding-top: 6px; }
+.hb-more summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 10px; font-weight: 800; font-size: 16px; color: #f4e3b0; background: rgba(15, 22, 48, .55); border: 1px solid rgba(201, 162, 74, .45); }
+.hb-more summary::-webkit-details-marker { display: none; }
+.hb-more[open] summary i { transform: rotate(180deg); }
+.hb-more-body { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.hb-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .hb-levels .btn.is-on { color: #f4e3b0; text-shadow: 0 -1px 0 #000; background: linear-gradient(180deg, #2a3140, #121722); box-shadow: inset 0 0 0 2px #ffc83d, 0 0 10px rgba(255, 200, 70, .5); }
 .hb-auto { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: #cdd7f2; cursor: pointer; min-height: 44px; }
 .hb-auto input { -webkit-appearance: none; appearance: none; flex: none; width: 30px; height: 30px; border-radius: 8px; margin: 0; cursor: pointer; position: relative; background: #0f1630; box-shadow: inset 0 0 0 3px #c9a24a, inset 0 3px 6px rgba(0, 0, 0, .6); }

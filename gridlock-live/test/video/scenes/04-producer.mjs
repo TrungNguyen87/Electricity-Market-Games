@@ -1,7 +1,7 @@
 // 04 - The Producer: weather strip, sun / wind / gas, the brass lever, Auto-fit, lock-in, the clearing promise,
 //      then Level 3: the Fix-It Bazaar (cracked bricks, cheaper bricks from neighbours, "All fixed!") and a short live grid (ramp up gas).
 import { host, phone } from '../layouts.mjs';
-import { quickJoin, addBots, rosterIs, lock, autofit, hostSend, freezeTimers, extendLive, keepLive, press, sleep } from '../kit.mjs';
+import { quickJoin, addBots, rosterIs, lock, autofit, hostSend, freezeTimers, extendLive, keepLive, press, tapLevel, sleep } from '../kit.mjs';
 
 export default {
   id: '04',
@@ -84,7 +84,7 @@ export default {
     // ───────── Level 3: the Fix-It Bazaar ─────────
     const more = await addBots(d, [['Greta', 'HOUSEHOLD'], ['Femke', 'HOUSEHOLD']]); // join "for the next level"
     Object.assign(bots, more);
-    await d.tap('host', '[data-act="level"][data-level="3"]', { caption: 'Level 3 adds the **Fix-It Bazaar**. The Game Master jumps to Level 3.', narration: 'Level 3 adds the Fix-It Bazaar, a market where players repair their promises. The Game Master jumps to Level 3.', pre: 900 });
+    await tapLevel(d, 3, { caption: 'Level 3 adds the **Fix-It Bazaar**. The Game Master jumps to Level 3.', narration: 'Level 3 adds the Fix-It Bazaar, a market where players repair their promises. The Game Master jumps to Level 3.', pre: 900 });
     await d.tap('host', '#gl-modal-ok', { pre: 900 }); // the host asks first (in-page dialog)
     await d.phase('BRIEF', { level: 3 });
     await rosterIs(d, 5);
@@ -119,8 +119,10 @@ export default {
     await d.beat(1.8);
     await d.tap('p1', '.bz-stall.is-best .bz-buy', { pre: 700 });
     await d.beat(1.8);
-    await d.tap('p1', '.bz-stall.is-best .bz-buy', { pre: 700 });
-    await d.beat(1.2);
+    if (await d.frame('p1').locator('.bz-stall.is-best .bz-buy').count()) {
+      await d.tap('p1', '.bz-stall.is-best .bz-buy', { pre: 700 });
+      await d.beat(1.2);
+    }
     await d.snap('fixed');
     await d.caption('**All fixed!** Every hole is repaired, so there is no penalty fee.', { narration: 'All fixed! Every hole is repaired, so you will not pay a penalty fee later.' });
     await d.spotArea('p1', '.bz-stamp', { ms: 2800, pad: 10 }).catch(() => {});

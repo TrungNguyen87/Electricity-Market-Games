@@ -46,7 +46,9 @@ then shows what changes as the difficulty rises.
    mission    prices move live   prices lock in                                                            real time
 ```
 
-When you are happy with your plan, tap the lock button at the bottom of your screen (**🔒 I'm done** for a Household, **🔒 Lock in my plan** for a Producer, **🔒 Lock my forecast** or **👍 Ready** for the Guardian; **✅ Done trading** / **✅ Done** in the Fix-It Bazaar and cable phases). If everybody is locked in and Auto-advance is on, the game moves on early. You can tap **Locked in - tap to change** to edit again until the Game Master closes the phase.
+When you are happy with your plan, tap the compact floating **`✓ I'm done`** pill at the bottom-right of your screen (`✅ Done trading` / `✅ Done` in later phases). If everybody is locked in and **Auto-advance** is checked (unchecked by default), the game moves on early. You can tap **`✅ Locked · Tap to edit`** to edit again until the Game Master closes the phase.
+
+> **Feedback cues:** Tripping your home fuse (`4/3`) triggers an electric **⚡ ZAP!** sound, phone vibration, and dims rooms in your house cutaway until you fix it.
 
 ---
 
@@ -98,9 +100,12 @@ You are the **facilitator**, not a player. You press the big button, read the sh
 | **⏸ Pause / ▶ Resume** | freezes the timer; phones show a "Game paused" banner | someone has a question, a phone needs rejoining |
 | **+30 s / −10 s** | adds or removes time in the current phase | people are still deciding / everyone is waiting |
 | **📣 Announce** | puts a message on the news tape (up to 140 characters) | cheer, hint, "Households: look at the Evening price!" |
-| **↺ Replay level** | restarts the current level from its briefing (the level's score is replaced, not doubled) | a bad first round, or to practise |
+| **↺ Replay level / 🎭 Pick roles** | restarts the current level (same roles) or returns to the lobby to re-pick roles (scores for that level are replaced, not doubled) | from Market Cleared or Results when the room wants another try or wants to swap Level 1 Guardians |
+| **🎭 Demo Roles** | opens an interactive phone simulator for Household, Producer, and Guardian | in the lobby before starting, to show controls live |
+| **📊 Load & Prices / ⚖️ Price Settlement / 👤 Inspect Players** | Results tabs showing demand-shift vs. price charts, merit-order price settlement, and each player's exact phone choices | on Results (and Final Podium) during debrief |
+| **CPU AI (`Easy` / `Normal` / `Hard`)** | sets how competitively CPU bots shift loads and bid gas | in the lobby Setup & Timings card |
 | **Level 1 · 2 · 3 · 4** | jumps to that level's briefing | skip levels with an experienced group, or repeat one |
-| **Auto-advance** | moves on when the timer ends or everybody is locked in (and about 20 s after the market clears) | on = flowing game; off = you press the big button for every step (the live-grid slots still run on their own timer: use Pause to hold them) |
+| **Auto-advance** *(off by default)* | moves on when the timer ends or everybody is locked in | off (default) = you control every transition; on = flowing automatic pacing |
 | **Players list** | role, connection dot, 🔒 locked, ⭐ stars | find who is not ready |
 | **▶ Replay clearing / 🎴 Replay reveal** | replays the clearing animation / the story card | the "wow" moment was missed |
 

@@ -97,16 +97,27 @@
     const addr = esc(url.replace(/\/join\/.*/, ''));
 
     const tiles = (code || '····').split('').map((c, i) => `<span class="hf-tile" style="--i:${i}">${esc(c)}</span>`).join('');
+    const replayBanner = pub.replayLevel
+      ? `<div class="hf-replay-banner" role="status">↺ Replaying <b>Level ${pub.replayLevel}</b> · Players can switch roles now</div>`
+      : '';
     const hero = `<header class="hf-hero">
       <div class="hf-hero-t">
         <div class="hf-kicker">Welcome to the market</div>
         <h1 class="hf-title gl-brass-text">GridLock Live</h1>
         <p class="hf-sub">Four short rounds. One electricity grid. Everybody plays.</p>
-        <div class="hf-codebox"><span class="hf-codelab">Room code</span><div class="hf-code" role="img" aria-label="Room code ${esc(code.split('').join(' '))}">${tiles}</div></div>
-        <div class="hf-addr"><span>Open this address on your phone</span><b>${addr}</b></div>
-        <button type="button" class="hf-link" data-act="editurl">🔧 Phones can't connect? Change the address</button>
+        ${replayBanner}
+        <div class="hf-hero-join">
+          <div class="hf-codebox"><span class="hf-codelab">Room code</span><div class="hf-code" role="img" aria-label="Room code ${esc(code.split('').join(' '))}">${tiles}</div></div>
+          <div class="hf-hero-addr">
+            <div class="hf-addr"><span>Open on your phone</span><b>${addr}</b></div>
+            <div class="hf-hero-acts">
+              <button type="button" class="hf-link" data-act="editurl">🔧 Change address</button>
+              <button type="button" class="hf-link is-demo" data-act="sim:open">🎭 Demo Roles</button>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="hf-qrcard"><div class="hf-qr"><img alt="QR code to join" src="/api/qr?text=${encodeURIComponent(url)}"></div><b class="hf-qrcap">Scan with your camera</b></div>
+      <button type="button" class="hf-qrcard" data-act="floor:qrZoom" title="Click to zoom QR code" aria-label="Zoom QR code to scan from the back of the room"><div class="hf-qr"><img alt="QR code to join" src="/api/qr?text=${encodeURIComponent(url)}"></div><b class="hf-qrcap">🔍 Scan / Zoom</b></button>
     </header>`;
 
     const roleCards = ROLES.map((k) => {
@@ -123,17 +134,25 @@
           + (totalRole > shown + shownCpu ? `<b class="hf-stk-more">+${totalRole - shown - shownCpu}</b>` : '')
         : `<span class="hf-stk ghost" aria-hidden="true">${A.meeple('#8c95a6', { size: 'l' })}</span>`;
       const tag = totalRole ? `${c} human · ${cpu} CPU` : 'Auto-filled by 1 CPU if empty';
+      const obsPill = k === 'GUARDIAN' && (!pub.replayLevel || pub.replayLevel === 1)
+        ? `<span class="hf-rc-obs">${st.disableL1Guardian ? '🚫 Disabled in L1 · Active L2–L4' : '👀 L1 Observer · L2–L4 Active'}</span>`
+        : '';
       return `<div class="hf-rolecard" style="--rc:${roleColor(k)}" role="group" aria-label="${ROLE[k].name}: ${plural(c, 'human', 'humans')}, ${plural(cpu, 'CPU', 'CPUs')}">
-        <div class="hf-rc-hd"><span class="hf-rc-ic" aria-hidden="true">${ROLE[k].icon}</span><b>${ROLE[k].name}</b></div>
-        <small class="hf-rc-tag">${tag}</small>
-        <div class="hf-rc-stack" aria-hidden="true">${stack}</div>
+        <div class="hf-rc-top">
+          <div class="hf-rc-hd"><span class="hf-rc-ic" aria-hidden="true">${ROLE[k].icon}</span><b>${ROLE[k].name}</b></div>
+          <b class="hf-rc-count" aria-hidden="true">${totalRole}</b>
+        </div>
+        <div class="hf-rc-mid">
+          <div class="hf-rc-stack" aria-hidden="true">${stack}</div>
+          <div class="hf-rc-meta"><small class="hf-rc-tag">${tag}</small>${obsPill}</div>
+        </div>
         <div class="hf-rc-cpu" aria-label="CPU count for ${ROLE[k].name}">
           <span>🤖 CPU</span>
           <button type="button" class="hf-knob sm" data-act="set" data-key="${cpuKey}" data-v="${Math.max(lo, cpu - step)}" aria-label="Remove CPU ${ROLE[k].name}"${cpu <= lo ? ' disabled' : ''}>−</button>
           <output aria-label="${cpu} CPUs">${cpu}</output>
           <button type="button" class="hf-knob sm" data-act="set" data-key="${cpuKey}" data-v="${Math.min(hi, cpu + step)}" aria-label="Add CPU ${ROLE[k].name}"${cpu >= hi ? ' disabled' : ''}>+</button>
         </div>
-        <b class="hf-rc-count" aria-hidden="true">${totalRole}</b></div>`;
+      </div>`;
     }).join('');
 
     const seats = players.map((p) => {
@@ -151,11 +170,35 @@
       ${n ? `<ul class="hf-seats">${seats}</ul>` : `<div class="hf-wait"><span class="hf-wait-m" aria-hidden="true">${A.meeple('#8c95a6', { size: 'l' })}</span><b>${cpuTotal ? `${cpuTotal} CPU ${cpuTotal === 1 ? 'player' : 'players'} ready` : 'Waiting for players…'}</b><small>${cpuTotal ? 'Scan the QR code to add human players, or press START GAME to play with CPUs.' : 'Scan the code with your phone camera to take a seat, or add CPUs above.'}</small></div>`}
       ${n <= 12 ? '<p class="hf-roster-f">Add CPUs to each role above, or leave empty seats to auto-fill with robots 🤖. Best with about 3 Households, 3 Producers and 1 Guardian.</p>' : ''}</section>`;
 
-    const plate = `<aside class="hf-plate gl-panel iron" aria-label="Game setup and timings"><div class="gl-panel-head"><span class="gl-plaque">Setup &amp; Timings</span></div>
-      ${setRow(st, 'Max players', 'maxPlayers', '👥', '')}${setRow(st, 'Planning', 'planSec', '📝')}${setRow(st, 'Fix-It Bazaar', 'intradaySec', '🛒')}${setRow(st, 'Cable crunch', 'gopacsSec', '🔌')}${setRow(st, 'Live grid per slot', 'liveSlotSec', '⚡')}
-      <label class="hf-auto" title="Moves on when the timer ends or all are ready. Turn off to step by hand."><input type="checkbox" data-act="auto"${st.auto ? ' checked' : ''}> <span>Auto-advance <small class="gl-sr">Moves on when the timer ends or all are ready.</small></span></label></aside>`;
+    const diff = ['easy', 'normal', 'hard'].includes(st.cpuDifficulty) ? st.cpuDifficulty : 'normal';
+    const diffRow = `<div class="hf-diff" role="group" aria-label="CPU AI difficulty">
+      <span class="hf-diff-l">🤖 CPU AI</span>
+      <div class="hf-diff-btns">${['easy', 'normal', 'hard'].map((d) => `<button type="button" class="hf-diff-b${diff === d ? ' is-on' : ''}" data-act="setstr" data-key="cpuDifficulty" data-v="${d}" aria-pressed="${diff === d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>
+    </div>`;
 
-    return wrap('hf-lobby', `hf-lobby hf-d-${dens}`, `${hero}<section class="hf-roles" aria-label="Seats by role">${roleCards}</section><div class="hf-lobby-b">${roster}${plate}</div>`);
+    const plate = `<aside class="hf-plate gl-panel iron" aria-label="Game setup and timings"><div class="gl-panel-head"><span class="gl-plaque">Setup &amp; Timings</span></div>
+      <div class="hf-set-grid">
+        ${setRow(st, 'Max players', 'maxPlayers', '👥', '')}${diffRow}${setRow(st, 'Planning', 'planSec', '📝')}${setRow(st, 'Bazaar', 'intradaySec', '🛒')}${setRow(st, 'Cable', 'gopacsSec', '🔌')}${setRow(st, 'Live slot', 'liveSlotSec', '⚡')}
+      </div>
+      <div class="hf-toggles">
+        <label class="hf-auto" title="Moves on when the timer ends or all are ready. Turn off to step by hand."><input type="checkbox" data-act="auto"${st.auto ? ' checked' : ''}> <span>Auto-advance</span></label>
+        <label class="hf-auto" title="Hide Guardian forecast in Level 1; Guardian starts active in Level 2."><input type="checkbox" data-act="disableL1Guardian"${st.disableL1Guardian ? ' checked' : ''}> <span>Disable L1 Guardian</span></label>
+      </div></aside>`;
+
+    const qrModal = S.qrZoom
+      ? `<div id="hf-qr-modal" class="gl-modal hf-qr-ov" role="dialog" aria-modal="true" aria-label="Zoomed QR code" data-act="floor:qrClose">
+          <div class="hf-qr-zoom" data-act="floor:qrStay">
+            <div class="hf-qr-zimg"><img alt="Large QR code to join" src="/api/qr?text=${encodeURIComponent(url)}"></div>
+            <div class="hf-qr-zmeta">
+              <div class="hf-code">${tiles}</div>
+              <b>${addr}</b>
+            </div>
+            <button type="button" class="btn small bad" data-act="floor:qrClose">✕ Close</button>
+          </div>
+        </div>`
+      : '';
+
+    return wrap('hf-lobby', `hf-lobby hf-d-${dens}`, `${hero}<section class="hf-roles" aria-label="Seats by role">${roleCards}</section><div class="hf-lobby-b">${roster}${plate}</div>${qrModal}`);
   }
 
   // ═════════════════════════════════════════════════ BRIEF ═════════════════════════════════════════════════
@@ -577,6 +620,9 @@
       </div>`);
   }
   GL.host.actions['floor:focus'] = { click(d) { const s = Number(d.slot); S.gop.pin = S.gop.pin === s ? -1 : clamp(s, 0, 3); } };
+  GL.host.actions['floor:qrZoom'] = { click() { S.qrZoom = true; } };
+  GL.host.actions['floor:qrClose'] = { click(d, H, e) { if (e && e.target && e.target.closest && e.target.closest('[data-act="floor:qrStay"]') && !e.target.closest('[data-act="floor:qrClose"]')) return false; S.qrZoom = false; } };
+  GL.host.actions['floor:qrStay'] = { click() { return false; } };
 
   // paired relief: the golden arc between an East dot and a West dot, a toast, ding + coin (once per relief increase, never per broadcast)
   function pairFx(pub, s, d) {
@@ -639,7 +685,7 @@
     const stepOf = (p, i) => {
       if (!p) return `<div class="hf-step r${i + 1} empty"><div class="hf-who"><span class="hf-gm" aria-hidden="true">${A.meeple('#8c95a6', { size: 'l' })}</span><b class="hf-pn">—</b></div><div class="hf-block"><b aria-hidden="true">${i + 1}</b></div></div>`;
       const col = roleColor(p.role);
-      return `<div class="hf-step r${i + 1}" data-key="st-${esc(p.id)}" aria-label="Place ${i + 1}: ${esc(p.name)}, ${p.stars} stars, ${esc(GL.signed(p.total))}">
+      return `<div class="hf-step r${i + 1} is-click" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(p.id)}" title="Inspect ${esc(p.name)}'s screen" data-key="st-${esc(p.id)}" aria-label="Place ${i + 1}: ${esc(p.name)}, ${p.stars} stars, ${esc(GL.signed(p.total))}">
         <div class="hf-who">${i === 0 ? '<svg class="hf-crown" viewBox="0 0 48 34" aria-hidden="true" focusable="false"><use href="#hf-crown"/></svg>' : ''}<span class="hf-gm" style="--rc:${col}">${A.meeple(col, { size: 'l', shadow: true })}</span>
           <b class="hf-pn" title="${esc(p.name)}">${esc(p.name)}</b><span class="hf-role" style="--rc:${col}">${(ROLE[p.role] || {}).icon || ''} ${ROLE_SHORT[p.role] || ''}</span>
           <span class="hf-ps">${star()}<b>${p.stars}</b></span>${A.coin(GL.signed(p.total), { kind: p.total < 0 ? 'minus' : 'plus', size: 'm', cls: 'hf-pc2' })}</div>
@@ -649,21 +695,22 @@
     const winners = ROLES.map((k) => {
       const w = all.filter((p) => p.role === k)[0];
       const col = roleColor(k);
-      return `<article class="hf-win" style="--rc:${col}" aria-label="Best ${esc(ROLE[k].name)}: ${w ? esc(w.name) : 'nobody'}"><span class="hf-win-m" aria-hidden="true">${w ? A.meeple(col, { size: 'm', shadow: true }) : A.meeple('#8c95a6', { size: 'm' })}</span>
+      return `<article class="hf-win${w ? ' is-click' : ''}" ${w ? `role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(w.id)}" title="Inspect ${esc(w.name)}'s screen"` : ''} style="--rc:${col}" aria-label="Best ${esc(ROLE[k].name)}: ${w ? esc(w.name) : 'nobody'}"><span class="hf-win-m" aria-hidden="true">${w ? A.meeple(col, { size: 'm', shadow: true }) : A.meeple('#8c95a6', { size: 'm' })}</span>
         <div class="hf-win-t"><small>${ROLE[k].icon} Best ${ROLE_SHORT[k]}</small><b>${w ? esc(w.name) : 'A robot took this seat'}</b></div>
         ${w ? `<span class="hf-ps">${star()}<b>${w.stars}</b></span>` : ''}</article>`;
     }).join('');
     const rest = all.slice(3);
     const CAP = 12, CAPC = 8; // projector: ranks 4..15 (4..11 on a short screen); everybody is listed with stars in the side panel
-    const chips = rest.slice(0, CAP).map((p, i) => `<li class="hf-rk${i >= CAPC ? ' late' : ''}" data-key="rk-${esc(p.id)}"><b class="hf-rk-n">${i + 4}</b>${meeple(p.role, 's')}<span class="hf-rk-t" title="${esc(p.name)}">${esc(p.name)}</span><span class="hf-rk-s">${star()}${p.stars}</span><span class="hf-rk-e">${esc(GL.signed(p.total))}</span></li>`).join('')
+    const chips = rest.slice(0, CAP).map((p, i) => `<li class="hf-rk is-click${i >= CAPC ? ' late' : ''}" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(p.id)}" title="Inspect ${esc(p.name)}'s screen" data-key="rk-${esc(p.id)}"><b class="hf-rk-n">${i + 4}</b>${meeple(p.role, 's')}<span class="hf-rk-t" title="${esc(p.name)}">${esc(p.name)}</span><span class="hf-rk-s">${star()}${p.stars}</span><span class="hf-rk-e">${esc(GL.signed(p.total))}</span></li>`).join('')
       + (rest.length > CAP ? `<li class="hf-rk-more big">+ ${rest.length - CAP} more players</li>` : '') + (rest.length > CAPC ? `<li class="hf-rk-more c">+ ${rest.length - CAPC} more players</li>` : '');
     const shelf = GL.host.reveal && typeof GL.host.reveal.cards === 'function' ? GL.host.reveal.cards(pub, H, { size: 's' }) : '';
+    const pm = GL.host.reveal && typeof GL.host.reveal.playerModal === 'function' ? GL.host.reveal.playerModal(pub, H) : '';
     return wrap('hf-final', `hf-fin hf-d-${dens}${rest.length ? ' has-rest' : ''}${shelf ? ' has-shelf' : ''}`, `
-      <header class="hf-fhero"><div class="hf-fttl"><span class="hf-kicker">The day is over</span><h1 class="hf-title gl-brass-text">The Podium</h1><p class="hf-sub">Most stars wins. Ties are settled in euros.</p></div>
+      <header class="hf-fhero"><div class="hf-fttl"><span class="hf-kicker">The day is over</span><h1 class="hf-title gl-brass-text">The Podium</h1><p class="hf-sub">Most stars wins. Ties are settled in euros.</p>${all.length ? `<button type="button" class="btn sm" data-act="reveal:inspect" data-id="${esc(all[0].id)}" style="margin-top:8px">👤 Inspect Players</button>` : ''}</div>
         ${n ? podium : `<div class="hf-nopl"><b>Nobody played this time.</b><span>Press “Back to lobby” to start again.</span></div>`}${confetti()}</header>
       <div class="hf-fb"><section class="hf-wins" aria-label="Best of each role">${winners}</section>
         ${rest.length ? `<section class="hf-rest" aria-label="Everybody else"><h2 class="hf-h"><span>Everybody else</span><b>${rest.length}</b></h2><ol>${chips}</ol></section>` : ''}
-        ${shelf ? `<div class="hf-shelf">${shelf}</div>` : ''}</div>`);
+        ${shelf ? `<div class="hf-shelf">${shelf}</div>` : ''}</div>${pm}`);
   }
 
   // ───────────────────────── registrations (merge, never replace) ─────────────────────────

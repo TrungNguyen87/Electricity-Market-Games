@@ -53,4 +53,5 @@ Level 3 adds **the Fix-It Bazaar (`INTRADAY`)** and **the Weather Radar**:
     - **Expected answer:** Selling in the Bazaar gives **guaranteed cash** (`€30–€110`) with zero risk; holding the battery is a bet that an unannounced surprise (like the **Morning haze**) will create a shortage in `LIVE` where injecting pays **`price + €100`**, though it earns €0 if the grid stays calm.
   - *"Guardian: when was pre-booking reserve at €100 worth it compared to €150 live?"*
     - **Expected answer:** Pre-booking at **€100** saves **€50** per brick whenever you expect unrepaired holes or weather risk (like the Evening wind lull if cracks remained unfixed), but wasted €100 if the slot ended up balanced at **50.00 Hz**.
-- **Action:** Press **▶ Level 4** when ready for the finale!
+- **Debrief & Charts:** Open **📊 Load & Prices**, **⚖️ Price Settlement**, and **👤 Inspect Players** to show which Producers repaired their cracked bricks in the Bazaar vs. paid €190 live, and which Households sold battery bricks early vs. held for the Morning haze.
+- **Action:** Press **▶ Level 4** when ready for the finale — or **↺ Replay level** / **🎭 Pick roles** to replay Level 3!
