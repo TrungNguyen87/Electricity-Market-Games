@@ -91,6 +91,28 @@ html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;backgrou
 .term .cur{display:inline-block;width:14px;height:28px;background:#d7e3ff;vertical-align:-5px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 
+/* mission briefing card (shown right after title card: Goal, Role, Actions, Why) */
+#mission{position:absolute;left:0;right:0;top:72px;bottom:158px;z-index:35;display:grid;place-items:center;background:rgba(11,16,32,.92);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .45s ease}
+#mission.on{opacity:1}
+#mission .mc-box{width:1620px;max-width:94vw;border-radius:24px;background:linear-gradient(160deg,#162144,#0f1733);border:3px solid var(--brass);box-shadow:0 24px 70px rgba(0,0,0,.7);padding:34px 44px}
+#mission .mc-hd{display:flex;align-items:baseline;justify-content:space-between;gap:24px;border-bottom:2px solid rgba(224,184,78,.28);padding-bottom:18px;margin-bottom:26px}
+#mission .mc-kick{font-size:21px;letter-spacing:3.5px;text-transform:uppercase;color:var(--brass);font-weight:800}
+#mission h2{margin:6px 0 0;font-size:48px;line-height:1.1;font-weight:900;color:#fff}
+#mission .mc-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+#mission .mc-cell{border-radius:18px;background:rgba(11,16,32,.68);border:2px solid #33437d;padding:22px 26px}
+#mission .mc-cell.g{border-color:#e0b84e}
+#mission .mc-cell.r{border-color:#5ea8ff}
+#mission .mc-cell.a{border-color:#35d07f}
+#mission .mc-cell.w{border-color:#ff8a4c}
+#mission .mc-lbl{font-size:20px;letter-spacing:2px;text-transform:uppercase;font-weight:900;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+#mission .mc-cell.g .mc-lbl{color:#ffd966}
+#mission .mc-cell.r .mc-lbl{color:#8ec5ff}
+#mission .mc-cell.a .mc-lbl{color:#7fe3a4}
+#mission .mc-cell.w .mc-lbl{color:#ffb07a}
+#mission .mc-txt{font-size:29px;line-height:1.34;color:#eef2ff;font-weight:600}
+#mission .mc-txt b{color:#ffd966;font-weight:800}
+#mission .mc-txt em{font-style:normal;color:#7fe3a4;font-weight:800}
+
 /* finger cursor */
 #cursor{position:absolute;left:0;top:0;z-index:50;width:64px;height:64px;pointer-events:none;opacity:0;transition:transform .6s cubic-bezier(.3,.8,.3,1),opacity .25s}
 #cursor svg{width:64px;height:64px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
@@ -106,6 +128,7 @@ html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;backgrou
 <div id="terms"></div>
 <div id="cursor"><svg viewBox="0 0 64 64"><path d="M22 6c-3 0-5 2-5 5v26l-5-5c-2-2-5-1-6 1s0 4 1 5l15 17c3 3 6 4 10 4h8c7 0 12-5 12-12V32c0-2-2-4-4-4s-4 2-4 4v-3c0-2-2-4-4-4s-4 2-4 4v-3c0-2-2-4-4-4s-4 2-4 4V11c0-3-2-5-5-5z" fill="#fff" stroke="#111" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div id="cap" class="off"><div id="capstep" class="none"><small>STEP</small><span></span></div><div id="captext"></div></div>
+<div id="mission"></div>
 <div id="card"><div class="in"><div class="logo"><i>&#9889;</i>GRIDLOCK LIVE</div><div class="kick"></div><h1></h1><div class="sub"></div><div class="next"></div><div class="dots"></div></div></div>
 <script>
 (() => {
@@ -174,6 +197,13 @@ html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;backgrou
       c.classList.add('on');
     },
     cardOff() { $('#card').classList.remove('on'); },
+    mission(o) {
+      const m = $('#mission');
+      const cell = (cls, lbl, txt) => '<div class="mc-cell ' + cls + '"><div class="mc-lbl">' + lbl + '</div><div class="mc-txt">' + mark(txt || '') + '</div></div>';
+      m.innerHTML = '<div class="mc-box"><div class="mc-hd"><div><div class="mc-kick">' + esc(o.kicker || 'Mission Briefing') + '</div><h2>' + esc(o.title || '') + '</h2></div></div><div class="mc-grid">' + cell('g', '🎯 Goal', o.goal) + cell('r', '🎭 Role &amp; Responsibility', o.role) + cell('a', '⚡ What You Can Do', o.actions) + cell('w', '💡 Why It Matters', o.why) + '</div></div>';
+      m.classList.add('on');
+    },
+    missionOff() { $('#mission').classList.remove('on'); },
     // free-standing info panel: html is trusted (authored in scenes)
     panel(id, html, o = {}) {
       let p = document.getElementById('pn-' + id);

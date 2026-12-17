@@ -18,9 +18,9 @@
     { id: 'RESULTS', phase: 'RESULTS', level: 1, title: '8. Day Over', label: '8. Results' },
   ];
 
-  const SIM_SOLAR = [0, 3, 4, 0];
-  const SIM_WIND = [2, 1, 1, 1];
-  const OTHER_HH = [1, 2, 1, 2]; // second household in the simulated town
+  const SIM_SOLAR = [0, 2, 3, 0];
+  const SIM_WIND = [4, 2, 1, 0];
+  const OTHER_HH = [2, 2, 2, 1]; // second household in the simulated town
   const OTHER_GAS = [0, 0, 0, 1];
 
   const S = {
@@ -88,8 +88,10 @@
 
   function computeMarket(hhGrid) {
     const demand = [0, 1, 2, 3].map((s) => hhGrid[s] + OTHER_HH[s]);
-    const gasCommitted = [0, 1, 2, 3].map((s) => S.pr.gas[s] + OTHER_GAS[s]);
     const renew = [0, 1, 2, 3].map((s) => SIM_SOLAR[s] + SIM_WIND[s]);
+    const gasCommitted = [0, 1, 2, 3].map((s) =>
+      S.role === 'PRODUCER' ? S.pr.gas[s] + OTHER_GAS[s] : Math.max(S.pr.gas[s] + OTHER_GAS[s], Math.max(0, demand[s] - renew[s])),
+    );
     const price = [0, 0, 0, 0];
     const gasNeed = [0, 0, 0, 0];
     const stacks = [0, 1, 2, 3].map((s) => {
@@ -239,7 +241,7 @@
         spare: [0, 1, 1, 1],
         gasSpare: [1, 1, 1, 1],
         bought: [0, 0, 0, 0],
-        ledger: { da: prEst, intraday: S.pr.intradayNet, fuel: -90, standby: 0, regulation: S.pr.liveNet, bounty: S.pr.gopNet },
+        ledger: { da: prEst, intraday: S.pr.intradayNet, fuel: -70, standby: 0, regulation: S.pr.liveNet, bounty: S.pr.gopNet },
         net: prEst + S.pr.intradayNet + S.pr.liveNet + S.pr.gopNet,
         gopCaps: [0, 1, 1, 0],
         assistCap: 2,

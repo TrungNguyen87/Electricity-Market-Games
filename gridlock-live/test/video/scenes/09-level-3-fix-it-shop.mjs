@@ -13,13 +13,13 @@ export default {
   next: 'Level 4: Master of the Grid',
   steps: 10,
   posterAt: 38,
-  intro: 'Welcome to Level 3, The Fix-It Shop. A weather radar now warns players about forecast changes ahead of time, and the Fix-It Bazaar lets you repair broken promises before delivery.',
+  intro: 'Welcome to Level 3: The Fix-It Shop.',
   outro: 'That is Level 3. Up next is the grand finale: Level 4, Master of the Grid.',
   async run(d) {
     await d.layout([host(20, 66, 'big', 1, 'Game Master: the big screen'), phone('p1', 1500, 96, 0.9, 'Marit · Producer')]);
     let bots;
     await d.title({
-      min: 3.5,
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -36,9 +36,20 @@ export default {
       },
     });
 
+    await d.missionCard({
+      kicker: 'Level 3 · The Fix-It Shop',
+      title: 'Repair Broken Promises Before Delivery',
+      goal: 'Fix **cracked bricks** cheaply and **pre-book reserves** before the live grid starts.',
+      role: 'Producers buy missing bricks; Homes & spares **sell**; Guardian **pre-books** backup.',
+      actions: 'Buy cheapest offers (**€30–€110**), list spare bricks, or pre-book vault crates (**€100**).',
+      why: 'Fixing a hole now for **€60** avoids a **€190 penalty** — and stops a live blackout!',
+      caption: 'Level 3 goal: **use the Weather Radar & Fix-It Bazaar** to fix problems before they hit the grid.',
+      narration: 'Your goal is to repair broken weather promises before delivery. When the radar warns of a wind drop, Producers get cracked bricks. Buying a neighbour’s spare brick for sixty euros avoids a one hundred and ninety euro penalty, while the Guardian can pre-book reserves at one hundred euros.',
+    });
+
     await tapLevel(d, 3, {
       caption: 'Level 3 · **The Fix-It Shop**. New toys: the **Weather Radar** and **Fix-It Bazaar**.',
-      narration: 'Level 3 is the Fix-It Shop. It adds a weather radar and an intraday market floor where players trade bricks to repair broken promises.',
+      narration: 'Let us jump in and see how the Weather Radar and the Fix-It Bazaar work together.',
       pre: 800,
     });
     await d.tap('host', '#gl-modal-ok', { pre: 800 });

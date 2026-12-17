@@ -83,7 +83,7 @@
   async function loadInfo() {
     try { H.info = await (await fetch('/api/info')).json(); } catch { H.info = { lan: [], needsKey: false }; }
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-    const rawBase = store.get('gl.base') || H.info.publicUrl || (local && H.info.lan[0]) || location.origin;
+    const rawBase = H.info.publicUrl || store.get('gl.base') || (local && H.info.lan[0]) || location.origin;
     H.joinBase = String(rawBase || '').trim().replace(/\/+$/, '');
   }
 

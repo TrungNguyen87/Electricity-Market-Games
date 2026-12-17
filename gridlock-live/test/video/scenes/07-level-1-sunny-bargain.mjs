@@ -13,13 +13,13 @@ export default {
   next: 'Level 2: The Cloud Surprise',
   steps: 9,
   posterAt: 36,
-  intro: 'Welcome to Level 1, The Sunny Bargain. Only one market exists today: the daily price auction, where the cheapest energy bricks fill each hour first.',
+  intro: 'Welcome to Level 1: The Sunny Bargain.',
   outro: 'That completes Level 1. Next up is Level 2, where real-world weather brings surprises to the live grid.',
   async run(d) {
     await d.layout([host(20, 66, 'big', 1, 'Game Master: the big screen'), phone('p1', 1500, 96, 0.9, 'Sanne · Household')]);
     let bots;
     await d.title({
-      min: 3.5,
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -37,9 +37,20 @@ export default {
       },
     });
 
+    await d.missionCard({
+      kicker: 'Level 1 · The Sunny Bargain',
+      title: 'Beat the Evening Peak Without Crowding the Sun',
+      goal: 'Homes cut their bill; Producers avoid **€100 imports**; Guardian **guesses the peak**.',
+      role: 'Everyone plans **day-ahead**: shift loads, switch on gas, or predict the dearest hour.',
+      actions: 'Move EV & laundry out of Evening, use your **battery**, and watch live towers.',
+      why: 'If **everybody** moves to sunny Afternoon, solar runs out and Afternoon jumps to ==€90 gas==!',
+      caption: 'Level 1 goal: **escape the €90 evening** without creating a brand-new €90 spike at noon!',
+      narration: 'Here is your goal. Households lower their bill, Producers match demand with gas to avoid one hundred euro imports, and the Guardian predicts the peak. Watch closely: if everybody rushes into the sunny afternoon, free solar runs out and the afternoon spikes to ninety euros.',
+    });
+
     await d.tap('host', '[data-act="next"]', {
       caption: 'Level 1 · **The Sunny Bargain**. Only one market exists today: the **daily price auction**.',
-      narration: 'In Level 1, the Game Master starts planning. Only one market exists today: the daily price auction, and the weather forecast is perfect.',
+      narration: 'The Game Master starts planning. Only one market runs today: the daily price auction, with a perfect weather forecast.',
       pre: 900,
     });
     await d.phase('PLAN', { level: 1 });
@@ -52,8 +63,8 @@ export default {
     await d.tap('p1', '[data-act="house:slot"][data-slot="2"]', { pre: 600 });
     await d.tap('p1', '[data-act="house:ev"]', { pre: 700 });
     await d.tap('p1', '[data-act="house:evMove"][data-from="3"]', {
-      caption: 'Moving the car and laundry to **Afternoon** drops the evening price.',
-      narration: 'She moves her evening car charge and laundry into the free afternoon solar hours, while other players and producers update their plans live.',
+      caption: 'Moving all EVs & laundry to **Afternoon** crowds out solar and spikes the price!',
+      narration: 'Look at what happens when Sanne, Pieter, and Greta all move their car and laundry into Afternoon: Evening drops, but Afternoon runs out of free solar and jumps to ninety euros!',
       pre: 700,
     });
     await d.tap('p1', '[data-act="house:laundry"]', { pre: 700 });

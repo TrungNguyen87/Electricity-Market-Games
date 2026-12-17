@@ -16,13 +16,13 @@ export default {
   endSub: 'You have seen all four levels. Open **http://localhost:3000/host** and play with your room!',
   steps: 8,
   posterAt: 36,
-  intro: 'Welcome to Level 4, Master of the Grid. All previous markets return, and now a physical transmission cable connects East and West.',
+  intro: 'Welcome to Level 4: Master of the Grid.',
   outro: 'That completes all four levels of GridLock Live. Gather your room, balance your players and CPUs, and have fun.',
   async run(d) {
     await d.layout([host(20, 66, 'big', 1, 'Game Master: the big screen'), phone('p1', 1500, 96, 0.9, 'Lotte · Grid Guardian')]);
     let bots;
     await d.title({
-      min: 3.5,
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -39,9 +39,20 @@ export default {
       },
     });
 
+    await d.missionCard({
+      kicker: 'Level 4 · Master of the Grid',
+      title: 'Solve East–West Cable Congestion Together',
+      goal: 'Keep the **East–West cable** below its limit so no producer gets cut off.',
+      role: 'Guardian sets the **bounty**; East & West players act in **paired relief**.',
+      actions: 'Raise the **GOPACS bounty**, soak up power on the **exporter side**, **inject** on the other.',
+      why: 'Power cannot teleport: if the bounty is too low, helpers stay home and the cable **trips**!',
+      caption: 'Level 4 goal: **relieve overloaded wires** by pairing East and West actions with the right bounty.',
+      narration: 'Your goal is to prevent East to West cable overloads. Sunny East wants to export cheap power to busy West, but the cable has a strict limit. The Grid Guardian must set a bounty high enough to attract paired East and West helpers, otherwise the cable trips.',
+    });
+
     await tapLevel(d, 4, {
       caption: 'Level 4 · **Master of the Grid**. New toy: the **East–West Cable**.',
-      narration: 'Level 4 is Master of the Grid. Power cannot teleport: a transmission cable connects the sunny East and the busy West.',
+      narration: 'Let us jump in, where a physical transmission cable now connects sunny East and busy West.',
       pre: 800,
     });
     await d.tap('host', '#gl-modal-ok', { pre: 800 });

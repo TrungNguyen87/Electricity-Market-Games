@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Game, clearSlot, allocate, NAIVE, SMART, COST, SOC_CAP, FUSE_MAX, BAT_START, TICKER_KINDS, householdPlan } from '../server/engine.js';
+import { Game, clearSlot, allocate, NAIVE, SMART, CROWD, COST, GAS_FUEL, STANDBY, SOC_CAP, FUSE_MAX, BAT_START, TICKER_KINDS, householdPlan, fleetFor } from '../server/engine.js';
 
 let passed = 0;
 const t = (name, fn) => {
@@ -46,18 +46,19 @@ t('merit order: renewables first, gas sets price, import last', () => {
 });
 
 console.log('level 1 - day ahead');
-t('shifting load to the sunny slot cuts the household bill and the price', () => {
+t('shifting load to the sunny slot cuts the household bill and evening gas dispatch', () => {
   const g = room(['HOUSEHOLD', 'PRODUCER', 'GUARDIAN']);
   go(g, 'PLAN');
   const h = g.L.hh[0];
   const p = g.L.prod[0];
   g.autoFit(p);
-  const naiveEvening = g.computeMarket().price[3];
-  assert.equal(naiveEvening, COST.gas, 'naive evening needs gas');
+  const naiveMk = g.computeMarket();
+  assert.equal(naiveMk.price[3], COST.gas, 'naive evening needs gas');
   assert.equal(g.setSched(h, SMART), null);
   g.autoFit(p);
   const mk = g.computeMarket();
-  assert.ok(mk.price[3] < naiveEvening, 'evening price drops when load leaves');
+  assert.ok(mk.stacks[3].gas.acc < naiveMk.stacks[3].gas.acc, 'evening gas dispatch drops when load leaves');
+  assert.ok(mk.stacks[3].gas.acc >= 1 && mk.price[3] === COST.gas, 'evening still dispatches gas');
   assert.equal(mk.price[2], COST.solar);
 });
 t('EV cannot charge twice in the same slot', () => {
@@ -242,7 +243,7 @@ function toGopacs() {
   }
   assert.equal(g.level, 4);
   go(g, 'PLAN');
-  g.L.hh.forEach((h) => g.setSched(h, SMART));
+  g.L.hh.forEach((h) => g.setSched(h, CROWD));
   g.L.prod.forEach((p) => g.autoFit(p));
   go(g, 'INTRADAY');
   g.advance();
@@ -350,7 +351,8 @@ t("bots' NAIVE / SMART scheds (no bat/hems keys) give byte-identical loads throu
     for (let s = 0; s < 4; s++) assert.equal(g.loadOf(h, s), legacyLoad(sc, s));
   }
   assert.deepEqual(householdPlan(NAIVE).grid, [2, 1, 1, 3]);
-  assert.deepEqual(householdPlan(SMART).grid, [1, 2, 3, 1]);
+  assert.deepEqual(householdPlan(SMART).grid, [2, 2, 2, 1]);
+  assert.deepEqual(householdPlan(CROWD).grid, [1, 2, 3, 1]);
 });
 t('householdPlan is defensive: undefined / null / junk / short / non-array bat all behave like "no battery"', () => {
   const ev = [2, 1];
@@ -953,6 +955,172 @@ t('defaults (auto=false, cpuDifficulty=normal), adaptive crowding, hard AI, repl
   assert.equal(gNoG.predict(gNoG.L.guardian, 2), 'Grid Guardian is disabled in Level 1');
   go(gNoG, 'RESULTS');
   assert.equal(gNoG.publicView(true).results[gNoG.L.guardian.id], undefined, 'no L1 Guardian result when disabled');
+});
+
+t('solo conflict (Hc=1) & adaptive crowding across player counts (Hc=1..10)', () => {
+  // Solo player piling everything into Afternoon overflows solar (2) into €90 gas!
+  const g1 = room(['HOUSEHOLD', 'PRODUCER']);
+  go(g1, 'PLAN');
+  g1.setSched(g1.L.hh[0], CROWD);
+  g1.autoFit(g1.L.prod[0]);
+  assert.ok(g1.computeMarket().price[2] >= 90, 'solo crowding into Afternoon triggers €90 gas, got €' + g1.computeMarket().price[2]);
+  // Spreading loads keeps Afternoon at €0 and earns >= 2 stars
+  g1.setSched(g1.L.hh[0], SMART);
+  g1.autoFit(g1.L.prod[0]);
+  assert.equal(g1.computeMarket().price[2], COST.solar, 'solo spreading keeps Afternoon at €0');
+  go(g1, 'RESULTS');
+  assert.ok([...g1.players.values()].find((p) => p.role === 'HOUSEHOLD').lastResult.stars >= 2);
+
+  // Adaptive fleet scales cleanly from Hc=1 to Hc=10
+  for (const n of [1, 2, 3, 4, 5, 10]) {
+    const fl = fleetFor(n);
+    const afternoonRenew = fl.solar[2] + fl.wind[2];
+    assert.ok(afternoonRenew >= n + 1, `Hc=${n}: Afternoon renewables (${afternoonRenew}) fit base + shifted load`);
+    if (n >= 2 && n !== 3) assert.ok(2 * n > afternoonRenew, `Hc=${n}: everyone putting 2 bricks in Afternoon (${2 * n}) overflows renewables (${afternoonRenew}) into €90 gas`);
+    assert.ok(3 * n > afternoonRenew, `Hc=${n}: piling (3n=${3 * n}) overflows Afternoon renewables (${afternoonRenew}) into gas`);
+  }
+
+  // Exact classroom scenario: 1 human + 3 CPU consumers + 2 CPU producers
+  for (const diff of ['easy', 'normal', 'hard']) {
+    const g4 = new Game('U1C3', 'h');
+    g4.settings.cpuHousehold = 3;
+    g4.settings.cpuProducer = 2;
+    g4.settings.cpuDifficulty = diff;
+    g4.addPlayer('Human', 'HOUSEHOLD');
+    g4.start();
+    const t0 = Date.now();
+    g4.advance(t0 + 100); // BRIEF -> PLAN
+    g4.setSched(g4.L.hh[0], CROWD);
+    g4.touch();
+    for (let k = 1; k <= 4; k++) g4.botPlanTick(t0 + 5000 * k);
+    const mk = g4.computeMarket();
+    assert.ok(mk.price[2] >= 90, `1H+3CPU+2P (${diff}): moving loads to Afternoon dispatches €90 gas, got €${mk.price[2]}`);
+  }
+});
+
+t('CPU conflict creation, live botPlanTick adaptation, and gas recomputation', () => {
+  // 1 human + 1 Normal CPU: when human also piles into Afternoon, Afternoon spikes to €90
+  const gNorm = new Game('NORM', 'h');
+  gNorm.settings.cpuHousehold = 1;
+  gNorm.settings.cpuProducer = 1;
+  gNorm.settings.cpuDifficulty = 'normal';
+  gNorm.addPlayer('H1', 'HOUSEHOLD');
+  gNorm.start();
+  go(gNorm, 'PLAN');
+  gNorm.setSched(gNorm.L.hh[0], CROWD);
+  gNorm.recomputeBotGas();
+  assert.ok(gNorm.computeMarket().price[2] >= 90, '1 human + 1 Normal CPU crowding Afternoon triggers €90 spike');
+
+  // 1 human + 1 Hard CPU: botPlanTick reacts after 4s and recomputeBotGas lowers Evening gas when demand leaves Evening
+  const gH = new Game('HLIV', 'h');
+  gH.settings.cpuHousehold = 1;
+  gH.settings.cpuProducer = 1;
+  gH.settings.cpuDifficulty = 'hard';
+  gH.addPlayer('H1', 'HOUSEHOLD');
+  gH.start();
+  const t0 = Date.now();
+  gH.advance(t0 + 100); // BRIEF -> PLAN
+  const gasBefore = gH.L.prod[0].gas[3];
+  gH.setSched(gH.L.hh[0], SMART); // human moves out of Evening
+  gH.touch();
+  gH.botPlanTick(t0 + 5000);
+  const gasAfter = gH.L.prod[0].gas[3];
+  assert.ok(gasAfter < gasBefore, `recomputeBotGas reduces Evening gas (${gasBefore} -> ${gasAfter})`);
+});
+
+await import('../public/js/hems.js');
+t('matrix: Level 1 Afternoon conflict triggers €90 gas across all (H, C, difficulty) & HEMS Lowest Bill, while spreading keeps <= €10', () => {
+  const HEMS = globalThis.GL.hems;
+  const pairs = [[1, 0], [1, 1], [1, 5], [2, 0], [5, 5], [10, 10]];
+  for (const [h, c] of pairs) {
+    for (const diff of ['easy', 'normal', 'hard']) {
+      // A) HEMS "Lowest Bill" or manual CROWD -> Afternoon hits €90 gas
+      const g = new Game('MX', 'h');
+      g.settings.cpuHousehold = c;
+      g.settings.cpuDifficulty = diff;
+      for (let i = 0; i < h; i++) g.addPlayer('H' + i, 'HOUSEHOLD');
+      g.start();
+      const t0 = Date.now();
+      g.advance(t0 + 100); // BRIEF -> PLAN
+      const mk0 = g.computeMarket();
+      assert.equal(mk0.price[2], COST.solar, `${h}H+${c}C(${diff}): initial Afternoon is €0, got €${mk0.price[2]}`);
+      assert.ok(mk0.price[3] >= COST.gas, `${h}H+${c}C(${diff}): initial Evening is >= €90, got €${mk0.price[3]}`);
+
+      const hemsPlan = HEMS.plan('price', { price: mk0.price });
+      for (let i = 0; i < h; i++) g.setSched(g.L.hh[i], hemsPlan);
+      g.touch();
+      const mkLive = g.computeMarket();
+      assert.equal(mkLive.price[2], COST.gas, `${h}H+${c}C(${diff}) HEMS live PLAN: Afternoon jumps to €90 gas, got €${mkLive.price[2]}`);
+      assert.ok(mkLive.stacks[2].gas.acc > 0, `${h}H+${c}C(${diff}) HEMS live PLAN: gas dispatched`);
+
+      g.botPlanTick(t0 + 5000);
+      const mkTick = g.computeMarket();
+      assert.equal(mkTick.price[2], COST.gas, `${h}H+${c}C(${diff}) after botPlanTick: Afternoon stays €90 gas`);
+
+      g.advance(t0 + 6000); // CLEARING
+      const mkClear = g.computeMarket();
+      assert.equal(mkClear.price[2], COST.gas, `${h}H+${c}C(${diff}) CLEARING: Afternoon stays €90 gas`);
+      assert.ok(mkClear.stacks[2].gas.acc > 0, `${h}H+${c}C(${diff}) CLEARING: gas dispatched`);
+
+      // B) Spreading loads (avoiding Afternoon crowding) keeps Afternoon <= €10 with 0 gas dispatched
+      const gS = new Game('MS', 'h');
+      gS.settings.cpuHousehold = c;
+      gS.settings.cpuDifficulty = diff;
+      for (let i = 0; i < h; i++) gS.addPlayer('H' + i, 'HOUSEHOLD');
+      gS.start();
+      gS.advance(t0 + 100);
+      for (let i = 0; i < h; i++) gS.setSched(gS.L.hh[i], c === 0 && (h === 1 || i % 2 === 0) ? SMART : { ev: [0, 1], laundry: 0 });
+      gS.touch();
+      assert.ok(gS.computeMarket().price[2] <= COST.wind, `${h}H+${c}C(${diff}) SMART PLAN: Afternoon <= €10`);
+      assert.equal(gS.computeMarket().stacks[2].gas.acc, 0, `${h}H+${c}C(${diff}) SMART PLAN: 0 gas`);
+      gS.advance(t0 + 6000);
+      assert.ok(gS.computeMarket().price[2] <= COST.wind, `${h}H+${c}C(${diff}) SMART CLEARING: Afternoon <= €10`);
+      assert.equal(gS.computeMarket().stacks[2].gas.acc, 0, `${h}H+${c}C(${diff}) SMART CLEARING: 0 gas`);
+    }
+  }
+});
+
+t('Evening always dispatches gas (adaptive to Hc) & Producer-vs-Producer Cournot conflict', () => {
+  // 1) Across n=1,2,5,10,20, even when all homes spread (SMART), Evening still dispatches gas
+  for (const n of [1, 2, 5, 10, 20]) {
+    const fl = fleetFor(n, 1);
+    const eveNeed = n - fl.wind[3];
+    assert.ok(eveNeed >= 1, `Hc=${n}: SMART Evening demand (${n}) exceeds wind (${fl.wind[3]}) -> ${eveNeed} gas needed`);
+  }
+
+  // 2) Gas operating margin: €90 clearing - €70 GAS_FUEL = +€20/brick vs -€20 STANDBY
+  assert.equal(COST.gas - GAS_FUEL, 20);
+  assert.equal(STANDBY, 20);
+
+  // 3) Competitive Producer-vs-Producer conflict: 1 Human Producer + 1 Normal CPU Producer
+  const gP = new Game('PROD', 'h');
+  gP.settings.cpuHousehold = 2;
+  gP.settings.cpuProducer = 1;
+  gP.settings.cpuDifficulty = 'normal';
+  gP.addPlayer('P1', 'PRODUCER');
+  gP.start();
+  go(gP, 'PLAN');
+  const hp = gP.L.prod.find((x) => x.human);
+  const cp = gP.L.prod.find((x) => !x.human);
+  assert.ok(cp.gas[3] >= 1, `CPU producer claims its share of Evening gas (${cp.gas[3]})`);
+  const eveNeed = gP.demandOf(3) - gP.renewFleet(3);
+  assert.ok(cp.gas[3] < eveNeed, 'CPU producer leaves room for human producer instead of passively covering 100%');
+
+  // If human commits 0 gas -> imports happen!
+  gP.setGas(hp, 3, 0);
+  assert.ok(gP.computeMarket().stacks[3].import > 0, 'human committing 0 gas causes €100 imports');
+
+  // If human over-commits max gas -> pro-rata split leaves idle standby waste!
+  gP.setGas(hp, 3, hp.fleet.gas[3]);
+  const mkOver = gP.computeMarket();
+  assert.ok(mkOver.stacks[3].gas.off > mkOver.stacks[3].gas.acc, 'over-committing against CPU causes idle standby gas');
+
+  // If human matches exact remaining share -> 0 imports, 0 idle standby, positive operating profit!
+  gP.setGas(hp, 3, eveNeed - cp.gas[3]);
+  go(gP, 'RESULTS');
+  assert.equal(gP.L.stats.imports, 0);
+  assert.equal(hp.wasted, 0);
+  assert.ok(hp.ledger.da + hp.ledger.fuel > 0, 'matched gas earns positive operating profit');
 });
 
 console.log(`\n${passed} engine tests passed${process.exitCode ? ' (with failures)' : ''}`);

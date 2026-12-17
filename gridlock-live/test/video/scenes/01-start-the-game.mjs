@@ -26,6 +26,7 @@ export default {
     ]);
 
     await d.title({
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -33,6 +34,17 @@ export default {
         await d.page.evaluate(() => window.__stage.term.open('t', { x: 180, y: 76, w: 1560, h: 846, title: 'Terminal' }));
         await d.page.evaluate(() => window.__stage.term.prompt('t', '~/Electricity-Market-Games'));
       },
+    });
+
+    await d.missionCard({
+      kicker: 'Tutorial 01 · Setup & Lobby',
+      title: 'Start a Balanced Classroom Room',
+      goal: 'Open the projector lobby and connect **phones or CPUs** into a balanced room.',
+      role: 'You are the **Game Master** setting up the live market on one computer.',
+      actions: 'Start the server, share the **QR code**, balance roles, and set **CPU difficulty**.',
+      why: 'Every role depends on the others — missing a role means nobody feels the ==supply-vs-demand== tension.',
+      caption: 'Goal: **set up a balanced room** so every player sees how their choices affect the whole grid.',
+      narration: 'Before you touch a button, here is your goal. As Game Master, you open the projector lobby and build a balanced room with Households, Producers, and a Grid Guardian. If a role is missing, nobody feels the market tension, so you can reassign roles or add smart CPUs.',
     });
 
     // ───────── the terminal ─────────

@@ -22,7 +22,7 @@ export default {
     const send = (m) => d.frame('p1').evaluate((x) => window.GL.player.send(x), m);
     const fit = () => { autofit(bots.Daan); autofit(bots.Marit); };
     await d.title({
-      min: 3.5,
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -43,6 +43,17 @@ export default {
         await d.until('p1', () => !!document.querySelector('.ds-forecast'));
         await sleep(1200);
       },
+    });
+
+    await d.missionCard({
+      kicker: 'Tutorial 05 · Grid Guardian',
+      title: 'Protect 50 Hz & Prevent Blackouts',
+      goal: 'Keep the whole country at ==50.00 Hz== with **0 blackouts**, **0 cable trips**, and low spend.',
+      role: 'You are the **Grid Operator** — the only player responsible for the entire national grid.',
+      actions: 'Predict peak hours (L1), **pre-book** or fire **reserves** (L2–L3), and set **cable bounties** (L4).',
+      why: 'Letting frequency hit **49.6 / 50.4 Hz** blacks out the country (**€100 fine each**); low bounties trip cables!',
+      caption: 'Your mission: **stop blackouts before they happen** while keeping your reserve budget lean.',
+      narration: 'Here is your mission as the Grid Guardian. You protect the whole country from blackouts and cable trips while keeping your budget lean. You predict peaks in Level 1, pre-book or fire backup reserves in Levels 2 and 3, and set cable bounties high enough in Level 4 so helpers actually show up.',
     });
     await d.snap('l1');
 

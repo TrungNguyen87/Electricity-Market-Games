@@ -665,54 +665,95 @@
     </section>`;
   }
 
-  function meritOrderChart(pub, slot) {
+  function meritOrderChart(pub) {
     const m = pub.market || {};
-    const stacks = (m.stacks || [])[slot] || {};
-    const st = pub.stats || {};
-    const dem = arr4(m.demand)[slot];
-    const hab = Array.isArray(st.habitDemand) && st.habitDemand.length === 4 ? arr4(st.habitDemand)[slot] : dem;
-    const price = arr4(m.price)[slot];
-    const tiers = [
-      { key: 'solar', label: '☀ Solar', price: 0, off: n0(stacks.solar && stacks.solar.off), acc: n0(stacks.solar && stacks.solar.acc), col: '#4f9a3a' },
-      { key: 'wind', label: '≋ Wind', price: 10, off: n0(stacks.wind && stacks.wind.off), acc: n0(stacks.wind && stacks.wind.acc), col: '#2f7fc0' },
-      { key: 'gas', label: '🔥 Gas', price: 90, off: n0(stacks.gas && stacks.gas.off), acc: n0(stacks.gas && stacks.gas.acc), col: '#e07b24' },
-      { key: 'import', label: '⚡ Import', price: 100, off: n0(stacks.import), acc: n0(stacks.import), col: '#d9383a' },
+    const stacks = m.stacks || [];
+    const dem = arr4(m.demand);
+    const pr = arr4(m.price);
+    // Textbook Merit Order Effect palette + proportional ascending step heights
+    const tierDefs = [
+      { key: 'solar', label: 'Solar', price: 0, hFrac: 0.18, col: '#24c4c1' },
+      { key: 'wind', label: 'Wind', price: 10, hFrac: 0.36, col: '#30a2a7' },
+      { key: 'gas', label: 'Gas', price: 90, hFrac: 0.78, col: '#4c8286' },
+      { key: 'import', label: 'Import', price: 100, hFrac: 0.92, col: '#c44d56' },
     ];
-    let cum = 0;
-    const totalSup = Math.max(dem, hab, tiers.reduce((a, t) => a + t.off, 0), 4);
-    const W = 760, H = 300, padL = 64, padR = 30, padT = 30, padB = 48;
+    const hOfPrice = (p) => (p >= 100 ? 0.92 : p >= 90 ? 0.78 : p >= 10 ? 0.36 : 0.18);
+
+    const W = 860, H = 325, padL = 62, padR = 24, padT = 42, padB = 46;
     const plotW = W - padL - padR, plotH = H - padT - padB;
-    const xOf = (b) => padL + (b / totalSup) * plotW;
-    const yOf = (p) => padT + plotH - (p / 105) * plotH;
-    const rects = tiers.map((t) => {
-      if (t.off <= 0) return '';
-      const x0 = xOf(cum), w = Math.max(2, xOf(cum + t.off) - x0);
-      const y = yOf(t.price);
-      const h = Math.max(14, padT + plotH - y);
-      cum += t.off;
+    const base = padT + plotH;
+    const slotW = plotW / 4;
+    const slotPad = 18;
+    const innerW = slotW - slotPad * 2;
+
+    const yTicks = [
+      { p: 0, hFrac: 0.18, lbl: '€0' },
+      { p: 10, hFrac: 0.36, lbl: '€10' },
+      { p: 90, hFrac: 0.78, lbl: '€90' },
+      { p: 100, hFrac: 0.92, lbl: '€100' },
+    ].map((t) => {
+      const y = (base - t.hFrac * plotH).toFixed(1);
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(34,68,71,0.09)"/><text x="${padL - 8}" y="${(+y + 4).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="#224447">${t.lbl}</text>`;
+    }).join('');
+
+    const slotsSvg = [0, 1, 2, 3].map((s) => {
+      const st = stacks[s] || {};
+      const xStart = padL + s * slotW + slotPad;
+      const tiers = tierDefs.map((t) => ({
+        ...t,
+        off: t.key === 'import' ? n0(st.import) : n0(st[t.key] && st[t.key].off),
+        acc: t.key === 'import' ? n0(st.import) : n0(st[t.key] && st[t.key].acc),
+      })).filter((t) => t.off > 0);
+      const totalSup = Math.max(1, dem[s], tiers.reduce((a, t) => a + t.off, 0));
+      const xOfB = (b) => xStart + (b / totalSup) * innerW;
+
+      let cum = 0;
+      const blocks = tiers.map((t) => {
+        const x0 = xOfB(cum), w = Math.max(2, xOfB(cum + t.off) - x0);
+        const h = t.hFrac * plotH, y = base - h;
+        const wAcc = t.acc > 0 ? Math.max(2, (t.acc / t.off) * w) : 0;
+        const wIdle = Math.max(0, w - wAcc);
+        cum += t.off;
+        return `<g>
+          ${wAcc > 0 ? `<rect x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${wAcc.toFixed(1)}" height="${h.toFixed(1)}" fill="${t.col}"/>` : ''}
+          ${wIdle > 0.5 ? `<rect x="${(x0 + wAcc).toFixed(1)}" y="${y.toFixed(1)}" width="${wIdle.toFixed(1)}" height="${h.toFixed(1)}" fill="${t.col}" fill-opacity="0.45"/>` : ''}
+          ${w >= 32 ? `<text x="${(x0 + w / 2).toFixed(1)}" y="${(y + h / 2 + 4).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${t.label}</text>` : ''}
+        </g>`;
+      }).join('');
+
+      const xDem = xOfB(dem[s]);
+      const ySpot = base - hOfPrice(pr[s]) * plotH;
+      const div = s > 0 ? `<line x1="${(padL + s * slotW).toFixed(1)}" y1="${padT - 8}" x2="${(padL + s * slotW).toFixed(1)}" y2="${base}" stroke="rgba(34,68,71,0.16)" stroke-dasharray="4 4"/>` : '';
+      const spotLblX = Math.max(xStart + 36, Math.min(xStart + innerW - 36, (xStart + xDem) / 2));
+      const demLblX = Math.max(xStart + 36, Math.min(xStart + innerW - 36, xDem));
+
       return `<g>
-        <rect x="${x0.toFixed(1)}" y="${(t.price === 0 ? padT + plotH - 16 : y).toFixed(1)}" width="${w.toFixed(1)}" height="${(t.price === 0 ? 16 : h).toFixed(1)}" fill="${t.col}" fill-opacity="0.82" stroke="${INK}" stroke-width="2" rx="4"/>
-        <text x="${(x0 + w / 2).toFixed(1)}" y="${(t.price === 0 ? padT + plotH - 22 : Math.max(padT + 14, y - 6)).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${INK}">${t.label} €${t.price} (${t.acc}/${t.off})</text>
+        ${div}
+        <text x="${(xStart + innerW / 2).toFixed(1)}" y="${padT - 14}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#14203a">${SI[s]} ${SL[s]} · €${pr[s]}</text>
+        ${blocks}
+        ${dem[s] > 0 ? `<line x1="${xStart.toFixed(1)}" y1="${ySpot.toFixed(1)}" x2="${xDem.toFixed(1)}" y2="${ySpot.toFixed(1)}" stroke="#224447" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="${spotLblX.toFixed(1)}" y="${(ySpot - 7).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#224447">Spot €${pr[s]}</text>
+        <line x1="${xDem.toFixed(1)}" y1="${ySpot.toFixed(1)}" x2="${xDem.toFixed(1)}" y2="${base}" stroke="#224447" stroke-width="2" stroke-dasharray="5 4"/>
+        <circle cx="${xDem.toFixed(1)}" cy="${ySpot.toFixed(1)}" r="4" fill="#224447"/>` : `<circle cx="${xDem.toFixed(1)}" cy="${base}" r="4" fill="#224447"/>`}
+        <text x="${demLblX.toFixed(1)}" y="${base + 16}" text-anchor="middle" font-size="11" font-weight="800" fill="#224447">Demand (${dem[s]})</text>
       </g>`;
     }).join('');
-    const xDem = xOf(dem).toFixed(1), xHab = xOf(hab).toFixed(1), yPr = yOf(price).toFixed(1);
-    const tabs = [0, 1, 2, 3].map((s) => `<button type="button" class="btn sm${s === slot ? ' active' : ''}" data-act="reveal:slot" data-slot="${s}">${SI[s]} ${SL[s]} (€${arr4(m.price)[s]})</button>`).join('');
-    return `<section class="rv-chart-wrap gl-panel plain" aria-label="Dynamic price settlement">
-      <div class="rv-chart-head"><h3>⚖️ How dynamic prices settled (${SL[slot]})</h3><div class="rv-slot-tabs">${tabs}</div></div>
-      <p class="rv-chart-sub">Supply lines up cheapest-first (merit order). Everyone pays the price of the <b>last brick needed</b> to meet demand: <b>€${price}</b>.</p>
-      <svg class="rv-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Merit order curve for ${SL[slot]}">
-        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="${INK}" stroke-width="2"/>
-        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="${INK}" stroke-width="2"/>
-        ${[0, 10, 50, 90, 100].map((p) => `<line x1="${padL}" y1="${yOf(p).toFixed(1)}" x2="${W - padR}" y2="${yOf(p).toFixed(1)}" stroke="rgba(43,29,5,0.1)"/><text x="${padL - 8}" y="${(yOf(p) + 4).toFixed(1)}" text-anchor="end" font-size="12" font-weight="700" fill="#7a4a22">€${p}</text>`).join('')}
-        ${rects}
-        ${hab !== dem ? `<line x1="${xHab}" y1="${padT}" x2="${xHab}" y2="${padT + plotH}" stroke="#8c7d65" stroke-width="2.5" stroke-dasharray="5 4"/><text x="${xHab}" y="${padT - 8}" text-anchor="middle" font-size="12" font-weight="700" fill="#6b5d47">Old habit (${hab})</text>` : ''}
-        <line x1="${xDem}" y1="${padT}" x2="${xDem}" y2="${padT + plotH}" stroke="#14203a" stroke-width="3.5"/>
-        <text x="${xDem}" y="${padT + 14}" text-anchor="middle" font-size="13" font-weight="900" fill="#14203a">Demand: ${dem}</text>
-        <line x1="${padL}" y1="${yPr}" x2="${W - padR}" y2="${yPr}" stroke="#d2374a" stroke-width="3" stroke-dasharray="7 4"/>
-        <circle cx="${xDem}" cy="${yPr}" r="7" fill="#ffd23a" stroke="${INK}" stroke-width="2.5"/>
-        <rect x="${W - padR - 118}" y="${Math.max(padT, +yPr - 26)}" width="114" height="24" rx="6" fill="#d2374a"/>
-        <text x="${W - padR - 61}" y="${Math.max(padT + 16, +yPr - 9)}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">Clearing: €${price}</text>
-        <text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="13" font-weight="800" fill="${INK}">Cumulative supply bricks (cheapest → most expensive)</text>
+
+    return `<section class="rv-chart-wrap gl-panel plain" aria-label="Merit Order Effect">
+      <div class="rv-chart-head"><h3>⚖️ Merit Order Effect</h3><div class="rv-chart-note">All 4 hours on one timeline — the last brick needed sets the Spot Price.</div></div>
+      <svg class="rv-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Merit Order Effect across all four time slots">
+        <defs>
+          <marker id="rv-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#111827"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" rx="10"/>
+        ${yTicks}
+        ${slotsSvg}
+        <line x1="${padL}" y1="${base}" x2="${padL}" y2="${padT - 10}" stroke="#111827" stroke-width="2.2" marker-end="url(#rv-arr)"/>
+        <line x1="${padL}" y1="${base}" x2="${W - padR + 10}" y2="${base}" stroke="#111827" stroke-width="2.2" marker-end="url(#rv-arr)"/>
+        <text x="16" y="${padT + plotH / 2}" text-anchor="middle" font-size="12" font-weight="800" fill="#111827" transform="rotate(-90 16 ${padT + plotH / 2})">Cost per brick (€)</text>
+        <text x="${W - padR}" y="${base + 34}" text-anchor="end" font-size="12" font-weight="800" fill="#111827">Supply / Demand (bricks)</text>
       </svg>
     </section>`;
   }
@@ -824,7 +865,7 @@
     const mainBody = R.viewTab === 'chart'
       ? loadPriceChart(pub)
       : R.viewTab === 'settle'
-        ? meritOrderChart(pub, R.settleSlot)
+        ? meritOrderChart(pub)
         : `<div class="rv-main${hideGuard ? ' cols-3' : ''}">${cols.map((c) => roleCol(pub, c.role, c.list, lim(c.role), roomy)).join('')}${overallCol(pub, lim('ALL'))}</div>${gridHealth(pub)}${marketStrip(pub)}`;
     return `<div class="rv-stage${R.compact ? ' compact' : ''}" data-level="${pub.level}"><div class="rv-table gl-wood shelf">
       <header class="rv-head"><div class="rv-banner"><span class="rv-banner-in"><b class="rv-day">Day over!</b><span class="rv-lv">Level ${pub.level} · ${esc(pub.levelName || LEVEL_NAMES[pub.level] || '')}</span></span></div>

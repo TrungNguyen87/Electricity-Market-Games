@@ -19,7 +19,7 @@ export default {
     let bots;
     const send = (m) => d.frame('p1').evaluate((x) => window.GL.player.send(x), m);
     await d.title({
-      min: 3.5,
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -39,6 +39,17 @@ export default {
         await d.until('p1', () => !!document.querySelector('.yd-tabs'));
         await sleep(1200);
       },
+    });
+
+    await d.missionCard({
+      kicker: 'Tutorial 04 · Power Producer',
+      title: 'Keep the Lights On & Protect Your Profit',
+      goal: 'Avoid **€100 imports**, keep idle gas low, and earn ==profit & 3 stars==.',
+      role: 'You own **solar, wind, and gas plants** — you promise the market enough power.',
+      actions: 'Pull the **gas lever**, use **Auto-fit**, trade in the **Fix-It Bazaar**, and **ramp up** live.',
+      why: 'Too little gas causes **€100 imports**; too much wastes **€20 standby**; broken promises cost **€190**!',
+      caption: 'Your mission: **match demand with gas**, fix broken weather promises cheaply, and stay profitable.',
+      narration: 'Here is your mission as a Producer. Your goal is to keep the lights on with zero imports while earning a profit. You decide how much gas to switch on. Too little gas forces one hundred euro imports, too much wastes twenty euros per idle brick, and unfixed weather holes cost one hundred and ninety euros.',
     });
     await d.snap('plan0');
 

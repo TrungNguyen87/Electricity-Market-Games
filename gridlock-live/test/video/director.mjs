@@ -302,6 +302,16 @@ export class Director {
     this.cues[this.cues.length - 1].end = this.t();
   }
 
+  /** mission briefing card shown right after title card: Goal, Role, Actions, Why */
+  async missionCard({ kicker, title, goal, role, actions, why, caption, narration, sec }) {
+    await this.page.evaluate((o) => window.__stage.mission(o), { kicker, title, goal, role, actions, why });
+    const hold = sec != null ? sec : clamp(Math.ceil((narration || '').length / 13.0) + 1.5, 9, 17);
+    await this.caption(caption, { step: false, narration, min: hold });
+    await this.holdMin();
+    await this.page.evaluate(() => window.__stage.missionOff());
+    await sleep(450 * Math.max(this.speed, 0.4));
+  }
+
   async end({ min = 3.2 } = {}) {
     await this.holdMin();
     if (this.cues.length && this.cues[this.cues.length - 1].end == null) this.cues[this.cues.length - 1].end = this.t();
@@ -354,6 +364,13 @@ export class Director {
       if (fr && fr.url().startsWith(this.originFor(id))) {
         try {
           await fr.waitForFunction(() => !!(window.GL && document.getElementById('root') && document.getElementById('root').children.length), null, { timeout: 8000 });
+          if (id !== 'host') {
+            await fr.evaluate(() => {
+              for (const r of ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN', 'household', 'producer', 'guardian']) {
+                try { localStorage.setItem('gl.tut.seen.' + r, '1'); } catch {}
+              }
+            }).catch(() => {});
+          }
           return fr;
         } catch {}
       }
@@ -369,7 +386,10 @@ export class Director {
   }
 
   hostPub() { return this.frame('host').evaluate(() => (window.GL.hostApp.H.pub ? JSON.parse(JSON.stringify(window.GL.hostApp.H.pub, (k, v) => (k === 'plans' ? undefined : v))) : null)); }
-  hostCode() { return this.frame('host').evaluate(() => window.GL.hostApp.H.code); }
+  async hostCode() {
+    await this.until('host', () => !!(window.GL && window.GL.hostApp && window.GL.hostApp.H && window.GL.hostApp.H.code));
+    return this.frame('host').evaluate(() => window.GL.hostApp.H.code);
+  }
   phoneState(id) { return this.frame(id).evaluate(() => { const S = window.GL.player.S; return { phase: S.pub && S.pub.phase, level: S.pub && S.pub.level, me: S.me, joined: S.joined }; }); }
 
   /** wait for `fn(arg)` (runs inside the frame; may use window.GL) */

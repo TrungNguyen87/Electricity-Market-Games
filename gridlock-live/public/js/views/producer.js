@@ -20,7 +20,7 @@
 
   const SHORT = ['Night', 'Morn', 'Aft', 'Eve'];
   const STANDBY = 20; // € per lit-but-unused gas brick (printed on the plaque; the server charges it)
-  const GAS_RUN = 90;
+  const GAS_RUN = 70;
   const WIND_RUN = 10;
   const IMPORT = 100;
   const Z4 = [0, 0, 0, 0];

@@ -9,6 +9,7 @@ export const SLOT_NAMES = ['Night', 'Morning', 'Afternoon', 'Evening'];
 export const SLOT_ICONS = ['🌙', '🌅', '☀️', '🌆'];
 export const TECHS = ['solar', 'wind', 'gas'];
 export const COST = { solar: 0, wind: 10, gas: 90, import: 100 };
+export const GAS_FUEL = 70; // actual fuel cost per dispatched gas brick (clearing price €90 -> +€20 operating margin)
 export const STANDBY = 20; // € per committed-but-unused gas brick
 export const SOC_CAP = 2; // home battery size (bricks)
 export const BAT_START = SOC_CAP; // the battery is full at the beginning of the day
@@ -25,8 +26,8 @@ export const HZ_BLACKOUT = 0.4;
 
 // Fleet per household-equivalent, per slot [night, morning, afternoon, evening]
 export const FLEET = {
-  solar: [0, 2, 3, 0],
-  wind: [2, 1, 1, 1],
+  solar: [0, 2, 2, 0],
+  wind: [2, 0, 0, 1],
   gas: [3, 3, 3, 3],
 };
 
@@ -34,28 +35,40 @@ export const CPU_DIFFICULTIES = ['easy', 'normal', 'hard'];
 
 /**
  * Adaptive scenario fleet scaled to household count `Hc`.
- * For Hc <= 1, keeps the classic FLEET so solo tests behave identically.
- * For Hc >= 2, tightens renewables so coordinated shifting stays €0-€10,
- * while everyone piling (3*Hc) into Morning or Afternoon overflows renewables into Gas (€90).
+ * Total renewable bricks = 7*Hc (2*Hc Night, 2*Hc Morning, 2*Hc Afternoon, 1*Hc Evening),
+ * matching daily household demand (7*Hc). For ANY Hc >= 1 (including solo play),
+ * spreading loads keeps prices €0-€10 while piling into Morning/Afternoon overflows into €90 Gas.
  */
-export function fleetFor(Hc) {
+export function fleetFor(Hc, level = 1) {
   const n = Math.max(1, Math.trunc(Number(Hc) || 1));
-  if (n <= 1) {
+  const lvl = Math.max(1, Math.trunc(Number(level) || 1));
+  const eveningWind = lvl >= 3 ? Math.max(1, Math.floor(n * 0.5)) : Math.floor((n - 1) * 0.35);
+  if (n === 1) {
     return {
       solar: FLEET.solar.slice(),
-      wind: FLEET.wind.slice(),
+      wind: [FLEET.wind[0], FLEET.wind[1], FLEET.wind[2], eveningWind],
       gas: FLEET.gas.slice(),
     };
   }
+  const morningSolar = Math.max(1, Math.floor(n * 1.2));
+  const afternoonSolar = Math.max(2, 2 * n - 1);
+  const afternoonWind = n === 3 ? 1 : 0;
   return {
-    solar: [0, Math.max(1, Math.round(n * 1.35)), Math.max(2, Math.round(n * 1.75)), 0],
-    wind: [Math.max(2, Math.round(n * 1.65)), Math.max(1, Math.round(n * 0.75)), Math.max(1, Math.round(n * 0.55)), Math.max(1, Math.round(n * 0.65))],
+    solar: [0, morningSolar, afternoonSolar, 0],
+    wind: [
+      2 * n,
+      Math.max(0, 2 * n - morningSolar),
+      afternoonWind,
+      eveningWind,
+    ],
     gas: [3 * n, 3 * n, 3 * n, 3 * n],
   };
 }
 
-export const NAIVE = { ev: [3, 0], laundry: 3 }; // "everything in the evening" habit
-export const SMART = { ev: [2, 1], laundry: 2 };
+export const NAIVE = { ev: [3, 0], laundry: 3 }; // "everything in the evening" habit: [2, 1, 1, 3]
+export const SMART = { ev: [2, 0], laundry: 1 }; // spread cleanly across cheap hours: [2, 2, 2, 1]
+export const CROWD = { ev: [2, 1], laundry: 2 }; // pile EV + laundry into sunny afternoon: [1, 2, 3, 1]
+const EASY_CPU = { ev: [2, 0], laundry: 3 }; // 2 bricks in Afternoon, 2 in Evening: keeps Evening €90 and Afternoon €0 until humans crowd
 
 export const LEVEL_NAMES = {
   1: 'The Sunny Bargain',
@@ -373,9 +386,9 @@ export class Game {
     const cpuG = Math.max(0, int(this.settings.cpuGuardian, 0));
     const freshSched = (base) => ({ ...structuredClone(base), bat: zeros(), hems: null });
     const botInitSched = (idx) => {
-      if (cpuDiff === 'easy') return freshSched(NAIVE);
-      const alt = idx % 2 === 0 ? SMART : { ev: [1, 0], laundry: 2 };
-      return freshSched(alt);
+      if (cpuDiff === 'easy') return freshSched(EASY_CPU);
+      if (cpuDiff === 'normal') return freshSched(SMART);
+      return { ...structuredClone(SMART), bat: [-1, 0, 0, 0], hems: null };
     };
 
     const hh = [];
@@ -453,7 +466,7 @@ export class Game {
 
   /** Distribute adaptive fleet across producers for household count `Hc`. Preserves existing gas commits (clamped). */
   distributeFleet(prod, Hc) {
-    const fleetTotals = fleetFor(Hc);
+    const fleetTotals = fleetFor(Hc, this.level || 1);
     const owners = {
       solar: prod.filter((_, i) => i % 2 === 0),
       wind: prod.filter((_, i) => i % 2 === 1),
@@ -795,10 +808,39 @@ export class Game {
     return CPU_DIFFICULTIES.includes(this.settings.cpuDifficulty) ? this.settings.cpuDifficulty : 'normal';
   }
 
-  /** Exhaustive legal household schedule search for Hard CPU: minimizes bill under current prices + battery arbitrage. */
-  optimizeHardHousehold(h) {
-    const mk = this.computeMarket();
-    const price = mk.price;
+  /** Analyze human household playing style so CPUs can adapt and create meaningful market tension. */
+  analyzeHumanStyle() {
+    const humans = this.L.hh.filter((h) => h.human);
+    const avgLoad = zeros();
+    let usingBattery = false;
+    if (humans.length) {
+      for (const h of humans) {
+        const pl = householdPlan(h.sched);
+        for (let s = 0; s < 4; s++) avgLoad[s] += pl.grid[s];
+        if (Array.isArray(h.sched.bat) && h.sched.bat.some((x) => x !== 0)) usingBattery = true;
+      }
+      for (let s = 0; s < 4; s++) avgLoad[s] /= humans.length;
+    }
+    return {
+      count: humans.length,
+      avgLoad,
+      crowdingSunny: humans.length > 0 && (avgLoad[2] >= 2.2 || avgLoad[1] >= 2.2),
+      stayingNaive: humans.length > 0 && avgLoad[3] >= 2.2,
+      usingBattery,
+    };
+  }
+
+  /** Game-theoretic Best-Response optimizer for a household against all other players' current plans. */
+  optimizeBestResponse(h, { myopic = false, conflictBias = 0, minAfternoon = 0 } = {}) {
+    const L = this.L;
+    const fleet = fleetFor(L.Hc, this.level || 1);
+    const curPrice = this.computeMarket().price;
+    const otherDemand = zeros();
+    for (const o of L.hh) {
+      if (o === h) continue;
+      const pl = householdPlan(o.sched);
+      for (let s = 0; s < 4; s++) otherDemand[s] += pl.grid[s];
+    }
     const BV = [-1, 0, 1];
     let best = null;
     let bestScore = Infinity;
@@ -812,15 +854,29 @@ export class Game {
                   const cand = { ev: [a, b], laundry: l, bat: [b0, b1, b2, b3], hems: null };
                   const pl = householdPlan(cand);
                   if (pl.shed.some(Boolean) || pl.blocked.some(Boolean)) continue;
-                  // Compute marginal bill if this household picks cand (using current price, plus slight crowding penalty)
+                  if (minAfternoon > 0 && pl.grid[2] < minAfternoon) continue;
                   let bill = 0;
                   let batPenalty = 0;
                   for (let s = 0; s < 4; s++) {
-                    bill += price[s] * pl.grid[s];
-                    // Prefer keeping 1 brick of battery if level >= 2 and price[s] is similar, unless arbitrage gain is large
-                    if (pl.bat[s] !== 0) batPenalty += 0.5;
+                    let slotPrice;
+                    if (myopic) {
+                      slotPrice = curPrice[s];
+                    } else {
+                      const tot = otherDemand[s] + pl.grid[s];
+                      slotPrice =
+                        tot <= 0
+                          ? 0
+                          : tot <= fleet.solar[s]
+                            ? COST.solar
+                            : tot <= fleet.solar[s] + fleet.wind[s]
+                              ? COST.wind
+                              : COST.gas;
+                    }
+                    bill += slotPrice * pl.grid[s];
+                    if (pl.bat[s] !== 0) batPenalty += this.level >= 2 && pl.bat[s] < 0 ? 15 : 0.25;
                   }
-                  const score = bill + batPenalty;
+                  const afternoonBias = conflictBias * pl.grid[2];
+                  const score = bill + batPenalty - afternoonBias;
                   if (score < bestScore) {
                     bestScore = score;
                     best = cand;
@@ -835,64 +891,126 @@ export class Game {
     if (best) h.sched = best;
   }
 
+  /** Recompute bot producer gas commitments; competes against human producers when present. */
+  recomputeBotGas() {
+    const L = this.L;
+    const diff = this.cpuDifficulty();
+    const bots = L.prod.filter((p) => !p.human);
+    if (!bots.length) return;
+    const hasHumanProd = L.prod.some((p) => p.human);
+    for (let s = 0; s < 4; s++) {
+      for (const b of bots) b.gas[s] = 0;
+      const demand = this.demandOf(s);
+      const totalNeed = Math.max(0, demand - this.renewFleet(s));
+      if (!hasHumanProd) {
+        let need = totalNeed;
+        if (diff === 'easy' && need > 0) need = Math.max(1, need + ((s + bots.length) % 2 === 0 ? -1 : 1));
+        let i = 0;
+        while (need > 0) {
+          const p = bots[i % bots.length];
+          if (p.gas[s] < p.fleet.gas[s]) {
+            p.gas[s]++;
+            need--;
+          } else if (bots.every((b) => b.gas[s] >= b.fleet.gas[s])) break;
+          i++;
+          if (i > 500) break;
+        }
+      } else if (totalNeed > 0) {
+        // Competitive Cournot gas dispatch: CPU producers claim their own market share rather than passively covering human mistakes
+        const share = totalNeed / L.prod.length;
+        for (const b of bots) {
+          let commit =
+            diff === 'easy'
+              ? Math.floor(share)
+              : diff === 'hard'
+                ? Math.ceil(share) + (s === 3 && totalNeed >= 2 ? 1 : 0)
+                : Math.ceil(share);
+          b.gas[s] = clamp(commit, 0, b.fleet.gas[s]);
+        }
+      }
+      if (diff === 'hard' && this.level >= 2 && this.renewFleet(s) >= L.Hc) {
+        const p = bots[s % bots.length];
+        if (p && p.gas[s] < p.fleet.gas[s]) p.gas[s]++;
+      }
+    }
+  }
+
   /** Called on entering PLAN so live towers reflect initial CPU behavior immediately. */
   botDraftPlan() {
     const L = this.L;
     const diff = this.cpuDifficulty();
-    if (diff === 'hard') {
-      for (const h of L.hh) if (!h.human) this.optimizeHardHousehold(h);
-    } else if (diff === 'normal') {
-      L.hh.filter((h) => !h.human).forEach((h, i) => {
-        h.sched = { ...(i % 2 === 0 ? SMART : { ev: [1, 0], laundry: 2 }), bat: zeros(), hems: null };
-      });
+    L.lastBotPlanAt = this.phaseStarted;
+    L.lastBotPlanVer = this.version;
+    L.botPlanCursor = 0;
+    for (const h of L.hh) {
+      if (h.human) continue;
+      if (diff === 'easy') h.sched = { ...structuredClone(EASY_CPU), bat: zeros(), hems: null };
+      else if (diff === 'normal') h.sched = { ...structuredClone(SMART), bat: zeros(), hems: null };
+      else h.sched = { ...structuredClone(SMART), bat: [-1, 0, 0, 0], hems: null };
     }
-    this.botPlan();
+    this.recomputeBotGas();
+  }
+
+  /** Live reactive CPU adaptation during PLAN: creates sunny-hour tension and responds to human playstyle. */
+  botPlanTick(now) {
+    const L = this.L;
+    const diff = this.cpuDifficulty();
+    if (now - this.phaseStarted < 3500) return;
+    if (now - (L.lastBotPlanAt || 0) < 3500) return;
+    if (this.deadline && this.deadline - now <= 3000) return;
+    if (this.version === L.lastBotPlanVer) return;
+
+    const hum = this.humanActors().filter((a) => !a.co);
+    const allLocked = hum.length > 0 && hum.every((a) => a.locked);
+    const hhBots = L.hh.filter((h) => !h.human);
+
+    if (diff !== 'easy' && !allLocked && hhBots.length) {
+      const idx = (L.botPlanCursor || 0) % hhBots.length;
+      const h = hhBots[idx];
+      L.botPlanCursor = (L.botPlanCursor || 0) + 1;
+      const style = this.analyzeHumanStyle();
+      const minAft = style.avgLoad[2] >= 2.0 ? 2 : 0;
+      if (diff === 'hard') {
+        this.optimizeBestResponse(h, { myopic: false, minAfternoon: minAft });
+      } else {
+        if (minAft > 0) {
+          this.optimizeBestResponse(h, { myopic: false, minAfternoon: 2, conflictBias: 6 });
+        } else if (style.stayingNaive) {
+          this.optimizeBestResponse(h, { myopic: false, conflictBias: 6 });
+        } else {
+          this.optimizeBestResponse(h, { myopic: false, conflictBias: 4 });
+        }
+      }
+    }
+
+    this.recomputeBotGas();
+    L.lastBotPlanAt = now;
+    L.lastBotPlanVer = this.version;
+    this.touch();
   }
 
   // Bots (and unattended humans) behave sensibly so a small group still gets a full market.
   botPlan() {
     const L = this.L;
     const diff = this.cpuDifficulty();
-    // 1) Bot Households react to difficulty
     const hhBots = L.hh.filter((h) => !h.human);
+    const style = this.analyzeHumanStyle();
+    const minAft = style.avgLoad[2] > 2.0 ? 2 : 0;
     if (diff === 'hard') {
-      for (const h of hhBots) this.optimizeHardHousehold(h);
+      for (const h of hhBots) this.optimizeBestResponse(h, { myopic: false, minAfternoon: minAft });
     } else if (diff === 'normal') {
-      hhBots.forEach((h, i) => {
-        if (this.level >= 4 || i % 2 === 0) h.sched = { ...(i % 2 === 0 ? SMART : { ev: [1, 0], laundry: 2 }), bat: zeros(), hems: null };
-      });
-    }
-
-    // 2) Bot Producers commit gas
-    const mk = this.computeMarket();
-    const bots = L.prod.filter((p) => !p.human);
-    if (bots.length) {
-      for (let s = 0; s < 4; s++) {
-        let need = mk.gasNeed[s];
-        if (diff === 'easy' && need > 0) need = Math.max(0, need + ((s + bots.length) % 2 === 0 ? -1 : 1));
-        if (need > 0) {
-          let i = 0;
-          while (need > 0) {
-            const p = bots[i % bots.length];
-            if (p.gas[s] < p.fleet.gas[s]) {
-              p.gas[s]++;
-              need--;
-            } else if (bots.every((b) => b.gas[s] >= b.fleet.gas[s])) break;
-            i++;
-            if (i > 500) break;
-          }
-        }
-        // Hard producers in Levels 2-4 keep 1 strategic spare gas brick in sunny/windy slots for Bazaar/Live profits
-        if (diff === 'hard' && this.level >= 2 && this.renewFleet(s) >= L.Hc) {
-          const p = bots[s % bots.length];
-          if (p && p.gas[s] < p.fleet.gas[s] && p.gas[s] <= Math.ceil(mk.gasNeed[s] / bots.length)) {
-            p.gas[s]++;
-          }
-        }
+      if (minAft > 0) {
+        for (const h of hhBots) this.optimizeBestResponse(h, { myopic: false, minAfternoon: 2, conflictBias: 6 });
+      } else if (!(L.botPlanCursor > 0) && style.stayingNaive) {
+        hhBots.forEach((h, i) => {
+          if (this.level >= 4 || i % 2 === 0) h.sched = { ...structuredClone(i % 2 === 0 ? CROWD : { ev: [2, 0], laundry: 2 }), bat: zeros(), hems: null };
+        });
       }
     }
 
-    // 3) Bot Guardian Level 1 peak prediction
+    this.recomputeBotGas();
+
+    // Bot Guardian Level 1 peak prediction
     if (this.level === 1 && !L.guardian.human && !this.settings.disableL1Guardian) {
       const fin = this.computeMarket();
       if (diff === 'easy') L.guardian.predict = this.seed % 4;
@@ -911,7 +1029,7 @@ export class Game {
       for (let s = 0; s < 4; s++) {
         const a = mk.acc[p.id];
         p.ledger.da += (a.solar[s] + a.wind[s] + a.gas[s]) * mk.price[s];
-        p.ledger.fuel -= a.solar[s] * COST.solar + a.wind[s] * COST.wind + a.gas[s] * COST.gas;
+        p.ledger.fuel -= a.solar[s] * COST.solar + a.wind[s] * COST.wind + a.gas[s] * GAS_FUEL;
       }
     }
     // The battery ends the day where the plan left it (humans and bots alike), so the Bazaar / cable / live help see the truth.
@@ -944,7 +1062,7 @@ export class Game {
       st.hems = hemsNow;
       st.imports = sum(mk.stacks.map((x) => x.import));
       // Baseline prices if every household kept the naive evening habit (with full gas available)
-      const fleetTotals = fleetFor(L.Hc);
+      const fleetTotals = fleetFor(L.Hc, this.level || 1);
       for (let s = 0; s < 4; s++) {
         const baselineOffers = [
           { pid: 'b', tech: 'solar', units: fleetTotals.solar[s] },
@@ -992,6 +1110,7 @@ export class Game {
     const laundry = clamp(int(sched.laundry, 0), 0, 3);
     a.sched = { ev, laundry, bat: normBat(sched.bat), hems: normHems(sched.hems) };
     a.locked = false;
+    if (this.L.prod.some((p) => !p.human)) this.recomputeBotGas();
     return null;
   }
 
@@ -1103,7 +1222,7 @@ export class Game {
             sel.soldRenew[l.slot]++;
           } else {
             sel.soldGas[l.slot]++;
-            sel.ledger.fuel -= COST.gas;
+            sel.ledger.fuel -= GAS_FUEL;
           }
           sel.sold[l.slot]++;
         }
@@ -1220,7 +1339,7 @@ export class Game {
       if (side === 'sponge') a.spongeUsed[s]++;
       else {
         a.injectUsed[s]++;
-        a.ledger.fuel -= COST.gas;
+        a.ledger.fuel -= GAS_FUEL;
       }
     } else if (side === 'sponge') a.soc = Math.min(SOC_CAP, a.soc + 1);
     else a.soc = Math.max(0, a.soc - 1);
@@ -1317,7 +1436,7 @@ export class Game {
       if (up) {
         if (this.gasSpare(a, s) < 1) return 'No committed spare gas left';
         a.rampUsed[s]++;
-        a.ledger.fuel -= COST.gas;
+        a.ledger.fuel -= GAS_FUEL;
         a.ledger.regulation += price + PRESS;
         lv.res += 1;
         lv.assistUp++;
@@ -1638,6 +1757,7 @@ export class Game {
     const L = this.L;
     let changed = false;
     if (this.phase === 'PLAN' || this.phase === 'INTRADAY' || this.phase === 'GOPACS') {
+      if (this.phase === 'PLAN') this.botPlanTick(now);
       if (this.phase === 'INTRADAY') this.botIntradayTick(now);
       if (this.phase === 'GOPACS') this.botGopacsTick(now);
       const hum = this.humanActors().filter((a) => !a.co);
@@ -1857,7 +1977,7 @@ export class Game {
     const mk = L.da && L.da.final ? { price: L.da.price } : this.computeMarket();
     if (a.role === 'PRODUCER' && !(L.da && L.da.final)) {
       const ac = mk.acc[a.id];
-      me.prov = { acc: ac, est: sum([0, 1, 2, 3].map((s) => (ac.solar[s] + ac.wind[s] + ac.gas[s]) * mk.price[s] - ac.wind[s] * COST.wind - ac.gas[s] * COST.gas - Math.max(0, a.gas[s] - ac.gas[s]) * STANDBY)) };
+      me.prov = { acc: ac, est: sum([0, 1, 2, 3].map((s) => (ac.solar[s] + ac.wind[s] + ac.gas[s]) * mk.price[s] - ac.wind[s] * COST.wind - ac.gas[s] * GAS_FUEL - Math.max(0, a.gas[s] - ac.gas[s]) * STANDBY)) };
     }
     if (a.role === 'HOUSEHOLD') {
       const plan = householdPlan(a.sched);

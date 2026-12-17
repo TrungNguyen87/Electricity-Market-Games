@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
@@ -27,10 +28,46 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
 };
+
+const BUNDLES = {
+  '/bundle/host.css': ['css/style.css', 'css/art.css', 'css/host-board.css', 'css/host-floor.css', 'css/reveal.css'],
+  '/bundle/host.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/hems.js', 'js/host/board.js', 'js/host/floor.js', 'js/host/reveal.js', 'js/host/sim.js', 'js/host.js'],
+  '/bundle/player.css': ['css/style.css', 'css/art.css', 'css/phone-common.css', 'css/house.css', 'css/yard.css', 'css/desk.css', 'css/bazaar.css', 'css/tutorial.css'],
+  '/bundle/player.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/hems.js', 'js/views/common.js', 'js/views/household.js', 'js/views/producer.js', 'js/views/guardian.js', 'js/views/bazaar.js', 'js/views/tutorial.js', 'js/player.js'],
+};
+const bundleCache = new Map();
+
+function getBundle(pathname) {
+  const files = BUNDLES[pathname];
+  if (!files) return null;
+  let maxMtime = 0;
+  for (const rel of files) {
+    const st = fs.statSync(path.join(PUBLIC, rel));
+    if (st.mtimeMs > maxMtime) maxMtime = st.mtimeMs;
+  }
+  const cached = bundleCache.get(pathname);
+  if (cached && cached.maxMtime === maxMtime) return cached;
+  const isCss = pathname.endsWith('.css');
+  const sep = isCss ? '\n' : '\n;\n';
+  const raw = Buffer.from(files.map((rel) => fs.readFileSync(path.join(PUBLIC, rel), 'utf8')).join(sep), 'utf8');
+  const gz = zlib.gzipSync(raw, { level: 6 });
+  const entry = {
+    maxMtime,
+    raw,
+    gz,
+    etag: `W/"${Math.trunc(maxMtime)}-${raw.length}"`,
+    mime: isCss ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8',
+  };
+  bundleCache.set(pathname, entry);
+  return entry;
+}
 
 /** @type {Map<string, {game: Game, sockets: Set<any>, sent: number}>} */
 const rooms = new Map();
@@ -81,6 +118,18 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=3600', ...headers });
       return res.end(svg);
     }
+    if (Object.hasOwn(BUNDLES, url.pathname)) {
+      const b = getBundle(url.pathname);
+      if (req.headers['if-none-match'] === b.etag) {
+        res.writeHead(304, { ETag: b.etag, 'Cache-Control': 'public, max-age=60', ...headers });
+        return res.end();
+      }
+      const useGz = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+      const out = { 'Content-Type': b.mime, 'Cache-Control': 'public, max-age=60', ETag: b.etag, Vary: 'Accept-Encoding', ...headers };
+      if (useGz) out['Content-Encoding'] = 'gzip';
+      res.writeHead(200, out);
+      return res.end(useGz ? b.gz : b.raw);
+    }
     let rel = url.pathname;
     if (rel === '/' || /^\/join\/?/.test(rel)) rel = '/index.html';
     if (rel === '/host') rel = '/host.html';
@@ -95,14 +144,19 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(404, { 'Content-Type': 'text/plain', ...headers });
         return res.end('Not found');
       }
-      res.writeHead(200, {
-        'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-        Pragma: 'no-cache',
-        Expires: '0',
+      const ext = path.extname(file);
+      const isAssetImg = rel.startsWith('/assets/');
+      const canGz = ['.html', '.js', '.css', '.svg', '.json'].includes(ext) && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+      const out = {
+        'Content-Type': MIME[ext] || 'application/octet-stream',
+        'Cache-Control': isAssetImg ? 'public, max-age=86400' : 'no-store, no-cache, must-revalidate',
+        ...(isAssetImg ? {} : { Pragma: 'no-cache', Expires: '0' }),
+        Vary: 'Accept-Encoding',
         ...headers,
-      });
-      res.end(buf);
+      };
+      if (canGz) out['Content-Encoding'] = 'gzip';
+      res.writeHead(200, out);
+      res.end(canGz ? zlib.gzipSync(buf, { level: 6 }) : buf);
     });
   } catch {
     res.writeHead(500);
@@ -128,6 +182,7 @@ wss.on('connection', (ws, req) => {
   ws.on('error', () => {});
   ws.on('pong', () => (ws.isAlive = true));
   ws.on('message', (raw) => {
+    ws.isAlive = true; // active JSON heartbeats / gameplay keep proxied sockets alive even if control pongs are stripped
     const now = Date.now();
     ws.bucket = Math.min(40, ws.bucket + ((now - ws.lastRefill) / 1000) * 30);
     ws.lastRefill = now;

@@ -29,7 +29,7 @@ export default {
       await d.phase(wantPhase, { level });
     };
     await d.title({
-      min: 3.5,
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -41,6 +41,17 @@ export default {
         await d.phase('BRIEF', { level: 1 });
         keepLive(d);
       },
+    });
+
+    await d.missionCard({
+      kicker: 'Tutorial 06 · Levels 2 to 4',
+      title: 'How Each Level Adds Real-World Tension',
+      goal: 'Understand **why** each new market exists and which role faces the heat.',
+      role: 'You are the **Game Master** introducing one new real-world twist per level.',
+      actions: 'Run **L2 Live 50 Hz**, **L3 Fix-It Bazaar**, and **L4 East–West Cable**.',
+      why: 'Real grids fail from **imbalance**, **broken promises**, and **crowded wires** — each level teaches one fix.',
+      caption: 'One rule per level: **one new toy** creates one new conflict that a real market solves.',
+      narration: 'Here is why Levels 2 to 4 exist. Every level adds one new toy and puts a different role under pressure: Level 2 adds live weather surprises at fifty hertz, Level 3 adds intraday trading to repair broken promises, and Level 4 adds a regional cable that can overload.',
     });
 
     // ───────── Level 2: the live grid ─────────

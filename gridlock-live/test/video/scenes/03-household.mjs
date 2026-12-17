@@ -18,7 +18,7 @@ export default {
     await d.layout([phone('p1', 80, 66, 1.0, 'Sanne · Household', { vh: 780 }), host(640, 110, 'mid', 0.9, 'Game Master: the big screen')]);
     let bots, stopFit;
     await d.title({
-      min: 3.5,
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -34,6 +34,17 @@ export default {
         // the hidden Producers keep the market covered while the Household plays (so prices look like a real day)
         stopFit = d.interval(1400, () => { if (bots.Daan.S.pub && bots.Daan.S.pub.phase === 'PLAN') { autofit(bots.Daan); autofit(bots.Marit); } });
       },
+    });
+
+    await d.missionCard({
+      kicker: 'Tutorial 03 · Smart Household',
+      title: 'Cut Your Bill Without Tripping or Crowding',
+      goal: 'Pay the **lowest bill** and earn ==3 stars==.',
+      role: 'You run a **home** with an EV, a washing machine, a battery, and a 3-brick fuse.',
+      actions: 'Shift loads to **cheap hours**, charge or discharge your **battery**, or run **HEMS**.',
+      why: 'Stacking 4 bricks **trips your fuse** — and if everybody picks the same hour, it stops being cheap!',
+      caption: 'Your mission: **lower your bill** while keeping your 3-brick fuse safe and watching the crowd.',
+      narration: 'Here is your mission as a Household. Your goal is the lowest bill and three stars. You control an electric car, a washing machine, and a battery behind a three-brick fuse. If you stack four bricks, your fuse trips; and if everybody crowds the same sunny hour, prices spike again.',
     });
 
     // ───────── briefing + start ─────────
@@ -101,7 +112,7 @@ export default {
     sendHems(bots.Pieter, 'price');
     await sleep(500 * d.speed);
     await d.until('p1', () => !!document.querySelector('.house-herd'), null, 8000);
-    await d.caption('Careful: when other homes also pick **Lowest Bill**, everybody rushes to the **same** cheap hours.', { narration: 'But be careful. When other homes also pick Lowest Bill, everybody rushes to the same cheap hours, and the cheap hours stop being cheap. That is called herding.' });
+    await d.caption('Careful: when other homes also pick **Lowest Bill**, everybody rushes to the **same** cheap hours.', { narration: 'Here is the hidden trap. When other homes also pick Lowest Bill, everybody rushes into the same sunny afternoon, solar runs out, and the cheap hour jumps right back to ninety euros.' });
     await d.scrollTo('p1', '.house-herd', 'center');
     await d.spotArea('p1', '.house-herd', { ms: 3600, pad: 6 });
     await d.snap('herd');

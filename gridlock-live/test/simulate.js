@@ -87,8 +87,8 @@ try {
     await until(() => host.state.phase === 'PLAN', 3000, 'PLAN');
     seen.add('PLAN');
     await sleep(150);
-    // smart household shifts to cheap slots while phones[1] stays naive (avoiding 3-way crowding), producers auto-fit, guardian predicts
-    act(by('HOUSEHOLD')[0], { t: 'sched', ev0: 2, ev1: 1, laundry: 2 });
+    // smart household spreads loads across cheap slots while phones[1] stays naive, producers auto-fit, guardian predicts
+    act(by('HOUSEHOLD')[0], { t: 'sched', ev0: 2, ev1: 0, laundry: 1 });
     by('PRODUCER').forEach((p) => act(p, { t: 'autofit' }));
     act(by('GUARDIAN')[0], { t: 'predict', slot: 3 });
     await sleep(200);

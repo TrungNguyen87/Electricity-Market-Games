@@ -13,13 +13,13 @@ export default {
   next: 'Level 3: The Fix-It Shop',
   steps: 10,
   posterAt: 42,
-  intro: 'Welcome to Level 2, The Cloud Surprise. Now the grid runs in real time after the market clears, and real weather can surprise everyone.',
+  intro: 'Welcome to Level 2: The Cloud Surprise.',
   outro: 'That is Level 2. Next, Level 3 opens the Fix-It Shop so players can repair broken promises before delivery.',
   async run(d) {
     await d.layout([host(20, 66, 'big', 1, 'Game Master: the big screen'), phone('p1', 1500, 96, 0.9, 'Lotte · Grid Guardian')]);
     let bots;
     await d.title({
-      min: 3.5,
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -36,9 +36,20 @@ export default {
       },
     });
 
+    await d.missionCard({
+      kicker: 'Level 2 · The Cloud Surprise',
+      title: 'Survive Weather Surprises at 50.00 Hz',
+      goal: 'Keep live frequency inside the **green zone** and prevent a ==€100 blackout==.',
+      role: 'Everyone reacts **live**: Producers ramp, Homes use batteries, Guardian fires reserves.',
+      actions: 'Commit **spare gas** ahead of time, then tap **Inject / Absorb** or **Reserve** live.',
+      why: 'Real weather rarely matches the forecast — without **backup**, one storm blacks out the grid!',
+      caption: 'Level 2 goal: **prepare backup in advance** so unexpected wind gusts and clouds never cause a blackout.',
+      narration: 'Your goal is to survive unexpected weather shocks without a blackout. Producers should commit spare gas, Households should keep battery room, and the Grid Guardian guards the fifty hertz dial. Without backup, a sudden storm costs everyone a one hundred euro blackout fine.',
+    });
+
     await tapLevel(d, 2, {
       caption: 'Level 2 · **The Cloud Surprise**. New toy: the **live 50 Hz grid**.',
-      narration: 'In Level 2, the Cloud Surprise, the new toy is the live fifty hertz seesaw. Once the market closes, power is delivered slot by slot in real time.',
+      narration: 'Let us jump in. After the market clears, power is delivered slot by slot in real time on the fifty hertz seesaw.',
       pre: 800,
     });
     await d.tap('host', '#gl-modal-ok', { pre: 800 });

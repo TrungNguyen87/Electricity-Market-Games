@@ -19,7 +19,7 @@ export default {
     await d.layout([host(20, 66, 'big', 1, 'Game Master: the big screen'), phone('p1', 1500, 96, 0.9, 'Sanne · Household')]);
     let bots;
     await d.title({
-      min: 3.5,
+      min: 4.0,
       setup: async () => {
         await d.startServer();
         await d.load('host', '/host');
@@ -33,6 +33,17 @@ export default {
         await hostSend(d, { t: 'h:setting', key: 'planSec', value: 120 });
         await sleep(500);
       },
+    });
+
+    await d.missionCard({
+      kicker: 'Tutorial 02 · Game Master Guide',
+      title: 'Facilitate the Conflict & Debrief',
+      goal: 'Create a **sunny-hour price conflict** and help players discover *why* prices moved.',
+      role: 'You are the **Game Master**: you pace the room, ask why, and guide the debrief.',
+      actions: 'Use **Demo Roles**, pause for discussion, **Replay clearing**, and open **Charts**.',
+      why: 'Players learn most when everyone rushes the cheap sunny hour and turns it ==expensive==!',
+      caption: 'Your job as Game Master: **spark the conflict**, pause for discussion, and prove it with **charts**.',
+      narration: 'Your goal as Game Master is not just clicking Next. You spark a real conflict where everyone rushes the sunny hour and makes it expensive, then use Demo Roles, Pause, Replay clearing, and the Results charts so players discover why it happened.',
     });
 
     // ───────── 1. LOBBY DEMO ROLES ─────────
@@ -62,7 +73,7 @@ export default {
     plan(bots.Greta, ...SMART); await sleep(1500 * d.speed);
     autofit(bots.Daan); autofit(bots.Marit); await sleep(1200 * d.speed);
 
-    await d.tap('p1', '[data-act="house:laundry"]', { caption: 'As players shift to **Afternoon**, prices change live on the big screen.', narration: 'As Households move their car and laundry to the sunny afternoon, the towers and prices update live.', pre: 800 });
+    await d.tap('p1', '[data-act="house:laundry"]', { caption: 'As everyone crowds **Afternoon**, solar runs out and prices jump!', narration: 'Watch what happens when Households pile car and laundry into the sunny afternoon: free solar fills up, so Afternoon can jump right back to gas prices.', pre: 800 });
     await d.beat(2.0);
 
     bots.Lotte.send({ t: 'predict', slot: 3 });
