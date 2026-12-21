@@ -122,11 +122,12 @@
     const hh = (pub.plans && pub.plans.hh) || [];
     const phase = pub.phase;
     const cleared = M.final || phase === 'CLEARING' || phase === 'LIVE';
-    const evBy = [0, 0, 0, 0], lauBy = [0, 0, 0, 0];
+    const evBy = [0, 0, 0, 0], evHomes = [0, 0, 0, 0], lauBy = [0, 0, 0, 0];
     hh.forEach((h) => {
       const sc = h.sched || {};
-      (sc.ev || []).forEach((s) => { if (s >= 0 && s < 4) evBy[s]++; });
-      if (sc.laundry >= 0 && sc.laundry < 4) lauBy[sc.laundry]++;
+      (sc.ev || []).forEach((s) => { if (Number.isInteger(s) && s >= 0 && s < 4) evBy[s]++; });
+      new Set(sc.ev || []).forEach((s) => { if (Number.isInteger(s) && s >= 0 && s < 4) evHomes[s]++; });
+      if (Number.isInteger(sc.laundry) && sc.laundry >= 0 && sc.laundry < 4) lauBy[sc.laundry]++;
     });
     const slots = [0, 1, 2, 3];
     const peak = Math.max(...M.price);
@@ -136,9 +137,9 @@
       const verb = cleared ? 'cleared at' : 'is heading for';
       const ev = evBy[s], lau = lauBy[s];
       let why = '';
-      if (ev > 0 && priceAt(st, d - ev) < p) why = ` because ${homes(ev)} plugged in EVs!`;
+      if (ev > 0 && priceAt(st, d - ev) < p) why = ` because ${homes(evHomes[s])} plugged in EVs!`;
       else if (lau > 0 && priceAt(st, d - lau) < p) why = ` because ${homes(lau)} ran the laundry at the same time!`;
-      else if (ev + lau > 0 && priceAt(st, d - ev - lau) < p) why = ` because ${homes(Math.max(ev, lau))} charged cars and ran laundry together!`;
+      else if (ev + lau > 0 && priceAt(st, d - ev - lau) < p) why = ' because EV charging and laundry raised demand together!';
       else if (st.import > 0) why = ' - not enough gas was switched on!';
       else why = p === peak && Math.min(...M.price) < p ? ' - the dearest time of the day.' : '.';
       out.push({ icon: SLOT_ICON[s], text: `${SLOTS[s]} ${verb} €${p}${why}` });
@@ -146,16 +147,16 @@
     // 2) good news: cheap hours people moved into
     slots.filter((s) => s !== 3 && M.price[s] === 0 && (lauBy[s] > 0 || evBy[s] > 0)).slice(0, 2).forEach((s) => {
       if (lauBy[s] > 0) out.push({ icon: '🧺', text: `${homes(lauBy[s]).replace('Households', 'homes').replace('Household', 'home')} moved the laundry to the ${SLOT_ADJ[s]} - it is €0 now!` });
-      else out.push({ icon: '🚗', text: `${evBy[s]} ${evBy[s] === 1 ? 'car charges' : 'cars charge'} in the ${SLOT_ADJ[s]} - it is €0 now!` });
+      else out.push({ icon: '🚗', text: `${evBy[s]} EV ${evBy[s] === 1 ? 'brick is' : 'bricks are'} scheduled in the ${SLOT_ADJ[s]} - it is €0 now!` });
     });
     // 3) herd of autopilots: several "Lowest bill" homes that picked the same hour
     const herd = [0, 0, 0, 0];
-    hh.filter((h) => h.hems === 'price').forEach((h) => ((h.sched || {}).ev || []).forEach((s) => { if (s >= 0 && s < 4) herd[s]++; }));
+    hh.filter((h) => h.hems === 'price').forEach((h) => new Set((h.sched || {}).ev || []).forEach((s) => { if (Number.isInteger(s) && s >= 0 && s < 4) herd[s]++; }));
     const hs = herd.indexOf(Math.max(...herd));
     if (herd[hs] >= 2) out.push({ icon: '🤖', text: `${herd[hs]} homes let the Lowest-bill autopilot (HEMS) plan the day - they all charge in the ${SLOTS[hs]}!` });
     // 4) fuses
-    const trips = hh.filter((h) => (h.shed || []).some(Boolean)).length;
-    if (trips > 0) out.push({ icon: '⚡', text: `${trips} ${trips === 1 ? 'home blew its fuse' : 'homes blew their fuses'} - the battery charge was cancelled.` });
+    const trips = hh.filter((h) => h.fuseTrips > 0).length;
+    if (trips > 0) out.push({ icon: '⚡', text: `${trips} ${trips === 1 ? 'home tripped its fuse' : 'homes tripped their fuses'} - overloaded changes were cancelled.` });
     // 5) gas shortage / robot helpers
     if (!M.final && phase === 'PLAN') {
       const need = slots.filter((s) => M.gasNeed[s] > 0);
@@ -172,7 +173,7 @@
       (pub.events || []).filter((e) => e.revealed && e.slot === pub.live.slot).forEach((e) => out.push({ icon: e.icon, text: `${e.label}!` }));
       if (pub.live.active && Math.abs(pub.live.res) >= 1) out.push({ icon: pub.live.res < 0 ? '🔻' : '🔺', text: `${SLOTS[pub.live.slot]}: the grid is ${pub.live.res < 0 ? 'short' : 'too full'} by ${bricksTxt(Math.abs(pub.live.res))} - who will help?` });
     }
-    if (!out.length) out.push({ icon: '📰', text: phase === 'PLAN' ? 'Everybody plans the day - watch the price tags move!' : 'All quiet on the grid.' });
+    if (!out.length) out.push({ icon: '📰', text: phase === 'PLAN' ? (pub.level === 2 ? 'HEMS prepared the day. Get ready to balance the live grid.' : 'Everybody plans the day - watch the price tags move!') : 'All quiet on the grid.' });
     return out;
   }
   GL.host.deriveNews = deriveNews;
@@ -419,6 +420,7 @@
     live: 'Keep the needle in the green!',
   };
   function readyStrip(pub, G) {
+    if (pub.level === 2) return '<div class="hb-ready is-empty" data-key="ready">HEMS prepared the day. Players will act during Live Grid.</div>';
     const list = (pub.players || []).filter((p) => !p.pending);
     if (!list.length) return '<div class="hb-ready is-empty" data-key="ready">Waiting for players to join...</div>';
     const locked = list.filter((p) => p.locked).length;
@@ -438,7 +440,8 @@
     const replay = mode === 'clearing'
       ? '<button type="button" class="btn hb-btn hb-replay" data-key="replay" data-act="board:replay" aria-label="Replay the clearing animation">▶ Replay clearing</button>'
       : '';
-    return `<div class="hb-strip" data-key="strip"><div class="hb-coach"><span aria-hidden="true">💬</span><span>${esc(COACH[mode])}</span></div>${replay}</div>`;
+    const coach = mode === 'plan' && pub.level === 2 ? 'HEMS prepared the day. Review, then clear the market.' : COACH[mode];
+    return `<div class="hb-strip" data-key="strip"><div class="hb-coach"><span aria-hidden="true">💬</span><span>${esc(coach)}</span></div>${replay}</div>`;
   }
 
   // ───────────────────────── the brass scale + dial ─────────────────────────
@@ -550,7 +553,7 @@
   function eventBanner(pub, L) {
     const evs = (pub.events || []).filter((e) => e.revealed && e.slot === L.slot);
     if (!evs.length) {
-      const calm = L.slot >= 0 ? COACH.live : 'Waiting for the first slot...';
+      const calm = pub.level === 2 && L.slot === 1 && L.res === 0 ? 'Morning balanced! Check your resources and € rank before Afternoon.' : L.slot >= 0 ? COACH.live : 'Waiting for the first slot...';
       return `<div class="hb-event is-calm" data-key="ev-calm"><span aria-hidden="true">${L.slot >= 0 ? SLOT_ICON[L.slot] : '⏳'}</span><span>${esc(calm)}</span></div>`;
     }
     return evs.map((e) => {
@@ -641,7 +644,9 @@
         ${sc.ask ? `<p class="hb-gm-ask"><span aria-hidden="true">❓</span> ${esc(sc.ask)}</p>` : ''}
         ${sc.tip ? `<p class="hb-gm-tip"><span aria-hidden="true">💡</span> ${esc(sc.tip)}</p>` : ''}</section>` : '';
     const running = pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
+    const escalate = pub.level === 2 && pub.phase === 'RESULTS' && [1, 2].includes(pub.settings.l2Round) ? `<button class="btn primary big hb-btn" data-act="l2escalate">▶ Escalate to Round ${pub.settings.l2Round + 1}</button>` : '';
     const ctl = `<section class="hb-ctl" aria-label="Host controls">
+      ${escalate}
       <button class="btn primary big hb-btn hb-go" data-act="${pub.phase === 'FINAL' ? 'reset' : 'next'}">${nextLabel}</button>
       ${running ? `<div class="hb-ctl-3">
         <button class="btn small hb-btn" data-act="pause" data-v="${pub.paused ? 0 : 1}">${pub.paused ? '▶ Resume' : '⏸ Pause'}</button>
@@ -670,7 +675,7 @@
         <span class="hb-rp-l" aria-label="${p.locked ? 'locked in' : ''}">${p.locked ? '🔒' : ''}</span><b class="hb-rp-s" aria-label="${p.stars} stars">⭐${p.stars}</b></div>`).join('')}</div></section>`;
     const cause = `<section class="hb-cause" aria-label="Cause and effect"><h3><span aria-hidden="true">📜</span> Cause &amp; effect</h3>
       <div class="hb-cause-list">${(pub.ticker || []).map((t) => `<div class="hb-ce sev-${esc(t.sev)}" data-key="ce-${t.id != null ? t.id : esc(t.t + t.text)}"><time>${esc(t.t)}</time> <span aria-hidden="true">${esc(t.icon)}</span> <b>${esc(t.actor)}</b> ${esc(t.text)}</div>`).join('') || '<span class="mute">Nothing yet</span>'}</div></section>`;
-    return `<div class="hb-side">${card}${ctl}${roster}${cause}</div>`;
+    return `<div class="hb-side">${card}${ctl}${GL.dispatchBanner(pub)}${pub.level === 2 ? GL.marketBoard(pub) : ''}${roster}${cause}</div>`;
   }
 
   // ───────────────────────── top bar ─────────────────────────
@@ -753,7 +758,7 @@
   // a name badge (meeple + name + "+1 bolt") flies from the player's roster row to the pan it helps
   function flyBadge(e, pub) {
     const stage = document.getElementById('stage');
-    const up = e.kind === 'assist-up' || (e.kind === 'reserve' && num(pub.live && pub.live.startRes) < 0);
+    const up = e.kind === 'assist-up' || (e.kind === 'reserve' && (e.direction ? e.direction === 'up' : num(pub.live && pub.live.startRes) < 0));
     const d = up ? 1 : -1;
     const role = roleOf(pub, e.actor);
     const panEl = stage && stage.querySelector(up ? '.hb-pan.l' : '.hb-pan.r');
@@ -764,7 +769,7 @@
     }
     const delay = B.lag.length * 170;
     const entry = { d, until: Date.now() + delay + FLIGHT + 250 };
-    B.lag.push(entry);
+    if (!(pub.level === 2 && pub.settings && pub.settings.l2Overshoot)) B.lag.push(entry);
     rerender(); // show the state from BEFORE this helper landed; the landing re-renders again
     const p = pub.players && pub.players.find((x) => x.name === e.actor);
     const row = p && document.querySelector(`#side [data-pid="${(window.CSS && CSS.escape) ? CSS.escape(p.id) : p.id}"]`);

@@ -15,8 +15,8 @@ Level 1 introduces **only one market**: the daily price auction.
 ## 2. Lobby Setup Before Starting
 1. **Recommended mix:** Aim for roughly **3 Households : 3 Producers : 1 Guardian**.
    - *Level 1 note:* In Level 1, the **Grid Guardian** only predicts the peak-price hour (observer role). Recommend that players who want active controls pick **Household** or **Producer** in Level 1 (or use the 1-tap switch button on their phone!), and switch into Guardian for Levels 2–4 — or use **🎭 Pick roles** after Level 1.
-2. **Using CPUs & Difficulty:** Use **🤖 CPU −/+** on each role card to add CPUs, and pick **CPU AI** (`Easy` / `Normal` / `Hard`). On **Hard**, CPUs actively shift loads to the cheapest slots and match gas tightly.
-3. **Adaptive Scaling:** Prices and renewable/gas supply automatically scale with the number of Households — so if everyone shifts into the same cheap hour, it fills up and spikes to **€90**!
+2. **Using CPUs:** Use **🤖 CPU −/+** on each role card to add computer-controlled players. CPU households respond to prices and CPU producers commit gas.
+3. **Adaptive Scaling:** Afternoon solar covers every household's home and laundry, including CPUs. Additional EV or battery charging can exhaust it: committed gas sets a **€90** price, or imports fill an uncommitted shortage.
 4. **Recommended Level 1 timer:** Set **Planning** to `90 s`. **Auto-advance** is **unchecked by default** so you stay in control of classroom pacing.
 5. **Explain roles live (optional):** Press **🎭 Demo Roles** in the lobby to open the interactive phone simulator on the projector and show Household, Producer, and Guardian controls before starting.
 6. Press **▶ START GAME** to land on the Level 1 Briefing.

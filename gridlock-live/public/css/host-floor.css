@@ -74,6 +74,26 @@
 .hf-qrcard:hover { transform: rotate(0deg) scale(1.03); }
 .hf-toggles { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: auto; padding-top: 4px; border-top: 2px dashed rgba(243, 220, 142, .3); }
 .hf-toggles .hf-auto { margin-top: 0; padding-top: 0; border-top: 0; }
+.hf-l2rules { flex: none; padding: 8px; border-radius: 8px; background: #17223b; color: #fff; font-size: max(14px, calc(var(--u) * 16)); }
+.hf-l2rules summary { cursor: pointer; font-weight: 900; }
+.hf-l2rules div { display: grid; gap: 5px; padding-top: 6px; }
+.hf-l2rules label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.hf-l2rules input { width: 20px; height: 20px; accent-color: #e8c25c; }
+.hf-l2rules small { display: block; margin-top: 5px; }
+.hf-l2select { padding: 8px; border-radius: 8px; background: #17223b; color: white; font-size: 14px; }
+.hf-l2presets { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0; }
+.hf-l2preset { padding: 6px; border: 2px solid #8a9ab8; border-radius: 7px; color: white; background: #243552; text-align: left; cursor: pointer; }
+.hf-l2preset small { display: block; font-size: 11px; }
+.hf-l2preset.is-on { border-color: #ffce58; background: #57440e; }
+.hf-brief .hf-l2select { width: 100%; }
+.hf-card:has(.hf-l2select) .hf-lvname { font-size: max(34px, calc(var(--u) * 62)); }
+@media (max-height: 850px) {
+  .hf-card:has(.hf-l2select) .hf-fps, .hf-card:has(.hf-l2select) .hf-lvdots { display: none; }
+  .hf-card:has(.hf-l2select) .hf-card-txt { gap: 5px; }
+  .hf-brief .hf-l2presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hf-brief .hf-l2preset { padding: 4px; font-size: 11px; }
+  .hf-brief .hf-l2preset small { display: none; }
+}
 .hf-qr-ov { z-index: 130; background: rgba(6, 10, 22, .86); backdrop-filter: blur(5px); }
 .hf-qr-zoom { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 26px; border-radius: 20px; background: linear-gradient(180deg, #fff8e4, #efdcae); color: #2b1d05; border: 4px solid #b8923a; box-shadow: 0 24px 70px rgba(0, 0, 0, .65); max-width: 94vw; }
 .hf-qr-zimg { width: min(62vh, 440px); max-width: 80vw; aspect-ratio: 1; padding: 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px #d9c58f; }

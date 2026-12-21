@@ -221,6 +221,7 @@
 .gl-dial.s-xs .gl-dial-label, .gl-dial.s-xs .gl-dial-sub { display: none; } .gl-dial.s-xs .gl-dial-cap { grid-template-columns: 1fr; grid-template-areas: "val"; margin: -2px 12% 0; } .gl-dial.s-xs .gl-dial-val { text-align: center; font-size: 1.35rem; }
 .gl-dial.s-s .gl-dial-cap { margin: -2px 3% 0; padding: 6px 10px 7px; } .gl-dial.s-s .gl-dial-val { font-size: 1.45rem; }
 .gl-dial .gl-needle { transform-box: view-box; transform-origin: 0 0; transition: transform .9s cubic-bezier(.3, 1.4, .5, 1); animation: gl-needle-in .9s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.gl-dial .gl-ghost-needle { transform-box: view-box; transform-origin: 0 0; }
 .gl-dial .nd { fill: #f6e6b6; stroke: #2a1d05; stroke-width: 1.4; stroke-linejoin: round; }
 .gl-dial.face-parch .nd { fill: #2c2110; stroke: #f6ecd0; stroke-width: 1; }
 .gl-dial .nd2 { fill: #d9b45a; stroke: #2a1d05; stroke-width: 1; }

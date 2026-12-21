@@ -71,8 +71,8 @@ try {
   host.send({ t: 'h:setting', key: 'cpuProducer', value: 0 });
   host.send({ t: 'h:setting', key: 'maxPlayers', value: 10 });
   host.send({ t: 'h:setting', key: 'cpuDifficulty', value: 'hard' });
-  await until(() => host.state.settings.planSec === 600 && host.state.settings.cpuHousehold === 2 && host.state.settings.maxPlayers === 10 && host.state.settings.cpuDifficulty === 'hard', 2000, 'settings');
-  assert.deepEqual(Object.keys(host.state.settings).sort(), ['auto', 'cpuDifficulty', 'cpuGuardian', 'cpuHousehold', 'cpuProducer', 'disableL1Guardian', 'gopacsSec', 'intradaySec', 'liveSlotSec', 'maxPlayers', 'planSec'], JSON.stringify(host.state.settings));
+  await until(() => host.state.settings.planSec === 600 && host.state.settings.cpuHousehold === 2 && host.state.settings.maxPlayers === 10, 2000, 'settings');
+  assert.deepEqual(Object.keys(host.state.settings).sort(), ['auto', 'cpuGuardian', 'cpuHousehold', 'cpuProducer', 'disableL1Guardian', 'gopacsSec', 'intradaySec', 'l2Evening', 'l2Hidden', 'l2Overshoot', 'l2Reserve', 'l2Round', 'l2Scarcity', 'liveSlotSec', 'maxPlayers', 'planSec'], JSON.stringify(host.state.settings));
   ok('h:setting with prototype keys (constructor / __proto__ / toString) does not pollute settings and updates player/CPU controls');
 
   host.send({ t: 'h:next' });
@@ -118,7 +118,7 @@ try {
   assert.ok(!B.errs.some((e) => /Server error/.test(e.msg)), 'no handler exception: ' + JSON.stringify(B.errs.slice(-3)));
   const bp = B.me.plan;
   assert.ok(bp.grid.every((x) => Number.isInteger(x) && x >= 0 && x <= 3) && bp.soc.every((x) => x >= 0 && x <= 2), JSON.stringify(bp));
-  assert.ok(B.me.sched.bat.length === 4 && B.me.sched.bat.every((x) => [-1, 0, 1].includes(x)) && ['price', 'self', 'trader', null].includes(B.me.sched.hems));
+  assert.ok(B.me.sched.bat.length === 4 && B.me.sched.bat.every((x) => [-2, -1, 0, 1, 2].includes(x)) && ['price', 'self', 'trader', null].includes(B.me.sched.hems));
   assert.ok(Object.keys(host.state).every((k) => host.state[k] === null || typeof host.state[k] !== 'number' || Number.isFinite(host.state[k])));
   ok('hostile sched payloads (string / object / nested / NaN / 1e999 / -1e9 / prototype keys / binary) are normalised or ignored; no server error');
 

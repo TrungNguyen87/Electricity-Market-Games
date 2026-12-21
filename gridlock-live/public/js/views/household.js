@@ -38,7 +38,7 @@
     const bb = (b.bat || [0, 0, 0, 0]).map((x) => x | 0);
     return ea.length === 2 && ea[0] === eb[0] && ea[1] === eb[1] && a.laundry === b.laundry && ba.every((x, i) => x === bb[i]) && (a.hems || null) === (b.hems || null);
   };
-  const copySched = (s) => ({ ev: (s.ev || [0, 1]).slice(), laundry: s.laundry | 0, bat: (s.bat && s.bat.length === 4 ? s.bat : [0, 0, 0, 0]).map((x) => x | 0), hems: s.hems || null });
+  const copySched = (s) => ({ ev: (s.ev || [0, 1]).slice(), laundry: s.laundry === null ? null : s.laundry | 0, bat: (s.bat && s.bat.length === 4 ? s.bat : [0, 0, 0, 0]).map((x) => x | 0), hems: s.hems || null });
 
   // ───────────────────────────── view model ─────────────────────────────
   // While a HEMS preset is being flipped in (ui.anim) the draft plan is shown; the numbers for it come from GL.hems.evaluate
@@ -68,15 +68,18 @@
       sun: stacks.map((st) => !!(st && st.solar && st.solar.acc > 0)),
       paused: !!pub.paused,
       locked: !!me.locked,
+      tripped: !!me.fuseTrip,
     };
   }
   const evHere = (m, s) => m.ev.indexOf(s) >= 0;
+  const evCount = (m, s) => m.ev.filter((x) => x === s).length;
   const socBefore = (m, s) => (s === 0 ? SOC_CAP : m.soc[s - 1]);
 
   function summaryText(m) {
     const s = m.slot;
     const g = m.grid[s];
     let t = `${SLOT_NAME[s]}: ` + (g === 0 ? 'no bricks from the street' : `${g} ${plural(g, 'brick', 'bricks')} from the street at ${eur(m.price[s])}`);
+    if (m.tripped) return 'Fuse tripped: power is off. Reset the main switch to restore your previous plan.';
     if (m.shed[s]) t += '. Fuse tripped, the battery charge was cancelled';
     else if (m.blocked[s]) t += m.req[s] > 0 ? '. Battery is full' : '. Battery is empty';
     return t;
@@ -240,7 +243,7 @@
     // two windscreen panes = the car's two charges; each carries the icon of the slot it is plugged in (the pane of the selected slot lights up)
     const pane = (i, d, cx) => {
       const act = m.ev[i] === s;
-      return `<g class="hs-pane${act ? ' act' : ''}"><path d="${d}" class="pn"/><svg x="${cx - 9}" y="395" width="18" height="18" viewBox="0 0 24 24"><use href="#gl-ic-${A().slotSky(m.ev[i]).ic}"/></svg></g>`;
+      return `<g class="hs-pane${act ? ' act' : ''}"><path d="${d}" class="pn"/>${m.ev[i] === null ? '' : `<svg x="${cx - 9}" y="395" width="18" height="18" viewBox="0 0 24 24"><use href="#gl-ic-${A().slotSky(m.ev[i]).ic}"/></svg>`}</g>`;
     };
     return `<g class="hs-car${here ? ' charging' : ''}"><ellipse cx="302" cy="456" rx="90" ry="6" fill="#000" opacity=".22"/>
       <g transform="translate(-51 -55.8) scale(1.12)">
@@ -290,10 +293,10 @@
     const after = m.soc[s];
     const spd = Math.max(0.5, g || 0.5);
     return `<svg class="house-svg" viewBox="0 0 390 466" role="img" aria-label="Cutaway of your home. ${esc(summaryText(m))}" focusable="false"
-        data-slot="${s}" data-bat="${bat}" data-ev="${chargingEv ? 1 : 0}" data-wash="${washing ? 1 : 0}" data-shed="${m.shed[s] ? 1 : 0}" style="--wire:${t.color};--spd:${spd}">${DEFS}${BACK}
+        data-slot="${s}" data-bat="${bat}" data-ev="${chargingEv ? 1 : 0}" data-wash="${washing ? 1 : 0}" data-shed="${m.tripped || m.shed[s] ? 1 : 0}" style="--wire:${t.color};--spd:${spd}">${DEFS}${BACK}
       <g class="hs-bars"><rect class="hs-bar b2${after >= 2 ? ' on' : ''}" x="209" y="322" width="32" height="10" rx="2.5"/><rect class="hs-bar b1${after >= 1 ? ' on' : ''}" x="209" y="336" width="32" height="10" rx="2.5"/></g>
       ${heatPumpHtml(m)}
-      ${wire('base', g > 0)}${wire('hp', washing)}${wire('wash', washing)}${wire('bat', bat !== 0, bat < 0 ? 'dis' : '')}${wire('evf', chargingEv)}${wire('evc', chargingEv)}${wire('pv', m.sun[s], 'solar')}
+      ${wire('base', g > 0)}${wire('hp', !m.tripped && washing)}${wire('wash', !m.tripped && washing)}${wire('bat', !m.tripped && bat !== 0, bat < 0 ? 'dis' : '')}${wire('evf', !m.tripped && chargingEv)}${wire('evc', !m.tripped && chargingEv)}${wire('pv', !m.tripped && m.sun[s], 'solar')}
       ${pvHtml(m)}
       ${carHtml(m)}
       <g class="hs-trip-dark" aria-hidden="true">
@@ -320,12 +323,13 @@
     const brick = (kind) => A().brick(kind, { size: 's', decorative: true });
     const ghost = '<i class="plus" aria-hidden="true">+</i>';
     const evActive = evHere(m, s);
+    const evBricks = evCount(m, s);
     const washing = m.sched.laundry === s;
     const slotWord = SLOT_NAME[s];
-    const evOther = m.ev.filter((x) => x !== s).map((x) => SLOT_NAME[x]).join(' and ');
+    const evOther = m.ev.filter((x) => x !== s).map((x) => x === null ? 'unassigned' : SLOT_NAME[x]).join(' and ');
     const evLabel = evActive
-      ? `Electric car: charging in the ${slotWord}. Tap to learn how to move it.`
-      : `Electric car: not charging in the ${slotWord}. It charges in the ${evOther}. Tap to move a charge here.`;
+      ? `Electric car: ${evBricks} charging ${plural(evBricks, 'brick', 'bricks')} in the ${slotWord}. Tap to move another charge here.`
+      : `Electric car: not charging in the ${slotWord}. Other charges: ${evOther}. Tap to move a charge here.`;
     const lbl = washing ? `Washing machine: the laundry runs in the ${slotWord}.` : `Washing machine: not running in the ${slotWord}. Tap to wash in the ${slotWord}.`;
     const batLabel = `Battery: ${m.soc[s]} of ${SOC_CAP} bricks after the ${slotWord}.`;
     const homeLabel = 'Home: kitchen, lights and heat pump always use 1 brick.';
@@ -337,10 +341,10 @@
     h += node('home', 'house:tip', 184, 202, 120, 60, homeLabel, 'on', `<span class="hn-chip">${brick(t.k)}<b>Home 1</b></span>`, ' data-tip="home"');
     h += node('wash', 'house:laundry', 84, 366, 80, 84, lbl, washing ? 'on' : '', `<span class="hn-mark">${washing ? brick(t.k) : ghost}</span>`);
     h += node('bat', 'house:tip', 225, 320, 54, 70, batLabel, '', '', ' data-tip="bat"');
-    h += node('ev', 'house:ev', 304, 422, 176, 76, evLabel, evActive ? 'on' : '', `<span class="hn-mark">${evActive ? brick(t.k) : ghost}</span>`);
-    const gs = m.shed[s] ? m.attempt[s] : m.grid[s];
-    const fz = m.shed[s] ? 'bad' : gs >= m.fuse ? 'warn' : 'ok';
-    h += node('cable', 'house:meter', 104, 438, 92, 46, `Street cable: ${gs} of ${m.fuse} bricks${m.shed[s] ? ', fuse tripped' : ''}. Tap to see your Meterkast`, '',
+    h += node('ev', 'house:ev', 304, 422, 176, 76, evLabel, evActive ? 'on' : '', `<span class="hn-mark">${evActive ? `${brick(t.k)}${evBricks > 1 ? '<b>×2</b>' : ''}` : ghost}</span>`);
+    const gs = m.tripped ? m.me.fuseTrip.attempt : m.shed[s] ? m.attempt[s] : m.grid[s];
+    const fz = m.tripped || m.shed[s] ? 'bad' : gs >= m.fuse ? 'warn' : 'ok';
+    h += node('cable', 'house:meter', 104, 438, 92, 46, `Street cable: ${gs} of ${m.fuse} bricks${m.tripped || m.shed[s] ? ', fuse tripped' : ''}. Tap to see your Meterkast`, '',
       `<span class="hn-fuse ${fz}"><b aria-hidden="true">⚡</b>${gs}/${m.fuse}</span>`);
     return h;
   }
@@ -351,17 +355,19 @@
     const eff = m.eff[s];
     const req = m.req[s];
     const after = m.soc[s];
-    const dis = m.paused ? ' disabled' : '';
+    const dis = m.paused || m.tripped ? ' disabled' : '';
     const defs = [
-      [1, 'Charge', '↓', 'Charge the battery'],
+      [2, 'Charge 2', '↓', 'Charge the battery by two bricks'],
+      [1, 'Charge 1', '↓', 'Charge the battery by one brick'],
       [0, 'Idle', '–', 'Battery idle'],
-      [-1, 'Use', '↑', 'Battery powers the house'],
+      [-1, 'Use 1', '↑', 'Use one battery brick'],
+      [-2, 'Use 2', '↑', 'Use two battery bricks'],
     ];
     const seg = defs
       .map(([v, name, ic, aria]) => {
         const cancelled = v === req && v !== eff; // asked for it, the server said no (fuse / full / empty)
         const pressed = v === eff;
-        return `<button type="button" role="radio" aria-checked="${pressed}" class="hr-seg v${v < 0 ? 'n' : v}${pressed ? ' is-on' : ''}${cancelled ? ' is-cancel' : ''}" data-act="house:bat" data-v="${v}" data-key="bat${v}"${dis}
+        return `<button type="button" role="radio" aria-checked="${pressed}" class="hr-seg v${v < 0 ? 'n' : v > 0 ? '1' : '0'}${pressed ? ' is-on' : ''}${cancelled ? ' is-cancel' : ''}" data-act="house:bat" data-v="${v}" data-key="bat${v}"${dis}
           aria-label="${esc(aria + (pressed ? ', selected' : '') + (cancelled ? (m.shed[s] ? ', cancelled: fuse tripped' : v > 0 ? ', cancelled: battery full' : ', cancelled: battery empty') : ''))}"><span class="ic" aria-hidden="true">${ic}</span><span>${name}</span>${cancelled ? '<i class="x" aria-hidden="true">!</i>' : ''}</button>`;
       })
       .join('');
@@ -397,7 +403,7 @@
     let chips = '';
     if (b.chips) {
       chips = `<div class="bub-chips">${b.chips
-        .map((c) => `<button type="button" class="bub-chip" data-act="house:evMove" data-from="${c.from}" data-key="c${c.from}" aria-label="Move the ${esc(SLOT_NAME[c.from])} charge to the ${esc(SLOT_NAME[m.slot])}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${A().slotSky(c.from).ic}"/></svg><b>${esc(SLOT_NAME[c.from])}</b></button>`)
+        .map((c) => `<button type="button" class="bub-chip" data-act="house:evMove" data-from="${c.from === null ? -1 : c.from}" data-key="c${c.from}" aria-label="Move the ${esc(c.from === null ? 'unassigned' : SLOT_NAME[c.from])} charge to the ${esc(SLOT_NAME[m.slot])}">${c.from === null ? '' : `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${A().slotSky(c.from).ic}"/></svg>`}<b>${esc(c.from === null ? 'Unassigned' : SLOT_NAME[c.from])}</b></button>`)
         .join('')}</div>`;
     }
     const close = b.chips ? '<button type="button" class="bub-x" data-act="house:closeTip" aria-label="Close">✕</button>' : '';
@@ -423,7 +429,7 @@
 
   function stageHtml(m) {
     const s = m.slot;
-    const cls = `house-stage${m.paused ? ' is-paused' : ''}${m.shed[s] ? ' is-tripped' : ''}${m.sun[s] ? ' is-sunny' : ''}`;
+    const cls = `house-stage${m.paused ? ' is-paused' : ''}${m.tripped || m.shed[s] ? ' is-tripped' : ''}${m.sun[s] ? ' is-sunny' : ''}`;
     return `<div class="${cls}" data-act="house:swipe" data-slot="${s}">
       ${houseSvg(m)}
       ${hemsPill(m)}
@@ -447,9 +453,9 @@
   // ───────────────────────────── Meterkast (art 04) ─────────────────────────────
   function meterHtml(m) {
     const s = m.slot;
-    const shed = m.shed[s];
+    const shed = m.tripped || m.shed[s];
     const g = m.grid[s];
-    const val = shed ? m.attempt[s] : g;
+    const val = m.tripped ? m.me.fuseTrip.attempt : shed ? m.attempt[s] : g;
     const state = shed ? 'OVERLOAD' : val >= m.fuse ? 'MAX' : 'SAFE';
     const dial = A().dial({
       min: 0, max: 4, value: val,
@@ -470,9 +476,9 @@
       <div class="hm-dial">${dial}</div>
       <div class="hm-groups">
         ${rk({ on: !shed, label: 'Hoofd\u00adschakelaar', aria: `Main switch: ${shed ? 'tripped, off' : 'on'}`, act: 'house:grp', data: { g: 0 }, cls: 'main' })}
-        ${rk({ on: true, label: 'Groep 1: Keuken', aria: 'Group 1, kitchen: always on', act: 'house:grp', data: { g: 1 } })}
-        ${rk({ on: hasEv, label: 'Groep 2: EV Lader', aria: `Group 2, car charger: ${hasEv ? 'on' : 'off'} in the ${SLOT_NAME[s]}`, act: 'house:grp', data: { g: 2 } })}
-        ${rk({ on: wash, label: 'Groep 3: Warmtepomp', aria: `Group 3, heat pump and laundry: ${wash ? 'on' : 'off'} in the ${SLOT_NAME[s]}`, act: 'house:grp', data: { g: 3 } })}
+        ${rk({ on: !shed, label: 'Groep 1: Keuken', aria: `Group 1, kitchen: ${shed ? 'off' : 'on'}`, act: 'house:grp', data: { g: 1 } })}
+        ${rk({ on: !shed && hasEv, label: 'Groep 2: EV Lader', aria: `Group 2, car charger: ${!shed && hasEv ? 'on' : 'off'} in the ${SLOT_NAME[s]}`, act: 'house:grp', data: { g: 2 } })}
+        ${rk({ on: !shed && wash, label: 'Groep 3: Warmtepomp', aria: `Group 3, heat pump and laundry: ${!shed && wash ? 'on' : 'off'} in the ${SLOT_NAME[s]}`, act: 'house:grp', data: { g: 3 } })}
       </div>
       <div class="hm-cable"><span class="gl-plaque dark s-s">Street cable · Stroomkabel</span><div class="hm-flow"><svg class="hm-wire" viewBox="0 0 120 10" aria-hidden="true" focusable="false"><path class="gl-flow" d="M2 5H118" style="stroke:${t.color};--spd:${Math.max(0.5, g || 0.5)}"/></svg><div class="hm-bricks">${flow}</div></div></div>`;
     return A().panel(inner, { title: 'Meterkast 3×25 A', cls: `parch house-meter${shed ? ' is-tripped' : ''}` });
@@ -480,6 +486,7 @@
 
   // fuse-tripped coach bubble: stays while any slot is shed (the one-shot effects fire from the render hook, once)
   function tripHtml(m) {
+    if (m.tripped) return `<div class="house-coach is-bad" role="alert"><span class="hc-ic" aria-hidden="true">⚡</span><div><b>Fuse tripped in ${esc(SLOT_NAME[m.me.fuseTrip.slot])}!</b> Power is off and your last change was cancelled. <button type="button" class="btn" data-act="house:resetFuse"${m.paused ? ' disabled' : ''}>Reset main switch</button></div></div>`;
     const slots = [0, 1, 2, 3].filter((s) => m.shed[s]);
     if (!slots.length) return '';
     const names = slots.map((s) => `${SLOT_ICON[s]} ${SLOT_NAME[s]}`).join(' and ');
@@ -557,13 +564,13 @@
     const washOn = m.sched.laundry === s;
     const eff = m.eff[s];
     const batTxt = eff > 0 ? 'Charging' : eff < 0 ? 'Using' : 'Idle';
-    const gs = m.shed[s] ? m.attempt[s] : m.grid[s];
-    const tripped = !!m.shed[s];
+    const gs = m.tripped ? m.me.fuseTrip.attempt : m.shed[s] ? m.attempt[s] : m.grid[s];
+    const tripped = m.tripped || !!m.shed[s];
     return `<div class="house-dock" role="group" aria-label="Quick appliance controls for ${SLOT_NAME[s]}">
       <button type="button" class="house-dock-btn${evOn ? ' is-on' : ''}" data-act="house:ev"><span>🚗 EV</span><small>${evOn ? 'On' : 'Move'}</small></button>
       <button type="button" class="house-dock-btn${washOn ? ' is-on' : ''}" data-act="house:laundry"><span>🧺 Wash</span><small>${washOn ? 'On' : 'Move'}</small></button>
       <button type="button" class="house-dock-btn${eff !== 0 ? ' is-on' : ''}" data-act="house:batCycle"><span>🔋 Bat</span><small>${batTxt}</small></button>
-      <button type="button" class="house-dock-btn${tripped ? ' is-bad' : ''}" data-act="house:meter"><span>⚡ Fuse</span><small>${tripped ? `${gs}/${m.fuse}!` : `${gs}/${m.fuse}`}</small></button>
+      <button type="button" class="house-dock-btn${tripped ? ' is-bad' : ''}" data-act="${m.tripped ? 'house:resetFuse' : 'house:meter'}"${m.tripped && m.paused ? ' disabled' : ''}><span>⚡ ${m.tripped ? 'Reset' : 'Fuse'}</span><small>${tripped ? `${gs}/${m.fuse}!` : `${gs}/${m.fuse}`}</small></button>
     </div>`;
   }
 
@@ -580,18 +587,24 @@
     if (u.anim && u.anim.sent && (sameSched(u.anim.draft, me.sched) || Date.now() > u.anim.until)) u.anim = null;
     const m = model(ctx);
     return `<section class="house${u.anim ? ' is-anim' : ''}" data-slot="${m.slot}" aria-label="Your home">
+      ${tripHtml(m)}
+      <div class="house-lock">${ui.lockBtn(ctx)}</div>
+      ${(m.ev.includes(null) || m.sched.laundry === null) ? '<div class="house-coach" role="status">Unassigned loads will be placed safely at the deadline or when planning closes.</div>' : ''}
+      ${me.autoAllocated ? '<div class="house-coach" role="status">Some loads were automatically placed. You can still move them while planning is open.</div>' : ''}
       ${tabsHtml(m)}
       <div role="tabpanel" id="house-panel" aria-labelledby="house-tab-${m.slot}" class="house-panel">
         ${summaryHtml(m)}
         ${stageHtml(m)}
         ${dockHtml(m)}
+        <div class="row">
+          ${evHere(m, m.slot) ? '<button type="button" class="btn small" data-act="house:unassignEv">Unassign one EV brick</button>' : ''}
+          ${m.sched.laundry === m.slot ? '<button type="button" class="btn small" data-act="house:unassignLaundry">Unassign laundry</button>' : ''}
+        </div>
         ${rockerHtml(m)}
-        ${tripHtml(m)}
         ${meterHtml(m)}
       </div>
       ${hemsHtml(m)}
       ${billHtml(m)}
-      <div class="house-lock">${ui.lockBtn(ctx)}</div>
     </section>`;
   }
 
@@ -625,7 +638,9 @@
     const end = me.soc != null ? me.soc : p.socEnd;
     const batBricks = [0, 1].map((i) => A().brick(i < end ? 'battery' : 'ghost', { size: 's', decorative: true })).join('');
     const batHtml = `<div class="hc-bat"><span class="bk">${batBricks}</span><div><b>Battery</b><span>${charged ? `charged ${charged}` : 'not charged'} · ${used ? `used ${used}` : 'not used'} · ${end} of ${SOC_CAP} left</span></div></div>`;
-    const hero = saved > 0
+    const hero = pub.level === 2
+      ? `<div class="hc-hero" role="status"><span class="hc-medal" aria-hidden="true">🤖</span><div><b>Your day was prepared automatically.</b><span>Get ready to balance the live grid.</span></div></div>`
+      : saved > 0
       ? `<div class="hc-hero good" role="status"><span class="hc-medal" aria-hidden="true">🎉</span><div><b>You saved ${saved}% vs your old habit!</b><span>Old habit: ${eur(naive)}</span></div>${A().coin('+' + eur(diff), { kind: 'plus', size: 'l' })}</div>`
       : saved < 0
         ? `<div class="hc-hero bad" role="status"><span class="hc-medal" aria-hidden="true">🤔</span><div><b>${Math.abs(saved)}% more than your old habit.</b><span>Old habit: ${eur(naive)}</span></div>${A().coin('−' + eur(Math.abs(diff)), { kind: 'minus', size: 'l' })}</div>`
@@ -667,7 +682,7 @@
     u.bubble = { at, text, chips: chips || null, id };
     if (!chips) setTimeout(() => { if (u.bubble && u.bubble.id === id) { u.bubble = null; ctx.rerender(); } }, ms || 3600);
   }
-  const phaseOk = (ctx) => ctx.pub && ctx.pub.phase === 'PLAN' && ctx.me && ctx.me.sched && !ctx.pub.paused;
+  const phaseOk = (ctx) => ctx.pub && ctx.pub.phase === 'PLAN' && ctx.me && ctx.me.sched && !ctx.me.fuseTrip && !ctx.pub.paused;
   const busy = (ctx) => !!ctx.ui.anim;
 
   const TIPS = {
@@ -692,6 +707,9 @@
       say(ctx, d.tip, f(model(ctx)), 3800);
     },
     'house:closeTip'(d, ctx) { ctx.ui.bubble = null; },
+    'house:resetFuse'(d, ctx) {
+      if (ctx.pub.phase === 'PLAN' && !ctx.pub.paused && ctx.me.fuseTrip) ctx.send({ t: 'fuse:reset' });
+    },
     'house:meter'(d, ctx) {
       const el = document.querySelector('.house-meter');
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior: GL.fx && GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' });
@@ -721,33 +739,50 @@
       const u = ctx.ui;
       const s = clampSlot(u.slot);
       const cur = curSched(ctx);
-      if (cur.ev.indexOf(s) >= 0) {
+      if (cur.ev.every((x) => x === s)) {
         u.bubble = null;
-        say(ctx, 'ev', `It already charges in the ${SLOT_NAME[s]}. Plug it in at another time to move it.`, 3800);
+        say(ctx, 'ev', `Both charging bricks are already in the ${SLOT_NAME[s]}.`, 3800);
         return;
       }
       if (u.bubble && u.bubble.chips) { u.bubble = null; return; } // tap the car again = close the chooser
-      const chips = cur.ev.slice().sort((a, b) => a - b).map((x) => ({ from: x }));
+      const chips = [...new Set(cur.ev.filter((x) => x !== s))].sort((a, b) => a - b).map((x) => ({ from: x }));
       say(ctx, 'ev', 'Move which charge here?', 0, chips);
     },
     'house:evMove'(d, ctx) {
       if (!phaseOk(ctx) || busy(ctx)) return false;
       const u = ctx.ui;
       const s = clampSlot(u.slot);
-      const from = clampSlot(d.from);
+      const from = Number(d.from) === -1 ? null : clampSlot(d.from);
       const cur = curSched(ctx);
       const i = cur.ev.indexOf(from);
       u.bubble = null;
-      if (i < 0 || cur.ev.indexOf(s) >= 0 || from === s) return; // stale chip: never send an invalid schedule
+      if (i < 0 || from === s) return;
       cur.ev[i] = s;
       cur.hems = null;
       sendSched(ctx, cur, 'ev');
+    },
+    'house:unassignEv'(d, ctx) {
+      if (!phaseOk(ctx) || busy(ctx)) return false;
+      const cur = curSched(ctx);
+      const i = cur.ev.indexOf(clampSlot(ctx.ui.slot));
+      if (i < 0) return false;
+      cur.ev[i] = null;
+      cur.hems = null;
+      sendSched(ctx, cur, 'ev');
+    },
+    'house:unassignLaundry'(d, ctx) {
+      if (!phaseOk(ctx) || busy(ctx)) return false;
+      const cur = curSched(ctx);
+      if (cur.laundry !== clampSlot(ctx.ui.slot)) return false;
+      cur.laundry = null;
+      cur.hems = null;
+      sendSched(ctx, cur, 'wash');
     },
     'house:bat'(d, ctx) {
       if (!phaseOk(ctx) || busy(ctx)) return false;
       const u = ctx.ui;
       const s = clampSlot(u.slot);
-      const v = Math.max(-1, Math.min(1, Number(d.v) | 0));
+      const v = Math.max(-2, Math.min(2, Number(d.v) | 0));
       const cur = curSched(ctx);
       if (cur.bat[s] === v) {
         say(ctx, 'bat', v === 0 ? 'The battery is already resting here.' : v > 0 ? 'Already charging here.' : 'Already powering the house here.', 2600);
@@ -763,7 +798,7 @@
       const u = ctx.ui;
       const s = clampSlot(u.slot);
       const cur = curSched(ctx);
-      const order = [0, -1, 1];
+      const order = [0, -1, -2, 1, 2];
       const next = order[(order.indexOf(cur.bat[s] | 0) + 1) % order.length];
       u.bubble = null;
       cur.bat[s] = next;
@@ -773,6 +808,7 @@
     'house:grp'(d, ctx) {
       // the Meterkast switches are shortcuts to the same actions
       const g = Number(d.g);
+      if (g === 0 && ctx.me.fuseTrip) return GL.actions['house:resetFuse'](d, ctx);
       if (g === 2) return GL.actions['house:ev'](d, ctx);
       if (g === 3) return GL.actions['house:laundry'](d, ctx);
       if (busy(ctx)) return false;
@@ -825,7 +861,7 @@
     const { pub, me } = ctx;
     const cur = curSched(ctx);
     const target = H.plan(strategy, { price: pub.market.price, soc0: SOC_CAP, fuseMax: me.fuseMax || FUSE, current: cur });
-    if (!target) return;
+    if (!target) { ctx.toast('No fuse-safe autopilot plan is available.'); return; }
     u.lastPreset = strategy;
     const curEv = cur.ev.slice().sort((a, b) => a - b);
     const tEv = target.ev.slice().sort((a, b) => a - b);
@@ -911,7 +947,8 @@
         }
       } else if (u.fb && Date.now() - u.fb.at > FEEDBACK_MS) u.fb = null;
       // fuse trip: fires the moment a slot BECOMES shed
-      const shed = S.me.plan.shed;
+      if (S.me.fuseTrip) u.pend = null;
+      const shed = S.me.plan.shed.map((value, s) => value || !!(S.me.fuseTrip && S.me.fuseTrip.slot === s));
       if (!u.shedSeen) u.shedSeen = shed.slice();
       else {
         const fresh = [0, 1, 2, 3].filter((s) => shed[s] && !u.shedSeen[s]);

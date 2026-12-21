@@ -106,6 +106,7 @@ Ready-made examples in `test/visual/hooks/`:
 node test/visual/shoot.mjs --level 1 --phase PLAN --role HOUSEHOLD --hook test/visual/hooks/household-plan.mjs --out /tmp/mine/plan
 node test/visual/shoot.mjs --level 2 --phase CLEARING --hook test/visual/hooks/fuse-trip.mjs --out /tmp/mine/fuse      # 4/3 CLACK
 node test/visual/shoot.mjs --level 1 --phase CLEARING --hook test/visual/hooks/herd.mjs --out /tmp/mine/herd         # blind herding
+node test/visual/shoot.mjs --level 2 --hook test/visual/hooks/workshop-levels.mjs --out /tmp/mine/workshop  # workshop state, fuel and rank checks
 HEMS=trader node test/visual/shoot.mjs --level 3 --phase PLAN --hook test/visual/hooks/hems-preset.mjs --out /tmp/mine/hems
 ```
 

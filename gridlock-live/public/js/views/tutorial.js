@@ -46,13 +46,13 @@
       ],
       tools: [
         { ic: '☀️', title: 'Free renewables', desc: 'Your Solar (€0) and Wind (€10) always enter automatically — watch weather radar for storms.' },
-        { ic: '🎛️', title: 'Brass Gas Lever & Auto-fit', desc: 'Add gas (€90 fuel when used) to meet remaining demand. Keep 1–2 spare bricks in Levels 2+ if you want backup power.' },
+        { ic: '🎛️', title: 'Brass Gas Lever & Auto-fit', desc: 'Add gas to meet remaining demand. Fuel costs apply when used. Keep 1–2 spare bricks in Levels 2+ if you want backup power.' },
         { ic: '🧰', title: 'Substation Meter', desc: 'Compares your promised bricks vs actual output. Red cracked bricks mean you are short!' },
         { ic: '⚖️', title: 'Standby vs Shortage Fee', desc: 'Unused gas costs €20 standby. Missing a promised brick live costs market price + €100!' },
       ],
       levels: [
         { lv: 1, name: 'Level 1 · Cover the curve', body: 'Check demand in each slot. Pull Gas to fill red shortage bars cleanly without over-committing.' },
-        { lv: 2, name: 'Level 2 · Weather surprises', body: 'When clouds or wind lulls hit, pull Ramp up gas +1 to rescue a short grid (earns price + €100 − €90 fuel).' },
+        { lv: 2, name: 'Level 2 · Weather surprises', body: 'When clouds or wind lulls hit, pull Ramp up gas +1 to rescue a short grid. You earn price + €100, less the fuel cost shown on your plant.' },
         { lv: 3, name: 'Level 3 · Fix-It Bazaar (Intraday)', body: 'Spot red cracked deficits early! Buy the cheapest brick below fee (and under €110 FlexCo) or sell your spare bricks.' },
         { lv: 4, name: 'Level 4 · East–West cable', body: 'If your region exports too much, relieve the cable via GOPACS bounty or exporting plants get cut off.' },
       ],

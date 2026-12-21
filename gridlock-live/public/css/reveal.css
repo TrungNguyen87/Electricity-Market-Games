@@ -1,4 +1,6 @@
-/* ============================================================================================================
+.rv-drama { display: flex; flex-wrap: wrap; gap: 5px 16px; padding: 8px 12px; color: #fff; background: #17223b; border: 2px solid #b69445; border-radius: 8px; }
+.rv-drama > b { flex-basis: 100%; }
+/*  ============================================================================================================
    GridLock Live - RESULTS stage, curtain-pull story card, concept cards (owner: reveal).  Companion of js/host/reveal.js.
    Look: docs/art/10 (ornate storybook card, PRIMARY), 09 (map), 01 (cards on the table), 02 (bricks).
    Everything is scoped under .rv-*.  Sizes are "design pixels at 1920x1080" times --u (the stage sets it from the viewport,

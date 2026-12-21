@@ -71,6 +71,22 @@
   const LIM = { planSec: [20, 600, 10], intradaySec: [15, 300, 10], gopacsSec: [15, 300, 10], liveSlotSec: [6, 60, 3], maxPlayers: [0, 30, 1], cpuHousehold: [0, 10, 1], cpuProducer: [0, 10, 1], cpuGuardian: [0, 3, 1] };
   const SHORT = { planSec: 'Planning', intradaySec: 'Bazaar', gopacsSec: 'Cable', liveSlotSec: 'Live slot', maxPlayers: 'Max players' };
   const CPU_KEY = { HOUSEHOLD: 'cpuHousehold', PRODUCER: 'cpuProducer', GUARDIAN: 'cpuGuardian' };
+  const L2_RULES = [
+    ['l2Overshoot', 'Competing actions can overshoot'],
+    ['l2Scarcity', 'Payout rises with frequency deviation'],
+    ['l2Reserve', 'Two shared-cost reserves per day'],
+    ['l2Hidden', 'Hide other players’ reserves'],
+    ['l2Evening', 'Night penalties and evening battery'],
+  ];
+
+  function level2Rules(settings) {
+    const enabled = L2_RULES.filter(([key]) => settings[key]).length;
+    const rounds = [['Safe vs. Selfish', 'Spend now or save for later'], ['The Cash Grab', 'Race for pay; risk overshoot'], ['Blind Poker', 'Bluff about hidden reserves']];
+    return `<section class="hf-l2select"><b>Level 2 rounds</b><div class="hf-l2presets">${rounds.map(([name, desc], i) => `<button type="button" class="hf-l2preset${settings.l2Round === i + 1 ? ' is-on' : ''}" data-act="l2round" data-round="${i + 1}" aria-pressed="${settings.l2Round === i + 1}"><b>Round ${i + 1}: ${name}</b><small>${desc}</small></button>`).join('')}</div>
+      <details class="hf-l2rules"><summary>⚙️ Advanced / Custom (${enabled}/5 enabled${settings.l2Round === 0 ? ' · custom' : ''})</summary>
+      <div>${L2_RULES.map(([key, label]) => `<label><input type="checkbox" data-act="l2rule" data-key="${key}"${settings[key] ? ' checked' : ''}> ${label}</label>`).join('')}</div>
+      <small>Choose before starting Level 2. Changes apply for the whole round.</small></details></section>`;
+  }
 
   function setRow(st, label, key, ic, unit = 's') {
     const [lo, hi, step] = LIM[key];
@@ -170,20 +186,14 @@
       ${n ? `<ul class="hf-seats">${seats}</ul>` : `<div class="hf-wait"><span class="hf-wait-m" aria-hidden="true">${A.meeple('#8c95a6', { size: 'l' })}</span><b>${cpuTotal ? `${cpuTotal} CPU ${cpuTotal === 1 ? 'player' : 'players'} ready` : 'Waiting for players…'}</b><small>${cpuTotal ? 'Scan the QR code to add human players, or press START GAME to play with CPUs.' : 'Scan the code with your phone camera to take a seat, or add CPUs above.'}</small></div>`}
       ${n <= 12 ? '<p class="hf-roster-f">Add CPUs to each role above, or leave empty seats to auto-fill with robots 🤖. Best with about 3 Households, 3 Producers and 1 Guardian.</p>' : ''}</section>`;
 
-    const diff = ['easy', 'normal', 'hard'].includes(st.cpuDifficulty) ? st.cpuDifficulty : 'normal';
-    const diffRow = `<div class="hf-diff" role="group" aria-label="CPU AI difficulty">
-      <span class="hf-diff-l">🤖 CPU AI</span>
-      <div class="hf-diff-btns">${['easy', 'normal', 'hard'].map((d) => `<button type="button" class="hf-diff-b${diff === d ? ' is-on' : ''}" data-act="setstr" data-key="cpuDifficulty" data-v="${d}" aria-pressed="${diff === d}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>
-    </div>`;
-
     const plate = `<aside class="hf-plate gl-panel iron" aria-label="Game setup and timings"><div class="gl-panel-head"><span class="gl-plaque">Setup &amp; Timings</span></div>
       <div class="hf-set-grid">
-        ${setRow(st, 'Max players', 'maxPlayers', '👥', '')}${diffRow}${setRow(st, 'Planning', 'planSec', '📝')}${setRow(st, 'Bazaar', 'intradaySec', '🛒')}${setRow(st, 'Cable', 'gopacsSec', '🔌')}${setRow(st, 'Live slot', 'liveSlotSec', '⚡')}
+        ${setRow(st, 'Max players', 'maxPlayers', '👥', '')}${setRow(st, 'Planning', 'planSec', '📝')}${setRow(st, 'Bazaar', 'intradaySec', '🛒')}${setRow(st, 'Cable', 'gopacsSec', '🔌')}${setRow(st, 'Live slot', 'liveSlotSec', '⚡')}
       </div>
       <div class="hf-toggles">
         <label class="hf-auto" title="Moves on when the timer ends or all are ready. Turn off to step by hand."><input type="checkbox" data-act="auto"${st.auto ? ' checked' : ''}> <span>Auto-advance</span></label>
         <label class="hf-auto" title="Hide Guardian forecast in Level 1; Guardian starts active in Level 2."><input type="checkbox" data-act="disableL1Guardian"${st.disableL1Guardian ? ' checked' : ''}> <span>Disable L1 Guardian</span></label>
-      </div></aside>`;
+      </div>${level2Rules(st)}</aside>`;
 
     const qrModal = S.qrZoom
       ? `<div id="hf-qr-modal" class="gl-modal hf-qr-ov" role="dialog" aria-modal="true" aria-label="Zoomed QR code" data-act="floor:qrClose">
@@ -278,7 +288,7 @@
       return `<article class="hf-seatcard gl-panel parch" style="--rc:${roleColor(k)}" aria-label="${ROLE[k].name}: ${plural(list.length, 'seat', 'seats')}, ${plural(humans, 'player', 'players')}, ${plural(robots, 'robot', 'robots')}">
         <div class="hf-sc-hd"><span class="hf-rc-ic" aria-hidden="true">${ROLE[k].icon}</span><h3>${ROLE[k].name}</h3></div>
         <div class="hf-rc-stack" aria-hidden="true">${meeples || `<span class="hf-stk ghost">${A.meeple('#8c95a6', { size: 'm' })}</span>`}</div>
-        <p class="hf-sc-goal">${esc((GL.COACH && GL.COACH[k] && GL.COACH[k].BRIEF) || '')}</p>
+        <p class="hf-sc-goal">${esc((pub.level === 2 && GL.LEVEL2_BRIEF && GL.LEVEL2_BRIEF[k]) || (GL.COACH && GL.COACH[k] && GL.COACH[k].BRIEF) || '')}</p>
         <div class="hf-sc-n"><b>${plural(list.length, 'seat', 'seats')}</b><span>${plural(humans, 'player', 'players')} · ${plural(robots, 'robot', 'robots')} <span aria-hidden="true">🤖</span></span></div></article>`;
     }).join('');
     const dots = [1, 2, 3, 4].map((l) => `<li class="${l < lv ? 'done' : l === lv ? 'on' : ''}"${l === lv ? ' aria-current="step"' : ''}><span class="gl-sr">Level </span>${l}</li>`).join('');
@@ -291,6 +301,7 @@
         <h1 class="hf-lvname">${esc(pub.levelName)}</h1>
         <p class="hf-blurb">${esc(L.line)}</p>
         <ul class="hf-fps" aria-label="What is on the table this level">${pills}</ul>
+        ${lv === 2 ? level2Rules(pub.settings || {}) : ''}
         <ol class="hf-lvdots" aria-label="Level progress">${dots}</ol>
       </div></section>`;
     return wrap('hf-brief', 'hf-brief', `${card}<section class="hf-seatrow" aria-label="Seats">${seatCards}</section>`);
@@ -685,11 +696,12 @@
     const stepOf = (p, i) => {
       if (!p) return `<div class="hf-step r${i + 1} empty"><div class="hf-who"><span class="hf-gm" aria-hidden="true">${A.meeple('#8c95a6', { size: 'l' })}</span><b class="hf-pn">—</b></div><div class="hf-block"><b aria-hidden="true">${i + 1}</b></div></div>`;
       const col = roleColor(p.role);
-      return `<div class="hf-step r${i + 1} is-click" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(p.id)}" title="Inspect ${esc(p.name)}'s screen" data-key="st-${esc(p.id)}" aria-label="Place ${i + 1}: ${esc(p.name)}, ${p.stars} stars, ${esc(GL.signed(p.total))}">
+      const rank = GL.scoreRank(all, p, 'total');
+      return `<div class="hf-step r${i + 1} is-click" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(p.id)}" title="Inspect ${esc(p.name)}'s screen" data-key="st-${esc(p.id)}" aria-label="Place ${rank}: ${esc(p.name)}, ${p.stars} stars, ${esc(GL.signed(p.total))}">
         <div class="hf-who">${i === 0 ? '<svg class="hf-crown" viewBox="0 0 48 34" aria-hidden="true" focusable="false"><use href="#hf-crown"/></svg>' : ''}<span class="hf-gm" style="--rc:${col}">${A.meeple(col, { size: 'l', shadow: true })}</span>
           <b class="hf-pn" title="${esc(p.name)}">${esc(p.name)}</b><span class="hf-role" style="--rc:${col}">${(ROLE[p.role] || {}).icon || ''} ${ROLE_SHORT[p.role] || ''}</span>
           <span class="hf-ps">${star()}<b>${p.stars}</b></span>${A.coin(GL.signed(p.total), { kind: p.total < 0 ? 'minus' : 'plus', size: 'm', cls: 'hf-pc2' })}</div>
-        <div class="hf-block"><b aria-hidden="true">${i + 1}</b></div></div>`;
+        <div class="hf-block"><b aria-hidden="true">${rank}</b></div></div>`;
     };
     const podium = `<section class="hf-podium" aria-label="Podium">${[1, 0, 2].map((i) => stepOf(all[i], i)).join('')}</section>`;
     const winners = ROLES.map((k) => {
@@ -701,12 +713,12 @@
     }).join('');
     const rest = all.slice(3);
     const CAP = 12, CAPC = 8; // projector: ranks 4..15 (4..11 on a short screen); everybody is listed with stars in the side panel
-    const chips = rest.slice(0, CAP).map((p, i) => `<li class="hf-rk is-click${i >= CAPC ? ' late' : ''}" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(p.id)}" title="Inspect ${esc(p.name)}'s screen" data-key="rk-${esc(p.id)}"><b class="hf-rk-n">${i + 4}</b>${meeple(p.role, 's')}<span class="hf-rk-t" title="${esc(p.name)}">${esc(p.name)}</span><span class="hf-rk-s">${star()}${p.stars}</span><span class="hf-rk-e">${esc(GL.signed(p.total))}</span></li>`).join('')
+    const chips = rest.slice(0, CAP).map((p, i) => `<li class="hf-rk is-click${i >= CAPC ? ' late' : ''}" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(p.id)}" title="Inspect ${esc(p.name)}'s screen" data-key="rk-${esc(p.id)}"><b class="hf-rk-n">${GL.scoreRank(all, p, 'total')}</b>${meeple(p.role, 's')}<span class="hf-rk-t" title="${esc(p.name)}">${esc(p.name)}</span><span class="hf-rk-s">${star()}${p.stars}</span><span class="hf-rk-e">${esc(GL.signed(p.total))}</span></li>`).join('')
       + (rest.length > CAP ? `<li class="hf-rk-more big">+ ${rest.length - CAP} more players</li>` : '') + (rest.length > CAPC ? `<li class="hf-rk-more c">+ ${rest.length - CAPC} more players</li>` : '');
     const shelf = GL.host.reveal && typeof GL.host.reveal.cards === 'function' ? GL.host.reveal.cards(pub, H, { size: 's' }) : '';
     const pm = GL.host.reveal && typeof GL.host.reveal.playerModal === 'function' ? GL.host.reveal.playerModal(pub, H) : '';
     return wrap('hf-final', `hf-fin hf-d-${dens}${rest.length ? ' has-rest' : ''}${shelf ? ' has-shelf' : ''}`, `
-      <header class="hf-fhero"><div class="hf-fttl"><span class="hf-kicker">The day is over</span><h1 class="hf-title gl-brass-text">The Podium</h1><p class="hf-sub">Most stars wins. Ties are settled in euros.</p>${all.length ? `<button type="button" class="btn sm" data-act="reveal:inspect" data-id="${esc(all[0].id)}" style="margin-top:8px">👤 Inspect Players</button>` : ''}</div>
+      <header class="hf-fhero"><div class="hf-fttl"><span class="hf-kicker">The day is over</span><h1 class="hf-title gl-brass-text">The Podium</h1><p class="hf-sub">Stars first, then euros. Equal scores share a rank; the first three players are shown.</p>${all.length ? `<button type="button" class="btn sm" data-act="reveal:inspect" data-id="${esc(all[0].id)}" style="margin-top:8px">👤 Inspect Players</button>` : ''}</div>
         ${n ? podium : `<div class="hf-nopl"><b>Nobody played this time.</b><span>Press “Back to lobby” to start again.</span></div>`}${confetti()}</header>
       <div class="hf-fb"><section class="hf-wins" aria-label="Best of each role">${winners}</section>
         ${rest.length ? `<section class="hf-rest" aria-label="Everybody else"><h2 class="hf-h"><span>Everybody else</span><b>${rest.length}</b></h2><ol>${chips}</ol></section>` : ''}

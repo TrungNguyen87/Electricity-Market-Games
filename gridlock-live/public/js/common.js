@@ -36,6 +36,40 @@
   };
   GL.priceClass = (p) => (p <= 10 ? 'p-low' : p < 100 ? 'p-mid' : 'p-high');
   GL.priceArrow = (p) => (p <= 10 ? '▼' : p < 100 ? '◆' : '▲');
+  GL.scoreRank = (players, player, moneyKey) => 1 + players.filter((p) =>
+    p.stars > player.stars || (p.stars === player.stars && p[moneyKey] > player[moneyKey])
+  ).length;
+  GL.marketRank = (players, player) => 1 + players.filter((p) => p.role === player.role && p.net > player.net).length;
+  GL.frequencyPreview = (current, next) => {
+    const angle = (hz) => Math.max(-90, Math.min(90, (hz - 50) * 180));
+    return `<svg class="gl-frequency-preview" viewBox="0 0 100 60" aria-hidden="true"><path d="M8 50a42 42 0 0 1 84 0" fill="#f2e6c9" stroke="#674817" stroke-width="4"/><path d="M50 50V12" stroke="#21180a" stroke-width="3" transform="rotate(${angle(current)} 50 50)"/><path d="M50 50V12" stroke="#007fae" stroke-width="4" stroke-dasharray="4 2" transform="rotate(${angle(next)} 50 50)"/><circle cx="50" cy="50" r="4" fill="#674817"/><text x="50" y="58" text-anchor="middle" font-size="8" fill="#21180a">50 Hz</text></svg>`;
+  };
+  GL.marketBoard = (pub, role, mine) => {
+    if (!pub || pub.level !== 2 || !Array.isArray(pub.marketRanks)) return '';
+    const roles = role ? [role] : ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
+    const groups = roles.map((r) => {
+      const list = pub.marketRanks.filter((p) => p.role === r).slice().sort((a, b) => b.net - a.net || a.name.localeCompare(b.name));
+      const shown = list.slice(0, 5);
+      if (mine && list.some((p) => p.id === mine) && !shown.some((p) => p.id === mine)) shown.push(list.find((p) => p.id === mine));
+      return `<div class="gl-market-group"><b>${GL.esc((GL.ROLE[r] || {}).name || r)}</b>${shown.map((p) => `<span${p.id === mine ? ' class="is-mine"' : ''}>#${GL.marketRank(list, p)} ${GL.esc(p.name)} <strong>${GL.esc(GL.signed(p.net))}</strong></span>`).join('')}</div>`;
+    }).join('');
+    return `<section class="gl-market-board" aria-label="Market euro rankings by role"><b>🏆 Market € · by role</b><small>Current round; unsettled costs may change</small>${groups}</section>`;
+  };
+  GL.dispatchBanner = (pub, me) => {
+    const wave = pub && pub.live && pub.live.dispatch;
+    if (!wave) return '';
+    const ms = pub.paused ? wave.pausedLeft : Math.max(0, wave.end - GL.now());
+    return `<div class="gl-dispatch" role="status" data-dispatch-end="${wave.end}" data-dispatch-paused="${pub.paused ? ms : ''}"><b>⚡ ${me && me.dispatchQueued ? 'Your action is queued' : 'Someone is acting!'}</b> <span data-dispatch-clock>Dispatching in ${(ms / 1000).toFixed(1)}s</span><progress max="2500" value="${ms}"></progress></div>`;
+  };
+  GL.updateDispatch = () => {
+    document.querySelectorAll('[data-dispatch-end]').forEach((el) => {
+      const ms = el.dataset.dispatchPaused !== '' ? Number(el.dataset.dispatchPaused) : Math.max(0, Number(el.dataset.dispatchEnd) - GL.now());
+      const clock = el.querySelector('[data-dispatch-clock]');
+      if (clock) clock.textContent = `Dispatching in ${(ms / 1000).toFixed(1)}s`;
+      const bar = el.querySelector('progress');
+      if (bar) bar.value = ms;
+    });
+  };
 
   // ── connection with automatic reconnect + server clock offset ──
   GL.offset = 0;
@@ -93,6 +127,20 @@
     return Math.max(0, Math.ceil((pub.deadline - GL.now()) / 1000));
   };
   GL.clock = (s) => (s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+
+  GL.planningCountdown = () => {
+    let phase = null, last = null;
+    return (pub) => {
+      const key = pub && pub.phase === 'PLAN' && pub.level !== 2 ? `${pub.code}:${pub.level}:${pub.phase}` : null;
+      if (key !== phase) { phase = key; last = null; }
+      if (!key || pub.paused) return;
+      const seconds = GL.secsLeft(pub);
+      if (seconds !== last) {
+        last = seconds;
+        if (seconds !== null && seconds > 0 && seconds <= 15 && GL.sfx) GL.sfx.play('click', { vol: 0.5 });
+      }
+    };
+  };
 
   // ── brick drawing ──
   GL.brick = (tech, n, cls = '') => {

@@ -10,7 +10,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
-import { Game, CPU_DIFFICULTIES } from './engine.js';
+import { Game, LEVEL2_RULE_KEYS } from './engine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, '..', 'public');
@@ -279,7 +279,7 @@ function hostAction(ws, g, m) {
     case 'h:next':
       if (g.phase === 'LOBBY') {
         if (!g.start()) send(ws, { t: 'err', msg: 'Wait for at least one player to join' });
-      } else g.advance();
+      } else if (!g.advance()) send(ws, { t: 'err', msg: 'Wait for the dispatch wave to settle before skipping' });
       break;
     case 'h:pause':
       g.pause(!!m.v);
@@ -298,12 +298,16 @@ function hostAction(ws, g, m) {
         cpuProducer: [0, 10],
         cpuGuardian: [0, 3],
       };
-      if (m.key === 'auto') g.settings.auto = !!m.value;
+      if (LEVEL2_RULE_KEYS.includes(m.key)) {
+        if (g.phase !== 'LOBBY' && !(g.level === 2 && g.phase === 'BRIEF')) {
+          send(ws, { t: 'err', msg: 'Level 2 rules can only be changed in the lobby or Level 2 briefing' });
+          break;
+        }
+        g.settings[m.key] = !!m.value;
+        g.settings.l2Round = 0;
+      } else if (m.key === 'auto') g.settings.auto = !!m.value;
       else if (m.key === 'disableL1Guardian') g.settings.disableL1Guardian = !!m.value;
-      else if (m.key === 'cpuDifficulty') {
-        const v = String(m.value || '').toLowerCase();
-        if (CPU_DIFFICULTIES.includes(v)) g.settings.cpuDifficulty = v;
-      } else if (Object.hasOwn(lim, m.key)) {
+      else if (Object.hasOwn(lim, m.key)) {
         const raw = Number(m.value);
         const val = Number.isFinite(raw) ? Math.round(raw) : lim[m.key][0];
         g.settings[m.key] = Math.max(lim[m.key][0], Math.min(lim[m.key][1], val));
@@ -311,6 +315,12 @@ function hostAction(ws, g, m) {
       g.touch();
       break;
     }
+    case 'h:l2round':
+      if ((g.phase !== 'LOBBY' && !(g.level === 2 && g.phase === 'BRIEF')) || !g.setLevel2Round(Number(m.round))) send(ws, { t: 'err', msg: 'Choose a valid round in the lobby or Level 2 briefing' });
+      break;
+    case 'h:l2escalate':
+      if (!g.escalateLevel2()) send(ws, { t: 'err', msg: 'Escalation is only available after Round 1 or 2' });
+      break;
     case 'h:level':
       if (g.phase !== 'LOBBY') g.jumpToLevel(Number(m.level));
       break;
@@ -364,6 +374,9 @@ function playerAction(ws, g, id, m) {
     case 'sched':
       err = g.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry, bat: m.bat, hems: m.hems }); // bat/hems optional (old clients)
       break;
+    case 'fuse:reset':
+      err = g.resetFuse(a);
+      break;
     case 'gas':
       err = g.setGas(a, m.slot, m.n);
       break;
@@ -395,10 +408,16 @@ function playerAction(ws, g, id, m) {
       err = g.gop(a, m.slot);
       break;
     case 'assist':
-      err = g.assist(a);
+      err = g.level === 2 ? g.queueLiveAction(a, 'assist', m.intent) : g.assist(a, m.intent);
+      break;
+    case 'live:shift':
+      err = g.queueLiveAction(a, 'shift', m.intent);
+      break;
+    case 'live:evening':
+      err = g.queueLiveAction(a, 'evening');
       break;
     case 'reserve':
-      err = g.reserve(target);
+      err = g.level === 2 ? g.queueLiveAction(a, 'reserve') : g.reserve(target);
       break;
     default:
       return;

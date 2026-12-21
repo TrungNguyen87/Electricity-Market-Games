@@ -1,7 +1,7 @@
 // GL.hems - Home Energy Management System presets (owner: house).   Contract: docs/UI_V2_ARCHITECTURE.md section 3.4.
 //
 //   GL.hems.plan(strategy, { price:[4], soc0, fuseMax, current, cap }) -> { ev:[a,b], laundry, bat:[4], hems:strategy } | null
-//        strategy 'price'  "Lowest Bill"            exhaustive search over every legal plan (<= 2 000), minimise sum(price[s] * grid[s]);
+//        strategy 'price'  "Lowest Bill"            exhaustive search over legal plans, minimise sum(price[s] * grid[s]);
 //                                                   the battery may cycle to dodge expensive slots
 //                 'self'   "Max Self-Consumption"   fuse-safe: never more than 2 bricks per slot, load goes to the cheapest slots, battery idle
 //                 'trader' "Grid Trader"            cheap slots for the EV + laundry, battery left FULL (bat all zero) as a reserve
@@ -42,7 +42,7 @@
   const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d);
   const normBat = (bat) => {
     const out = [0, 0, 0, 0];
-    if (Array.isArray(bat) && bat.length === SLOTS) for (let i = 0; i < SLOTS; i++) out[i] = typeof bat[i] === 'number' && Number.isFinite(bat[i]) ? Math.max(-1, Math.min(1, Math.trunc(bat[i]))) || 0 : 0;
+    if (Array.isArray(bat) && bat.length === SLOTS) for (let i = 0; i < SLOTS; i++) out[i] = typeof bat[i] === 'number' && Number.isFinite(bat[i]) ? Math.max(-2, Math.min(2, Math.trunc(bat[i]))) || 0 : 0;
     return out;
   };
   const cfgOf = (o) => {
@@ -65,24 +65,24 @@
     let soc = c.soc0;
     for (let s = 0; s < SLOTS; s++) {
       const base = 1 + ev.filter((x) => x === s).length + (p.laundry === s ? 1 : 0);
-      let eff = 0;
-      if (req[s] > 0) {
-        if (base >= c.fuseMax) out.shed[s] = true;
-        else if (soc >= c.cap) out.blocked[s] = true;
-        else eff = 1;
-      } else if (req[s] < 0) {
-        if (soc <= 0) out.blocked[s] = true;
-        else eff = -1;
+      let eff = req[s];
+      if (req[s] > c.cap - soc || -req[s] > soc || base + req[s] < 0) {
+        out.blocked[s] = true;
+        eff = 0;
+      }
+      out.attempt[s] = base + eff;
+      if (out.attempt[s] > c.fuseMax) {
+        out.shed[s] = true;
+        eff = 0;
       }
       soc += eff;
       out.bat[s] = eff;
-      out.grid[s] = base + eff;
-      out.attempt[s] = base + req[s];
+      out.grid[s] = out.shed[s] ? 0 : base + eff;
       out.soc[s] = soc;
       if (out.grid[s] > out.maxGrid) out.maxGrid = out.grid[s];
     }
     out.socEnd = soc;
-    const evOk = ev.length === 2 && isSlot(ev[0]) && isSlot(ev[1]) && ev[0] !== ev[1];
+    const evOk = ev.length === 2 && isSlot(ev[0]) && isSlot(ev[1]);
     out.ok = evOk && isSlot(p.laundry) && !out.shed.some(Boolean) && !out.blocked.some(Boolean) && out.maxGrid <= c.fuseMax;
     return out;
   }
@@ -103,15 +103,15 @@
     return ea.length === eb.length && ea.every((x, i) => x === eb[i]) && a.laundry === b.laundry && ba.every((x, i) => x === bb[i]);
   };
 
-  // every legal plan for a given (soc0, fuseMax, cap): <= 6 EV pairs x 4 laundry slots x 81 battery vectors = 1 944 candidates
+  // Every legal plan for a given battery and fuse configuration.
   const cache = new Map();
   function candidates(c) {
     const key = c.soc0 + '|' + c.fuseMax + '|' + c.cap;
     if (cache.has(key)) return cache.get(key);
     const list = [];
-    const BV = [-1, 0, 1];
+    const BV = [-2, -1, 0, 1, 2];
     for (let a = 0; a < SLOTS; a++)
-      for (let b = a + 1; b < SLOTS; b++)
+      for (let b = a; b < SLOTS; b++)
         for (let l = 0; l < SLOTS; l++)
           for (const b0 of BV)
             for (const b1 of BV)
@@ -123,7 +123,7 @@
                   const ranks = [RANK[a], RANK[b]].sort((x, y) => x - y);
                   // deterministic preference key (smaller is better): the two EV ranks, the laundry rank, then the battery
                   // pattern read in PREF order with discharge -> 0, idle -> 1, charge -> 2
-                  const batDigits = PREF.map((s) => (plan.bat[s] < 0 ? 0 : plan.bat[s] === 0 ? 1 : 2));
+                  const batDigits = PREF.map((s) => plan.bat[s] + 2);
                   list.push({
                     plan,
                     grid: e.grid,
@@ -170,9 +170,10 @@
       best = search(price, c, (x) => x.batZero && x.maxGrid <= Math.min(2, c.fuseMax)) || search(price, c, (x) => x.batZero);
     }
     if (!best) {
-      // nothing legal under these parameters (absurd fuseMax): keep the player's own plan if it is legal, else the classic smart plan
+      // Keep an existing legal plan if no candidate can be found.
       const cur = o.current && Array.isArray(o.current.ev) ? { ev: o.current.ev.slice(), laundry: o.current.laundry, bat: normBat(o.current.bat) } : null;
-      const pick = cur && legal(cur, c) ? cur : SMART;
+      const pick = cur && legal(cur, c) ? cur : null;
+      if (!pick) return null;
       return { ev: pick.ev.slice().sort((x, y) => x - y), laundry: pick.laundry, bat: normBat(pick.bat), hems: strategy };
     }
     return { ev: best.plan.ev.slice(), laundry: best.plan.laundry, bat: best.plan.bat.slice(), hems: strategy };

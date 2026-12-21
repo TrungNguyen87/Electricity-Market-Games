@@ -20,7 +20,6 @@
 
   const SHORT = ['Night', 'Morn', 'Aft', 'Eve'];
   const STANDBY = 20; // € per lit-but-unused gas brick (printed on the plaque; the server charges it)
-  const GAS_RUN = 70;
   const WIND_RUN = 10;
   const IMPORT = 100;
   const Z4 = [0, 0, 0, 0];
@@ -451,14 +450,14 @@
       <div class="yd-sp-q c${chips.length}">${chips.join('')}</div></div>`;
   }
 
-  function gasCard(M, t) {
+  function gasCard(M, t, fuel) {
     const max = t.fl.gas;
     const n = clamp(t.gas, 0, max);
     const bricks = max <= 0 ? `<div class="yd-bricks">${ghosts(2)}<span class="yd-note">Nothing to light</span></div>` : `<div class="yd-bricks">${n > 0 ? run('gas', n, { cap: 4, label: `${n} gas bricks lit`, anim: 'pop' }) : ''}${n < Math.min(max, 4) ? ghosts(Math.min(max, 4) - Math.max(n, 0)) : ''}${max > 4 ? `<span class="yd-note">${n} of ${max}</span>` : ''}</div>`;
     const v = max >= 1 && max <= 3 ? 'side' : 'stack';
     return `<article class="yd-fac yd-gas${n > 0 ? ' is-lit' : ''}${max <= 0 ? ' is-none' : ''}" data-key="fac-gas" data-v="${v}" aria-label="Gas plant, ${SLOTS[t.s]}: ${n} of ${max} lit">
       ${gasScene({ fleet: max, lit: n })}${controls(M, t)}
-      ${facilityPlaque({ name: 'GAS PLANT', cost: `<span>Run: <b class="c-gas">€${GAS_RUN}</b></span> / <span>Standby: <b class="c-sb">€${STANDBY}</b></span>`, body: bricks, cls: 'wide' })}</article>`;
+      ${facilityPlaque({ name: 'GAS PLANT', cost: `<span>Run: <b class="c-gas">${Number.isFinite(fuel) ? '€' + fuel : 'fuel cost applies'}</b></span> / <span>Standby: <b class="c-sb">€${STANDBY}</b></span>`, body: bricks, cls: 'wide' })}</article>`;
   }
 
   function summary(M, t) {
@@ -473,17 +472,17 @@
     const t = M.slots[sel];
     return `<div class="yard yd-plan sk-${sel}" data-slot="${sel}">
       <p class="gl-sr" role="status" aria-live="polite" aria-atomic="true">${esc(summary(M, t))}</p>
+      ${ui.lockBtn(ctx, '🔒 Lock in my plan')}
       ${weather(M, sel)}
       ${radarChips(M)}
       <div class="yd-panel" id="yd-panel" role="tabpanel" aria-labelledby="yd-tab-${sel}">
         ${statusPlate(ctx, M, t)}
-        ${gasCard(M, t)}
+        ${gasCard(M, t, ctx.pub.rules && ctx.pub.rules.gasFuel)}
         ${wiresUp(t)}
         ${park(M, t)}
         ${wiresDown(t)}
         ${substation(ctx, { slot: sel })}
       </div>
-      ${ui.lockBtn(ctx, '🔒 Lock in my plan')}
     </div>`;
   }
 
@@ -511,7 +510,7 @@
         return `<button type="button" class="yd-bp-row${on ? ' is-sel' : ''}" data-act="yard:slot" data-slot="${t.s}" data-key="bp${t.s}" aria-pressed="${on}" aria-label="${esc(aria)}">
           <span class="yd-bp-sky">${A().sky(t.s, { label: false })}<b>${SLOTS[t.s]}</b></span>
           <span class="yd-bp-cubes">${cubes}</span>
-          <span class="yd-bp-x"><b>${n}</b> × ${ui.priceChip(t.price)}</span>
+          <span class="yd-bp-x">${n ? `<b>${n}</b> × ` : ''}${ui.priceChip(t.price)}</span>
           ${chips.length ? `<span class="yd-bp-chips">${chips.join('')}</span>` : ''}
         </button>`;
       })
@@ -710,7 +709,8 @@
     else if (Math.abs(lv.res) < 1) h += `<div class="card center ok"><b>🟢 Balanced - nothing to do.</b></div>`;
     else {
       const price = pub.market.price[lv.slot];
-      const label = up ? `🔥 Ramp up gas +1<br><span style="font-size:.9rem;font-weight:500">Earn €${price + 100} (fuel −€90)</span>` : `✂️ Curtail surplus −1<br><span style="font-size:.9rem;font-weight:500">Earn €40</span>`;
+      const fuel = pub.rules && pub.rules.gasFuel;
+      const label = up ? `🔥 Ramp up gas +1<br><span style="font-size:.9rem;font-weight:500">Earn €${price + 100} (${Number.isFinite(fuel) ? 'fuel −€' + fuel : 'fuel cost applies'})</span>` : `✂️ Curtail surplus −1<br><span style="font-size:.9rem;font-weight:500">Earn €40</span>`;
       const cap = me.assistCap || 0;
       h += `<button class="btn ${up ? 'warn' : 'primary'} big" ${cap < 1 ? 'disabled' : ''} data-act="assist">${label}</button>`;
       if (cap < 1) h += `<div class="center mute">${up ? 'No committed spare gas left.' : 'You have no surplus to curtail.'}</div>`;

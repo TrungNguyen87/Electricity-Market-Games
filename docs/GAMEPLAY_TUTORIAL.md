@@ -34,7 +34,7 @@ then shows what changes as the difficulty rises.
 * **A day has four slots:** 🌙 Night · 🌅 Morning · ☀️ Afternoon · 🌆 Evening. Solar only shines in the morning and afternoon; everybody wants power in the evening.
 * **The last brick sets the price for everybody.** The town needs some number of bricks in a slot. The cheapest bricks are used first (sun, then wind, then gas, then imports). The price of the *whole slot* is the cost of the **most expensive brick that was still needed**. One extra car plugged in at the wrong moment can push a slot from €0 to €90 for everyone.
 * **You play one of three roles** in the same town: 🏠 *Household* (buys), ⚡ *Producer* (sells), 🛡️ *Grid Guardian* (keeps the lights on).
-* **Money and stars are the score.** Money is whole euros, shown as coin chips. Stars (0–3 per level) measure how smart you were *for your role*. The podium ranks by stars first; euros break ties.
+* **Money and stars are the score.** Money is whole euros, shown as coin chips. Stars (0–3 per level) measure how smart you were *for your role*. Rankings use stars first, then euros; equal scores share the same rank. Level results compare that level's stars and net euros, while overall rankings use accumulated totals.
 * **Nobody gets a lecture.** You discover the rules by playing. After each level the host screen shows a story card that names what you just experienced.
 
 ### What every player does in a level
@@ -103,7 +103,7 @@ You are the **facilitator**, not a player. You press the big button, read the sh
 | **↺ Replay level / 🎭 Pick roles** | restarts the current level (same roles) or returns to the lobby to re-pick roles (scores for that level are replaced, not doubled) | from Market Cleared or Results when the room wants another try or wants to swap Level 1 Guardians |
 | **🎭 Demo Roles** | opens an interactive phone simulator for Household, Producer, and Guardian | in the lobby before starting, to show controls live |
 | **📊 Load & Prices / ⚖️ Price Settlement / 👤 Inspect Players** | Results tabs showing demand-shift vs. price charts, merit-order price settlement, and each player's exact phone choices | on Results (and Final Podium) during debrief |
-| **CPU AI (`Easy` / `Normal` / `Hard`)** | sets how competitively CPU bots shift loads and bid gas | in the lobby Setup & Timings card |
+| **CPU players** | choose the number of computer-controlled households, producers and guardians; they use the same available resources as human players | in the lobby Setup & Timings card |
 | **Level 1 · 2 · 3 · 4** | jumps to that level's briefing | skip levels with an experienced group, or repeat one |
 | **Auto-advance** *(off by default)* | moves on when the timer ends or everybody is locked in | off (default) = you control every transition; on = flowing automatic pacing |
 | **Players list** | role, connection dot, 🔒 locked, ⭐ stars | find who is not ready |
@@ -131,7 +131,7 @@ Then press **▶ Level 2**.
 | **3 – Fix-It Shop** | "Now you can trade bricks with each other to repair your promise before delivery. A weather radar warns you about *one* problem." | the **Fix-It Bazaar floor**: offers vs. cracked cubes, a stopwatch, coin trades | **"Is it cheaper to buy a brick now, or to pay the fee later?"** *(Expected: buying at €60–€90 or even FlexCo's €110 beats paying up to €190 imbalance later.)* · [Full Level 3 Host Guide](./tutorials/level-3/HOST_GUIDE.md) | the radar shows the **Evening wind lull** (no secret), but the unannounced **Morning haze** that halves solar is: keep it quiet |
 | **4 – Master of the Grid** | "Power can't teleport. The east–west cable has a maximum size. If everyone chases cheap sunny hours in the East, the cable overloads." | the **east–west map**: cable load, paired relief arcs | **"Why do we need a *pair* of actions — one in the East, one in the West?"** *(Expected: cutting one side alone knocks the 50 Hz seesaw out of balance; a matched pair relieves the cable while keeping 50.00 Hz steady.)* · [Full Level 4 Host Guide](./tutorials/level-4/HOST_GUIDE.md) | the radar shows a **cloud bank** in the Afternoon (no secret), but the unannounced **wind lull** in the Evening is: keep it quiet |
 
-**Level 2 in the live grid.** Each of the four slots plays in real time (15 s each by default; a balanced slot ends in 4 s). Press **⏭ Skip this slot** to move on early. **Read the news tape aloud** when someone helps ("Sanne discharged the home battery: +1 brick"). If nobody reacts, nudge the Guardian: *"Watch the needle!"*
+**Level 2 in the live grid.** The day-ahead plan is prepared automatically. Each of the four slots lasts at least 30 seconds, even when balanced. Households can use their battery or move a flexible load between the current and a future slot; that move affects both slots. Press **⏭ Skip this slot** to move on early. **Read the news tape aloud** when someone helps. If nobody reacts, nudge the Guardian: *"Watch the needle!"*
 
 **Level 3 at the bazaar** (60 s). Tell sellers: *"Set a price lower than the fee **and** lower than the FlexCo robot (€110) or nobody buys from you."* Remind the Guardian they can pre-book reserve at €100 instead of paying €150 later.
 
@@ -181,9 +181,9 @@ You live in a modern Dutch home with an **electric car**, a **washing machine**,
 |---|---|
 | **Four sky tabs** 🌙 🌅 ☀️ 🌆 | choose the time of day you are looking at; each tab shows that slot's **live price** (▼ cheap up to €10, ◆ medium, ▲ expensive from €100) and a tiny **3-light fuse meter** |
 | **The home** (always on) | lights, fridge and cooking: **1 brick in every slot**. You can't switch it off. |
-| **The car** 🚗 | needs **2 charges per day**, **at most 1 per slot**. Tap the car in a slot where it isn't charging → *"Move which charge here?"* → tap one of the two current slots. |
+| **The car** 🚗 | needs **2 charging bricks per day**. Both may be scheduled in the same slot if the fuse permits it. Tap the car and choose which charge to move. The EV cannot discharge. |
 | **The washing machine** 🧺 | needs **1 brick on one slot**. Tap the washer in the slot you want. The drum spins when it's running. |
-| **The battery** 🔋 | holds **2 bricks** and **starts the day full**. The 3-way switch for the slot you are viewing: **↓ Charge** (buys 1 brick; only possible while the battery has room), **– Idle**, **↑ Discharge** (uses 1 stored brick instead of buying one). |
+| **The battery** 🔋 | holds **2 bricks** and **starts the day full**. Choose idle, charge 1 or 2, or discharge 1 or 2 in a slot. Charging needs room; discharging needs stored energy and cannot export beyond the home's load. |
 | **The Meterkast** (fuse box) | **3×25 A = at most 3 bricks per slot** from the street. Dial: 🟢 **SAFE** 0–2 · 🟡 **MAX** 3 · 🔴 **OVERLOAD** 4+. |
 | **HEMS Autopilot** | a robot that arranges your day: **Price-Reactive – Lowest Bill**, **Max Self-Consumption – Fuse-safe** (never more than 2 bricks per slot), **Grid Trader – keeps the battery full**. Tap a preset and watch it flip the switches one by one. Touch anything afterwards and you are back in manual mode. |
 | **Bill card** | today's bill vs. your **old habit** (car in the evening and at night, laundry in the evening) and your saving in %. |
@@ -205,6 +205,8 @@ You live in a modern Dutch home with an **electric car**, a **washing machine**,
 
 * Putting the car and the laundry in the same cheap slot already fills the Meterkast to **MAX** (3/3). One more load, such as a battery charge, trips the fuse — that's the fun part (see below).
 * Prices *move while you play*: if everyone chases the same cheap hour it may stop being cheap. The only way to know is to talk and watch the towers on the big screen.
+* Afternoon solar scales with the number of households, including CPUs: it covers one home brick and one laundry brick per household. Extra combined EV or battery charging can exceed it; committed gas then sets the price, or imports fill any remaining shortage. Spreading charging can avoid this.
+* Both EV bricks and laundry start assigned. If you explicitly unassign any of them, the deadline or planning close places only the missing loads in fuse-safe slots; the results card lists what remains automatically placed. HEMS only proposes fuse-safe plans. The clock ticks during the last 15 seconds if sound is enabled; with auto-advance off, the host still closes planning.
 * When **two or more homes pick an autopilot that chases the cheap hours** (such as "Lowest Bill"), a little robot bubble tells you ("🤖 3 of 5 homes on your street run 'Lowest Bill' — they all love the same cheap hours!"). Is that good for you?
 
 ### 4.3 The fuse — what happens when you overdo it
@@ -212,8 +214,8 @@ You live in a modern Dutch home with an **electric car**, a **washing machine**,
 Put the car **and** the laundry **and** a battery **Charge** in the same slot → home 1 + car 1 + laundry 1 + battery 1 = **4 bricks** through a 3-brick fuse:
 
 * the ammeter needle slams to **4**, the box shakes and **CLACK!** — the **breaker trips**,
-* a red **4/3** badge appears and the battery switch snaps back to **Idle** with the note *"Charge cancelled"*,
-* when the market clears, the Game Master sees a "blew the fuse" line on the news tape. No money is lost — but the battery charge you wanted **did not happen**, so plan the charge in another slot (or let the battery *discharge* to help carry the house).
+* a red **4/3** badge appears; the last overloaded change is cancelled and the home loses power during planning,
+* press **Reset main switch** to restore the previous safe plan, then move a load or discharge the battery before trying again. If planning ends while it is tripped, the previous safe plan is restored automatically for settlement. The trip is recorded in the results.
 
 ### 4.4 What changes at higher levels
 
@@ -243,7 +245,7 @@ You own power plants. **Your goal: sell as many bricks as you can at the best pr
 | **Weather forecast strip** | four sky tiles; each shows how much ☀️ and 🌀 your fleet makes in that slot |
 | **☀️ Solar park** | **€0 per brick, must-run** — always offered. At night and in the evening it produces nothing ("Asleep: no sun"). |
 | **🌬️ Wind farm** | **€10 per brick, must-run** — always offered. The turbines spin faster when it's windy. |
-| **🔥 Gas plant + brass lever** | **€90 per brick**, **€20 standby per brick you commit but nobody buys**. **You decide how many gas bricks to commit in each slot** (a brass lever with up to 4 stops, or a −/+ stepper when your gas fleet is bigger). |
+| **🔥 Gas plant + brass lever** | **€90 market offer per brick, €70 fuel when dispatched**, **€20 standby per brick you commit but nobody buys**. **You decide how many gas bricks to commit in each slot** (a brass lever with up to 4 stops, or a −/+ stepper when your gas fleet is bigger). |
 | **Substation meter** | *Committed* vs. *Actual* bricks, plus a glass tray of bricks; missing bricks show up as **cracked** red cubes |
 | **Auto-fit gas** | one tap sets the gas to exactly what the town still needs — a good start |
 
@@ -260,7 +262,7 @@ You own power plants. **Your goal: sell as many bricks as you can at the best pr
 **Money rules**
 
 * The **clearing price** of a slot = the cost of the last brick needed. You are **paid that price for every brick you sell in that slot** — including your €0 solar. So when gas sets a €90 price, your solar earns €90 per brick.
-* You **pay your own costs**: wind €10 and gas €90 per sold brick; €20 per idle gas brick.
+* You **pay your own costs**: wind €10 and gas €70 per sold brick; €20 per idle gas brick. Gas offers at €90, which is not the fuel cost.
 * **Stars:** ⭐ no imports needed in the town · ⭐⭐ and ≤ 2 idle gas bricks · ⭐⭐⭐ and (Level 1: positive profit; later: imbalance fees ≤ 5 % of your revenue).
 
 **What to expect:** the first plan usually errs on one side — imports or idle gas. Watch the **big screen towers**: a tower going red with imported bricks is *your* mistake (together with your co-producers).
@@ -269,7 +271,7 @@ You own power plants. **Your goal: sell as many bricks as you can at the best pr
 
 | Level | What changes | What to expect | Tips |
 |---|---|---|---|
-| **2 – Cloud Surprise** | After the market, the *real* weather differs from the forecast. Your promise (accepted bricks) stays — if you deliver **less** you pay **price + €100 per missing brick**; if you deliver **more** you only get **price − €60** (never below 0) for the surplus. **LIVE button:** *Ramp up gas +1* earns **price + €100** (fuel −€90) while the grid is short; *Curtail surplus −1* earns **€40** while it is long. | a storm cloud can wipe out most of your afternoon solar; the seesaw tilts | **commit a little spare gas** (a standby cost) so you can ramp up — only *committed* spare gas can help |
+| **2 – Cloud Surprise** | After the automatic day-ahead plan, the *real* weather differs from the forecast. Your promise (accepted bricks) stays — if you deliver **less** you pay **price + €100 per missing brick**; if you deliver **more** you only get **price − €60** (never below 0) for the surplus. **LIVE button:** *Ramp up gas +1* earns **price + €100** (fuel −€70) while the grid is short; *Curtail surplus −1* earns **€40** while it is long. | a storm cloud wipes out afternoon solar; the seesaw tilts | use the automatically committed spare gas to ramp up; unused gas incurs a standby cost |
 | **3 – Fix-It Shop** | **Radar** reveals one problem hours ahead. **Cracked bricks** = promised but won't be delivered. **Fix-It Bazaar:** *buy* a brick from another player (or the FlexCo robot at €110) **before** delivery; *sell* your own spare bricks at €30–110. | the table fills with offers and cracks; stopwatch ticks | buying at €60 beats a €190 fee; compare each offer with the *"fee each if unfixed"* (slot price + €100) shown under the cracks; the cheapest offer is marked **◆ Cheapest** |
 | **4 – Master of the Grid** | **Cable crunch:** one side exports a lot (usually the East, with its sun and wind), the other side needs it. If the cable is overloaded, the **exporting side soaks up** (turns its sun and wind down: the button says "Soak up 1 brick") and the **other side injects** committed spare gas, both for the **bounty**. If the overload isn't solved the cable **trips and exporting producers lose bricks**. | negotiation: "I'll curtail — who injects on the other side?" | spare gas helps in both the live grid and the cable crunch, so a little standby pays off |
 
@@ -349,14 +351,14 @@ The game already gets harder by itself (section 2). You can also turn these dial
 
 | | |
 |---|---|
-| Brick costs | ☀️ €0 · 🌬️ €10 · 🔥 €90 · 🚢 import €100 |
+| Market offers | ☀️ €0 · 🌬️ €10 · 🔥 €90 · 🚢 import €100; dispatched gas fuel costs €70 |
 | Slot price | the cost of the **last** brick still needed |
 | Household fuse | **3 bricks** per slot (home 1 + car 1 + laundry 1 + battery charge 1 would be 4 ⇒ trip) |
 | Household battery | **2 bricks**, starts full |
 | Gas standby | **€20** per committed-but-unused brick |
 | Short producer pays | **slot price + €100** per missing brick |
 | Surplus producer gets | **slot price − €60** per extra brick (minimum €0) |
-| Help the live grid | short: Household/Producer earns **price + €100** (producer fuel −€90) · long: **€40** |
+| Help the live grid | short: Household/Producer earns **price + €100** (producer fuel −€70) · long: **€40** |
 | Guardian reserve | **€150** live · **€100** pre-booked (max 2 per slot) · up to ⌈1.5 × households⌉ uses per slot |
 | FlexCo robot offer | **€110** per brick (the expensive fallback in the bazaar) |
 | Frequency | **50 + 0.2 × imbalance ÷ households** Hz · warning ±0.15 · **blackout ±0.40 (everybody −€100)** |

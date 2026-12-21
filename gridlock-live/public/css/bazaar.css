@@ -269,6 +269,8 @@
 .bz-banner.k-warn { border-color: var(--amber); } .bz-banner.k-warn .bz-banner-ic { background: #d99100; color: #1b1204; }
 .bz-banner.k-bad { border-color: var(--red); } .bz-banner.k-bad .bz-banner-ic { background: #c8362a; }
 .bz-banner .bz-watch { margin: -6px -4px -6px 0; }
+.bz-decision { display: grid; gap: 5px; padding: 10px 12px; border: 2px solid #b69445; border-radius: 12px; background: #17223b; color: #fff; }
+.bz-decision.is-risk { border-color: #ff5a5f; background: #521d2a; }
 .bz-gap { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 12px; border-radius: 12px; background: var(--panel2); border: 2px dashed var(--line); }
 .bz-gap-t { font-size: .875rem; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
 .bz-gap-c { display: inline-flex; align-items: flex-end; gap: 1px; } .bz-gap-c b { font-size: .95rem; margin-left: 4px; align-self: center; }

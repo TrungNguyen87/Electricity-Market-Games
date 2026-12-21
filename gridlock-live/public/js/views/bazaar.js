@@ -7,7 +7,7 @@
 //
 // Live data only from pub / me (contract 2.4b): pub{phase,level,market{price},holes,listings,actors,events,gop,live,slotLog,settings,counts},
 // me{holes,spare,gasSpare,bought,soc,region,gopCaps,assistCap,ledger,locked,net}.  Nothing authoritative is computed here: the only
-// derived numbers are the ones the engine itself prints (unfixed fee = price + 100, live help = price + 100 / flat 40, gas fuel 90).
+// derived numbers are the ones the engine itself prints (unfixed fee = price + 100, live help = price + 100 / flat 40).
 // One-shot effects (coin flights, clink, matched-pair arc) are keyed off ledger / relief DELTAS between two renders, never off a broadcast.
 (function () {
   'use strict';
@@ -20,7 +20,6 @@
   // ───────────────────────────── numbers the engine prints (see server/engine.js) ─────────────────────────────
   const PRESS = 100; // short fee / emergency pay = day-ahead price + 100
   const DOWN_PAY = 40; // flat pay for soaking up a surplus brick
-  const GAS_FUEL = 90; // fuel burned by one gas brick
   const SOC_CAP = 2;
   const HZ_WARN = 0.15;
   const HZ_BLACK = 0.4;
@@ -222,6 +221,7 @@
 
   function intraday(ctx) {
     const { pub, me, ui } = ctx;
+    const fuel = pub.rules && pub.rules.gasFuel;
     const prod = ctx.role === 'producer';
     const I = (ui.i = ui.i || {});
     const pk = `${pub.level}:${pub.phase}`;
@@ -287,7 +287,7 @@
       const renew = spare - gasSp;
       const mineHere = mineAll.filter((l) => l.slot === s).length;
       const rk = me.fleet && me.fleet.solar && me.fleet.solar[s] > 0 ? 'solar' : 'wind';
-      const gasHint = spare > 0 && renew === 0 ? `<p class="bz-hint">A gas brick burns €${GAS_FUEL} of fuel. Ask more than €${GAS_FUEL}.</p>` : '';
+      const gasHint = spare > 0 && renew === 0 && Number.isFinite(fuel) ? `<p class="bz-hint">A gas brick burns €${fuel} of fuel. Ask more than €${fuel}.</p>` : '';
       if (spare < 1 && !mineHere) {
         const other = [0, 1, 2, 3].filter((t) => t !== s && me.spare && me.spare[t] > 0);
         under = `<div class="bz-slim" role="note"><b>No spare brick in ${esc(SLOTS[s])}.</b>${other.length ? `<span>You have spare bricks in:</span><span class="bz-slim-chips">${other.map((t) => `<button type="button" class="bz-jump" data-act="bazaar:slot" data-slot="${t}" aria-label="Show ${esc(SLOTS[t])}: ${plural(me.spare[t], 'spare brick')}">${slotIc(t, 'bz-ic')}<b>${SLOTS[t]}</b><em>${me.spare[t]}</em></button>`).join('')}</span>` : ''}</div>`;
@@ -392,6 +392,7 @@
 
   function gopacs(ctx) {
     const { pub, me } = ctx;
+    const fuel = pub.rules && pub.rules.gasFuel;
     const prod = ctx.role === 'producer';
     const g = pub.gop;
     const bounty = g ? g.bounty : 0;
@@ -411,7 +412,7 @@
         act = `<div class="bz-fixed" role="status">${stamp('Cable fixed!', `${plural(x.relief, 'pair')} matched`, 'ok')}</div>`;
       } else {
         const ready = c.cap >= 1;
-        const hint = prod ? (sponge ? 'turns down your sun or wind' : `runs spare gas (fuel −€${GAS_FUEL})`) : sponge ? 'charges your battery' : 'discharges your battery';
+        const hint = prod ? (sponge ? 'turns down your sun or wind' : (Number.isFinite(fuel) ? `runs spare gas (fuel −€${fuel})` : 'runs spare gas (fuel cost applies)')) : sponge ? 'charges your battery' : 'discharges your battery';
         const lead = sponge ? 'Local cable full! Turn ON 1 extra load (or turn DOWN 1 export) to earn the bounty.' : 'Local cable full! Inject 1 battery or gas brick locally to earn the bounty.';
         const busy = Z.tap['g' + s] && Date.now() - Z.tap['g' + s].t < 1200;
         const why = ready ? '' : gopReason(ctx, s, c, x);
@@ -419,7 +420,7 @@
           <button type="button" class="bz-abtn ${sponge ? 'down' : 'up'}${ready ? '' : ' is-off'}" data-act="bazaar:gop" data-slot="${s}" ${ready && !busy ? '' : 'disabled'} ${ready ? '' : `aria-describedby="bz-why-g${s}"`}>
             <span class="bz-abtn-ic" aria-hidden="true"><span class="bz-arrow">${sponge ? '▼' : '▲'}</span></span>
             <span class="bz-abtn-tx"><b>${sponge ? 'Soak up 1 brick' : 'Inject 1 brick'}</b><small>${esc(hint)}</small></span>
-            <span class="bz-abtn-pay">${coin('+€' + bounty, 'plus', 'm')}${prod && !sponge ? coin('−€' + GAS_FUEL + ' fuel', 'minus', 's') : ''}</span></button>
+            <span class="bz-abtn-pay">${coin('+€' + bounty, 'plus', 'm')}${prod && !sponge && Number.isFinite(fuel) ? coin('−€' + fuel + ' fuel', 'minus', 's') : ''}</span></button>
           ${ready ? '' : `<p class="bz-why" id="bz-why-g${s}">${esc(why)}</p>`}`;
       }
       cards += `<section class="bz-gcard${solved ? ' is-solved' : ''}" data-key="gc${s}" aria-label="${esc(SLOTS[s])} cable">
@@ -492,6 +493,7 @@
 
   function live(ctx) {
     const { pub, me } = ctx;
+    const fuel = pub.rules && pub.rules.gasFuel;
     const prod = ctx.role === 'producer';
     const lv = pub.live || { slot: -1, active: false, res: 0, hz: 50 };
     const Hc = (pub.counts && pub.counts.hh) || 1;
@@ -503,7 +505,13 @@
     const balanced = Math.abs(res) < 1;
     const short = res < 0;
     const price = slot >= 0 && pub.market ? pub.market.price[slot] : 0;
+    const helpPay = Number.isFinite(lv.helpPay) ? lv.helpPay : short ? price + PRESS : DOWN_PAY;
+    const intent = `data-slot="${slot}" data-revision="${lv.revision}" data-direction="${short ? 'up' : 'down'}"`;
     const cap = Math.max(0, num(me.assistCap, 0));
+    const level2 = pub.level === 2;
+    const queued = level2 && me.dispatchQueued;
+    const nextHz = (delta) => Math.max(49.2, Math.min(50.8, 50 + 0.2 * (res + delta) / Hc));
+    const preview = (delta) => `Grid: ${hz.toFixed(2)} → ${nextHz(delta).toFixed(2)} Hz (if no one else acts)`;
     const entry = (pub.slotLog || []).find((x) => x.slot === slot);
     const key = `${pub.level}:LIVE:${slot}`;
     if (Z.liveKey !== key) { Z.liveKey = key; Z.maxSecs = 0; }
@@ -516,6 +524,16 @@
     else if (zone === 'bad') banner = { k: 'bad', ic: '■', t: `${short ? 'Short' : 'Long'} by ${plural(Math.abs(res), 'brick')}: ${hz.toFixed(2)} Hz.` };
     else if (balanced) banner = { k: 'ok', ic: '✔', t: `${hz.toFixed(2)} Hz: the grid is balanced.` };
     else banner = { k: zone === 'warn' ? 'warn' : 'info', ic: zone === 'warn' ? '▲' : '◆', t: `${short ? 'Short' : 'Long'} by ${plural(Math.abs(res), 'brick')}: ${hz.toFixed(2)} Hz${zone === 'warn' ? ', warning zone' : ', still safe'}.` };
+    if (level2 && active) {
+      if (slot === 1 && balanced && lv.startRes === 0) banner = { k: 'ok', ic: '☀', t: 'Morning balanced! Check your resources and € rank; Afternoon starts soon.' };
+      else if (!balanced) {
+        const status = `${short ? 'SHORTAGE' : 'SURPLUS'} (${res > 0 ? '+' : ''}${res} bricks)`;
+        const choice = cap < 1 ? (!prod && me.liveLoadOption ? 'Move your flexible load or ask others to act.' : 'You have no available balancing brick; ask others to act.') : prod
+          ? short ? `Ramp gas for +€${helpPay} before €${fuel} fuel, or wait for someone else.` : `Curtail for +€${helpPay}${slot === 0 && pub.settings.l2Evening ? ' and avoid a €40 Night penalty' : ''}, or wait.`
+          : short ? `Sell battery for +€${helpPay}, or keep it for later.` : `Absorb a brick for +€${helpPay}, or wait.`;
+        banner = { k: zone === 'bad' ? 'bad' : 'warn', ic: zone === 'bad' ? '■' : '▲', t: `${status} — ${choice}` };
+      }
+    }
 
     // THE ASSIST BUTTON (or its calm / settling / alarm replacement)
     let assist;
@@ -524,32 +542,31 @@
     } else if (!active) {
       assist = `<div class="bz-state ${entry && entry.blackout ? 'dark' : 'settle'}" role="status"><b>${entry && entry.blackout ? '🌑 ' : ''}Settling…</b><span>${entry && entry.blackout ? 'The lights went out. ' : ''}The next time of day starts in a moment.</span></div>`;
     } else if (balanced) {
-      assist = `<div class="bz-state calm" role="status"><span class="bz-calm-ic">${A.brick('solar', { size: 'm', decorative: true })}</span><b>Balanced - nothing to do</b><span>The button appears the moment the grid wobbles.</span></div>`;
+      assist = `<div class="bz-state calm" role="status"><span class="bz-calm-ic">${A.brick('solar', { size: 'm', decorative: true })}</span><b>Balanced</b><span>${me.eveningBattery > 0 ? 'Using your battery at home will change grid demand.' : 'The help button appears when the grid wobbles.'}</span></div>`;
     } else {
       const up = short;
-      const payA = price + PRESS;
-      const ready = cap >= 1 && !pub.paused;
+      const ready = cap >= 1 && !pub.paused && !queued;
       let main, subt, why = '', pay, icon, supply = '';
       if (!prod) {
         main = `<span aria-hidden="true">⚡</span> ${up ? 'Inject 1 brick to the grid' : 'Soak up 1 brick'}`;
         subt = up ? 'Battery → grid' : 'Grid → battery';
-        pay = up ? coin('+€' + payA, 'plus', 'm') : coin('+€' + DOWN_PAY, 'plus', 'm');
+        pay = coin('+€' + helpPay, 'plus', 'm');
         icon = `<span class="bz-abtn-ic" aria-hidden="true"><span class="bz-arrow">${up ? '▲' : '▼'}</span></span>`;
-        if (!ready) why = pub.paused ? 'The game is paused.' : up ? 'Your battery is empty: nothing to inject.' : 'Your battery is full: nothing to soak up.';
+        if (!ready) why = queued ? 'Your action is already queued.' : pub.paused ? 'The game is paused.' : up ? 'Your battery is empty: nothing to inject.' : me.soc >= SOC_CAP ? 'Your battery is full: nothing to soak up.' : me.liveFuseFull ? 'Your fuse has no room to charge in this slot.' : 'No battery capacity is available.';
         const soc = me.soc || 0;
         supply = `<span class="bz-sup" role="img" aria-label="Battery ${soc} of ${SOC_CAP}"><i>Battery</i><span class="bz-sup-c">${[0, 1].map((i) => (i < soc ? A.brick('battery', { size: 'xs', decorative: true, glow: true }) : A.brick('ghost', { size: 'xs', decorative: true }))).join('')}</span><b>${soc}/${SOC_CAP}</b></span>`;
       } else {
         main = up ? 'Ramp up gas +1' : '<span aria-hidden="true">✂</span> Curtail surplus −1';
         subt = up ? 'Pull the lever for a gas brick' : 'Turn down what you do not need';
-        pay = up ? coin('+€' + payA, 'plus', 'm') + coin('−€' + GAS_FUEL + ' fuel', 'minus', 's') : coin('+€' + DOWN_PAY, 'plus', 'm');
+        pay = coin('+€' + helpPay, 'plus', 'm') + (up && Number.isFinite(fuel) ? coin('−€' + fuel + ' fuel', 'minus', 's') : '');
         icon = up ? `<span class="bz-abtn-ic" aria-hidden="true">${lever()}</span>` : `<span class="bz-abtn-ic" aria-hidden="true"><span class="bz-arrow">✂</span></span>`;
-        if (!ready) why = pub.paused ? 'The game is paused.' : up ? 'No committed spare gas left.' : 'You have no surplus to curtail.';
+        if (!ready) why = queued ? 'Your action is already queued.' : pub.paused ? 'The game is paused.' : up ? 'No committed spare gas left.' : 'You have no surplus to curtail.';
         const rk = me.fleet && me.fleet.solar && slot >= 0 && me.fleet.solar[slot] > 0 ? 'solar' : 'wind';
         supply = `<span class="bz-sup" role="img" aria-label="${up ? 'Spare gas' : 'Surplus'}: ${cap}"><i>${up ? 'Spare gas' : 'Surplus'}</i><span class="bz-sup-c">${cap > 0 ? A.bricks(up ? 'gas' : rk, Math.min(cap, 4), { size: 'xs', decorative: true }) : A.brick('ghost', { size: 'xs', decorative: true })}</span><b>${cap}</b></span>`;
       }
       assist = `<div class="bz-assist k-${up ? 'up' : 'down'}${ready ? '' : ' is-off'}">
-        <button type="button" class="bz-abtn ${up ? 'up' : 'down'}${prod ? ' prod' : ''}${ready ? '' : ' is-off'}" data-act="bazaar:assist" ${ready ? '' : `disabled aria-describedby="bz-why-a"`}>
-          ${icon}<span class="bz-abtn-tx"><b>${main}</b><small>${esc(subt)}</small></span><span class="bz-abtn-pay">${pay}${supply}</span></button>
+        <button type="button" class="bz-abtn ${up ? 'up' : 'down'}${prod ? ' prod' : ''}${ready ? '' : ' is-off'}" data-act="bazaar:assist" ${intent} ${ready ? '' : `disabled aria-describedby="bz-why-a"`}>
+          ${icon}<span class="bz-abtn-tx"><b>${main}</b><small>${esc(subt)}</small>${level2 ? `<small>${esc(preview(up ? 1 : -1))}</small>${GL.frequencyPreview(hz, nextHz(up ? 1 : -1))}<small>${!prod && up ? `Uses 1 battery brick${me.eveningPotential > 0 && slot < 3 ? `; potential Evening saving up to €${pub.market.price[3]}` : ''}.` : prod && up ? `Costs €${fuel} fuel.` : prod && slot === 0 && pub.settings.l2Evening ? 'Avoids €40 Night penalty on this brick.' : 'Uses battery or generation flexibility.'}</small>` : ''}</span><span class="bz-abtn-pay">${pay}${supply}</span></button>
         ${why ? `<p class="bz-why" id="bz-why-a">${esc(why)}${pub.paused ? '' : ' Others can still help.'}</p>` : ''}</div>`;
     }
 
@@ -557,14 +574,28 @@
       ? `<div class="bz-alarm" role="alert"><span class="bz-alarm-ic" aria-hidden="true">🚨</span><span><b>BLACKOUT ZONE!</b> Help now or everybody pays €${BLACKOUT_FINE}.</span></div>`
       : '';
     const evs = slot >= 0 ? (pub.events || []).filter((e) => e.slot === slot && e.revealed) : [];
-    const inner = GL.seesaw(res, Hc, hz, { slot, legend: false, compact: true, plates: false });
+    const ghostDelta = level2 && active && !balanced && cap > 0 && !(me.eveningBattery > 0 && !short) ? (short ? 1 : -1) : level2 && active && me.eveningBattery > 0 && (balanced || short) ? 1 : null;
+    const inner = GL.seesaw(res, Hc, hz, { slot, legend: false, compact: true, plates: false, ghostHz: ghostDelta === null ? undefined : nextHz(ghostDelta) });
+    const move = pub.level === 2 && !prod && active && !balanced && me.liveLoadOption;
+    const moveLoad = move ? `<div class="bz-assist"><button type="button" class="bz-abtn ${short ? 'up' : 'down'}" data-act="bazaar:shift" ${intent} ${pub.paused || queued ? 'disabled' : ''}><span class="bz-abtn-ic" aria-hidden="true">🔄</span><span class="bz-abtn-tx"><b>Move ${move.kind === 'ev' ? 'EV charging' : 'laundry'}</b><small>${SLOTS[move.from]} → ${SLOTS[move.to]} · balancing pay €${helpPay}</small><small>${esc(preview(short ? 1 : -1))}</small>${GL.frequencyPreview(hz, nextHz(short ? 1 : -1))}<small>Bill saving: ${esc(GL.signed(pub.market.price[move.from] - pub.market.price[move.to]))}; shifts demand into another slot.</small></span></button></div>` : '';
+    const evening = !prod && active && me.eveningBattery > 0
+      ? `<div class="bz-assist"><button type="button" class="bz-abtn up" data-act="bazaar:evening" ${pub.paused || queued ? 'disabled' : ''}><span class="bz-abtn-ic" aria-hidden="true">🏠</span><span class="bz-abtn-tx"><b>Power your home with the battery</b><small>Save €${price}; uses 1 battery brick.</small><small>${esc(preview(1))}</small>${GL.frequencyPreview(hz, nextHz(1))}${res >= 0 ? '<small>😈 SELFISH PLAY: increases grid surplus.</small>' : ''}</span></button></div>` : '';
+    const rules = pub.level === 2 && pub.settings
+      ? `${pub.settings.l2Scarcity ? '<p class="bz-why">Balancing pay rises with frequency deviation, not time.</p>' : ''}${pub.settings.l2Overshoot ? '<p class="bz-why">Simultaneous actions can overshoot 50 Hz; overshooting actions are unpaid.</p>' : ''}${pub.settings.l2Reserve ? '<p class="bz-why">Two backup bricks for the day; each €150 cost is shared by all players.</p>' : ''}${pub.settings.l2Evening ? `<p class="bz-why">${prod ? 'Uncurtailed Night surplus costs €40 per brick.' : 'Save battery energy to power your home and lower your evening bill.'}</p>` : ''}`
+      : '';
 
     return `<div class="bz bz-live role-${ctx.role} zn-${active ? zone : 'ok'}">
       ${liveRibbon(pub)}
+      ${level2 && active ? `<div class="bz-decision"><b>Your resources</b><span>${prod ? `Spare gas this slot: ${num(me.gasSpare && me.gasSpare[slot], 0)} brick(s).` : `Battery: ${num(me.soc, 0)}/${SOC_CAP} bricks.`}</span></div>` : ''}
       ${evs.map(eventCard).join('')}
       <div class="bz-banner k-${banner.k}" role="status" aria-live="polite"><span class="bz-banner-ic" aria-hidden="true">${banner.ic}</span><span>${esc(banner.t)}</span>${active ? watch(ctx, { kind: 'live', small: true, cap: 'TIME LEFT' }) : ''}</div>
-      ${alarm}${assist}
-      <div class="bz-seesaw">${inner}</div></div>`;
+      ${level2 ? GL.dispatchBanner(pub, me) : ''}
+      ${level2 && me.dispatchResult && !queued ? `<div class="bz-decision ${me.dispatchResult.error ? 'is-risk' : ''}" role="status">${esc(me.dispatchResult.text)}</div>` : ''}
+      ${alarm}${assist}${moveLoad}${evening}
+      ${level2 && active ? `<div class="bz-decision"><b>✋ WAIT / DO NOTHING · GAMBLE</b><span>Keep your resources for later. If the grid ends in the blackout zone, everyone pays €${BLACKOUT_FINE}.</span>${prod && slot === 0 && pub.settings.l2Evening && cap > 0 && !short ? '<span>Your uncurtailed Night surplus still costs €40 per brick, even if another player helps.</span>' : ''}</div>` : ''}
+      ${rules}
+      <div class="bz-seesaw">${inner}${ghostDelta !== null ? `<p class="bz-why">Blue ghost needle previews ${esc(preview(ghostDelta))}.</p>` : ''}</div>
+      ${level2 ? GL.marketBoard(pub, me.role, me.id) : ''}</div>`;
   }
 
   // ───────────────────────────── actions: exactly one ws message per tap ─────────────────────────────
@@ -623,7 +654,15 @@
       const a = anchorOf(ev);
       Z.tap.assist = { t: Date.now(), x: a && a.x, y: a && a.y };
       tapFx(ctx, 'tap');
-      ctx.send({ t: 'assist' });
+      ctx.send({ t: 'assist', intent: ctx.pub.settings && ctx.pub.settings.l2Overshoot && ctx.pub.level === 2 ? { slot: +d.slot, revision: +d.revision, direction: d.direction } : undefined });
+    },
+    'bazaar:shift'(d, ctx) {
+      tapFx(ctx, 'tap');
+      ctx.send({ t: 'live:shift', intent: ctx.pub.settings && ctx.pub.settings.l2Overshoot ? { slot: +d.slot, revision: +d.revision, direction: d.direction } : undefined });
+    },
+    'bazaar:evening'(d, ctx) {
+      tapFx(ctx, 'tap');
+      ctx.send({ t: 'live:evening' });
     },
   });
 

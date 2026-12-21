@@ -23,6 +23,12 @@ export const BLACKOUT_FINE = 100;
 export const HZ_PER_BRICK = 0.2; // per brick, per household-equivalent
 export const HZ_WARN = 0.15;
 export const HZ_BLACKOUT = 0.4;
+export const LEVEL2_RULE_KEYS = ['l2Overshoot', 'l2Scarcity', 'l2Reserve', 'l2Hidden', 'l2Evening'];
+export const LEVEL2_ROUNDS = {
+  1: { l2Overshoot: false, l2Scarcity: false, l2Reserve: true, l2Hidden: false, l2Evening: true },
+  2: { l2Overshoot: true, l2Scarcity: true, l2Reserve: true, l2Hidden: false, l2Evening: true },
+  3: { l2Overshoot: true, l2Scarcity: true, l2Reserve: true, l2Hidden: true, l2Evening: true },
+};
 
 // Fleet per household-equivalent, per slot [night, morning, afternoon, evening]
 export const FLEET = {
@@ -31,13 +37,10 @@ export const FLEET = {
   gas: [3, 3, 3, 3],
 };
 
-export const CPU_DIFFICULTIES = ['easy', 'normal', 'hard'];
-
 /**
  * Adaptive scenario fleet scaled to household count `Hc`.
- * Total renewable bricks = 7*Hc (2*Hc Night, 2*Hc Morning, 2*Hc Afternoon, 1*Hc Evening),
- * matching daily household demand (7*Hc). For ANY Hc >= 1 (including solo play),
- * spreading loads keeps prices €0-€10 while piling into Morning/Afternoon overflows into €90 Gas.
+ * Afternoon sunshine covers one home and one washing machine per household.
+ * Additional charging competes for any sunshine not used by other homes.
  */
 export function fleetFor(Hc, level = 1) {
   const n = Math.max(1, Math.trunc(Number(Hc) || 1));
@@ -51,14 +54,13 @@ export function fleetFor(Hc, level = 1) {
     };
   }
   const morningSolar = Math.max(1, Math.floor(n * 1.2));
-  const afternoonSolar = Math.max(2, 2 * n - 1);
-  const afternoonWind = n === 3 ? 1 : 0;
+  const afternoonSolar = 2 * n;
   return {
     solar: [0, morningSolar, afternoonSolar, 0],
     wind: [
       2 * n,
       Math.max(0, 2 * n - morningSolar),
-      afternoonWind,
+      0,
       eveningWind,
     ],
     gas: [3 * n, 3 * n, 3 * n, 3 * n],
@@ -68,7 +70,6 @@ export function fleetFor(Hc, level = 1) {
 export const NAIVE = { ev: [3, 0], laundry: 3 }; // "everything in the evening" habit: [2, 1, 1, 3]
 export const SMART = { ev: [2, 0], laundry: 1 }; // spread cleanly across cheap hours: [2, 2, 2, 1]
 export const CROWD = { ev: [2, 1], laundry: 2 }; // pile EV + laundry into sunny afternoon: [1, 2, 3, 1]
-const EASY_CPU = { ev: [2, 0], laundry: 3 }; // 2 bricks in Afternoon, 2 in Evening: keeps Evening €90 and Afternoon €0 until humans crowd
 
 export const LEVEL_NAMES = {
   1: 'The Sunny Bargain',
@@ -93,7 +94,7 @@ const ROLE_WEIGHT = { HOUSEHOLD: 3, PRODUCER: 3, GUARDIAN: 1 };
 function levelEvents(level) {
   if (level === 2)
     return [
-      { id: 'cloud', slot: 2, tech: 'solar', factor: 0.34, known: false, icon: '⛈️', label: 'Storm cloud over the solar fields' },
+      { id: 'cloud', slot: 2, tech: 'solar', factor: 0, known: false, icon: '⛈️', label: 'Storm cloud blocks the solar fields' },
       { id: 'gust', slot: 0, tech: 'wind', factor: 1.5, known: false, icon: '💨', label: 'Wind gust: more wind than forecast' },
     ];
   if (level === 3)
@@ -137,7 +138,7 @@ function normBat(bat) {
   // index loop, NOT bat.map(): map() skips (and keeps) holes of a sparse array, which would leak undefined -> NaN into the plan
   return [0, 1, 2, 3].map((i) => {
     const v = bat[i];
-    return typeof v === 'number' && Number.isFinite(v) ? clamp(Math.trunc(v), -1, 1) || 0 : 0; // `|| 0` turns -0 into 0
+    return typeof v === 'number' && Number.isFinite(v) ? clamp(Math.trunc(v), -2, 2) || 0 : 0;
   });
 }
 
@@ -149,9 +150,8 @@ const normHems = (h) => (HEMS_PRESETS.includes(h) ? h : null);
  * A household's day, slot by slot (pure, defensive).
  * Walks slots 0..3 with the battery starting full:
  *   base[s]  = 1 + (EV charging in s) + (laundry in s)            the must-run home
- *   req > 0  charge from the street: SHED when base would already hit the fuse (base >= FUSE_MAX),
- *            BLOCKED when the battery is already full, otherwise +1
- *   req < 0  discharge into the house: BLOCKED when empty, otherwise -1
+ *   req > 0  charge from the street, subject to battery capacity and the fuse.
+ *   req < 0  discharge into the house, subject to stored energy and household load.
  *   grid[s]    = base + effective battery step   (bricks drawn from the street)
  *   attempt[s] = base + requested step             (can be 4 => the "4/3 CLACK!" the UI shows when shed)
  * Missing / short / non-array `bat` means zeros; scheds without bat/hems (bots' NAIVE/SMART) give the legacy numbers.
@@ -164,19 +164,19 @@ export function householdPlan(sched) {
   let soc = BAT_START;
   for (let s = 0; s < 4; s++) {
     const base = 1 + ev.filter((x) => x === s).length + (sc.laundry === s ? 1 : 0);
-    let eff = 0;
-    if (req[s] > 0) {
-      if (base >= FUSE_MAX) out.shed[s] = true;
-      else if (soc >= SOC_CAP) out.blocked[s] = true;
-      else eff = 1;
-    } else if (req[s] < 0) {
-      if (soc <= 0) out.blocked[s] = true;
-      else eff = -1;
+    let eff = req[s];
+    if (req[s] > SOC_CAP - soc || -req[s] > soc || base + req[s] < 0) {
+      out.blocked[s] = true;
+      eff = 0;
+    }
+    out.attempt[s] = base + eff;
+    if (out.attempt[s] > FUSE_MAX) {
+      out.shed[s] = true;
+      eff = 0;
     }
     soc += eff;
     out.bat[s] = eff;
-    out.grid[s] = base + eff;
-    out.attempt[s] = base + req[s];
+    out.grid[s] = out.shed[s] ? 0 : base + eff;
     out.soc[s] = soc;
   }
   out.socEnd = soc;
@@ -251,7 +251,7 @@ export class Game {
     this.deadline = null;
     this.paused = false;
     this.pausedLeft = 0;
-    this.settings = { planSec: 90, intradaySec: 60, gopacsSec: 40, liveSlotSec: 15, auto: false, disableL1Guardian: false, maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0, cpuDifficulty: 'normal' };
+    this.settings = { planSec: 90, intradaySec: 60, gopacsSec: 40, liveSlotSec: 15, auto: false, disableL1Guardian: false, maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0, l2Round: 1, ...LEVEL2_ROUNDS[1] };
     this.replayLevel = null;
     this.ticker = [];
     this.tickerSeq = 0; // monotonic ticker id, survives start()/reset() so the host never sees an id twice
@@ -340,7 +340,7 @@ export class Game {
     this.version++;
   }
 
-  /** meta = { kind, slot?, amount? }; kind is one of TICKER_KINDS (default 'info'). */
+  /** meta = { kind, slot?, amount?, direction? }; kind is one of TICKER_KINDS (default 'info'). */
   log(icon, actor, text, sev = 'info', meta = {}) {
     const t = new Date();
     const m = meta && typeof meta === 'object' ? meta : {};
@@ -355,6 +355,7 @@ export class Game {
     };
     if (Number.isFinite(m.slot)) e.slot = m.slot;
     if (Number.isFinite(m.amount)) e.amount = m.amount;
+    if (m.direction === 'up' || m.direction === 'down') e.direction = m.direction;
     this.ticker.unshift(e);
     if (this.ticker.length > 40) this.ticker.length = 40;
   }
@@ -373,23 +374,18 @@ export class Game {
       idx,
       soc: SOC_CAP,
       locked: !p,
-      ledger: { da: 0, intraday: 0, fuel: 0, standby: 0, imbalance: 0, regulation: 0, bounty: 0, reserve: 0, penalty: 0 },
+      ledger: { da: 0, intraday: 0, fuel: 0, standby: 0, imbalance: 0, regulation: 0, bounty: 0, reserve: 0, sharedReserve: 0, penalty: 0 },
     });
 
     const minHP = level >= 4 ? 2 : 1;
     const hhHumans = humans.filter((p) => p.role === 'HOUSEHOLD');
     const prHumans = humans.filter((p) => p.role === 'PRODUCER');
     const gdHumans = humans.filter((p) => p.role === 'GUARDIAN');
-    const cpuDiff = CPU_DIFFICULTIES.includes(this.settings.cpuDifficulty) ? this.settings.cpuDifficulty : 'normal';
     const cpuH = Math.max(0, int(this.settings.cpuHousehold, 0));
     const cpuP = Math.max(0, int(this.settings.cpuProducer, 0));
     const cpuG = Math.max(0, int(this.settings.cpuGuardian, 0));
     const freshSched = (base) => ({ ...structuredClone(base), bat: zeros(), hems: null });
-    const botInitSched = (idx) => {
-      if (cpuDiff === 'easy') return freshSched(EASY_CPU);
-      if (cpuDiff === 'normal') return freshSched(SMART);
-      return { ...structuredClone(SMART), bat: [-1, 0, 0, 0], hems: null };
-    };
+    const botInitSched = () => freshSched(SMART);
 
     const hh = [];
     hhHumans.forEach((p) => hh.push({ ...mkBase(p, 'HOUSEHOLD', hh.length), sched: freshSched(NAIVE) }));
@@ -456,6 +452,8 @@ export class Game {
       botIntradayDone: false,
       botGopacsDone: false,
       stats: newStats(),
+      drama: { evening: [], overshoots: [] },
+      dispatchResults: new Map(),
     };
     this.phase = 'BRIEF';
     this.phaseStarted = Date.now();
@@ -504,7 +502,7 @@ export class Game {
   // ───────────────────────── market math ─────────────────────────
   /** Bricks this household draws from the street in slot s (home + EV + laundry +/- battery). */
   loadOf(h, s) {
-    return householdPlan(h.sched).grid[s];
+    return h.fuseTrip ? 0 : householdPlan(h.sched).grid[s];
   }
 
   demandOf(s) {
@@ -691,6 +689,20 @@ export class Game {
     this.touch();
   }
 
+  setLevel2Round(round) {
+    if (!Number.isInteger(round) || !Object.hasOwn(LEVEL2_ROUNDS, round)) return false;
+    Object.assign(this.settings, LEVEL2_ROUNDS[round], { l2Round: round });
+    this.touch();
+    return true;
+  }
+
+  escalateLevel2() {
+    if (this.level !== 2 || this.phase !== 'RESULTS' || ![1, 2].includes(this.settings.l2Round)) return false;
+    this.setLevel2Round(this.settings.l2Round + 1);
+    this.restartLevel();
+    return true;
+  }
+
   unbank(p) {
     if (p.lastResult && p.lastResult.level === this.level) {
       p.total -= p.lastResult.net;
@@ -710,6 +722,7 @@ export class Game {
     this.deadline = null;
     this.paused = false;
     this.ticker = [];
+    this.setLevel2Round(1);
     for (const p of this.players.values()) {
       p.total = 0;
       p.stars = {};
@@ -737,6 +750,7 @@ export class Game {
     if (this.phase === 'GOPACS') this.finishGopacs();
     if (this.phase === 'INTRADAY') this.L.stats.holesClose = this.holesNow();
     if (this.phase === 'LIVE' && this.L.live && this.L.live.active) {
+      if (this.L.live.dispatch) return false;
       // "Next" during live delivery settles this slot and moves to the next one
       const s = this.L.live.slot;
       this.endSlot(now);
@@ -772,11 +786,18 @@ export class Game {
     for (const a of L.actors.values()) a.locked = !a.human;
     switch (ph) {
       case 'PLAN':
-        this.botDraftPlan();
-        this.deadline = now + this.settings.planSec * 1000;
+        L.planTimedOut = false;
+        if (this.level === 2) {
+          L.liveRules = Object.fromEntries(LEVEL2_RULE_KEYS.map((key) => [key, !!this.settings[key]]));
+          this.prepareLiveDay();
+        }
+        else this.botDraftPlan();
+        this.deadline = now + (this.level === 2 ? Math.min(this.settings.planSec, 8) : this.settings.planSec) * 1000;
         break;
       case 'CLEARING':
-        this.botPlan();
+        for (const h of L.hh) h.fuseTrip = null;
+        this.allocateMissingLoads();
+        if (this.level !== 2) this.botPlan();
         this.finalizeDA();
         this.deadline = now + 20000;
         break;
@@ -804,8 +825,35 @@ export class Game {
     }
   }
 
-  cpuDifficulty() {
-    return CPU_DIFFICULTIES.includes(this.settings.cpuDifficulty) ? this.settings.cpuDifficulty : 'normal';
+  /** A shared grid-ready day gives Level 2 players battery and gas flexibility. */
+  prepareLiveDay() {
+    const L = this.L;
+    for (const h of L.hh) {
+      h.sched = { ev: [0, 2], laundry: 2, bat: zeros(), hems: 'trader' };
+      h.liveSched = structuredClone(h.sched);
+      h.liveShift = zeros();
+      h.liveBattery = zeros();
+      h.liveHelp = 0;
+    }
+    for (const p of L.prod) p.liveHelp = 0;
+    for (let s = 0; s < 4; s++) {
+      const need = Math.max(0, this.demandOf(s) - this.renewFleet(s));
+      const split = allocate(L.prod.map((p) => ({ key: p.id, units: p.fleet.gas[s] })), need);
+      for (const p of L.prod) p.gas[s] = split[p.id];
+      let spare = L.Hc;
+      while (spare > 0) {
+        let added = 0;
+        for (const p of L.prod) {
+          if (spare > 0 && p.gas[s] < p.fleet.gas[s]) {
+            p.gas[s]++;
+            spare--;
+            added++;
+          }
+        }
+        if (!added) break;
+      }
+    }
+    this.log('🤖', 'HEMS', 'Prepared a fuse-safe day with batteries and spare gas ready for live balancing.', 'info', { kind: 'info' });
   }
 
   /** Analyze human household playing style so CPUs can adapt and create meaningful market tension. */
@@ -830,6 +878,42 @@ export class Game {
     };
   }
 
+  allocateMissingLoads() {
+    let changed = false;
+    for (const h of this.L.hh) {
+      const current = h.sched;
+      const missingEv = current.ev.map((slot, i) => slot === null ? i : -1).filter((i) => i >= 0);
+      const missingLaundry = current.laundry === null;
+      if (!missingEv.length && !missingLaundry) continue;
+      const prices = this.computeMarket().price;
+      let best = null, bestCost = Infinity;
+      const ev = current.ev.slice();
+      const consider = () => {
+        for (const laundry of missingLaundry ? [0, 1, 2, 3] : [current.laundry]) {
+          const candidate = { ...current, ev: ev.slice(), laundry };
+          const plan = householdPlan(candidate);
+          if (plan.shed.some(Boolean) || plan.blocked.some(Boolean)) continue;
+          const cost = sum(plan.grid.map((load, s) => load * prices[s]));
+          if (cost < bestCost) { best = candidate; bestCost = cost; }
+        }
+      };
+      const assign = (n) => {
+        if (n === missingEv.length) return consider();
+        for (let slot = 0; slot < 4; slot++) { ev[missingEv[n]] = slot; assign(n + 1); }
+      };
+      assign(0);
+      if (!best) throw new Error(`Cannot safely allocate remaining loads for household ${h.id}`);
+      const allocated = h.autoAllocated || { ev: [], laundry: null };
+      allocated.ev.push(...missingEv.map((index) => ({ index, slot: best.ev[index] })));
+      if (missingLaundry) allocated.laundry = best.laundry;
+      h.autoAllocated = allocated;
+      h.sched = best;
+      changed = true;
+    }
+    if (changed) this.recomputeBotGas();
+    return changed;
+  }
+
   /** Game-theoretic Best-Response optimizer for a household against all other players' current plans. */
   optimizeBestResponse(h, { myopic = false, conflictBias = 0, minAfternoon = 0 } = {}) {
     const L = this.L;
@@ -838,14 +922,13 @@ export class Game {
     const otherDemand = zeros();
     for (const o of L.hh) {
       if (o === h) continue;
-      const pl = householdPlan(o.sched);
-      for (let s = 0; s < 4; s++) otherDemand[s] += pl.grid[s];
+      for (let s = 0; s < 4; s++) otherDemand[s] += this.loadOf(o, s);
     }
-    const BV = [-1, 0, 1];
+    const BV = [-2, -1, 0, 1, 2];
     let best = null;
     let bestScore = Infinity;
     for (let a = 0; a < 4; a++) {
-      for (let b = a + 1; b < 4; b++) {
+      for (let b = a; b < 4; b++) {
         for (let l = 0; l < 4; l++) {
           for (const b0 of BV) {
             for (const b1 of BV) {
@@ -894,7 +977,6 @@ export class Game {
   /** Recompute bot producer gas commitments; competes against human producers when present. */
   recomputeBotGas() {
     const L = this.L;
-    const diff = this.cpuDifficulty();
     const bots = L.prod.filter((p) => !p.human);
     if (!bots.length) return;
     const hasHumanProd = L.prod.some((p) => p.human);
@@ -904,7 +986,6 @@ export class Game {
       const totalNeed = Math.max(0, demand - this.renewFleet(s));
       if (!hasHumanProd) {
         let need = totalNeed;
-        if (diff === 'easy' && need > 0) need = Math.max(1, need + ((s + bots.length) % 2 === 0 ? -1 : 1));
         let i = 0;
         while (need > 0) {
           const p = bots[i % bots.length];
@@ -919,18 +1000,9 @@ export class Game {
         // Competitive Cournot gas dispatch: CPU producers claim their own market share rather than passively covering human mistakes
         const share = totalNeed / L.prod.length;
         for (const b of bots) {
-          let commit =
-            diff === 'easy'
-              ? Math.floor(share)
-              : diff === 'hard'
-                ? Math.ceil(share) + (s === 3 && totalNeed >= 2 ? 1 : 0)
-                : Math.ceil(share);
+          const commit = Math.ceil(share);
           b.gas[s] = clamp(commit, 0, b.fleet.gas[s]);
         }
-      }
-      if (diff === 'hard' && this.level >= 2 && this.renewFleet(s) >= L.Hc) {
-        const p = bots[s % bots.length];
-        if (p && p.gas[s] < p.fleet.gas[s]) p.gas[s]++;
       }
     }
   }
@@ -938,15 +1010,12 @@ export class Game {
   /** Called on entering PLAN so live towers reflect initial CPU behavior immediately. */
   botDraftPlan() {
     const L = this.L;
-    const diff = this.cpuDifficulty();
     L.lastBotPlanAt = this.phaseStarted;
     L.lastBotPlanVer = this.version;
     L.botPlanCursor = 0;
     for (const h of L.hh) {
       if (h.human) continue;
-      if (diff === 'easy') h.sched = { ...structuredClone(EASY_CPU), bat: zeros(), hems: null };
-      else if (diff === 'normal') h.sched = { ...structuredClone(SMART), bat: zeros(), hems: null };
-      else h.sched = { ...structuredClone(SMART), bat: [-1, 0, 0, 0], hems: null };
+      h.sched = { ...structuredClone(SMART), bat: zeros(), hems: null };
     }
     this.recomputeBotGas();
   }
@@ -954,7 +1023,6 @@ export class Game {
   /** Live reactive CPU adaptation during PLAN: creates sunny-hour tension and responds to human playstyle. */
   botPlanTick(now) {
     const L = this.L;
-    const diff = this.cpuDifficulty();
     if (now - this.phaseStarted < 3500) return;
     if (now - (L.lastBotPlanAt || 0) < 3500) return;
     if (this.deadline && this.deadline - now <= 3000) return;
@@ -964,23 +1032,11 @@ export class Game {
     const allLocked = hum.length > 0 && hum.every((a) => a.locked);
     const hhBots = L.hh.filter((h) => !h.human);
 
-    if (diff !== 'easy' && !allLocked && hhBots.length) {
+    if (!allLocked && hhBots.length) {
       const idx = (L.botPlanCursor || 0) % hhBots.length;
       const h = hhBots[idx];
       L.botPlanCursor = (L.botPlanCursor || 0) + 1;
-      const style = this.analyzeHumanStyle();
-      const minAft = style.avgLoad[2] >= 2.0 ? 2 : 0;
-      if (diff === 'hard') {
-        this.optimizeBestResponse(h, { myopic: false, minAfternoon: minAft });
-      } else {
-        if (minAft > 0) {
-          this.optimizeBestResponse(h, { myopic: false, minAfternoon: 2, conflictBias: 6 });
-        } else if (style.stayingNaive) {
-          this.optimizeBestResponse(h, { myopic: false, conflictBias: 6 });
-        } else {
-          this.optimizeBestResponse(h, { myopic: false, conflictBias: 4 });
-        }
-      }
+      this.optimizeBestResponse(h, { myopic: true, conflictBias: 0.01 });
     }
 
     this.recomputeBotGas();
@@ -992,29 +1048,15 @@ export class Game {
   // Bots (and unattended humans) behave sensibly so a small group still gets a full market.
   botPlan() {
     const L = this.L;
-    const diff = this.cpuDifficulty();
     const hhBots = L.hh.filter((h) => !h.human);
-    const style = this.analyzeHumanStyle();
-    const minAft = style.avgLoad[2] > 2.0 ? 2 : 0;
-    if (diff === 'hard') {
-      for (const h of hhBots) this.optimizeBestResponse(h, { myopic: false, minAfternoon: minAft });
-    } else if (diff === 'normal') {
-      if (minAft > 0) {
-        for (const h of hhBots) this.optimizeBestResponse(h, { myopic: false, minAfternoon: 2, conflictBias: 6 });
-      } else if (!(L.botPlanCursor > 0) && style.stayingNaive) {
-        hhBots.forEach((h, i) => {
-          if (this.level >= 4 || i % 2 === 0) h.sched = { ...structuredClone(i % 2 === 0 ? CROWD : { ev: [2, 0], laundry: 2 }), bat: zeros(), hems: null };
-        });
-      }
-    }
+    if (!(L.botPlanCursor > 0)) for (const h of hhBots) this.optimizeBestResponse(h, { myopic: true, conflictBias: 0.01 });
 
     this.recomputeBotGas();
 
     // Bot Guardian Level 1 peak prediction
     if (this.level === 1 && !L.guardian.human && !this.settings.disableL1Guardian) {
       const fin = this.computeMarket();
-      if (diff === 'easy') L.guardian.predict = this.seed % 4;
-      else L.guardian.predict = fin.price.indexOf(Math.max(...fin.price));
+      L.guardian.predict = fin.price.indexOf(Math.max(...fin.price));
     }
   }
 
@@ -1033,12 +1075,9 @@ export class Game {
       }
     }
     // The battery ends the day where the plan left it (humans and bots alike), so the Bazaar / cable / live help see the truth.
-    const trips = [];
     for (const h of L.hh) {
       const plan = householdPlan(h.sched);
       h.soc = plan.socEnd;
-      const slots = [0, 1, 2, 3].filter((s) => plan.shed[s]);
-      if (slots.length) trips.push({ h, slots, plan });
     }
     // stats snapshot for the end-of-level story: plans can no longer change after this point
     {
@@ -1055,9 +1094,7 @@ export class Game {
           if (h.sched.laundry === s) st.laundryBySlot[s]++;
           if (plan.bat[s] > 0) st.batChargeBySlot[s]++;
           if (plan.bat[s] < 0) st.batUseBySlot[s]++;
-          if (plan.shed[s]) st.shedFuses++;
         }
-        if (plan.shed.some(Boolean)) st.fuseHomes++;
       }
       st.hems = hemsNow;
       st.imports = sum(mk.stacks.map((x) => x.import));
@@ -1080,16 +1117,6 @@ export class Game {
       this.log('🚢', 'Market', `${imp} brick(s) had to be imported at €${COST.import} - not enough gas was committed!`, 'warn', { kind: 'clear', slot: impSlot, amount: imp });
     }
     L.da.peakSlot = top;
-    // Meterkast trips: a battery charge that would have pushed the house past the fuse was cancelled.
-    const SHOW = 4;
-    trips.slice(0, SHOW).forEach(({ h, slots, plan }) => {
-      const when = slots.map((s) => `${SLOT_ICONS[s]} ${SLOT_NAMES[s]}`).join(' and ');
-      this.log('⚡', h.name, `blew the fuse in the ${when} (${plan.attempt[slots[0]]} bricks at once, max ${FUSE_MAX}) - the battery charge was cancelled`, 'warn', { kind: 'fuse', slot: slots[0], amount: slots.length });
-    });
-    if (trips.length > SHOW) {
-      const more = trips.slice(SHOW);
-      this.log('⚡', 'Meterkast', `${more.length} more home${more.length === 1 ? '' : 's'} blew the fuse - their battery charges were cancelled`, 'warn', { kind: 'fuse', slot: more[0].slots[0], amount: more.reduce((n, t) => n + t.slots.length, 0) });
-    }
   }
 
   // ───────────────────────── player actions: PLAN ─────────────────────────
@@ -1097,25 +1124,52 @@ export class Game {
     return this.L ? this.L.actors.get(playerId) : null;
   }
 
-  /**
-   * sched = { ev:[a,b], laundry, bat?:[4], hems?:'price'|'self'|'trader'|null }.
-   * bat/hems are optional (old clients) and normalised, never rejected: a charge that would trip the fuse is
-   * simply SHED by householdPlan() and reported through me.plan.shed.
-   */
+  /** Apply a household plan, or trip the fuse and retain the previous safe plan on overload. */
   setSched(a, sched) {
     if (this.phase !== 'PLAN' || a.role !== 'HOUSEHOLD') return 'Not now';
+    if (this.level === 2) return 'Level 2 planning is automatic';
+    if (a.fuseTrip) return 'Reset the main switch before changing your plan';
     if (!sched || typeof sched !== 'object') return 'Not a valid plan';
-    const ev = (Array.isArray(sched.ev) ? sched.ev : []).map((x) => clamp(int(x, 0), 0, 3));
-    if (ev.length !== 2 || ev[0] === ev[1]) return 'The EV can only charge once per time slot';
-    const laundry = clamp(int(sched.laundry, 0), 0, 3);
-    a.sched = { ev, laundry, bat: normBat(sched.bat), hems: normHems(sched.hems) };
+    const ev = (Array.isArray(sched.ev) ? sched.ev : []).map((x) => x === null ? null : clamp(int(x, 0), 0, 3));
+    if (ev.length !== 2) return 'The EV needs two charging bricks';
+    const laundry = sched.laundry === null ? null : clamp(int(sched.laundry, 0), 0, 3);
+    const next = { ev, laundry, bat: normBat(sched.bat), hems: normHems(sched.hems) };
+    const plan = householdPlan(next);
+    const slot = plan.shed.findIndex(Boolean);
+    if (slot >= 0) {
+      if (next.hems) return 'Autopilot could not apply an unsafe plan';
+      a.fuseTrip = { slot, attempt: plan.attempt[slot] };
+      if (!a.fuseTrips) this.L.stats.fuseHomes++;
+      a.fuseTrips = (a.fuseTrips || 0) + 1;
+      this.L.stats.shedFuses++;
+      this.log('⚡', a.name, `tripped the fuse in ${SLOT_NAMES[slot]} (${plan.attempt[slot]}/${FUSE_MAX} bricks); the last change was cancelled`, 'warn', { kind: 'fuse', slot, amount: 1 });
+      a.locked = false;
+      if (this.L.prod.some((p) => !p.human)) this.recomputeBotGas();
+      return 'Fuse tripped! Your last change was cancelled. Reset the main switch.';
+    }
+    if (plan.blocked.some(Boolean)) return 'Battery charge or discharge exceeds the available energy or space';
+    if (a.autoAllocated) {
+      a.autoAllocated.ev = a.autoAllocated.ev.filter(({ index, slot }) => next.ev[index] === slot);
+      if (a.autoAllocated.laundry !== null && next.laundry !== a.autoAllocated.laundry) a.autoAllocated.laundry = null;
+      if (!a.autoAllocated.ev.length && a.autoAllocated.laundry === null) a.autoAllocated = null;
+    }
+    a.sched = next;
     a.locked = false;
+    if (this.L.prod.some((p) => !p.human)) this.recomputeBotGas();
+    return null;
+  }
+
+  resetFuse(a) {
+    if (this.phase !== 'PLAN' || a.role !== 'HOUSEHOLD') return 'Not now';
+    if (!a.fuseTrip) return 'The main switch is already on';
+    a.fuseTrip = null;
     if (this.L.prod.some((p) => !p.human)) this.recomputeBotGas();
     return null;
   }
 
   setGas(a, slot, n) {
     if (this.phase !== 'PLAN' || a.role !== 'PRODUCER') return 'Not now';
+    if (this.level === 2) return 'Level 2 planning is automatic';
     slot = clamp(int(slot), 0, 3);
     a.gas[slot] = clamp(int(n), 0, a.fleet.gas[slot]);
     a.locked = false;
@@ -1124,6 +1178,7 @@ export class Game {
 
   autoFit(a) {
     if (this.phase !== 'PLAN' || a.role !== 'PRODUCER') return 'Not now';
+    if (this.level === 2) return 'Level 2 planning is automatic';
     const mk = this.computeMarket();
     for (let s = 0; s < 4; s++) {
       const others = sum(this.L.prod.filter((p) => p !== a).map((p) => p.gas[s]));
@@ -1143,6 +1198,7 @@ export class Game {
 
   setLock(a, v) {
     if (!['PLAN', 'INTRADAY', 'GOPACS'].includes(this.phase)) return 'Not now';
+    if (this.phase === 'PLAN' && a.fuseTrip && v) return 'Reset the main switch before locking your plan';
     a.locked = !!v;
     return null;
   }
@@ -1273,8 +1329,7 @@ export class Game {
   openGopacs() {
     const L = this.L;
     if (!L.guardian.human) {
-      const diff = this.cpuDifficulty();
-      L.guardian.bounty = diff === 'easy' ? 50 : 80;
+      L.guardian.bounty = 80;
     }
     const slots = [];
     let total = 0;
@@ -1388,8 +1443,42 @@ export class Game {
     return clamp(50 + (HZ_PER_BRICK * res) / this.L.Hc, 49.2, 50.8);
   }
 
+  liveRule(key) {
+    return this.level === 2 && !!(this.L.liveRules && this.L.liveRules[key]);
+  }
+
+  livePay(res, up, slot) {
+    if (!this.liveRule('l2Scarcity')) return up ? this.L.da.price[slot] + PRESS : DOWN_PAY;
+    const deviation = Math.abs(this.hzOf(res) - 50);
+    const scarcity = deviation >= 0.35 - 1e-9 ? 160 : deviation >= HZ_WARN - 1e-9 ? 90 : 40;
+    return scarcity + (up ? this.L.da.price[slot] : 0);
+  }
+
+  liveIntent(a, intent) {
+    const lv = this.L.live;
+    if (!this.liveRule('l2Overshoot') || !intent) {
+      if (Math.abs(lv.res) < 1) return { error: 'The grid is already balanced!' };
+      return { up: lv.res < 0 };
+    }
+    if (!Number.isInteger(intent.slot) || intent.slot !== lv.slot || !Number.isInteger(intent.revision) || !['up', 'down'].includes(intent.direction)) return { error: 'That live action is out of date' };
+    const snapshot = lv.snapshots.get(intent.revision);
+    if (!snapshot || snapshot.res === 0 || (snapshot.res < 0) !== (intent.direction === 'up') || (snapshot.invalidatedAt && Date.now() - snapshot.invalidatedAt > 1000)) return { error: 'That live action is out of date' };
+    if (snapshot.usedBy.has(a.id)) return { error: 'That live action was already used' };
+    return { up: intent.direction === 'up', snapshot };
+  }
+
+  recordLiveAction(snapshot, actor) {
+    const lv = this.L.live;
+    if (snapshot) snapshot.usedBy.add(actor.id);
+    lv.snapshots.get(lv.revision).invalidatedAt = Date.now();
+    lv.revision++;
+    lv.snapshots.set(lv.revision, { res: lv.res, invalidatedAt: 0, usedBy: new Set() });
+    if (lv.snapshots.size > 128) lv.snapshots.delete(lv.snapshots.keys().next().value);
+  }
+
   startSlot(s, now) {
     const L = this.L;
+    L.dispatchResults.clear();
     // reveal unknown events landing in this slot
     for (const e of L.events)
       if (e.slot === s && !e.revealed) {
@@ -1398,6 +1487,7 @@ export class Game {
       }
     let res = 0;
     for (const p of L.prod) res += this.pos(p, s);
+    if (this.level === 2) for (const h of L.hh) res -= h.liveShift[s];
     if (L.gop) res += L.gop.slots[s].inject - L.gop.slots[s].sponge;
     const gd = L.guardian;
     L.live = {
@@ -1409,9 +1499,12 @@ export class Game {
       assistDown: 0,
       reserveUsedNow: 0,
       started: now,
-      end: now + (Math.abs(res) >= 1 ? this.settings.liveSlotSec * 1000 : 4000),
+      end: now + (this.level === 2 ? (s === 1 && res === 0 ? 8 : Math.max(30, this.settings.liveSlotSec)) * 1000 : Math.abs(res) >= 1 ? this.settings.liveSlotSec * 1000 : 4000),
       botDone: false,
       history: [],
+      revision: 0,
+      snapshots: new Map([[0, { res, invalidatedAt: 0, usedBy: new Set() }]]),
+      dispatch: null,
     };
     this.deadline = L.live.end;
     if (Math.abs(res) >= 1) this.log(res < 0 ? '🔻' : '🔺', 'Grid desk', `${SLOT_NAMES[s]}: grid is ${res < 0 ? 'SHORT' : 'LONG'} by ${Math.abs(res)} brick(s) - ${this.hzOf(res).toFixed(2)} Hz`, 'bad', { kind: 'info', slot: s, amount: Math.abs(res) });
@@ -1423,71 +1516,226 @@ export class Game {
     return Math.max(1, Math.ceil(this.L.Hc * 1.5));
   }
 
-  assist(a) {
+  queueLiveAction(a, kind, intent, now = Date.now()) {
+    const lv = this.L && this.L.live;
+    if (this.phase !== 'LIVE' || !lv || !lv.active) return 'Not now';
+    if (this.paused) return 'The game is paused';
+    if (!this.liveRule('l2Overshoot')) {
+      if (kind === 'assist') return this.assist(a, intent);
+      if (kind === 'shift') return this.shiftLiveLoad(a, intent);
+      if (kind === 'evening') return this.useEveningBattery(a);
+      if (kind === 'reserve') return this.reserve(a);
+      return 'Unknown live action';
+    }
+    if (now >= lv.end) return 'This slot has ended';
+    if (lv.dispatch && now >= lv.dispatch.end) return 'The dispatch wave is closing; try again';
+    if (lv.dispatch && lv.dispatch.actions.some((action) => action.actor === a.id)) return 'Your action is already queued';
+    let order;
+    if (kind === 'assist' || kind === 'shift') {
+      if (kind === 'assist' && !['HOUSEHOLD', 'PRODUCER'].includes(a.role)) return 'Only flexible assets can help';
+      order = this.liveIntent(a, intent);
+      if (order.error) return order.error;
+      if (kind === 'shift' && !this.liveLoadOptions(a, order.up).length) return 'No flexible load can be moved safely';
+      if (kind === 'assist' && a.role === 'PRODUCER' && (order.up ? this.gasSpare(a, lv.slot) < 1 : Math.max(0, this.pos(a, lv.slot)) - a.downUsed[lv.slot] < 1)) return order.up ? 'No committed spare gas left' : 'You have no surplus to curtail';
+      if (kind === 'assist' && a.role === 'HOUSEHOLD' && (order.up ? a.soc < 1 : a.soc >= SOC_CAP || householdPlan(a.liveSched).grid[lv.slot] + a.liveBattery[lv.slot] >= FUSE_MAX)) return order.up ? 'Your battery is empty' : 'No battery or fuse capacity to charge';
+    } else if (kind === 'evening') {
+      if (!this.liveRule('l2Evening') || lv.slot !== 3 || a.role !== 'HOUSEHOLD') return 'Not now';
+      if (a.soc < 1 || householdPlan(a.liveSched).grid[3] + a.liveBattery[3] < 1) return 'No battery or evening load available';
+    } else if (kind === 'reserve') {
+      if (a.role !== 'GUARDIAN') return 'Only the Grid Guardian can activate reserves';
+      if (lv.res === 0) return 'The grid is already balanced!';
+      if (this.liveRule('l2Reserve') ? sum(this.L.guardian.reserveUsed) >= 2 : this.L.guardian.reserveUsed[lv.slot] >= this.reserveMax(lv.slot)) return 'Reserve capacity is used up';
+      order = { up: lv.res < 0 };
+    } else return 'Unknown live action';
+    if (!lv.dispatch) {
+      lv.dispatch = { end: now + 2500, actions: [] };
+      if (lv.end < lv.dispatch.end) {
+        lv.end = lv.dispatch.end;
+        this.deadline = lv.end;
+      }
+    }
+    this.L.dispatchResults.delete(a.id);
+    const snapshotIntent = order && (kind === 'assist' || kind === 'shift')
+      ? { slot: lv.slot, revision: order.snapshot ? intent.revision : lv.revision, direction: order.up ? 'up' : 'down' }
+      : null;
+    lv.dispatch.actions.push({ actor: a.id, kind, intent: snapshotIntent, up: order && order.up });
+    this.touch();
+    return null;
+  }
+
+  settleDispatch() {
+    const lv = this.L.live;
+    const wave = lv.dispatch;
+    if (!wave) return;
+    lv.dispatch = null;
+    for (const action of wave.actions) {
+      const a = this.L.actors.get(action.actor);
+      if (!a) continue;
+      const before = lv.res;
+      let err;
+      if (action.kind === 'assist') err = this.assist(a, action.intent);
+      else if (action.kind === 'shift') err = this.shiftLiveLoad(a, action.intent);
+      else if (action.kind === 'evening') err = this.useEveningBattery(a);
+      else err = this.reserve(a, action.up);
+      if (err) {
+        this.L.dispatchResults.set(a.id, { text: `Dispatch failed: ${err}`, error: true });
+        this.log('⚠️', a.name, `dispatch failed: ${err}`, 'warn', { kind: 'info', slot: lv.slot });
+      } else {
+        const overshoot = (action.kind === 'assist' || action.kind === 'shift') && Math.abs(lv.res) > Math.abs(before);
+        this.L.dispatchResults.set(a.id, { text: overshoot ? 'OVERSHOOT! No balancing payout; your resource was used.' : 'Your dispatch action was applied.', error: overshoot });
+        if (overshoot) this.L.drama.overshoots.push({ name: a.name, role: a.role, slot: lv.slot, kind: action.kind, fuel: a.role === 'PRODUCER' && action.up ? GAS_FUEL : 0 });
+      }
+    }
+    this.touch();
+  }
+
+  assist(a, intent) {
     const L = this.L;
     if (this.phase !== 'LIVE' || !L.live.active) return 'Not now';
+    if (this.level === 2 && this.paused) return 'The game is paused';
     if (a.role !== 'PRODUCER' && a.role !== 'HOUSEHOLD') return 'Only flexible assets can help';
     const lv = L.live;
     const s = lv.slot;
-    if (Math.abs(lv.res) < 1) return 'The grid is already balanced!';
-    const up = lv.res < 0; // grid short -> need more supply / less demand
-    const price = L.da.price[s];
+    const order = this.liveIntent(a, intent);
+    if (order.error) return order.error;
+    const up = order.up;
+    const pay = Math.abs(lv.res + (up ? 1 : -1)) < Math.abs(lv.res) ? this.livePay(lv.res, up, s) : 0;
     if (a.role === 'PRODUCER') {
       if (up) {
         if (this.gasSpare(a, s) < 1) return 'No committed spare gas left';
         a.rampUsed[s]++;
         a.ledger.fuel -= GAS_FUEL;
-        a.ledger.regulation += price + PRESS;
+        a.ledger.regulation += pay;
         lv.res += 1;
         lv.assistUp++;
         L.stats.assistUp++;
-        L.stats.helperIds[a.id] = 1;
-        this.log('🔥', a.name, `ramped up gas: +1 brick (earns €${price + PRESS})`, 'good', { kind: 'assist-up', slot: s, amount: price + PRESS });
+        if (pay) L.stats.helperIds[a.id] = 1;
+        this.log('🔥', a.name, `ramped up gas: +1 brick (earns €${pay})`, 'good', { kind: 'assist-up', slot: s, amount: pay });
       } else {
         const room = Math.max(0, this.pos(a, s)) - a.downUsed[s];
         if (room < 1) return 'You have no surplus to curtail';
         a.downUsed[s]++;
-        a.ledger.regulation += DOWN_PAY;
+        a.ledger.regulation += pay;
         lv.res -= 1;
         lv.assistDown++;
         L.stats.assistDown++;
-        L.stats.helperIds[a.id] = 1;
-        this.log('✂️', a.name, `curtailed 1 surplus brick (earns €${DOWN_PAY})`, 'good', { kind: 'assist-down', slot: s, amount: DOWN_PAY });
+        if (pay) L.stats.helperIds[a.id] = 1;
+        this.log('✂️', a.name, `curtailed 1 surplus brick (earns €${pay})`, 'good', { kind: 'assist-down', slot: s, amount: pay });
       }
     } else {
       if (up) {
         if (a.soc < 1) return 'Your battery is empty';
         a.soc -= 1;
-        a.ledger.regulation += price + PRESS;
+        a.ledger.regulation += pay;
         lv.res += 1;
         lv.assistUp++;
         L.stats.assistUp++;
-        L.stats.helperIds[a.id] = 1;
-        this.log('🔋', a.name, `discharged the home battery: +1 brick (earns €${price + PRESS})`, 'good', { kind: 'assist-up', slot: s, amount: price + PRESS });
+        if (pay) L.stats.helperIds[a.id] = 1;
+        this.log('🔋', a.name, `discharged the home battery: +1 brick (earns €${pay})`, 'good', { kind: 'assist-up', slot: s, amount: pay });
       } else {
         if (a.soc >= SOC_CAP) return 'Your battery is full';
+        if (this.level === 2 && householdPlan(a.liveSched).grid[s] + a.liveBattery[s] >= FUSE_MAX) return 'No fuse capacity to charge the battery';
         a.soc += 1;
-        a.ledger.regulation += DOWN_PAY;
+        if (this.level === 2) a.liveBattery[s]++;
+        a.ledger.regulation += pay;
         lv.res -= 1;
         lv.assistDown++;
         L.stats.assistDown++;
-        L.stats.helperIds[a.id] = 1;
-        this.log('🔌', a.name, `charged the home battery: -1 brick (earns €${DOWN_PAY})`, 'good', { kind: 'assist-down', slot: s, amount: DOWN_PAY });
+        if (pay) L.stats.helperIds[a.id] = 1;
+        this.log('🔌', a.name, `charged the home battery: -1 brick (earns €${pay})`, 'good', { kind: 'assist-down', slot: s, amount: pay });
       }
     }
+    if (this.level === 2 && pay) a.liveHelp++;
+    this.recordLiveAction(order.snapshot, a);
     this.afterLiveAction(Date.now());
     return null;
   }
 
-  reserve(a) {
+  /** Move one flexible appliance between the current and a future slot. */
+  liveLoadOptions(a, up = null) {
+    const lv = this.L.live;
+    if (this.level !== 2 || this.phase !== 'LIVE' || !lv || !lv.active || a.role !== 'HOUSEHOLD' || (up === null && Math.abs(lv.res) < 1)) return [];
+    if (up === null) up = lv.res < 0;
+    const now = lv.slot;
+    const options = [];
+    for (let future = now + 1; future < 4; future++) {
+      const from = up ? now : future;
+      const to = up ? future : now;
+      for (const [kind, index] of [['ev', 0], ['ev', 1], ['laundry', 0]]) {
+        const sched = structuredClone(a.liveSched);
+        if ((kind === 'ev' ? sched.ev[index] : sched.laundry) !== from) continue;
+        if (kind === 'ev') sched.ev[index] = to;
+        else sched.laundry = to;
+        const plan = householdPlan(sched);
+        if (plan.shed.some(Boolean) || plan.blocked.some(Boolean) || plan.grid[now] + a.liveBattery[now] > FUSE_MAX) continue;
+        options.push({ from, to, kind, index, sched });
+      }
+    }
+    return options;
+  }
+
+  shiftLiveLoad(a, intent) {
+    if (this.paused) return 'The game is paused';
+    if (this.phase !== 'LIVE' || !this.L.live || !this.L.live.active) return 'Not now';
+    if (!intent && Math.abs(this.L.live.res) < 1) return 'No flexible load can be moved safely';
+    const order = this.liveIntent(a, intent);
+    if (order.error) return order.error;
+    const option = this.liveLoadOptions(a, order.up)[0];
+    if (!option) return 'No flexible load can be moved safely';
+    const { from, to, kind, sched } = option;
+    const lv = this.L.live;
+    const up = order.up;
+    const pay = Math.abs(lv.res + (up ? 1 : -1)) < Math.abs(lv.res) ? this.livePay(lv.res, up, lv.slot) : 0;
+    a.liveSched = sched;
+    a.liveShift[from]--;
+    a.liveShift[to]++;
+    lv.res += up ? 1 : -1;
+    a.ledger.regulation += pay + this.L.da.price[from] - this.L.da.price[to];
+    if (up) { lv.assistUp++; this.L.stats.assistUp++; }
+    else { lv.assistDown++; this.L.stats.assistDown++; }
+    if (pay) {
+      this.L.stats.helperIds[a.id] = 1;
+      a.liveHelp++;
+    }
+    this.log('🔄', a.name, `moved ${kind === 'ev' ? 'EV charging' : 'laundry'} from ${SLOT_NAMES[from]} to ${SLOT_NAMES[to]} (earns €${pay} balancing pay)`, 'good', { kind: up ? 'assist-up' : 'assist-down', slot: lv.slot, amount: pay });
+    this.recordLiveAction(order.snapshot, a);
+    this.afterLiveAction(Date.now());
+    return null;
+  }
+
+  useEveningBattery(a) {
+    const lv = this.L.live;
+    if (!this.liveRule('l2Evening') || this.phase !== 'LIVE' || !lv || !lv.active || lv.slot !== 3 || a.role !== 'HOUSEHOLD') return 'Not now';
+    if (this.paused) return 'The game is paused';
+    if (a.soc < 1 || householdPlan(a.liveSched).grid[3] + a.liveBattery[3] < 1) return 'No battery or evening load available';
+    const helps = lv.res < 0;
+    a.soc--;
+    a.liveBattery[3]--;
+    a.ledger.da += this.L.da.price[3];
+    lv.res++;
+    this.L.drama.evening.push({ name: a.name, saving: this.L.da.price[3] });
+    if (helps) {
+      lv.assistUp++;
+      this.L.stats.assistUp++;
+      this.L.stats.helperIds[a.id] = 1;
+      a.liveHelp++;
+    }
+    this.log('🏠', a.name, `used a battery brick at home, saving €${this.L.da.price[3]} on the evening bill`, 'info', { kind: helps ? 'assist-up' : 'info', slot: 3, amount: this.L.da.price[3] });
+    this.recordLiveAction();
+    this.afterLiveAction(Date.now());
+    return null;
+  }
+
+  reserve(a, waveUp = null) {
     const L = this.L;
     if (this.phase !== 'LIVE' || !L.live.active) return 'Not now';
+    if (this.level === 2 && this.paused) return 'The game is paused';
     if (a.role !== 'GUARDIAN') return 'Only the Grid Guardian can activate reserves';
     const lv = L.live;
     const s = lv.slot;
     const g = L.guardian;
-    if (Math.abs(lv.res) < 1) return 'The grid is already balanced!';
-    if (g.reserveUsed[s] >= this.reserveMax(s)) return 'Reserve capacity for this slot is used up';
+    if (waveUp === null && Math.abs(lv.res) < 1) return 'The grid is already balanced!';
+    if (this.liveRule('l2Reserve') ? sum(g.reserveUsed) >= 2 : g.reserveUsed[s] >= this.reserveMax(s)) return 'Reserve capacity is used up';
     let cost = RESERVE_LIVE;
     if (g.reserve[s] > 0) {
       g.reserve[s]--;
@@ -1496,10 +1744,17 @@ export class Game {
     } else L.stats.reserveLive++;
     g.reserveUsed[s]++;
     g.spent += cost;
-    g.ledger.reserve -= cost;
-    lv.res += lv.res < 0 ? 1 : -1;
+    if (this.liveRule('l2Reserve')) {
+      const actors = [...L.actors.values()];
+      const each = Math.floor(cost / actors.length);
+      const remainder = cost % actors.length;
+      actors.forEach((actor, index) => { actor.ledger.sharedReserve -= each + (index < remainder ? 1 : 0); });
+    } else g.ledger.reserve -= cost;
+    const up = waveUp === null ? lv.res < 0 : waveUp;
+    lv.res += up ? 1 : -1;
     lv.reserveUsedNow++;
-    this.log('🚀', g.name, `activated backup reserve (${cost ? '€' + cost : 'pre-booked'})`, 'good', { kind: 'reserve', slot: s, amount: cost });
+    this.log('🚀', a.name, `activated backup reserve (${cost ? '€' + cost : 'pre-booked'})`, 'good', { kind: 'reserve', slot: s, amount: cost, direction: up ? 'up' : 'down' });
+    this.recordLiveAction();
     this.afterLiveAction(Date.now());
     return null;
   }
@@ -1507,22 +1762,20 @@ export class Game {
   afterLiveAction(now) {
     const lv = this.L.live;
     if (Math.abs(lv.res) < 1 && lv.startRes !== 0) {
-      lv.end = Math.min(lv.end, now + 2500);
+      if (this.level !== 2) lv.end = Math.min(lv.end, now + 2500);
       this.deadline = lv.end;
       this.log('🟢', 'Grid desk', '50.00 Hz restored!', 'good', { kind: 'restore', slot: lv.slot });
     }
     this.touch();
   }
 
-  /** Bot Intraday activity: Hard/Normal CPUs list spare bricks, buy holes, and pre-book reserves. */
+  /** Bot Intraday activity: list spare bricks, buy holes, and pre-book reserves. */
   botIntradayTick(now) {
     const L = this.L;
     if (L.botIntradayDone || !this.deadline) return;
-    const diff = this.cpuDifficulty();
-    if (diff === 'easy') return;
     const totalMs = Math.max(1000, this.settings.intradaySec * 1000);
     const prog = (now - this.phaseStarted) / totalMs;
-    if (prog < (diff === 'hard' ? 0.25 : 0.45)) return;
+    if (prog < 0.45) return;
     L.botIntradayDone = true;
 
     const holes = this.holesNow();
@@ -1531,7 +1784,7 @@ export class Game {
       if (h.human) continue;
       for (let s = 0; s < 4; s++) {
         if (holes[s] > 0 && this.sellable(h, s) > 0) {
-          this.list(h, s, diff === 'hard' ? 85 : 95);
+          this.list(h, s, 95);
           break;
         }
       }
@@ -1542,7 +1795,7 @@ export class Game {
       for (let s = 0; s < 4; s++) {
         if (holes[s] > 0 && this.sellable(p, s) > 0) {
           const isRenew = this.renewSpare(p, s) > 0;
-          const ask = diff === 'hard' ? (isRenew ? 55 : 95) : (isRenew ? 65 : 105);
+          const ask = isRenew ? 65 : 105;
           this.list(p, s, ask);
         }
       }
@@ -1557,14 +1810,14 @@ export class Game {
           const cands = L.listings.filter((l) => l.slot === s && l.sellerId !== p.id && l.price <= maxPay).sort((a, b) => a.price - b.price);
           if (!cands.length) break;
           if (this.buy(p, cands[0].id) !== null) break;
-          if (diff === 'normal') break;
+          break;
         }
       }
     }
     // 4) Bot Guardian pre-books reserve on known bad radar slots
     if (!L.guardian.human) {
       for (const e of L.events) {
-        if (e.known && e.factor < 1 && L.guardian.reserve[e.slot] < (diff === 'hard' ? 2 : 1)) {
+        if (e.known && e.factor < 1 && L.guardian.reserve[e.slot] < 1) {
           this.prebuy(L.guardian, e.slot);
         }
       }
@@ -1572,38 +1825,13 @@ export class Game {
     this.touch();
   }
 
-  /** Bot GOPACS activity: Hard CPUs actively claim cable bounties when profitable. */
-  botGopacsTick(now) {
-    const L = this.L;
-    if (L.botGopacsDone || !L.gop || !this.deadline) return;
-    const diff = this.cpuDifficulty();
-    if (diff !== 'hard') return;
-    const totalMs = Math.max(1000, this.settings.gopacsSec * 1000);
-    if ((now - this.phaseStarted) / totalMs < 0.35) return;
-    L.botGopacsDone = true;
-    const b = L.gop.bounty;
-    for (let s = 0; s < 4; s++) {
-      if (L.gop.slots[s].overload <= 0) continue;
-      for (const a of [...L.hh, ...L.prod]) {
-        if (a.human) continue;
-        const cap = this.gopCapFor(a, s);
-        if (cap.cap > 0 && (cap.side === 'sponge' ? b >= 40 : b >= 80)) {
-          this.gop(a, s);
-        }
-      }
-    }
-    this.touch();
-  }
-
-  /** Bot Live activity: Normal/Hard CPU households and producers assist to keep 50 Hz steady. */
+  /** Bot Live activity: CPU households and producers assist to keep 50 Hz steady. */
   botLiveTick(now) {
     const L = this.L;
     const lv = L.live;
     if (!lv || !lv.active || lv.botAssistDone) return;
-    const diff = this.cpuDifficulty();
-    if (diff === 'easy') return;
     const prog = (now - lv.started) / (lv.end - lv.started || 1);
-    if (prog < (diff === 'hard' ? 0.22 : 0.42)) return;
+    if (prog < 0.42) return;
     lv.botAssistDone = true;
     for (const a of [...L.prod, ...L.hh]) {
       if (a.human) continue;
@@ -1612,20 +1840,20 @@ export class Game {
     }
   }
 
-  /** Bot Guardian fires reserves at ~35-65% of the window depending on difficulty. */
+  /** Bot Guardian fires reserves partway through the slot. */
   botGuardianTick(now) {
     const L = this.L;
     const lv = L.live;
     if (!lv || !lv.active || lv.botDone) return;
     const hasCpuCo = L.coGuardians && L.coGuardians.some((g) => !g.human);
     if (L.guardian.human && !hasCpuCo) return;
-    const diff = this.cpuDifficulty();
-    const baseThreshold = diff === 'hard' ? 0.35 : diff === 'easy' ? 0.65 : 0.45;
+    const baseThreshold = 0.45;
     const progress = (now - lv.started) / (lv.end - lv.started || 1);
     if (progress < (L.guardian.human ? Math.max(0.65, baseThreshold) : baseThreshold)) return;
     lv.botDone = true;
     let guard = 0;
     while (Math.abs(lv.res) >= 1 && guard++ < 20) {
+      if (this.liveRule('l2Reserve') && Math.abs(this.hzOf(lv.res) - 50) < HZ_BLACKOUT - 1e-9) break;
       if (this.reserve(L.guardian) !== null) break;
     }
   }
@@ -1650,6 +1878,11 @@ export class Game {
         const pay = pos * Math.max(0, price - LONG_DISCOUNT);
         p.ledger.imbalance += pay;
         fees.push({ id: p.id, name: p.name, fee: pay });
+        if (this.liveRule('l2Evening') && s === 0) {
+          const fee = Math.max(0, pos - p.downUsed[s]) * DOWN_PAY;
+          p.ledger.imbalance -= fee;
+          if (fee) fees.push({ id: p.id, name: p.name, fee: -fee });
+        }
       }
     }
     const blackout = dev >= HZ_BLACKOUT - 1e-9;
@@ -1694,18 +1927,30 @@ export class Game {
       const naive = sum(price.map((pr, s) => pr * (1 + NAIVE.ev.filter((x) => x === s).length + (NAIVE.laundry === s ? 1 : 0))));
       const bill = -h.ledger.da;
       const savedPct = naive > 0 ? Math.round(((naive - bill) / naive) * 100) : 100;
-      const stars = savedPct >= 60 ? 3 : savedPct >= 30 ? 2 : savedPct >= 10 ? 1 : 0;
+      const stars = this.level === 2
+        ? Number(gdBlack === 0) + Number(h.liveHelp > 0) + Number(gdBlack === 0 && h.liveHelp > 0)
+        : savedPct >= 60 ? 3 : savedPct >= 30 ? 2 : savedPct >= 10 ? 1 : 0;
       const plan = householdPlan(h.sched);
-      const fuseTrips = plan.shed.filter(Boolean).length;
+      const fuseTrips = h.fuseTrips || 0;
       const charges = plan.bat.filter((x) => x > 0).length;
       const uses = plan.bat.filter((x) => x < 0).length;
       const idleBill = sum(price.map((pr, s) => pr * (plan.grid[s] - plan.bat[s]))); // what the same day would have cost with the battery idle
       const gain = idleBill - bill;
-      const notes = [`Naive habit bill: €${naive}`, `Your bill: €${bill}`, `Saved ${savedPct}%`];
-      if (charges || uses) notes.push(`Battery: charged ${charges}x, used ${uses}x (${gain >= 0 ? 'saved' : 'cost'} €${Math.abs(gain)} compared with leaving it idle)`);
-      else notes.push('Battery: left idle');
-      if (fuseTrips) notes.push(`Fuse trips: ${fuseTrips} - a battery charge was cancelled to save the Meterkast`);
-      results[h.id] = { net: this.netOf(h), stars, headline: `You saved ${savedPct}% on your energy bill`, notes, kpi: savedPct, fuseTrips };
+      const notes = this.level === 2
+        ? [`Live help actions: ${h.liveHelp}`, `Blackouts: ${gdBlack}`, `Your bill: €${bill}`]
+        : [`Naive habit bill: €${naive}`, `Your bill: €${bill}`, `Saved ${savedPct}%`];
+      if (this.level !== 2) {
+        if (charges || uses) notes.push(`Battery: charged ${charges}x, used ${uses}x (${gain >= 0 ? 'saved' : 'cost'} €${Math.abs(gain)} compared with leaving it idle)`);
+        else notes.push('Battery: left idle');
+      }
+      if (fuseTrips) notes.push(`Fuse trips: ${fuseTrips} - overloaded changes were cancelled`);
+      if (h.autoAllocated) {
+        const parts = h.autoAllocated.ev.map(({ slot }) => `EV: ${SLOT_NAMES[slot]}`);
+        if (h.autoAllocated.laundry !== null) parts.push(`Laundry: ${SLOT_NAMES[h.autoAllocated.laundry]}`);
+        notes.push(`Automatically allocated: ${parts.join(', ')}`);
+      }
+      if (this.liveRule('l2Reserve')) notes.push(`Shared reserve cost: €${-h.ledger.sharedReserve}`);
+      results[h.id] = { net: this.netOf(h), stars, headline: this.level === 2 ? (h.liveHelp ? 'You helped balance the grid!' : 'Ready to help the grid next time') : `You saved ${savedPct}% on your energy bill`, notes, kpi: savedPct, fuseTrips };
     }
     for (const p of L.prod) {
       const imports = sum(L.da.stacks.map((st) => st.import));
@@ -1716,7 +1961,12 @@ export class Game {
       if (stars >= 1 && p.wasted <= 2) stars = 2;
       if (stars >= 2 && (this.level === 1 ? this.netOf(p) > 0 : fees <= rev * 0.05)) stars = 3;
       const notes = [`Imports needed: ${imports}`, `Idle standby gas: ${p.wasted} brick(s)`, `Imbalance fees: €${fees}`];
-      results[p.id] = { net: this.netOf(p), stars, headline: stars === 3 ? 'Reliable and profitable!' : 'Keep the lights on and your costs low', notes, kpi: this.netOf(p) };
+      if (this.level === 2) {
+        stars = Number(gdBlack === 0) + Number(p.liveHelp > 0) + Number(gdBlack === 0 && p.liveHelp > 0);
+        notes.unshift(`Live help actions: ${p.liveHelp}`, `Blackouts: ${gdBlack}`);
+      }
+      if (this.liveRule('l2Reserve')) notes.push(`Shared reserve cost: €${-p.ledger.sharedReserve}`);
+      results[p.id] = { net: this.netOf(p), stars, headline: this.level === 2 ? (p.liveHelp ? 'You helped balance the grid!' : 'Ready to help the grid next time') : stars === 3 ? 'Reliable and profitable!' : 'Keep the lights on and your costs low', notes, kpi: this.netOf(p) };
     }
     if (!(this.level === 1 && this.settings.disableL1Guardian)) {
       const g = L.guardian;
@@ -1732,9 +1982,13 @@ export class Game {
         if (stars >= 1 && stable) stars = 2;
         if (stars >= 2 && g.bursts === 0 && g.spent <= 450) stars = 3;
         notes.push(`Blackouts: ${gdBlack}`, `Worst frequency deviation: ${g.worstDev.toFixed(2)} Hz`, `Reserve + bounty spend: €${g.spent}`, `Cable trips: ${g.bursts}`);
+        if (this.liveRule('l2Reserve')) notes.push(`Shared reserve cost: €${-g.ledger.sharedReserve}`);
       }
       results[g.id] = { net: this.netOf(g), stars, headline: stars === 3 ? 'The lights stayed on!' : 'Keep 50 Hz steady', notes, kpi: stars };
-      for (const c of L.coGuardians) results[c.id] = { ...results[g.id] };
+      for (const c of L.coGuardians) {
+        const notes = this.liveRule('l2Reserve') ? results[g.id].notes.map((note) => note.startsWith('Shared reserve cost:') ? `Shared reserve cost: €${-c.ledger.sharedReserve}` : note) : results[g.id].notes;
+        results[c.id] = { ...results[g.id], net: this.netOf(g) - g.ledger.sharedReserve + c.ledger.sharedReserve, notes };
+      }
     }
 
     for (const [id, r] of Object.entries(results)) {
@@ -1757,9 +2011,15 @@ export class Game {
     const L = this.L;
     let changed = false;
     if (this.phase === 'PLAN' || this.phase === 'INTRADAY' || this.phase === 'GOPACS') {
-      if (this.phase === 'PLAN') this.botPlanTick(now);
+      if (this.phase === 'PLAN') {
+        if (this.level !== 2) this.botPlanTick(now);
+        if (this.deadline && now < this.deadline) L.planTimedOut = false;
+        if (this.deadline && now >= this.deadline && !L.planTimedOut) {
+          L.planTimedOut = true;
+          changed = this.allocateMissingLoads() || changed;
+        }
+      }
       if (this.phase === 'INTRADAY') this.botIntradayTick(now);
-      if (this.phase === 'GOPACS') this.botGopacsTick(now);
       const hum = this.humanActors().filter((a) => !a.co);
       const allLocked = hum.length > 0 && hum.every((a) => a.locked);
       if (this.settings.auto && (allLocked || (this.deadline && now >= this.deadline))) {
@@ -1770,8 +2030,9 @@ export class Game {
     } else if (this.phase === 'LIVE') {
       const lv = L.live;
       if (lv && lv.active) {
-        this.botLiveTick(now);
-        this.botGuardianTick(now);
+        if (lv.dispatch && now >= lv.dispatch.end) this.settleDispatch();
+        if (this.level !== 2) this.botLiveTick(now);
+        if (!lv.dispatch) this.botGuardianTick(now);
         if (now >= lv.end) {
           this.endSlot(now);
           if (lv.slot < 3) this.startSlot(lv.slot + 1, now);
@@ -1793,12 +2054,14 @@ export class Game {
     if (v && !this.paused) {
       this.paused = true;
       this.pausedLeft = this.deadline ? Math.max(0, this.deadline - now) : 0;
+      if (this.L.live && this.L.live.dispatch) this.L.live.dispatch.pausedLeft = Math.max(0, this.L.live.dispatch.end - now);
     } else if (!v && this.paused) {
       this.paused = false;
       if (this.deadline) {
         this.deadline = now + this.pausedLeft;
         if (this.L.live && this.L.live.active) this.L.live.end = this.deadline;
       }
+      if (this.L.live && this.L.live.dispatch) this.L.live.dispatch.end = now + this.L.live.dispatch.pausedLeft;
     }
     this.touch();
   }
@@ -1806,7 +2069,10 @@ export class Game {
   addTime(sec) {
     if (!this.deadline) return;
     this.deadline += sec * 1000;
-    if (this.phase === 'LIVE' && this.L.live) this.L.live.end = this.deadline;
+    if (this.phase === 'LIVE' && this.L.live) {
+      if (this.L.live.dispatch) this.deadline = Math.max(this.deadline, this.L.live.dispatch.end);
+      this.L.live.end = this.deadline;
+    }
     this.touch();
   }
 
@@ -1865,6 +2131,7 @@ export class Game {
       pausedLeft: this.paused ? this.pausedLeft : null,
       paused: this.paused,
       serverNow: now,
+      rules: { gasFuel: GAS_FUEL },
       settings: this.settings,
       players: [...this.players.values()].map((p) => ({
         id: p.id,
@@ -1899,6 +2166,12 @@ export class Game {
     if (L.da && L.da.final) v.holes = [0, 1, 2, 3].map((s) => sum(L.prod.map((p) => this.holes(p, s))));
     v.events = L.events.filter((e) => e.known || e.revealed).map((e) => ({ id: e.id, slot: e.slot, tech: e.tech, icon: e.icon, label: e.label, factor: e.factor, revealed: e.revealed }));
     v.counts = { hh: L.hh.length, prod: L.prod.length, bots: [...L.actors.values()].filter((a) => !a.human).length };
+    if (this.level === 2) {
+      v.marketRanks = [...L.actors.values()].map((a) => ({
+        id: a.id, name: a.name, role: a.role, human: a.human,
+        net: L.results && L.results[a.id] ? L.results[a.id].net : a.co ? this.netOf(L.guardian) - L.guardian.ledger.sharedReserve + a.ledger.sharedReserve : this.netOf(a),
+      }));
+    }
     v.cap = L.cap;
     v.listings = L.listings.map((l) => ({ id: l.id, slot: l.slot, price: l.price, seller: l.sellerName, sellerId: l.sellerId, tech: l.tech }));
     if (L.gop) v.gop = { slots: L.gop.slots, bounty: L.gop.bounty, total: L.gop.total, cap: L.cap };
@@ -1911,7 +2184,10 @@ export class Game {
         startRes: lv.startRes,
         hz: lv.slot >= 0 ? this.hzOf(lv.res) : 50,
         end: lv.end,
-        reserveLeft: lv.slot >= 0 ? Math.max(0, this.reserveMax(lv.slot) - L.guardian.reserveUsed[lv.slot]) : 0,
+        revision: lv.revision,
+        helpPay: lv.res ? this.livePay(lv.res, lv.res < 0, lv.slot) : 0,
+        reserveLeft: lv.slot >= 0 ? Math.max(0, this.liveRule('l2Reserve') ? 2 - sum(L.guardian.reserveUsed) : this.reserveMax(lv.slot) - L.guardian.reserveUsed[lv.slot]) : 0,
+        dispatch: lv.dispatch ? { end: lv.dispatch.end, pausedLeft: this.paused ? lv.dispatch.pausedLeft : null } : null,
       };
     }
     v.slotLog = L.slotLog;
@@ -1919,6 +2195,16 @@ export class Game {
     v.guardian = { name: L.guardian.name, human: L.guardian.human, spent: L.guardian.spent, blackouts: L.guardian.blackouts, bounty: L.guardian.bounty };
     if (this.phase === 'RESULTS' || this.phase === 'FINAL') {
       v.results = Object.fromEntries(Object.entries(L.results || {}).map(([k, r]) => [k, { ...r, name: (L.actors.get(k) || {}).name, role: (L.actors.get(k) || {}).role }]));
+      if (this.level === 2) {
+        const evening = L.drama.evening.slice().sort((a, b) => b.saving - a.saving)[0];
+        const clash = L.drama.overshoots.slice().sort((a, b) => b.fuel - a.fuel)[0];
+        const reserves = sum(L.guardian.reserveUsed);
+        v.drama = [
+          evening ? `${evening.name} used a battery at home and saved €${evening.saving} in Evening.` : 'No household used a battery at home in Evening.',
+          clash ? `${clash.name} overshot in ${SLOT_NAMES[clash.slot]}: €0 balancing pay${clash.fuel ? ` and €${clash.fuel} fuel spent` : '; a resource was used'}.` : 'No unpaid overshoot was recorded.',
+          this.liveRule('l2Reserve') ? `Guardian used ${reserves} shared backup brick(s); €${L.guardian.spent} was shared among players.` : `Guardian used ${reserves} backup brick(s), spending €${L.guardian.spent}.`,
+        ];
+      }
     }
     v.actors = [...L.actors.values()].map((a) => ({ id: a.id, name: a.name, role: a.role, human: a.human, region: a.region, locked: a.locked, co: !!a.co }));
     // host-side extras: per-actor snapshot of plans + recap so the facilitator can narrate and inspect player screens
@@ -1931,7 +2217,7 @@ export class Game {
         const naive = sum(daPrice.map((pr, s) => pr * (1 + NAIVE.ev.filter((x) => x === s).length + (NAIVE.laundry === s ? 1 : 0))));
         return {
           id: h.id, name: h.name, human: h.human, region: h.region, sched: h.sched, soc: h.soc,
-          hems: normHems(h.sched.hems), bat: plan.bat, shed: plan.shed, grid: plan.grid,
+          hems: normHems(h.sched.hems), bat: plan.bat, shed: plan.shed, fuseTrip: h.fuseTrip || null, fuseTrips: h.fuseTrips || 0, grid: h.fuseTrip ? zeros() : plan.grid,
           ledger: h.ledger, net: this.netOf(h), bill: -h.ledger.da, naive,
           stars: res ? res.stars : 0, headline: res ? res.headline : '', notes: res ? res.notes : [],
         };
@@ -1957,6 +2243,14 @@ export class Game {
         };
       })(),
     };
+    if (this.phase === 'LIVE' && this.liveRule('l2Hidden')) {
+      for (const h of v.plans.hh) delete h.soc;
+      for (const p of v.plans.prod) {
+        delete p.gas;
+        p.fleet = { solar: p.fleet.solar, wind: p.fleet.wind };
+        delete p.rampUsed;
+      }
+    }
     return v;
   }
 
@@ -1974,6 +2268,12 @@ export class Game {
     me.ledger = a.ledger;
     me.net = this.netOf(a);
     me.co = !!a.co;
+    if (this.level === 2) {
+      me.dispatchQueued = !!(L.live && L.live.dispatch && L.live.dispatch.actions.some((action) => action.actor === a.id));
+      me.dispatchResult = L.dispatchResults.get(a.id) || null;
+      const actors = [...L.actors.values()];
+      me.reserveShare = Math.floor(RESERVE_LIVE / actors.length) + (actors.findIndex((actor) => actor.id === a.id) < RESERVE_LIVE % actors.length ? 1 : 0);
+    }
     const mk = L.da && L.da.final ? { price: L.da.price } : this.computeMarket();
     if (a.role === 'PRODUCER' && !(L.da && L.da.final)) {
       const ac = mk.acc[a.id];
@@ -1982,7 +2282,10 @@ export class Game {
     if (a.role === 'HOUSEHOLD') {
       const plan = householdPlan(a.sched);
       me.sched = a.sched;
+      me.autoAllocated = a.autoAllocated || null;
       me.plan = plan;
+      me.fuseTrip = a.fuseTrip || null;
+      if (a.fuseTrip) me.plan.grid = zeros();
       me.fuseMax = FUSE_MAX;
       me.loads = plan.grid.slice();
       me.est = sum(me.loads.map((l, s) => l * mk.price[s]));
@@ -2013,7 +2316,19 @@ export class Game {
       const s = L.live.slot;
       const up = L.live.res < 0;
       if (a.role === 'PRODUCER') me.assistCap = Math.abs(L.live.res) < 1 ? 0 : up ? this.gasSpare(a, s) : Math.max(0, this.pos(a, s) - a.downUsed[s]);
-      if (a.role === 'HOUSEHOLD') me.assistCap = Math.abs(L.live.res) < 1 ? 0 : up ? a.soc : SOC_CAP - a.soc;
+      if (a.role === 'HOUSEHOLD') {
+        me.assistCap = Math.abs(L.live.res) < 1 ? 0 : up ? a.soc : SOC_CAP - a.soc;
+        if (this.level === 2 && !up && householdPlan(a.liveSched).grid[s] + a.liveBattery[s] >= FUSE_MAX) {
+          me.assistCap = 0;
+          me.liveFuseFull = true;
+        }
+        if (this.level === 2) {
+          const option = this.liveLoadOptions(a)[0];
+          me.liveLoadOption = option ? { from: option.from, to: option.to, kind: option.kind } : null;
+          me.eveningPotential = this.liveRule('l2Evening') ? Math.min(a.soc, Math.max(0, householdPlan(a.liveSched).grid[3] + a.liveBattery[3])) : 0;
+          me.eveningBattery = s === 3 ? me.eveningPotential : 0;
+        }
+      }
     }
     return me;
   }

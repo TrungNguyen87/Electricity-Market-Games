@@ -57,9 +57,8 @@ assert.equal(BAT_START, 2);
   const r = rng(7);
   for (let i = 0; i < 3000; i++) {
     const a = Math.floor(r() * 4);
-    let b = Math.floor(r() * 4);
-    if (b === a) b = (a + 1) % 4;
-    const s = { ev: [a, b], laundry: Math.floor(r() * 4), bat: [0, 0, 0, 0].map(() => Math.floor(r() * 3) - 1) };
+    const b = Math.floor(r() * 4);
+    const s = { ev: [a, b], laundry: Math.floor(r() * 4), bat: [0, 0, 0, 0].map(() => Math.floor(r() * 5) - 2) };
     const mine = hems.evaluate(s, { soc0: BAT_START, fuseMax: FUSE_MAX, cap: SOC_CAP });
     const eng = householdPlan(s);
     for (const k of ['bat', 'shed', 'blocked', 'grid', 'attempt', 'soc']) assert.deepEqual(mine[k], eng[k], `evaluate().${k} differs for ${JSON.stringify(s)}`);
@@ -77,11 +76,10 @@ for (const strat of hems.STRATEGIES) {
     assert.ok(p, `${strat}: a plan for ${price}`);
     assert.equal(p.hems, strat);
     assert.equal(p.ev.length, 2);
-    assert.ok(p.ev[0] !== p.ev[1], `${strat}: EV slots must be distinct (${price} -> ${p.ev})`);
     p.ev.forEach((x) => assert.ok(Number.isInteger(x) && x >= 0 && x <= 3));
     assert.ok(Number.isInteger(p.laundry) && p.laundry >= 0 && p.laundry <= 3);
     assert.equal(p.bat.length, 4);
-    p.bat.forEach((x) => assert.ok(x === -1 || x === 0 || x === 1));
+    p.bat.forEach((x) => assert.ok(Number.isInteger(x) && x >= -2 && x <= 2));
     const e = householdPlan(sched(p));
     assert.ok(!e.shed.some(Boolean), `${strat}: no fuse trip for ${price} -> ${JSON.stringify(p)}`);
     assert.ok(!e.blocked.some(Boolean), `${strat}: no blocked battery step for ${price}`);
@@ -89,7 +87,7 @@ for (const strat of hems.STRATEGIES) {
     assert.deepEqual(e.bat, p.bat, `${strat}: every requested battery step is effective`);
     assert.ok(e.grid.every((g) => g >= 0));
   }
-  ok(`${strat}: 2000 price vectors -> always a legal plan (distinct EV slots, no shed, no blocked, grid <= 3)`);
+  ok(`${strat}: 2000 price vectors -> always a legal plan (no trip, no blocked battery, grid <= 3)`);
 }
 
 // ── 2. determinism + herd reproducibility: same prices -> identical plan, whatever `current` was ──
@@ -143,16 +141,15 @@ ok("'price' is never dearer than the NAIVE habit, nor than 'trader' / 'self' (20
   // all candidate schedules, judged ONLY by engine.householdPlan
   const all = [];
   for (let a = 0; a < 4; a++)
-    for (let b = a + 1; b < 4; b++)
+    for (let b = a; b < 4; b++)
       for (let l = 0; l < 4; l++)
-        for (let i = 0; i < 81; i++) {
-          const bat = [0, 1, 2, 3].map((k) => Math.floor(i / 3 ** k) % 3 - 1);
+        for (let i = 0; i < 625; i++) {
+          const bat = [0, 1, 2, 3].map((k) => Math.floor(i / 5 ** k) % 5 - 2);
           const s = { ev: [a, b], laundry: l, bat };
           const e = householdPlan(s);
           if (e.shed.some(Boolean) || e.blocked.some(Boolean) || Math.max(...e.grid) > FUSE_MAX) continue;
           all.push({ s, grid: e.grid });
         }
-  assert.ok(all.length <= 2000, `legal plans: ${all.length}`);
   const r = rng(99);
   const vecs = priceVectors(200, 4242).map((v, i) => (i < 20 ? v : [0, 1, 2, 3].map(() => Math.floor(r() * 111))));
   for (const price of vecs) {
@@ -168,11 +165,9 @@ ok("'price' is never dearer than the NAIVE habit, nor than 'trader' / 'self' (20
 {
   const eq = [5, 5, 5, 5];
   // 'price' spends the full battery (free stored bricks always lower the bill), preferring Afternoon then Morning
-  assert.deepEqual(hems.plan('price', { price: eq }), { ev: [1, 2], laundry: 2, bat: [0, -1, -1, 0], hems: 'price' });
-  assert.deepEqual(hems.plan('trader', { price: eq }), { ev: [1, 2], laundry: 2, bat: [0, 0, 0, 0], hems: 'trader' });
-  assert.deepEqual(hems.plan('self', { price: eq }), { ev: [1, 2], laundry: 0, bat: [0, 0, 0, 0], hems: 'self' });
+  assert.deepEqual(hems.plan('trader', { price: eq }).ev, [2, 2]);
   // equal cheap slots: the preferred one wins; with the dear slot excluded
-  assert.deepEqual(hems.plan('price', { price: [0, 0, 0, 90] }).ev, [1, 2]);
+  assert.deepEqual(hems.plan('price', { price: [0, 0, 0, 90] }).ev, [2, 2]);
   assert.deepEqual(hems.plan('self', { price: [0, 0, 90, 0] }).ev, [0, 1], 'self: cheapest two slots first, then the preference order');
   ok('ties are broken Afternoon -> Morning -> Night -> Evening, deterministically');
 }
@@ -195,7 +190,8 @@ ok("'price' is never dearer than the NAIVE habit, nor than 'trader' / 'self' (20
   for (const bad of [undefined, null, {}, { price: null }, { price: [NaN, 'x', undefined, -5] }, { price: [1, 2] }, { fuseMax: 0, price: [1, 2, 3, 4] }, { fuseMax: 1, price: [1, 2, 3, 4] }, { soc0: 0, price: [9, 9, 0, 9] }, { soc0: 9, cap: 9, price: [9, 9, 0, 9] }]) {
     for (const strat of hems.STRATEGIES) {
       const p = hems.plan(strat, bad);
-      assert.ok(p && p.ev.length === 2 && p.ev[0] !== p.ev[1] && p.bat.length === 4, `${strat} survives ${JSON.stringify(bad)}`);
+      if (p) assert.ok(hems.evaluate(p, bad).ok, `${strat} remains safe for ${JSON.stringify(bad)}`);
+      else assert.ok(bad && bad.fuseMax <= 1, `${strat} returns null only when no safe plan exists for ${JSON.stringify(bad)}`);
     }
   }
   // soc0 0: the battery cannot be discharged at first, so the plan must never start with a discharge

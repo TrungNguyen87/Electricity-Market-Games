@@ -222,12 +222,15 @@
     }
   }
 
+  const planningCountdown = GL.planningCountdown();
   setInterval(() => {
+    GL.updateDispatch();
     const el = document.getElementById('tmr');
+    planningCountdown(H.pub);
     if (el && H.pub) {
       const s = GL.secsLeft(H.pub);
       el.textContent = (H.pub.paused ? '⏸ ' : '') + (s != null ? GL.clock(s) : '');
-      el.classList.toggle('low', s != null && s <= 5 && !H.pub.paused);
+      el.classList.toggle('low', s != null && s <= (H.pub.phase === 'PLAN' ? 15 : 5) && !H.pub.paused);
     }
   }, 250);
 
@@ -247,6 +250,7 @@
     if (extra(e)) return;
     if (e.target.dataset.act === 'auto') api.send({ t: 'h:setting', key: 'auto', value: e.target.checked });
     else if (e.target.dataset.act === 'disableL1Guardian') api.send({ t: 'h:setting', key: 'disableL1Guardian', value: e.target.checked });
+    else if (e.target.dataset.act === 'l2rule') api.send({ t: 'h:setting', key: e.target.dataset.key, value: e.target.checked });
   });
   root.addEventListener('click', (e) => {
     if (extra(e)) return;
@@ -275,6 +279,8 @@
         });
         break;
       case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.v) }); break;
+      case 'l2round': api.send({ t: 'h:l2round', round: Number(d.round) }); break;
+      case 'l2escalate': api.send({ t: 'h:l2escalate' }); break;
       case 'setstr': api.send({ t: 'h:setting', key: d.key, value: String(d.v || '') }); break;
       case 'kick':
         hostDialog({ title: 'Remove player?', message: 'Remove this player from the room? If nobody else has their role, a robot takes over.', confirmLabel: 'Remove', onConfirm: () => api.send({ t: 'h:kick', id: d.id }) });

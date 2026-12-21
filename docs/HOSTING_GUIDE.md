@@ -27,9 +27,9 @@ Run the automated checks any time: `npm test` (unit tests, HEMS tests, jargon li
 
 ### Facilitator Controls at a Glance
 - **🎭 Demo Roles:** Interactive phone simulator in the lobby to demonstrate Household, Producer, and Guardian live before Level 1.
-- **CPU AI (`Easy` / `Normal` / `Hard`):** Choose how smart CPU bots play (on **Hard**, bots shift loads to cheapest hours and match gas tightly).
+- **CPU players:** Add computer-controlled players by role; households respond to prices and producers commit gas.
 - **Auto-advance (off by default):** Unchecked by default so the host controls classroom pacing; toggle it on anytime for a hands-off flow.
-- **Adaptive Scaling:** Supply & prices automatically scale to player count so crowding into cheap hours causes real price spikes.
+- **Adaptive Scaling:** Afternoon sunshine covers every household's home and laundry, including CPU households. Additional EV or battery charging can exhaust it, dispatching committed gas or causing imports.
 - **Replay & Inspect:** Replay any level (**↺ Replay level** / **🎭 Pick roles**) from Market Cleared or Results, and inspect **📊 Load & Prices**, **⚖️ Price Settlement**, and **👤 Inspect Players** after each round.
 
 ## 2. Choose a hosting option

@@ -375,6 +375,7 @@
       tl += `<text class="tl" x="${pl[0]}" y="${pl[1]}" dy="${Math.abs(a) > 80 ? '-.55em' : '.35em'}">${esc(m.label != null ? m.label : fmt(m.v))}</text>`;
     });
     const ang = r2(A(val));
+    const ghost = Number.isFinite(o.ghostValue) ? `<g class="gl-ghost-needle" style="transform:rotate(${r2(A(o.ghostValue))}deg)"><path d="M-2.5 6L0 -86L2.5 6Z" fill="#35b8e9" fill-opacity=".72" stroke="#fff" stroke-width="1"/></g>` : '';
     const vt = o.valueText != null ? String(o.valueText) : fmt(val) + (o.unit ? ' ' + o.unit : '');
     const sub = o.sublabel != null ? o.sublabel : cur && cur.label ? cur.label : '';
     const aria = `${o.label || 'Gauge'}: ${vt}${sub ? ', ' + sub : ''}`;
@@ -384,7 +385,7 @@
       <path class="face" d="M14 120A106 106 0 0 1 226 120Z"/>
       ${rim}${bands}<path d="${tkm}" class="tk mn" fill="none"/><path d="${tk}" class="tk" fill="none"/>${tl}${zlab}
       <circle class="screw" cx="32" cy="128" r="3.4"/><circle class="screw" cx="208" cy="128" r="3.4"/><path class="screwslot" d="M29.4 126.6l5.2 2.8M205.4 126.6l5.2 2.8"/>
-      <g transform="translate(${CX} ${CY})"><g class="gl-nshake"><g class="gl-needle" style="transform:rotate(${ang}deg)"><path class="nd" d="M-3.6 8L0 -92L3.6 8Z"/><path class="nd2" d="M-4.4 0h8.8v9h-8.8z"/></g></g><circle class="hub" r="13.5"/><circle class="hubdot" r="4.6"/></g></svg>`;
+      <g transform="translate(${CX} ${CY})">${ghost}<g class="gl-nshake"><g class="gl-needle" style="transform:rotate(${ang}deg)"><path class="nd" d="M-3.6 8L0 -92L3.6 8Z"/><path class="nd2" d="M-4.4 0h8.8v9h-8.8z"/></g></g><circle class="hub" r="13.5"/><circle class="hubdot" r="4.6"/></g></svg>`;
     const cap = o.label || o.readout !== false || sub
       ? `<div class="gl-dial-cap"><span class="gl-dial-label">${esc(o.label || '')}</span>${o.readout === false ? '' : `<b class="gl-dial-val">${esc(vt)}</b>`}<span class="gl-dial-sub">${esc(sub)}</span></div>`
       : '';

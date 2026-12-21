@@ -219,6 +219,9 @@
     if (pub.phase === 'LOBBY') body = run(ctx, 'common', C.lobby, 'common.lobby');
     else if (me.pending) body = run(ctx, 'common', C.pending, 'common.pending');
     else if (pub.phase === 'BRIEF') body = run(ctx, 'common', C.brief, 'common.brief');
+    else if (pub.phase === 'PLAN' && pub.level === 2) {
+      body = '<div class="card center"><h2>Day prepared automatically</h2><p>HEMS has scheduled the homes and reserved battery power. Producers have spare gas ready.</p><p>The host will clear the market. Your challenge begins on the Live Grid.</p></div>';
+    }
     else if (['PLAN', 'CLEARING', 'INTRADAY', 'GOPACS', 'LIVE'].includes(pub.phase)) {
       const v = pickView(ctx.role, pub.phase);
       body = v.fn ? run(ctx, v.name, v.fn, v.name + '.' + pub.phase.toLowerCase()) : '<div class="card center mute">…</div>';
@@ -229,15 +232,20 @@
     }
     const paused = pub.paused ? (C.paused ? run(ctx, 'common', C.paused, 'common.paused') : '<div class="card center warnc"><b>⏸ Paused by host</b></div>') : '';
     const tutModal = GL.tutorial && typeof GL.tutorial.render === 'function' ? run(ctx, 'tutorial', GL.tutorial.render, 'tutorial.render') : '';
-    return run(ctx, 'common', C.header, 'common.header') + `<div class="ph-main">${paused}${body}</div>` + (me.pending || pub.phase === 'LOBBY' ? '' : run(ctx, 'common', C.coach, 'common.coach')) + tutModal;
+    const coach = me.pending || pub.phase === 'LOBBY' ? '' : run(ctx, 'common', C.coach, 'common.coach');
+    return run(ctx, 'common', C.header, 'common.header') + `<div class="ph-main">${paused}${coach}${body}</div>` + tutModal;
   }
 
+  let l2Screen = '';
   function render() {
     const ctx = makeCtx('common');
     const html = build(ctx);
     if (html === S.lastHtml) return;
     GL.morph(root, html); // in place: keeps focus, scroll, running animations and an input that is being dragged
     S.lastHtml = html;
+    const screen = S.pub && S.pub.level === 2 ? `${S.pub.phase}:${S.pub.live ? S.pub.live.slot : ''}` : '';
+    if (screen && screen !== l2Screen) window.scrollTo(0, 0);
+    l2Screen = screen;
     GL.animateSeesaw(root);
     ctx.ui = uiFor('common');
     GL.hooks.render.forEach((fn) => {
@@ -245,12 +253,15 @@
     });
   }
 
+  const planningCountdown = GL.planningCountdown();
   setInterval(() => {
+    GL.updateDispatch();
     const el = document.getElementById('tmr');
+    if (!IS_SIM) planningCountdown(S.pub);
     if (el && S.pub) {
       const s = GL.secsLeft(S.pub);
       el.textContent = s != null ? GL.clock(s) : '';
-      el.classList.toggle('low', s != null && s <= 5 && !S.pub.paused);
+      el.classList.toggle('low', s != null && s <= (S.pub.phase === 'PLAN' ? 15 : 5) && !S.pub.paused);
     }
   }, 250);
 

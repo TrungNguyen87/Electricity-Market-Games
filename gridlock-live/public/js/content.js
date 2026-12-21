@@ -34,9 +34,9 @@
     },
     2: {
       BRIEF: { title: 'Level 2 · The Cloud Surprise', say: ['New: the live grid. After the market, the real weather can differ from the forecast.', 'If you deliver less (or more) than you promised, you knock the grid out of balance - and you pay for it.'], ask: 'Who keeps the grid at exactly 50 Hz when the weather surprises us?', tip: 'Explain: Producers can only ramp up gas they committed. Households can use their home battery. The Guardian has expensive backup reserve.' },
-      PLAN: { title: 'Plan the day again', say: ['Same rules as Level 1 - but this time think about risk. Committing a little spare gas costs standby money but lets you earn emergency pay later.'], ask: 'Would you keep some spare gas just in case?', tip: 'Do NOT reveal the storm. The surprise is the lesson.' },
+      PLAN: { title: 'The day is prepared', say: ['HEMS prepared a fuse-safe day, keeping batteries full and spare gas available. Your decisions start on the live grid.'], ask: 'How could a battery or moving a load help if the weather changes?', tip: 'Close planning when ready. Keep the weather surprises secret.' },
       CLEARING: { title: 'Prices are fixed', say: ['Everyone now has a promise to deliver (or consume). The promise is locked in.'], ask: 'What could go wrong between now and delivery?', tip: 'Build suspense - next is the live grid.' },
-      LIVE: { title: 'LIVE: keep it at 50 Hz', say: ['Watch the seesaw. Short = not enough supply, frequency drops. Long = too much, frequency rises.', 'The first fast finger helping the grid gets paid. Anyone who is short pays a fee. If the grid collapses, EVERYONE pays.'], ask: 'Who should pay for the backup - the person who caused the problem or everybody?', tip: 'Read the ticker aloud when someone helps. If nobody reacts, nudge the Guardian.' },
+      LIVE: { title: 'LIVE: keep it at 50 Hz', say: ['Watch the seesaw. Short = not enough supply, frequency drops. Long = too much, frequency rises.', 'Use batteries, move flexible loads or adjust generation. Balanced Morning lasts 8 seconds; other slots give at least 30 seconds. A blackout costs everyone.'], ask: 'What happens later if we move a load to another slot?', tip: 'Compare € rankings within each role; safety stars remain separate. Read the ticker aloud.' },
       RESULTS: { title: 'Level 2 debrief', say: ['The cloud cost the unlucky Producers a lot. Those who kept spare capacity or reacted fast earned money.'], ask: 'Is there a way to fix your promise BEFORE the live grid starts?', tip: 'That question sets up the Fix-It Bazaar in Level 3.' },
     },
     3: {
@@ -88,5 +88,10 @@
       LIVE: 'Watch the seesaw. Players may help - but if the Hz bar goes red, activate reserve!',
       RESULTS: 'Day over! Stable grid = stars.',
     },
+  };
+  GL.LEVEL2_BRIEF = {
+    HOUSEHOLD: 'Your day is prepared. Use your battery and move flexible loads to help keep the grid at 50 Hz.',
+    PRODUCER: 'Your gas is prepared. Ramp up spare gas or curtail surplus to help keep the grid at 50 Hz.',
+    GUARDIAN: 'Watch the frequency. If the others cannot balance the grid, use your backup reserves.',
   };
 })();

@@ -201,7 +201,7 @@
     else if (acts > 0) parts.push(`${plural(n('helperTaps', acts), 'helper tap', 'helper taps')}`);
     parts.push(`${n('reserve', reserve)} reserve ${reserve === 1 ? 'brick' : 'bricks'}`);
     F.worstHz = +worstHz.toFixed(2);
-    parts.push(`worst moment ${hzTxt(worstHz)} Hz`);
+    parts.push(`worst settled frequency ${hzTxt(worstHz)} Hz`);
     parts.push(plural(n('blackouts', blackouts), 'blackout', 'blackouts'));
     return {
       kind: blackouts > 0 ? 'blackout' : totalGap === 0 ? 'calm' : 'surprise', headline, lede,
@@ -548,7 +548,7 @@
     const rest = list.length - shown.length;
     const rows = shown.map((r, i) => {
       const pl = (pub.players || []).find((p) => p.id === r.id);
-      return `<li class="rv-row is-click${i === 0 ? ' is-top' : ''}" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(r.id)}" title="Inspect ${esc(r.name)}'s screen" data-key="rw-${esc(r.id)}">${rankBadge(i)}<span class="rv-who">${A.meeple(R.color, { size: i === 0 ? 'm' : 's' })}<span class="rv-nmw"><b class="rv-nm">${esc(r.name)}</b>${pl && pub.level >= 2 ? `<small class="rv-sig" aria-label="Total over all levels ${GL.signed(pl.total)}">Σ ${esc(GL.signed(pl.total))}</small>` : ''}</span></span>${starsHtml(r.stars)}<span class="rv-net">${A.coin(GL.signed(r.net), { kind: r.net < 0 ? 'minus' : 'plus', size: 's' })}</span>${i === 0 && r.headline ? `<span class="rv-hl">${esc(r.headline)}</span>` : ''}${i === 0 && roomy && Array.isArray(r.notes) && r.notes.length ? `<ul class="rv-notes">${r.notes.slice(0, 4).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</li>`;
+      return `<li class="rv-row is-click${i === 0 ? ' is-top' : ''}" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(r.id)}" title="Inspect ${esc(r.name)}'s screen" data-key="rw-${esc(r.id)}">${rankBadge((pub.level === 2 ? GL.marketRank(list, r) : GL.scoreRank(list, r, 'net')) - 1)}<span class="rv-who">${A.meeple(R.color, { size: i === 0 ? 'm' : 's' })}<span class="rv-nmw"><b class="rv-nm">${esc(r.name)}</b>${pl && pub.level >= 2 ? `<small class="rv-sig" aria-label="Total over all levels ${GL.signed(pl.total)}">Σ ${esc(GL.signed(pl.total))}</small>` : ''}</span></span>${starsHtml(r.stars)}<span class="rv-net">${A.coin(GL.signed(r.net), { kind: r.net < 0 ? 'minus' : 'plus', size: 's' })}</span>${i === 0 && r.headline ? `<span class="rv-hl">${esc(r.headline)}</span>` : ''}${i === 0 && roomy && Array.isArray(r.notes) && r.notes.length ? `<ul class="rv-notes">${r.notes.slice(0, 4).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</li>`;
     }).join('');
     const more = rest > 0 ? `<li class="rv-more" data-key="more">+ ${rest} more<span class="gl-sr">: ${esc(list.slice(shown.length).map((r) => `${r.name} ${r.stars} of 3 stars`).join(', '))}</span></li>` : '';
     return `<section class="rv-col gl-panel plain role-${role.toLowerCase()}${list.length <= 4 ? ' few' : ''}" data-col="${role}" style="--rc:${R.color}" aria-label="${esc(R.name)}s">
@@ -562,7 +562,7 @@
     const rest = all.length - shown.length;
     return `<section class="rv-col gl-panel plain role-all${all.length <= 4 ? ' few' : ''}" data-col="ALL" aria-label="Overall ranking">
       <h3 class="rv-colh"><span class="rv-cup" aria-hidden="true">🏆</span><span>Overall</span><small>stars, then €</small></h3>
-      <ol class="rv-rows">${shown.map((p, i) => `<li class="rv-row is-click${i === 0 ? ' is-top' : ''}" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(p.id)}" title="Inspect ${esc(p.name)}'s screen" data-key="ov-${esc(p.id)}">${rankBadge(i)}<span class="rv-who">${A.meeple((ROLE[p.role] || {}).color, { size: 's' })}<b class="rv-nm">${esc(p.name)}</b></span><span class="rv-stars tot" role="img" aria-label="${p.stars} stars in total"><i class="rv-sm on"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#rv-star"/></svg></i><b>${p.stars}</b></span><span class="rv-net">${A.coin(GL.signed(p.total), { kind: p.total < 0 ? 'minus' : 'plus', size: 's' })}</span></li>`).join('') || '<li class="rv-empty">No players</li>'}${rest > 0 ? `<li class="rv-more" data-key="more">+ ${rest} more in the player list<span class="gl-sr">: ${esc(all.slice(shown.length).map((p) => `${p.name} ${p.stars} stars`).join(', '))}</span></li>` : ''}</ol></section>`;
+      <ol class="rv-rows">${shown.map((p, i) => `<li class="rv-row is-click${i === 0 ? ' is-top' : ''}" role="button" tabindex="0" data-act="reveal:inspect" data-id="${esc(p.id)}" title="Inspect ${esc(p.name)}'s screen" data-key="ov-${esc(p.id)}">${rankBadge(GL.scoreRank(all, p, 'total') - 1)}<span class="rv-who">${A.meeple((ROLE[p.role] || {}).color, { size: 's' })}<b class="rv-nm">${esc(p.name)}</b></span><span class="rv-stars tot" role="img" aria-label="${p.stars} stars in total"><i class="rv-sm on"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#rv-star"/></svg></i><b>${p.stars}</b></span><span class="rv-net">${A.coin(GL.signed(p.total), { kind: p.total < 0 ? 'minus' : 'plus', size: 's' })}</span></li>`).join('') || '<li class="rv-empty">No players</li>'}${rest > 0 ? `<li class="rv-more" data-key="more">+ ${rest} more in the player list<span class="gl-sr">: ${esc(all.slice(shown.length).map((p) => `${p.name} ${p.stars} stars`).join(', '))}</span></li>` : ''}</ol></section>`;
   }
 
   function marketStrip(pub) {
@@ -775,7 +775,7 @@
       const m = pub.market || {};
       const pr = arr4(m.price);
       const slots = [0, 1, 2, 3].map((s) => {
-        const hasEv = Array.isArray(sc.ev) && sc.ev.includes(s);
+        const evCount = Array.isArray(sc.ev) ? sc.ev.filter((slot) => slot === s).length : 0;
         const hasWash = sc.laundry === s;
         const bat = Array.isArray(sc.bat) ? sc.bat[s] : 0;
         const tripped = Array.isArray(h && h.shed) && h.shed[s];
@@ -783,14 +783,14 @@
           <div class="rv-pm-sh">${SI[s]} <b>${SL[s]}</b><span>€${pr[s]}</span></div>
           <div class="rv-pm-badges">
             <span class="rv-pm-b">🏠 Base</span>
-            ${hasEv ? '<span class="rv-pm-b on">🚗 EV</span>' : ''}
+            ${evCount ? `<span class="rv-pm-b on">🚗 EV ×${evCount}</span>` : ''}
             ${hasWash ? '<span class="rv-pm-b on">🧺 Wash</span>' : ''}
-            ${bat > 0 ? '<span class="rv-pm-b on">🔋 +1</span>' : bat < 0 ? '<span class="rv-pm-b dis">🔋 −1</span>' : ''}
+            ${bat > 0 ? `<span class="rv-pm-b on">🔋 +${bat}</span>` : bat < 0 ? `<span class="rv-pm-b dis">🔋 −${-bat}</span>` : ''}
             ${tripped ? '<span class="rv-pm-b bad">⚡ Breaker tripped!</span>' : '<span class="rv-pm-b ok">✔ Fuse OK</span>'}
           </div>
         </div>`;
       }).join('');
-      body = `<div class="rv-pm-meta"><span>Auto-pilot: <b>${esc((h && h.hems) || 'none')}</b></span><span>Level net: <b>${esc(GL.signed(res.net || 0))}</b></span><span>Stars: <b>${'★'.repeat(res.stars || 0)}${'☆'.repeat(3 - (res.stars || 0))}</b></span></div>
+      body = `<div class="rv-pm-meta"><span>Auto-pilot: <b>${esc((h && h.hems) || 'none')}</b></span><span>Fuse trips: <b>${(h && h.fuseTrips) || 0}</b></span><span>Level net: <b>${esc(GL.signed(res.net || 0))}</b></span><span>Stars: <b>${'★'.repeat(res.stars || 0)}${'☆'.repeat(3 - (res.stars || 0))}</b></span></div>
         <div class="rv-pm-grid">${slots}</div>`;
     } else if (p.role === 'PRODUCER') {
       const prd = (plans.prod || []).find((x) => x.id === id);
@@ -855,7 +855,7 @@
     const lim = (k) => (R.lim[k] == null ? Infinity : R.lim[k]);
     const hideGuard = pub.level === 1 && pub.settings && pub.settings.disableL1Guardian;
     const roleList = hideGuard ? ['HOUSEHOLD', 'PRODUCER'] : ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
-    const cols = roleList.map((role) => ({ role, list: Object.entries(pub.results || {}).map(([id, r]) => ({ id, ...r })).filter((r) => r.role === role && !(pub.actors.find((a) => a.id === r.id) || {}).co).sort((a, b) => b.stars - a.stars || b.net - a.net) }));
+    const cols = roleList.map((role) => ({ role, list: Object.entries(pub.results || {}).map(([id, r]) => ({ id, ...r })).filter((r) => r.role === role && (pub.level === 2 || !(pub.actors.find((a) => a.id === r.id) || {}).co)).sort((a, b) => pub.level === 2 ? b.net - a.net : b.stars - a.stars || b.net - a.net) }));
     const firstP = (pub.players || []).find((p) => !p.pending);
     const tabs = `<div class="rv-tabs" role="tablist" aria-label="Results view">
       <button type="button" class="btn sm${R.viewTab === 'scores' ? ' active' : ''}" data-act="reveal:tab" data-tab="scores">🏆 Scores</button>
@@ -866,7 +866,7 @@
       ? loadPriceChart(pub)
       : R.viewTab === 'settle'
         ? meritOrderChart(pub)
-        : `<div class="rv-main${hideGuard ? ' cols-3' : ''}">${cols.map((c) => roleCol(pub, c.role, c.list, lim(c.role), roomy)).join('')}${overallCol(pub, lim('ALL'))}</div>${gridHealth(pub)}${marketStrip(pub)}`;
+        : `<div class="rv-main${hideGuard || pub.level === 2 ? ' cols-3' : ''}">${cols.map((c) => roleCol(pub, c.role, c.list, lim(c.role), roomy)).join('')}${pub.level === 2 ? '' : overallCol(pub, lim('ALL'))}</div>${gridHealth(pub)}${marketStrip(pub)}`;
     return `<div class="rv-stage${R.compact ? ' compact' : ''}" data-level="${pub.level}"><div class="rv-table gl-wood shelf">
       <header class="rv-head"><div class="rv-banner"><span class="rv-banner-in"><b class="rv-day">Day over!</b><span class="rv-lv">Level ${pub.level} · ${esc(pub.levelName || LEVEL_NAMES[pub.level] || '')}</span></span></div>
         ${tabs}
@@ -874,6 +874,7 @@
           ${firstP ? `<button type="button" class="btn sm" data-act="reveal:inspect" data-id="${esc(firstP.id)}">👤 Inspect Players</button>` : ''}
           <button type="button" class="btn rv-btn" data-act="reveal:replay"><span aria-hidden="true">🎴</span> Replay reveal</button>
         </div></header>
+      ${pub.level === 2 && pub.drama ? `<section class="rv-drama"><b>What just happened?</b>${pub.drama.map((line) => `<span>${esc(line)}</span>`).join('')}</section>` : ''}
       ${mainBody}
       ${R.viewTab === 'scores' ? cards(pub, H) : ''}
       ${playerModalHtml(pub, R.inspectId)}

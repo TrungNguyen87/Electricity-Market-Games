@@ -18,8 +18,8 @@
     { id: 'RESULTS', phase: 'RESULTS', level: 1, title: '8. Day Over', label: '8. Results' },
   ];
 
-  const SIM_SOLAR = [0, 2, 3, 0];
-  const SIM_WIND = [4, 2, 1, 0];
+  const SIM_SOLAR = [0, 2, 4, 0];
+  const SIM_WIND = [4, 2, 0, 0];
   const OTHER_HH = [2, 2, 2, 1]; // second household in the simulated town
   const OTHER_GAS = [0, 0, 0, 1];
 
@@ -118,6 +118,7 @@
       ? (S.role === 'GUARDIAN' ? S.gdLevel : 1)
       : st.level;
     const plan = GL.hems.evaluate(S.hh.sched);
+    if (S.hh.fuseTrip && st.phase === 'PLAN') plan.grid = [0, 0, 0, 0];
     const mk = computeMarket(plan.grid);
     const est = [0, 1, 2, 3].reduce((a, s) => a + plan.grid[s] * mk.price[s], 0);
     const naive = [0, 1, 2, 3].reduce((a, s) => a + mk.price[s] * (s === 0 ? 2 : s === 3 ? 3 : 1), 0);
@@ -161,7 +162,7 @@
       pausedLeft: null,
       paused: false,
       serverNow: Date.now(),
-      settings: { auto: false, cpuDifficulty: 'normal', planSec: 90, intradaySec: 60, gopacsSec: 40, liveSlotSec: 15 },
+      settings: { auto: false, planSec: 90, intradaySec: 60, gopacsSec: 40, liveSlotSec: 15 },
       players: [
         { id: 'sim-me', name: 'Demo', role: S.role, connected: true, pending: false, locked: S.locked, total: 120, stars: 2, starsByLevel: { 1: 2 } },
         { id: 'p2', name: 'Sanne', role: 'HOUSEHOLD', connected: true, pending: false, locked: true, total: 140, stars: 3, starsByLevel: { 1: 3 } },
@@ -218,6 +219,7 @@
         soc: socNow,
         sched: S.hh.sched,
         plan,
+        fuseTrip: st.phase === 'PLAN' ? S.hh.fuseTrip || null : null,
         fuseMax: 3,
         loads: plan.grid.slice(),
         est,
@@ -299,7 +301,7 @@
         return {
           bullets: [
             'Tap the time tabs (🌙 Night, 🌅 Morning, ☀️ Afternoon, 🌆 Evening) or use the quick dock buttons below the house.',
-            'Try stacking Home + EV + Laundry + Battery Charge (4/3) to show the fuse tripping and the house going dark!',
+            'Try stacking Home + two EV bricks + Laundry (4/3) to show the fuse tripping and the house going dark!',
             'Tap the floating "✓ I\'m done" pill at the bottom-right when ready.',
           ],
           actions: `<button type="button" class="btn small good" data-sim="hh-smart">☀️ Shift to Afternoon</button>
@@ -384,18 +386,28 @@
     } else if (msg.t === 'lock') {
       S.locked = !!msg.v;
     } else if (msg.t === 'sched') {
-      const ev = [msg.ev0 | 0, msg.ev1 | 0];
-      if (ev[0] === ev[1]) {
-        const frame = doc.getElementById('hs-sim-frame');
-        if (frame && frame.contentWindow) frame.contentWindow.postMessage({ glSim: 'toast', msg: 'EV cannot charge twice in the same slot' }, '*');
-        return;
-      }
-      S.hh.sched = {
+      if (S.hh.fuseTrip) return;
+      const ev = [msg.ev0 === null ? null : msg.ev0 | 0, msg.ev1 === null ? null : msg.ev1 | 0];
+      const sched = {
         ev,
-        laundry: msg.laundry | 0,
-        bat: Array.isArray(msg.bat) ? msg.bat.slice(0, 4).map((x) => Math.max(-1, Math.min(1, x | 0))) : [0, 0, 0, 0],
+        laundry: msg.laundry === null ? null : msg.laundry | 0,
+        bat: Array.isArray(msg.bat) ? msg.bat.slice(0, 4).map((x) => Math.max(-2, Math.min(2, x | 0))) : [0, 0, 0, 0],
         hems: msg.hems || null,
       };
+      const plan = GL.hems.evaluate(sched);
+      const slot = plan.shed.findIndex(Boolean);
+      if (slot >= 0 && !sched.hems) S.hh.fuseTrip = { slot, attempt: plan.attempt[slot] };
+      else if (slot >= 0) {
+        const frame = doc.getElementById('hs-sim-frame');
+        if (frame && frame.contentWindow) frame.contentWindow.postMessage({ glSim: 'toast', msg: 'Autopilot could not apply an unsafe plan' }, '*');
+      }
+      else if (!plan.blocked.some(Boolean)) S.hh.sched = sched;
+      else {
+        const frame = doc.getElementById('hs-sim-frame');
+        if (frame && frame.contentWindow) frame.contentWindow.postMessage({ glSim: 'toast', msg: 'Battery charge or discharge exceeds the available energy or space' }, '*');
+      }
+    } else if (msg.t === 'fuse:reset') {
+      S.hh.fuseTrip = null;
     } else if (msg.t === 'gas') {
       const s = Math.max(0, Math.min(3, msg.slot | 0));
       S.pr.gas[s] = Math.max(0, Math.min(3, msg.n | 0));
@@ -563,14 +575,35 @@
     if (act === 'close') { S.open = false; renderModal(); return; }
     if (act === 'reset') { resetAll(); S.step = 0; resetFrameUi(); renderGuideOnly(); pushToFrame(); return; }
     if (act === 'role') { S.role = v; S.locked = false; resetFrameUi(); renderGuideOnly(); pushToFrame(); return; }
-    if (act === 'step') { S.step = Math.max(0, Math.min(STEPS.length - 1, +v || 0)); S.locked = false; resetFrameUi(); renderGuideOnly(); pushToFrame(); return; }
-    if (act === 'prev' && S.step > 0) { S.step--; S.locked = false; resetFrameUi(); renderGuideOnly(); pushToFrame(); return; }
-    if (act === 'next' && S.step < STEPS.length - 1) { S.step++; S.locked = false; resetFrameUi(); renderGuideOnly(); pushToFrame(); return; }
+    if (act === 'step' || (act === 'prev' && S.step > 0) || (act === 'next' && S.step < STEPS.length - 1)) {
+      const next = act === 'step' ? Math.max(0, Math.min(STEPS.length - 1, +v || 0)) : S.step + (act === 'next' ? 1 : -1);
+      if (STEPS[S.step].phase === 'PLAN' && STEPS[next].phase !== 'PLAN') {
+        S.hh.fuseTrip = null;
+        const original = S.hh.sched;
+        let best = null, bestCost = Infinity;
+        const prices = computeMarket(GL.hems.evaluate(original).grid).price;
+        for (const a of original.ev[0] === null ? [0, 1, 2, 3] : [original.ev[0]])
+          for (const b of original.ev[1] === null ? [0, 1, 2, 3] : [original.ev[1]])
+            for (const laundry of original.laundry === null ? [0, 1, 2, 3] : [original.laundry]) {
+              const candidate = { ...original, ev: [a, b], laundry };
+              const plan = GL.hems.evaluate(candidate);
+              const cost = plan.grid.reduce((n, load, s) => n + load * prices[s], 0);
+              if (plan.ok && cost < bestCost) { best = candidate; bestCost = cost; }
+            }
+        if (best) S.hh.sched = best;
+        else throw new Error('Cannot safely allocate remaining demo loads');
+      }
+      S.step = next; S.locked = false; resetFrameUi(); renderGuideOnly(); pushToFrame(); return;
+    }
     if (act === 'gd-lvl') { S.gdLevel = +v || 1; renderGuideOnly(); pushToFrame(); return; }
-    if (act === 'hh-smart') { S.hh.sched = { ev: [2, 1], laundry: 2, bat: [0, 0, 0, -1], hems: null }; pushToFrame(); return; }
-    if (act === 'hh-trip') { S.hh.sched = { ev: [2, 1], laundry: 2, bat: [0, 0, 1, 0], hems: null }; pushToFrame(); return; }
-    if (act === 'hh-bat') { S.hh.sched.bat[3] = S.hh.sched.bat[3] === -1 ? 0 : -1; pushToFrame(); return; }
-    if (act === 'hh-reset') { S.hh.sched = { ev: [3, 0], laundry: 3, bat: [0, 0, 0, 0], hems: null }; pushToFrame(); return; }
+    if (act === 'hh-smart') { S.hh.fuseTrip = null; S.hh.sched = { ev: [2, 1], laundry: 2, bat: [0, 0, 0, -1], hems: null }; pushToFrame(); return; }
+    if (act === 'hh-trip') { S.hh.fuseTrip = null; handlePhoneAct({ t: 'sched', ev0: 2, ev1: 2, laundry: 2, bat: [0, 0, 0, 0] }); return; }
+    if (act === 'hh-bat') {
+      const sc = S.hh.sched, bat = sc.bat.slice();
+      bat[3] = bat[3] === -1 ? 0 : -1;
+      handlePhoneAct({ t: 'sched', ev0: sc.ev[0], ev1: sc.ev[1], laundry: sc.laundry, bat, hems: null }); return;
+    }
+    if (act === 'hh-reset') { S.hh.fuseTrip = null; S.hh.sched = { ev: [3, 0], laundry: 3, bat: [0, 0, 0, 0], hems: null }; pushToFrame(); return; }
     if (act === 'pr-short') { S.pr.gas = [0, 0, 0, 0]; pushToFrame(); return; }
     if (act === 'pr-fit') { handlePhoneAct({ t: 'autofit' }); return; }
     if (act === 'pr-over') { S.pr.gas = [2, 2, 2, 3]; pushToFrame(); return; }

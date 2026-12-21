@@ -168,6 +168,7 @@
       label: '',
       valueText: hzTxt,
       sublabel: state,
+      ghostValue: opts.ghostHz,
       cls: 'ds-dial',
       zones: [
         { from: 49.5, to: 49.6 + ε, cls: 'bad' },
@@ -439,10 +440,10 @@
     const label = up ? 'Upward reserve' : 'Downward absorb';
     const main = up ? `UPWARD<br>RESERVE <i>(+1${bolt(15)})</i>` : `DOWNWARD<br>ABSORB <i>(−1${bolt(15)})</i>`;
     let sub;
-    if (st.ready) sub = st.free ? `<b class="free">FREE</b> <span>pre-booked</span>` : `<span>Live emergency</span> <b>${eur(LIVE_PRICE)}</b>`;
+    if (st.ready) sub = st.free ? `<b class="free">FREE</b> <span>pre-booked</span>` : `<span>${st.shared ? 'Shared cost' : 'Live emergency'}</span> <b>${eur(LIVE_PRICE)}</b>`;
     else sub = `${sym('ds-lock', 'ds-lockic')}<span>${esc(st.why)}</span>`;
-    const aria = st.ready ? `${label}. ${st.free ? 'Free, pre-booked.' : 'Live emergency, €' + LIVE_PRICE + '.'}` : `${label}. Locked. ${st.why}`;
-    return `<button type="button" class="ds-resbtn ${kind} ${st.ready ? 'is-ready' : 'is-locked'}" data-act="desk:reserve" data-dir="${kind}" ${st.ready ? '' : 'disabled'} aria-label="${esc(aria)}"><span class="ds-rb-main">${main}</span><span class="ds-rb-sub">${sub}</span></button>`;
+    const aria = st.ready ? `${label}. ${st.free ? 'Free, pre-booked.' : (st.shared ? 'Shared cost, €' : 'Live emergency, €') + LIVE_PRICE + '.'} ${st.preview || ''}` : `${label}. Locked. ${st.why}`;
+    return `<button type="button" class="ds-resbtn ${kind} ${st.ready ? 'is-ready' : 'is-locked'}" data-act="desk:reserve" data-dir="${kind}" ${st.ready ? '' : 'disabled'} aria-label="${esc(aria)}"><span class="ds-rb-main">${main}</span><span class="ds-rb-sub">${sub}</span>${st.ready && st.preview ? `<small>${esc(st.preview)}</small>${GL.frequencyPreview(st.hz, st.nextHz)}` : ''}</button>`;
   }
 
   function live(ctx) {
@@ -461,20 +462,24 @@
     const entry = (pub.slotLog || []).find((x) => x.slot === slot);
     const pre = slot >= 0 && me.reserve ? num(me.reserve[slot], 0) : 0;
     const paused = !!pub.paused;
+    const queued = pub.level === 2 && me.dispatchQueued;
+    const nextHz = (delta) => Math.max(49.2, Math.min(50.8, 50 + 0.2 * (res + delta) / Hc));
 
     // which reserve button is the relevant one, and why the other is locked
     const why = (dir) => {
       if (paused) return 'Paused by the host';
+      if (queued) return 'Your action is already queued';
       if (slot < 0) return 'Waiting for delivery to start';
       if (!active) return 'This time of day is over';
       if (balanced) return 'Nothing to fix: balanced';
       if (left < 1) return 'Reserve used up for now';
       return dir === 'up' ? 'Locked: too much power' : 'Locked: not enough power';
     };
-    const upReady = active && !paused && short && left >= 1;
-    const downReady = active && !paused && long && left >= 1;
-    const upSt = { ready: upReady, free: pre > 0, why: why('up') };
-    const downSt = { ready: downReady, free: pre > 0, why: why('down') };
+    const upReady = active && !paused && !queued && short && left >= 1;
+    const downReady = active && !paused && !queued && long && left >= 1;
+    const shared = pub.level === 2 && pub.settings && pub.settings.l2Reserve;
+    const upSt = { ready: upReady, free: pre > 0, shared, hz, nextHz: nextHz(1), why: why('up'), preview: pub.level === 2 ? `Grid: ${hz.toFixed(2)} → ${nextHz(1).toFixed(2)} Hz; ${shared ? `your share €${me.reserveShare}` : 'cost €150'}.` : '' };
+    const downSt = { ready: downReady, free: pre > 0, shared, hz, nextHz: nextHz(-1), why: why('down'), preview: pub.level === 2 ? `Grid: ${hz.toFixed(2)} → ${nextHz(-1).toFixed(2)} Hz; ${shared ? `your share €${me.reserveShare}` : 'cost €150'}.` : '' };
 
     // status banner (one polite live region): what is going on, in one short sentence
     let banner;
@@ -486,6 +491,8 @@
     else if (zone === 'warn') banner = { k: 'warn', ic: '▲', t: `Warning! Use ${short ? 'UPWARD RESERVE' : 'DOWNWARD ABSORB'}.` };
     else if (balanced) banner = { k: 'ok', ic: '✔', t: `${hz.toFixed(2)} Hz: nothing to do.` };
     else banner = { k: 'info', ic: '◆', t: `${short ? 'Short' : 'Long'} by ${bricks}. Still safe.` };
+    if (pub.level === 2 && active && !balanced) banner = { k: zone === 'bad' ? 'bad' : 'warn', ic: zone === 'bad' ? '■' : '▲', t: `${zone === 'bad' ? 'BLACKOUT DANGER' : short ? 'SHORTAGE' : 'SURPLUS'} (${hz.toFixed(2)} Hz) — ${left} backup brick(s) left${shared ? `; your share €${me.reserveShare} each` : ''}. ${left ? 'Wait for players or act now.' : 'Ask players to act.'}` };
+    if (pub.level === 2 && slot === 1 && balanced && lv.startRes === 0) banner = { k: 'ok', ic: '☀', t: 'Morning balanced! Check your € rank and backup before Afternoon.' };
 
     const ev = (pub.events || []).filter((e) => e.slot === slot && e.revealed);
     const evCard = ev.map((e) => `<div class="ds-event" data-key="ev${e.id}"><span class="ds-event-ic" aria-hidden="true">${esc(e.icon)}</span><span><small>Weather radar</small><b>${esc(e.label)}</b></span></div>`).join('');
@@ -494,7 +501,7 @@
 
     const foot = `<div class="ds-vfoot">
         <span class="ds-vf-pre">${crates(pre, MAX_PRE, slot)}<span>${pre ? `${pre} pre-booked` : 'none pre-booked'}</span></span>
-        <span class="ds-vf-left"><b>${left}</b> <span>reserve left</span></span></div>
+        <span class="ds-vf-left"><b>${left}</b> <span>${shared ? 'reserve left for the day · €150 shared by all players' : 'reserve left'}</span></span></div>
       ${ctx.level >= 3 ? `<p class="ds-compare">Pre-booked <b>${eur(PRE)}</b> · Live emergency <b>${eur(LIVE_PRICE)}</b></p>` : ''}`;
 
     const bannerHtml = `<div class="ds-banner k-${banner.k}" role="status" aria-live="polite"><span class="ds-banner-ic" aria-hidden="true">${banner.ic}</span><span>${esc(banner.t)}</span></div>`;
@@ -506,9 +513,12 @@
     const lastRes = prev && prev.blackout ? `<div class="ds-lastres" role="status"><span class="ic" aria-hidden="true">■</span><span>Blackout in ${SLOTS[prev.slot]}. Everybody paid ${eur(FINE)}.</span></div>` : '';
     const panelState = !active ? '' : zone;
     return chassis(`${ribbon(ctx)}${lastRes}
-      ${seesaw(res, Hc, hz, { slot })}
+      ${pub.level === 2 ? GL.dispatchBanner(pub, me) : ''}
+      ${pub.level === 2 && me.dispatchResult && !queued ? `<div class="gl-dispatch" role="status">${esc(me.dispatchResult.text)}</div>` : ''}
+      ${seesaw(res, Hc, hz, { slot, ghostHz: pub.level === 2 && active && !balanced && left > 0 ? nextHz(short ? 1 : -1) : undefined })}
       ${evCard}${gopLine}
       ${vault}
+      ${pub.level === 2 && active ? `<div class="gl-dispatch"><b>✋ WAIT / DO NOTHING · GAMBLE</b><p>Save backup and let others act. If the grid ends in the blackout zone, everyone pays €${FINE}.</p></div>${GL.marketBoard(pub, me.role, me.id)}` : ''}
       ${spentChip(me)}`, `is-live zn-${panelState || 'ok'}`, panelState || 'ok');
   }
 

@@ -1,73 +1,56 @@
-# Level 2 Host Guide — *The Cloud Surprise*
+# Level 2 Host Guide — The Cloud Surprise
 
-> **Category:** Level-by-Level Guides · **Role:** Game Master (Host) · **Typical duration:** 12–15 minutes
-> **Narrated Video:** [08 — Level 2: The Cloud Surprise](../../videos/03-levels/08-level-2-cloud-surprise.mp4) · **Player Version:** [Level 2 Player Guide](./PLAYER_GUIDE.md)
+[Player guide](./PLAYER_GUIDE.md)
 
----
+## The challenge
 
-## 1. Level Goal & Market Lesson
-Level 2 adds **one major twist**: **Real-time delivery on the 50 Hz Live Grid (`LIVE`)**.
-- **Core discovery:** Perfect forecasts don't survive real weather. When clouds or wind gusts hit *after* the market has closed, supply and demand go out of balance. Frequency drifts away from **50.00 Hz**; if it hits **±0.40 Hz**, a **blackout fines EVERYBODY €100**.
-- **Real-world concept (revealed on the story card):** *Real-Time Balancing & Imbalance Settlement* (TenneT's 50 Hz control, FCR/aFRR reserves, active balancing help vs. imbalance penalties).
+Players compete for the highest **euro result within their own role**, while protecting the grid. Stars are a separate safety and participation score. A shortage lowers frequency; a surplus raises it. If a slot **ends** at or beyond ±0.40 Hz, everybody pays a €100 blackout fine. Frequency is scaled by the number of households and CPUs and responds to supply and demand, not the clock.
 
----
+Say: “Aim for three stars and first place in euros among players with your role. Helping can pay, but saving a resource or waiting for someone else may benefit you. Push the grid too far and everyone pays.”
 
-## 2. Secret Weather Events (DO NOT SPOIL DURING PLANNING!)
-In Level 2, **neither event is announced beforehand**:
-1. **🌙 Night:** **Wind gust** (`1.5×` wind output) → grid runs **LONG** (too much supply, frequency rises above 50 Hz).
-2. **☀️ Afternoon:** **Storm cloud** (`0.34×` solar output) → grid runs **SHORT** (not enough supply, frequency drops sharply below 50 Hz).
+## Choose a round
 
-> **Host Tip:** Keep both weather surprises secret during the `PLAN` phase! Let players experience why keeping *some* spare gas and battery capacity matters.
+Select a preset in the lobby or Level 2 briefing. Rules lock when planning begins.
 
----
+| Round | Rules | Dilemma |
+|---|---|---|
+| 1 — Safe vs. Selfish | Two shared-cost reserves; Night penalty and Evening battery | Spend now or save for later? |
+| 2 — The Cash Grab | Round 1 plus overshoot and scarcity pay | Race for the better payment or avoid an overshoot? |
+| 3 — Blind Poker | Round 2 plus hidden reserves | Can you trust what others say they have left? |
 
-## 3. Phase-by-Phase Host Runbook
+Round 1 is the default for a new room. **Advanced / Custom** exposes the five individual rules; changing one produces a custom combination.
 
-### Phase 1 · Briefing (`BRIEF`)
-- **What is on screen:** The **brass seesaw & 50 Hz dial** toy.
-- **What to say:**
-  > *"Welcome to Level 2: The Cloud Surprise. Once the market clears, we now deliver power in real time across the four slots. If real weather differs from the forecast, the 50 Hz seesaw tilts! Keep the needle out of the red, or everybody gets fined €100."*
-- **Action:** Press **▶ Start level**.
+## Run the day
 
-### Phase 2 · Plan & Market Clears (`PLAN` → `CLEARING`)
-- Same controls as Level 1 (`90 s` planning → clear market).
-- **Watch for:** Smart Producers may start committing 1–2 extra **spare gas** bricks (paying €20 standby) in case weather goes wrong; smart Households may keep 1–2 bricks in their battery instead of draining it all in Level 1's style. Don't force them yet — let them discover it!
-- **Action:** After clearing, press **Continue ▶** to enter the **Live Grid**.
+1. **Briefing:** Explain the two goals. Each player gets a role-specific quick start on their phone.
+2. **Planning and clearing:** HEMS prepares fuse-safe household schedules and commits spare gas; players do not edit the Level 2 plan. Review the market, then continue to LIVE. With auto-advance, the planning review lasts up to eight seconds.
+3. **Night:** Unexpected wind creates a surplus. Producers can curtail their own surplus; households can move a future flexible load here or charge a battery if there is room. Each uncurtailed producer surplus brick costs that producer €40 under the Night rule; someone else absorbing the surplus does not cancel that individual penalty.
+   - Say: “Wind gust! Producers, curtail your surplus or pay the Night penalty. Households, will you move load or charge if you have room?”
+4. **Morning:** If initially balanced, the slot runs for **eight seconds**, even when auto-advance is off. An imbalanced Morning gets the normal live-slot duration. Say: “Check your resources and euro rank; Afternoon is next.”
+5. **Afternoon:** The cloud removes solar output, normally causing a shortage. Households can inject battery power or move an eligible load later; producers can ramp committed spare gas. The Guardian can use backup.
+   - Say: “Who will take the payout? Households, will you spend your battery now or keep it for Evening? Guardian, each shared backup costs the whole table.”
+   - If needed, pause for discussion: “Who is stepping up?” Resume to let players act.
+6. **Evening:** A household with battery energy and home load can use a brick at home, saving the actual Evening price. This reduces demand and can create or worsen a surplus. Ask: “Will you reduce your bill even if it pushes the grid long?”
 
-### Phase 3 · Live Grid (`LIVE` — 4 slots, 15 s each by default)
-Each slot plays sequentially (`Night → Morning → Afternoon → Evening`). Calm/balanced slots end automatically in 4 seconds; imbalanced slots give players `15 s` (`liveSlotSec`) to react.
+Other live slots last at least 30 seconds; a higher live-slot setting gives more time. The host can pause, resume, extend or skip. A skip settles the current frequency and is blocked while a dispatch wave is pending.
 
-- **Slot 0 · Night (Wind Gust — Grid is LONG):**
-  - The wind surges! The seesaw tilts toward Supply (> 50 Hz).
-  - **Say out loud:** *"A surprise wind gust! We have too much power on the grid! Households: can you soak up a brick? Producers: can you turn down?"*
-  - **Expected player action:** Producers tap **Curtail surplus −1** and Households (if battery has room) tap **Soak up 1 brick** to earn **€40** each and bring frequency back toward **50.00 Hz** (or Guardian taps **DOWNWARD ABSORB** at **€150** if needed).
-- **Slot 1 · Morning (Balanced):**
-  - Usually finishes calmly in ~4 seconds.
-- **Slot 2 · Afternoon (Storm Cloud — Grid is SHORT — THE CLIMAX):**
-  - Solar crashes! The seesaw slams down, the needle drops toward **49.60 Hz**, and the alarm state triggers.
-  - **Say out loud:** *"Storm cloud over the solar fields! Look at the needle dropping! Who has spare gas or battery power to inject? Guardian, watch the needle!"*
-  - **Expected player action:** Households with stored battery bricks tap **Inject 1 brick** and Producers with committed spare gas tap **Ramp up gas +1** (earning **`slot price + €100`**). If the needle approaches **49.60 Hz**, the Guardian taps **UPWARD RESERVE (+1)** at **€150** until **50.00 Hz** is restored.
-  - **Read the news tape aloud** as helper badges fly onto the seesaw pans (*"Sanne discharged battery: +1 brick!"*).
-  - If nobody acts and the needle approaches red (`49.60 Hz`), nudge the Guardian: *"Guardian — your reserve vault!"*
-- **Slot 3 · Evening (Depends on day-ahead accuracy):**
-  - Plays out the evening slot.
-- **Host Controls During `LIVE`:**
-  - **⏸ Pause / ▶ Resume:** Freezes the countdown if you want to explain what is happening on the seesaw.
-  - **⏭ Skip this slot:** Immediately settles the current slot and moves on if it's already restored to 50.00 Hz.
+## Money and dispatch
 
-### Phase 4 · Results & Story Card (`RESULTS`)
-- **Debrief questions to ask (with expected answers):**
-  - *"Why did keeping a spare brick in the battery or paying €20 gas standby turn into a jackpot during the storm?"*
-    - **Expected answer:** Emergency help during a shortage pays **`slot price + €100`** per brick (e.g., €100+ in Afternoon), easily outweighing the **€20** gas standby cost or a small evening bill saving — and only *committed* spare gas or unspent battery bricks can respond in real time.
-  - *"Who should pay for the backup reserve — the Producer whose solar went missing, or everybody?"*
-    - **Expected answer:** In real electricity markets (*causer-pays / imbalance settlement*), Producers who deliver less than promised pay the imbalance penalty (**`price + €100`** per missing brick), which funds the payouts to helpers and reserves — *unless* the imbalance isn't fixed in time and causes a blackout, which hurts **everybody** (**€100** fine each).
-  - If a blackout happened: *"Everyone paid €100. What could we have done differently?"*
-    - **Expected answer:** Households should keep 1–2 battery bricks in reserve, Producers should commit a small amount of spare gas, and the Guardian should step in with **UPWARD RESERVE** before the dial hits **±0.40 Hz** (`49.60 / 50.40 Hz`).
-- **Action:** Press **▶ Level 3** (or **↺ Replay level** if the group wants another shot with their newfound strategy!).
+- **Round 1:** downward balancing pays €40; upward balancing pays the slot price plus €100. Gas uses €70 fuel per brick. Unused committed gas costs €20 standby per brick.
+- **Rounds 2–3:** balancing pay depends on the deviation **when each action settles**: €40 below ±0.15 Hz, €90 from ±0.15 to below ±0.35 Hz, and €160 from ±0.35 Hz. Upward help also earns the slot price. As the grid recovers, the tier can fall; waiting alone does not raise it.
+- The first eligible action opens a **2.5-second dispatch wave**. Players see that someone is acting, but not how many orders are queued. One action per player may join the wave. Actions settle in arrival order; excess balancing actions can cross 50 Hz, use their resource and earn no balancing payout. The slot is extended when necessary to finish the wave. Pausing freezes it.
+- The Guardian has **two reserve bricks for the whole day** in the presets. Each costs €150, split across all participating players, including CPUs; rounding distributes indivisible euros. Co-Guardians share the same pool.
+- Round 3 hides individual battery charge and gas commitments on the LIVE host view. Players can see their own resources; actions and totals can still reveal clues.
+- Missing producer delivery costs the slot price plus €100 per missing brick. A blackout fine **stacks** on top; it does not replace that penalty.
 
----
+## Results and next round
 
-## 4. Timing, Charts & Replay Notes
-- **Results & Charts:** After the curtain-pull card, use **📊 Load & Prices**, **⚖️ Price Settlement**, and **👤 Inspect Players** to show which Households saved battery bricks for the storm and which Producers committed spare gas.
-- **Replay:** Use **↺ Replay level** (same roles) or **🎭 Pick roles** (back to lobby) if the room wants a second attempt.
-- **CPUs:** If the room has **no human Guardian**, the **🤖 Grid Bot** automatically activates reserve at ~45% of the slot timer (faster on **Hard**). For the most exciting Level 2 experience, put at least 1 human in the Guardian seat (or set `liveSlotSec` to `20–25 s` for larger groups).
+Read **What just happened?** before exploring the charts: it reports recorded Evening use, an overshoot, and shared backup where they occurred. Compare euro rankings within each role; interim standings can change when costs settle.
+
+Households and producers receive one star for no blackouts, one for at least one paid live help action, and a bonus for both. The Guardian has separate safety and spending criteria. An unpaid overshoot is not a paid help action.
+
+Use **Next Round / Escalate** on the results screen to start the next preset with the same roles. Each round is a fresh replay: its Level 2 result **replaces**, rather than adds to, the previous Level 2 result. After Round 3, continue to Level 3 or replay.
+
+Debrief: “Who benefited from waiting? Who paid for backup? Did anyone's Evening saving or competing action make the grid harder to balance?”
+
+CPU households and producers do not rescue the grid during Level 2 LIVE. A CPU Guardian uses the same reserve pool and conserves its limited reserves for a blackout threat.
