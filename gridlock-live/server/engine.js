@@ -9,7 +9,7 @@
 // One brick = one unit of energy in one part of the day. A day has four parts. All money is whole euros.
 
 import { SLOT_NAMES, SLOT_ICONS, TECHS, COST, GAS_FUEL, STANDBY, SOC_CAP, FUSE_MAX, NAIVE, SMART, WEATHER, HEMS, FLAG_FEE, QUIET_MS, NORMAL_PRICE, GRADES, BANK, CARDS, scaleOf, minHomes, minProducers } from './rules.js';
-import { clamp, int, sum, zeros, SLOTS4, normBat, householdPlan, fleetFor, allocate, clearSlot, priceFor } from './market.js';
+import { clamp, int, sum, zeros, SLOTS4, normBat, householdPlan, fitBattery, fleetFor, allocate, clearSlot, priceFor } from './market.js';
 import { STRATEGIES, bestDay, placeMissing, requiredGain, describeMove } from './hems.js';
 import { randomHex, randomSeed, makeRng } from './random.js';
 import { PromiseDay } from './level2.js';
@@ -152,6 +152,7 @@ export class Game {
     if (a) {
       a.human = false; // a robot takes over the seat with its current plan
       a.locked = true;
+      a.fuseTrip = null;
       if (a.hems) a.hems.on = true;
     }
     this.touch();
@@ -176,6 +177,7 @@ export class Game {
   // ───────────────────────── level setup ─────────────────────────
   setupLevel(level) {
     this.level = level;
+    this.dropScores(level); // played before? This time counts
     this.rng = makeRng(this.seed + level * 7919 + (this.plays[level] || 0) * 104729);
     const humans = [...this.players.values()].filter((p) => !p.kicked);
     humans.forEach((p) => (p.pending = false));
@@ -197,7 +199,7 @@ export class Game {
 
     this.L = {
       hh, prod, guards, actors: new Map([...hh, ...prod, ...guards].map((a) => [a.id, a])),
-      scale: scaleOf(hh.length, prod.length), day: null, results: null, days: [], market: null, flag: null, stats: { fuseHomes: 0, shedFuses: 0 },
+      scale: scaleOf(hh.length, prod.length), day: null, results: null, days: [], market: null, flag: null,
     };
     this.L.cards = new SecretCards({
       players: [...hh, ...prod], guards, on: !!this.settings.cards, log: (...args) => this.log(...args),
@@ -327,7 +329,6 @@ export class Game {
 
   restartLevel() {
     if (!this.level) return;
-    if (this.phase === 'RESULTS') this.dropScores(this.level);
     this.setupLevel(this.level);
     this.touch();
   }
@@ -357,8 +358,8 @@ export class Game {
   advance(now = Date.now()) {
     if (this.phase === 'LOBBY') return this.start();
     if (this.phase === 'FINAL') return false;
+    if (this.paused) this.pause(false, now);
     if (DAY[this.phase]) {
-      if (this.paused) this.pause(false, now);
       this.L.day.next(now);
       this.afterDay(now);
     } else if (this.phase === 'HUNT' && this.L.cards.stage === 'point') {
@@ -653,19 +654,12 @@ export class Game {
       p.ledger.standby -= idle * STANDBY;
       day.prod.set(p.id, { idle, gas: p.gas.slice(), eur: income - fuel - idle * STANDBY });
     }
-    // numbers for the story after the level: from here on nobody can change a plan
-    const plans = L.hh.map((h) => [h, day.homes.get(h.id).plan]);
-    const count = (fn) => SLOTS4.map((s) => plans.filter(([h, plan]) => fn(h, plan, s)).length);
-    day.stats = {
-      homes: L.hh.length, hems: L.hh.filter((h) => h.hems.on).length, avgBill: Math.round(sum([...day.homes.values()].map((x) => x.bill)) / L.hh.length),
-      evBySlot: count((h, _, s) => h.sched.ev.includes(s)), laundryBySlot: count((h, _, s) => h.sched.laundry === s), batChargeBySlot: count((_, plan, s) => plan.bat[s] > 0), batUseBySlot: count((_, plan, s) => plan.bat[s] < 0),
-      imports: sum(mk.stacks.map((x) => x.import)), idleGas: sum([...day.prod.values()].map((x) => x.idle)),
-    };
     L.days.push(day);
     const top = mk.price.indexOf(Math.max(...mk.price));
     L.cards.endRound({ round: L.dayNo, slot: top, price: CARDS.bricks * mk.price[top] });
     this.log('⚖️', 'Market', `day ${L.dayNo + 1} cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info', { kind: 'clear', slot: top, amount: mk.price[top] });
-    if (day.stats.imports) this.log('🚢', 'Market', `${day.stats.imports} ${day.stats.imports === 1 ? 'brick' : 'bricks'} had to be imported at €${COST.import}: not enough gas was offered!`, 'warn', { kind: 'clear', slot: mk.stacks.findIndex((x) => x.import > 0), amount: day.stats.imports });
+    const imports = sum(mk.stacks.map((x) => x.import));
+    if (imports) this.log('🚢', 'Market', `${imports} ${imports === 1 ? 'brick' : 'bricks'} had to be imported at €${COST.import}: not enough gas was offered!`, 'warn', { kind: 'clear', slot: mk.stacks.findIndex((x) => x.import > 0), amount: imports });
   }
 
   /** Grid fee for one home: the Guardian's flag makes every brick in that part of the day more expensive. */
@@ -684,7 +678,10 @@ export class Game {
     return guards[dayNo % guards.length];
   }
 
-  /** A new plan for one home. Too much at once trips the fuse and keeps the previous safe plan. */
+  /**
+   * A new plan for one home. The last change always counts: when the battery cannot do everything any more, it does less in another part
+   * of the day. Too much at once trips the fuse and keeps the previous safe plan.
+   */
   setSched(a, sched) {
     if (this.phase !== 'PLAN' || a.role !== 'HOUSEHOLD') return 'Not now';
     if (a.fuseTrip) return 'Reset the main switch before changing your plan';
@@ -692,21 +689,22 @@ export class Game {
     const ev = (Array.isArray(sched.ev) ? sched.ev : []).map((x) => (x === null ? null : clamp(int(x, 0), 0, 3)));
     if (ev.length !== 2) return 'The car needs two charging bricks';
     const next = { ev, laundry: sched.laundry === null ? null : clamp(int(sched.laundry, 0), 0, 3), bat: normBat(sched.bat) };
-    const old = a.sched;
+    const touched = SLOTS4.filter((s) => next.bat[s] !== a.sched.bat[s]);
+    const [last] = touched;
+    const bat = fitBattery(next, touched.length === 1 ? last : -1);
+    if (!bat) return next.bat[last] > 0 ? 'Your battery is too full for that. Use it earlier in the day first' : `Your home does not use that much in the ${SLOT_NAMES[last]}`;
+    next.bat = bat;
     const plan = householdPlan(next);
     const slot = plan.shed.findIndex(Boolean);
     a.locked = false;
     if (slot >= 0) {
       a.fuseTrip = { slot, attempt: plan.attempt[slot] };
       a.hems.on = false;
-      if (!a.fuseTrips) this.L.stats.fuseHomes++;
       a.fuseTrips = (a.fuseTrips || 0) + 1;
-      this.L.stats.shedFuses++;
       this.log('⚡', a.name, `tripped the fuse in the ${SLOT_NAMES[slot]} (${plan.attempt[slot]} of ${FUSE_MAX} bricks); the last change was cancelled`, 'warn', { kind: 'fuse', slot, amount: 1 });
       this.recomputeBotGas();
       return 'Fuse tripped! Your last change was cancelled. Reset the main switch.';
     }
-    if (plan.blocked.some(Boolean)) return 'Your battery cannot do that: it is too full or too empty then';
     if (!this.changePlan(a, next)) return 'Too late: this would make power more expensive for everybody';
     if (a.autoAllocated) {
       const au = a.autoAllocated;
@@ -716,8 +714,7 @@ export class Game {
     }
     if (a.hems.on) {
       // with "battery only" the player keeps planning the car and the laundry; every other change by hand takes over the controls
-      const batteryTouched = next.bat.join() !== normBat(old.bat).join();
-      if (a.hems.strategy === 'battery' && !batteryTouched) this.hemsMove(a, true);
+      if (a.hems.strategy === 'battery' && !touched.length) this.hemsMove(a, true);
       else a.hems.on = false;
     }
     return null;
@@ -884,12 +881,13 @@ export class Game {
     this.touch();
   }
 
-  addTime(sec) {
+  addTime(sec, now = Date.now()) {
     if (!this.deadline) return;
     if (DAY[this.phase]) {
       this.L.day.extend(sec * 1000);
       this.deadline = this.L.day.deadline;
     } else {
+      if (sec > 0) this.deadline = Math.max(this.deadline, this.paused ? this.pausedAt : now); // the time was already up: count from now
       this.deadline += sec * 1000;
       if (this.L.hurry) this.L.hurry += sec * 1000;
     }
@@ -946,8 +944,7 @@ export class Game {
     v.duty = { id: this.onDuty().id, name: this.onDuty().name, human: this.onDuty().human };
     v.habit = L.habit;
     v.hems = { on: L.hh.filter((h) => h.hems.on).length, total: L.hh.length, allowed: L.dayNo >= HEMS.fromDay };
-    v.stats = { ...L.stats };
-    v.days = L.days.map((d) => ({ weather: weather(d.weather), habit: d.habit, before: d.before, flag: d.flag, demand: d.market.demand, price: d.market.price, stacks: d.market.stacks, stats: d.stats }));
+    v.days = L.days.map((d) => ({ weather: weather(d.weather), habit: d.habit, before: d.before, flag: d.flag, demand: d.market.demand, price: d.market.price, stacks: d.market.stacks }));
     v.plans = {
       hh: L.hh.map((h) => {
         const plan = householdPlan(h.sched);

@@ -1,0 +1,353 @@
+// The secret cards (server/cards.js): play fair, play dirty, or bet on the dark. The rules, the money, the hunt, and the question
+// that matters for the game: is there really no card that is always the best?
+import { check, assert, total, range, Table } from './kit.js';
+import { SecretCards, limitFor, worthOf } from '../server/cards.js';
+import { CARDS, LIGHTS_OUT } from '../server/rules.js';
+import { makeRng } from '../server/random.js';
+
+/** A table with only cards: n homes and producers, and some Guardians. */
+function group(n, guards = 1, { seed = 1, human = true } = {}) {
+  const players = range(n).map((i) => ({ id: `p${i}`, name: `P${i}`, role: i % 3 ? 'HOUSEHOLD' : 'PRODUCER', human }));
+  const gs = range(guards).map((i) => ({ id: `g${i}`, name: `G${i}`, role: 'GUARDIAN', human: true }));
+  const log = [];
+  const c = new SecretCards({ players, guards: gs, rng: makeRng(seed), log: (...a) => log.push(a) });
+  return { c, players, gs, log, all: [...players, ...gs] };
+}
+const eur = (c, a, over = true) => total(c.lines(a, over).map((l) => l.eur));
+const line = (c, a, k) => (c.lines(a).find((l) => l.k === k) || { eur: 0 }).eur;
+/** The first `n` players play dirty in one round (after the clean round). */
+function cheat({ c, players }, n, price = 100, more = {}) {
+  if (!c.rounds.length) c.endRound({ round: 0, price });
+  players.slice(0, n).forEach((p) => { if (c.card.get(p.id) !== 'dirty') c.choose(p, 'dirty'); c.use(p, true); });
+  return c.endRound({ round: c.rounds.length, price, ...more });
+}
+
+console.log('cards: the rules');
+await check('the grid can take about one trick per five players, and always at least two', () => {
+  assert.deepEqual([6, 10, 14, 20, 27, 30].map(limitFor), [2, 2, 3, 4, 5, 6]);
+});
+await check('a trick is worth two bricks at the price of the moment, between €60 and €200', () => {
+  assert.deepEqual([0, 60, 137.4, 200, 900].map(worthOf), [60, 60, 137, 200, 200]);
+});
+await check('everybody starts with "play fair", and only the three cards exist', () => {
+  const { c, players } = group(6);
+  assert.ok(players.every((p) => c.card.get(p.id) === 'fair'));
+  for (const x of ['cheat', '', null, undefined, '__proto__', 1]) assert.match(c.choose(players[0], x), /three cards/);
+  assert.match(c.use(players[0], true), /play fair/);
+  assert.equal(c.choose(players[0], 'dirty'), null);
+  assert.equal(c.use(players[0], true), null);
+  assert.equal(c.choose(players[0], 'generator'), null);
+  assert.equal(c.armed.size, 0, 'another card starts clean');
+});
+await check('the first round of a level is always clean', () => {
+  const g = group(6);
+  g.c.choose(g.players[0], 'dirty');
+  g.c.use(g.players[0], true);
+  const r = g.c.endRound({ round: 0, price: 100 });
+  assert.equal(r.count, 0);
+  assert.equal(eur(g.c, g.players[0], false), 0);
+  assert.equal(g.c.armed.size, 0, 'and it does not wait for the next round');
+});
+
+console.log('cards: the money');
+await check('one trick: the cheat earns it, and all other players pay it together', () => {
+  const g = group(9);
+  cheat(g, 1, 100);
+  assert.equal(line(g.c, g.players[0], 'tricks'), 100);
+  assert.deepEqual([...g.players.slice(1), ...g.gs].map((p) => line(g.c, p, 'others')), Array(9).fill(-11));
+  assert.ok(Math.abs(total(g.all.map((a) => eur(g.c, a)))) <= 9, 'nothing is made or lost, apart from rounding');
+});
+await check('as many tricks as the grid can take is fine; one more and the lights go out: no trick pays, and everybody loses €100', () => {
+  const g = group(14);
+  assert.equal(cheat(g, g.c.limit, 120).collapse, false);
+  const r = cheat(g, g.c.limit + 1, 120);
+  assert.deepEqual([r.collapse, r.dark, r.worth], [true, true, 0]);
+  assert.equal(line(g.c, g.players[0], 'tricks'), 120, 'only the first round paid');
+  assert.ok(g.all.every((a) => line(g.c, a, 'dark') === -LIGHTS_OUT));
+  assert.ok(g.log.some((x) => /LIGHTS OUT/.test(x[2])));
+});
+await check('the generator: €75 per round; in the dark it earns €100 while the others lose €100', () => {
+  const g = group(14);
+  const gen = g.players[13];
+  g.c.choose(gen, 'generator');
+  g.c.endRound({ round: 0, price: 100 });
+  g.c.use(gen, true);
+  cheat(g, 1);
+  assert.equal(line(g.c, gen, 'rent'), -CARDS.generator);
+  g.c.use(gen, true);
+  cheat(g, g.c.limit + 1);
+  assert.equal(line(g.c, gen, 'rent'), -2 * CARDS.generator);
+  assert.equal(line(g.c, gen, 'runs'), CARDS.generatorWin);
+  assert.equal(line(g.c, gen, 'dark'), 0);
+});
+await check('a blackout that nobody caused with a trick also counts: tricks bring nothing, and generators run', () => {
+  const g = group(10);
+  g.c.choose(g.players[9], 'generator');
+  g.c.endRound({ round: 0, price: 100 });
+  g.c.use(g.players[9], true);
+  const r = cheat(g, 1, 100, { dark: true });
+  assert.deepEqual([r.dark, r.collapse, r.worth], [true, false, 0]);
+  assert.equal(line(g.c, g.players[9], 'runs'), CARDS.generatorWin);
+  assert.equal(line(g.c, g.players[1], 'dark'), -LIGHTS_OUT);
+});
+await check('nobody played dirty: €50 for everybody', () => {
+  const g = group(8);
+  range(4).forEach((round) => g.c.endRound({ round, price: 100 }));
+  assert.ok(g.all.every((a) => eur(g.c, a) === CARDS.clean));
+  assert.ok(g.all.every((a) => eur(g.c, a, false) === 0), 'but only when the level is over');
+});
+
+console.log('cards: tips');
+await check('a tip has three to five names, all different, and at least one of them did it', () => {
+  for (const n of [6, 12, 20, 30]) for (const seed of range(40)) {
+    const g = group(n, 1, { seed });
+    const k = 1 + (seed % g.c.limit);
+    cheat(g, k);
+    for (const tip of g.c.tips) {
+      assert.ok(tip.ids.length >= 3 && tip.ids.length <= 5 && new Set(tip.ids).size === tip.ids.length);
+      assert.ok(tip.ids.some((id) => g.c.tricksOf(id).length));
+    }
+  }
+});
+await check('the more tricks in one round, the bigger the chance that somebody saw something', () => {
+  const seen = range(5).map((k) => (k ? range(400).filter((seed) => { const g = group(20, 1, { seed }); cheat(g, k); return g.c.tips.length; }).length / 400 : 0));
+  [0, 0.25, 0.5, 0.75, 1].forEach((x, k) => assert.ok(Math.abs(seen[k] - x) < 0.08, `${k} tricks: ${seen[k]}`));
+});
+await check('nobody saw anything the whole level: then the hunt starts with one late tip', () => {
+  for (const seed of range(30)) {
+    const g = group(20, 1, { seed });
+    cheat(g, 1);
+    g.c.startHunt();
+    assert.equal(g.c.tips.length, 1);
+  }
+});
+
+console.log('cards: the hunt');
+await check('caught: all trick money back and €200 on top; the Guardian earns €100, who pointed right €25, and fair players share the fine', () => {
+  const g = group(9);
+  cheat(g, 1, 150);
+  g.c.choose(g.players[8], 'generator'); // not fair, so no share
+  g.c.startHunt();
+  assert.equal(g.c.point(g.players[1], 'p0'), null);
+  assert.equal(g.c.point(g.players[2], 'p3'), null);
+  assert.equal(g.c.inspect(g.gs[0], 'p0'), null);
+  assert.equal(line(g.c, g.players[0], 'caught'), -150 - CARDS.fine);
+  assert.equal(eur(g.c, g.players[0]), -CARDS.fine, 'cheating and being caught costs exactly the fine');
+  assert.equal(line(g.c, g.gs[0], 'reward'), CARDS.reward);
+  assert.equal(line(g.c, g.players[1], 'finder'), CARDS.finder);
+  assert.equal(line(g.c, g.players[2], 'finder'), 0);
+  assert.equal(line(g.c, g.players[3], 'share'), Math.round(350 / 8), 'seven fair players and the Guardian');
+  assert.equal(line(g.c, g.players[8], 'share'), 0);
+  assert.equal(g.c.stage, 'verdict', 'no inspection left');
+});
+await check('an innocent player gets €50 from the Guardian who inspected it', () => {
+  const g = group(9);
+  cheat(g, 1);
+  g.c.startHunt();
+  g.c.inspect(g.gs[0], 'p5');
+  assert.equal(line(g.c, g.players[5], 'innocent'), CARDS.wrong);
+  assert.equal(line(g.c, g.gs[0], 'wrong'), -CARDS.wrong);
+});
+await check('who may do what during the hunt', () => {
+  const g = group(9);
+  cheat(g, 1);
+  assert.match(g.c.point(g.players[1], 'p0'), /over/, 'not before it starts');
+  g.c.startHunt();
+  assert.match(g.c.point(g.players[1], 'p1'), /yourself/);
+  assert.match(g.c.point(g.players[1], 'g0'), /home or a producer/);
+  assert.match(g.c.point(g.players[1], 'nobody'), /home or a producer/);
+  assert.match(g.c.point(g.gs[0], 'p1'), /inspect/);
+  assert.match(g.c.inspect(g.players[1], 'p0'), /Only a Guardian/);
+  assert.match(g.c.inspect(g.gs[0], 'g0'), /home or a producer/);
+  assert.equal(g.c.inspect(g.gs[0], 'p2'), null);
+  assert.match(g.c.inspect(g.gs[0], 'p0'), /over/);
+});
+await check('one inspection per twelve players, shared by the Guardians, and twice as many after a collapse', () => {
+  assert.deepEqual([[6, 1], [14, 1], [27, 1], [27, 3], [30, 2]].map(([n, k]) => group(n, k).c.perGuard), [1, 1, 2, 1, 1]);
+  const g = group(14);
+  cheat(g, g.c.limit + 1);
+  assert.equal(g.c.perGuard, 2);
+});
+await check('two Guardians cannot inspect the same player', () => {
+  const g = group(20, 2);
+  cheat(g, 1);
+  g.c.startHunt();
+  g.c.inspect(g.gs[0], 'p4');
+  assert.match(g.c.inspect(g.gs[1], 'p4'), /already/);
+});
+await check('a dirty Guardian: the cheat pays €200 to keep it quiet, everybody else sees "nothing found", and one time in three it is in the newspaper', () => {
+  let scandals = 0;
+  for (const seed of range(300)) {
+    const g = group(9, 1, { seed });
+    cheat(g, 1, 100);
+    g.c.choose(g.gs[0], 'dirty');
+    assert.match(g.c.use(g.gs[0], true), /during the hunt/);
+    g.c.startHunt();
+    g.c.inspect(g.gs[0], 'p0');
+    assert.equal(line(g.c, g.gs[0], 'hush'), CARDS.hush);
+    assert.equal(line(g.c, g.players[0], 'hush'), -CARDS.hush);
+    assert.equal(line(g.c, g.players[0], 'tricks'), 100, 'the trick money stays');
+    assert.equal(g.c.view().hunt.picks[0].caught, false);
+    assert.equal(g.c.viewFor(g.players[0]).inspected, 'hush', 'only the cheat and the Guardian know');
+    assert.equal(line(g.c, g.gs[0], 'scandal'), g.c.scandal ? -CARDS.scandal : 0);
+    scandals += g.c.scandal;
+  }
+  assert.ok(Math.abs(scandals / 300 - CARDS.scandalChance) < 0.08, `${scandals} of 300`);
+});
+await check('a robot Guardian inspects the one with the most tips, and listens to the crowd when that is a draw', () => {
+  const g = group(12);
+  g.gs[0].human = false;
+  cheat(g, 1);
+  g.c.tips = [{ slot: 1, ids: ['p3', 'p4', 'p5'] }];
+  g.c.startHunt();
+  g.c.point(g.players[1], 'p4');
+  g.c.robotInspects();
+  assert.equal(g.c.picks[0].id, 'p4');
+});
+await check('a quarter of the robots plays dirty (at least one of four), and a robot Guardian is always honest', () => {
+  for (const [n, dirty, gens] of [[3, 1, 0], [4, 1, 0], [6, 2, 1], [12, 3, 1], [20, 5, 2]]) {
+    const { c } = group(n, 1, { human: false });
+    const cards = [...c.card.values()];
+    assert.deepEqual([cards.filter((x) => x === 'dirty').length, cards.filter((x) => x === 'generator').length], [dirty, gens], `${n} robots`);
+    assert.equal(c.card.get('g0'), 'fair');
+  }
+});
+
+console.log('cards: what the others can see');
+await check('the public view tells how many tricks there were, but never who did it or who has which card', () => {
+  const g = group(12, 1, { seed: 3 });
+  g.c.choose(g.players[5], 'generator');
+  cheat(g, 2);
+  g.c.use(g.players[5], true);
+  g.c.startHunt();
+  const v = g.c.view();
+  const keys = (o) => (o && typeof o === 'object' ? [...(Array.isArray(o) ? [] : Object.keys(o)), ...Object.values(o).flatMap(keys)] : []);
+  assert.ok(!keys(v).some((k) => /^(card|armed|dirty|guilty|hush|runs)$/.test(k) && k !== 'hush'), keys(v).join());
+  assert.deepEqual(Object.keys(v.hunt.suspects[0]).sort(), ['human', 'id', 'name', 'role', 'tips', 'votes']);
+  assert.equal(v.rounds[1].count, 2);
+});
+await check('in a real game: no phone and not the big screen gets to know a card before the podium', () => {
+  const t = new Table({ homes: 5, producers: 3, guardians: 1, seed: 2 }).start(2).to('LIVE');
+  t.say(t.homes[1], { t: 'card', card: 'dirty' });
+  const text = () => JSON.stringify(t.pub());
+  while (t.g.phase === 'LIVE') {
+    t.say(t.homes[1], { t: 'use', on: true });
+    assert.ok(!/"card"|"armed"|"dirty":/.test(text().replace(/"by":\{.*?\}\}/, '')), 'the public state');
+    assert.equal(JSON.stringify(t.me(t.homes[0])).includes('dirty'), false, 'the phone of somebody else');
+    t.next();
+  }
+  t.to('RESULTS');
+  assert.ok(!JSON.stringify(t.pub().players).includes('"card"'));
+  t.g.jumpToLevel(4);
+  t.to('RESULTS').next();
+  assert.equal(t.g.phase, 'FINAL');
+  assert.equal(t.pub().players.find((p) => p.id === t.homes[1].id).byLevel[2].card.id, 'dirty', 'on the podium all cards are open');
+});
+
+console.log('cards: in the four levels');
+await check('when you can choose: Level 1 after the first day, Levels 2 to 4 from the briefing until the first round is over', () => {
+  const t = new Table({ homes: 4, producers: 2 }).start();
+  const p = t.homes[0];
+  const choose = () => t.say(p, { t: 'card', card: 'dirty' });
+  assert.match(choose(), /Too late/, 'Level 1, briefing');
+  t.next();
+  assert.match(choose(), /Too late/, 'Level 1, day 1');
+  t.next();
+  assert.equal(choose(), null, 'Level 1, the bill of day 1');
+  assert.match(t.say(p, { t: 'use' }), /Not now/);
+  t.next();
+  assert.equal(choose(), null, 'Level 1, day 2');
+  assert.equal(t.say(p, { t: 'use' }), null);
+  for (const [level, phase] of [[2, 'LIVE'], [3, 'TRADE'], [4, 'CABLE']]) {
+    t.g.jumpToLevel(level);
+    assert.equal(choose(), null);
+    t.to(phase);
+    assert.equal(choose(), null);
+    assert.match(t.say(p, { t: 'use' }), /Not now/, 'the first round is clean');
+    while (!t.cards.rounds.length) t.next();
+    assert.match(choose(), /Too late/);
+    if (t.g.trickRound() === null) t.next();
+    assert.equal(t.say(p, { t: 'use' }), null, `Level ${level}, second round`);
+  }
+});
+await check('the phone shows what a trick brings, and during the level the bank already counts the cards', () => {
+  for (const [level, phase] of [[2, 'LIVE'], [3, 'TRADE'], [4, 'CABLE']]) {
+    const t = new Table({ homes: 6, producers: 4, seed: 5 }).start(level).to(phase);
+    const p = t.homes[0];
+    t.say(p, { t: 'card', card: 'dirty' });
+    while (!t.cards.rounds.length) t.next();
+    while (t.g.trickRound() === null) t.next();
+    t.say(p, { t: 'use' });
+    while (t.cards.rounds.length < 2) { const { worth } = t.me(p).cards; assert.ok(worth === null || (worth >= 60 && worth <= 200), `Level ${level}: ${worth}`); t.next(); }
+    const [trick] = t.me(p).cards.tricks;
+    const r = t.cards.rounds[1];
+    assert.equal(trick, r.worth);
+    assert.equal(t.me(p).bank, 1000 + trick - t.me(p).cards.cost - 100 * t.cards.darkCount, `Level ${level}: ${JSON.stringify(r)}`);
+  }
+});
+await check('the hunt: 25 seconds, or until all inspections are done; then the verdict waits for the host', () => {
+  const t = new Table({ homes: 5, producers: 3, seed: 5 }).start(3).to('TRADE');
+  t.say(t.homes[0], { t: 'card', card: 'dirty' });
+  t.next();
+  t.say(t.homes[0], { t: 'use' });
+  t.to('HUNT');
+  assert.equal(t.pub().cards.hunt.stage, 'point');
+  assert.equal(t.say(t.homes[1], { t: 'point', id: t.homes[0].id }), null);
+  assert.equal(t.pub().cards.hunt.suspects.find((s) => s.id === t.homes[0].id).votes, 1);
+  t.wait(CARDS.huntMs + 300);
+  assert.equal(t.pub().cards.hunt.stage, 'verdict');
+  t.wait(60000);
+  assert.equal(t.g.phase, 'HUNT');
+  t.next();
+  assert.equal(t.g.phase, 'RESULTS');
+});
+await check('with the cards switched off nothing of all this exists', () => {
+  const t = new Table({ settings: { cards: false } }).start(2);
+  assert.equal(t.pub().cards, undefined);
+  assert.equal(t.me(t.homes[0]).cards, undefined);
+  assert.match(t.say(t.homes[0], { t: 'card', card: 'dirty' }), /Too late/);
+  t.to('RESULTS');
+  assert.ok(!t.g.phasesForLevel().includes('HUNT'));
+  assert.ok(t.g.L.results[t.homes[0].id].bank.lines.every((l) => ['pay', 'dark', 'fee'].includes(l.k)));
+});
+
+console.log('cards: is there a best card?');
+/**
+ * Average money of every card when `dirty` players cheat (they are careful after a round close to the limit), in a level of `rounds` rounds.
+ * Two players bet on the dark: one lets the generator run in every round, the other one only after a round close to the limit. The best of the two counts.
+ */
+function simulate(n, dirty, rounds, price, runs = 250) {
+  const sum = { fair: 0, dirty: 0, always: 0, after: 0 };
+  for (const run of range(runs)) {
+    const g = group(n, n >= 26 ? 3 : n >= 18 ? 2 : 1, { seed: run * 97 + n * 13 + dirty });
+    g.gs.forEach((x) => (x.human = false));
+    const rng = makeRng(run * 7 + 1);
+    const uses = (i, danger) => (i < dirty ? rng() < (danger ? 0.15 : 0.75) : i === n - 1 || (i === n - 2 && danger));
+    g.players.forEach((p, i) => g.c.choose(p, i < dirty ? 'dirty' : i >= n - 2 ? 'generator' : 'fair'));
+    for (const round of range(rounds)) {
+      const last = g.c.rounds.at(-1);
+      const danger = last && last.round > 0 && last.count >= g.c.limit;
+      if (round) g.players.forEach((p, i) => (i < dirty || i >= n - 2) && uses(i, danger) && g.c.use(p, true));
+      g.c.endRound({ round, price: price(rng) });
+    }
+    if (g.c.trickCount) { g.c.startHunt(); while (g.c.stage === 'point' && g.c.robotInspects()); g.c.endHunt(); }
+    sum.dirty += total(g.players.slice(0, dirty).map((p) => eur(g.c, p))) / dirty / runs;
+    sum.fair += total(g.players.slice(dirty, n - 2).map((p) => eur(g.c, p))) / (n - 2 - dirty) / runs;
+    sum.always += eur(g.c, g.players[n - 1]) / runs;
+    sum.after += eur(g.c, g.players[n - 2]) / runs;
+  }
+  return { fair: sum.fair, dirty: sum.dirty, generator: Math.max(sum.always, sum.after) };
+}
+await check('no: up to the limit cheating pays best, just above it playing fair is better, and with very many cheats the generator wins', () => {
+  for (const n of [14, 20, 30]) {
+    const price = (rng) => 2 * rng.pick([40, 60, 80, 80, 100]);
+    const limit = limitFor(n);
+    const few = simulate(n, limit, 4, price);
+    const more = simulate(n, Math.round(limit * 1.5), 4, price);
+    const many = simulate(n, Math.round(n * 0.55), 4, price);
+    const show = JSON.stringify({ n, few, more, many }, (_, v) => (typeof v === 'number' ? Math.round(v) : v));
+    assert.ok(few.dirty > few.fair + 60 && few.dirty > few.generator + 60, `at the limit: ${show}`);
+    assert.ok(more.fair > more.dirty && more.dirty < 0, `just above the limit: ${show}`);
+    assert.ok(many.generator > many.fair + 40 && many.generator > many.dirty + 40, `very many: ${show}`);
+  }
+});

@@ -53,6 +53,31 @@ export function householdPlan(sched) {
 }
 
 /**
+ * The battery plan that comes closest to the wish in `sched.bat` and that the battery can really do. Steps only get smaller, nothing is added,
+ * and the wish for part `keep` of the day (the last change of the player) counts in full: the rest of the day makes room for it.
+ * When there is a choice, the earlier part of the day gives way, because evenings are the expensive ones. null = impossible, whatever gives way.
+ */
+export function fitBattery(sched, keep = -1) {
+  const want = normBat(sched.bat);
+  const use = SLOTS4.map((s) => 1 + sched.ev.filter((x) => x === s).length + (sched.laundry === s ? 1 : 0));
+  let best = null;
+  const walk = (s, soc, bat, lost) => {
+    if (best && lost >= best.lost) return;
+    if (s === 4) {
+      best = { bat, lost };
+      return;
+    }
+    const most = Math.abs(want[s]);
+    for (let n = s === keep ? most : 0; n <= most; n++) {
+      const step = Math.sign(want[s]) * n || 0;
+      if (soc + step >= 0 && soc + step <= SOC_CAP && use[s] + step >= 0) walk(s + 1, soc + step, [...bat, step], lost + most - n);
+    }
+  };
+  walk(0, BAT_START, [], 0);
+  return best && best.bat;
+}
+
+/**
  * All sun, wind and gas plants for a town of `homes` homes on a day with weather 0 (sunny) or 1 (grey and windy).
  * On both days there are just enough cheap bricks for everybody, but in different parts of the day, and never enough for all homes in the
  * same part of the day. The evening only has a little wind, so somebody needs gas there.

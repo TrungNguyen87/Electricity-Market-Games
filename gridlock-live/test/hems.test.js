@@ -1,208 +1,154 @@
-// HEMS autopilot presets (public/js/hems.js, UMD) checked against the REAL engine (server/engine.js householdPlan).
-// No dependencies, picked up automatically by test/run-all.js.  Fast (< 2 s).
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
-import { householdPlan, NAIVE, SMART, FUSE_MAX, SOC_CAP, BAT_START } from '../server/engine.js';
+// The HEMS (Home Energy Management System) of Level 1. The old one jumped to the hour that looked cheap, with all homes at once, and made it
+// expensive. These tests check the new one against brute force, and check that a whole town comes to rest.
+import { check, assert, S4, total, range, Table } from './kit.js';
+import { bestDay, placeMissing, requiredGain, describeMove } from '../server/hems.js';
+import { householdPlan, fleetFor, clearSlot } from '../server/market.js';
+import { FLAG_FEE, HEMS, NAIVE } from '../server/rules.js';
+import { makeRng } from '../server/random.js';
 
-// ── load hems.js the way a CommonJS consumer would (the package is "type":"module", so use vm + a fake `module`) ──
-const SRC = fs.readFileSync(new URL('../public/js/hems.js', import.meta.url), 'utf8');
-const mod = { exports: {} };
-vm.runInNewContext(SRC, { module: mod, exports: mod.exports, console });
-// the vm context has its own Array/Object prototypes: round-trip results through JSON so deepStrictEqual compares like with like
-const J = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
-const raw = mod.exports;
-const hems = {
-  ...raw,
-  plan: (strat, o) => J(raw.plan(strat, o)),
-  evaluate: (p, o) => J(raw.evaluate(p, o)),
+// ── an independent calculation of the same thing: try every plan in the real auction ──
+const BATS = range(625).map((i) => [i % 5, Math.floor(i / 5) % 5, Math.floor(i / 25) % 5, Math.floor(i / 125)].map((x) => x - 2));
+const safe = (sched) => { const p = householdPlan(sched); return !p.shed.some(Boolean) && !p.blocked.some(Boolean); };
+const EVERY_PLAN = S4.flatMap((a) => S4.flatMap((b) => S4.flatMap((laundry) => BATS.map((bat) => ({ ev: [a, b], laundry, bat }))))).filter(safe).map((x) => ({ ...x, grid: householdPlan(x).grid }));
+/** What 0, 1, 2 or 3 bricks of my own cost in every part of the day: the price of the real auction with my bricks in it, and the flag. */
+const costs = (others, fleet, flag) => S4.map((s) => {
+  const offers = ['solar', 'wind', 'gas'].map((tech) => ({ pid: 'x', tech, units: fleet[tech][s] }));
+  return S4.map((n) => n * (clearSlot(others[s] + n, offers).price + (s === flag ? FLAG_FEE : 0)));
+});
+const billOf = (sched, others, fleet, flag) => { const c = costs(others, fleet, flag); return total(householdPlan(sched).grid.map((n, s) => c[s][n])); };
+function bruteForce({ others, fleet, sched, strategy, flag }) {
+  const c = costs(others, fleet, flag);
+  const car = sched.ev.slice().sort().join();
+  let best = Infinity;
+  for (const x of EVERY_PLAN) {
+    if (strategy === 'battery' && (x.ev.slice().sort().join() !== car || x.laundry !== sched.laundry)) continue;
+    if (strategy === 'loads' && x.bat.some(Boolean)) continue;
+    best = Math.min(best, total(x.grid.map((n, s) => c[s][n])));
+  }
+  return best;
+}
+const randomPlan = (rng) => {
+  for (;;) {
+    const x = { ev: [rng.int(0, 3), rng.int(0, 3)], laundry: rng.int(0, 3), bat: rng.pick(BATS) };
+    if (safe(x)) return x;
+  }
 };
 
-let n = 0;
-const ok = (msg) => { n++; console.log('  ✓', msg); };
-
-// seeded PRNG (mulberry32) so a failure is reproducible
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-// price vectors: real tiers (0 / 10 / 90 / 100), arbitrary euros, all-equal, all-zero and heavy ties
-function priceVectors(count, seed) {
-  const r = rng(seed);
-  const TIERS = [0, 10, 90, 100];
-  const out = [[0, 0, 0, 0], [10, 10, 10, 10], [100, 100, 100, 100], [0, 0, 0, 90], [90, 0, 0, 90], [100, 90, 10, 0], [0, 10, 90, 100], [10, 0, 0, 90], [0, 90, 0, 90]];
-  while (out.length < count) {
-    const mode = Math.floor(r() * 4);
-    const v = [0, 1, 2, 3].map(() => (mode === 0 ? TIERS[Math.floor(r() * 4)] : mode === 1 ? Math.floor(r() * 101) : mode === 2 ? [0, 10][Math.floor(r() * 2)] : Math.floor(r() * 4) * 30));
-    out.push(v);
-  }
-  return out;
-}
-const sched = (p) => ({ ev: p.ev, laundry: p.laundry, bat: p.bat, hems: p.hems });
-const billOf = (price, grid) => grid.reduce((t, g, s) => t + g * price[s], 0);
-
-console.log('hems presets');
-
-// ── 0. constants agree with the engine, evaluate() is a faithful mirror of householdPlan() ──
-assert.equal(FUSE_MAX, 3);
-assert.equal(SOC_CAP, 2);
-assert.equal(BAT_START, 2);
-{
-  const r = rng(7);
-  for (let i = 0; i < 3000; i++) {
-    const a = Math.floor(r() * 4);
-    const b = Math.floor(r() * 4);
-    const s = { ev: [a, b], laundry: Math.floor(r() * 4), bat: [0, 0, 0, 0].map(() => Math.floor(r() * 5) - 2) };
-    const mine = hems.evaluate(s, { soc0: BAT_START, fuseMax: FUSE_MAX, cap: SOC_CAP });
-    const eng = householdPlan(s);
-    for (const k of ['bat', 'shed', 'blocked', 'grid', 'attempt', 'soc']) assert.deepEqual(mine[k], eng[k], `evaluate().${k} differs for ${JSON.stringify(s)}`);
-    assert.equal(mine.socEnd, eng.socEnd);
-    assert.equal(mine.ok, !eng.shed.some(Boolean) && !eng.blocked.some(Boolean) && Math.max(...eng.grid) <= FUSE_MAX);
-  }
-  ok('evaluate() mirrors engine.householdPlan on 3000 random schedules (grid, shed, blocked, soc, attempt, bat)');
-}
-
-// ── 1. legality: every strategy, 2000 price vectors (ties, zeros, equal prices included) ──
-const V = priceVectors(2000, 20240601);
-for (const strat of hems.STRATEGIES) {
-  for (const price of V) {
-    const p = hems.plan(strat, { price, soc0: BAT_START, fuseMax: FUSE_MAX, current: SMART });
-    assert.ok(p, `${strat}: a plan for ${price}`);
-    assert.equal(p.hems, strat);
-    assert.equal(p.ev.length, 2);
-    p.ev.forEach((x) => assert.ok(Number.isInteger(x) && x >= 0 && x <= 3));
-    assert.ok(Number.isInteger(p.laundry) && p.laundry >= 0 && p.laundry <= 3);
-    assert.equal(p.bat.length, 4);
-    p.bat.forEach((x) => assert.ok(Number.isInteger(x) && x >= -2 && x <= 2));
-    const e = householdPlan(sched(p));
-    assert.ok(!e.shed.some(Boolean), `${strat}: no fuse trip for ${price} -> ${JSON.stringify(p)}`);
-    assert.ok(!e.blocked.some(Boolean), `${strat}: no blocked battery step for ${price}`);
-    assert.ok(Math.max(...e.grid) <= FUSE_MAX, `${strat}: grid <= 3 for ${price}`);
-    assert.deepEqual(e.bat, p.bat, `${strat}: every requested battery step is effective`);
-    assert.ok(e.grid.every((g) => g >= 0));
-  }
-  ok(`${strat}: 2000 price vectors -> always a legal plan (no trip, no blocked battery, grid <= 3)`);
-}
-
-// ── 2. determinism + herd reproducibility: same prices -> identical plan, whatever `current` was ──
-{
-  const currents = [undefined, NAIVE, SMART, { ev: [0, 1], laundry: 0, bat: [1, 1, 0, 0] }, { ev: [1, 1], laundry: 9 }, null];
-  for (const price of V.slice(0, 300)) {
-    for (const strat of hems.STRATEGIES) {
-      const ref = JSON.stringify(hems.plan(strat, { price, soc0: 2, fuseMax: 3 }));
-      for (const cur of currents) assert.equal(JSON.stringify(hems.plan(strat, { price: price.slice(), soc0: 2, fuseMax: 3, current: cur })), ref, `${strat}: the plan must not depend on 'current'`);
+console.log('HEMS: one home');
+await check('finds the cheapest day of all, in 60 random towns: checked by trying every possible plan in the real auction', () => {
+  const rng = makeRng(99);
+  for (let i = 0; i < 60; i++) {
+    const homes = rng.int(4, 24);
+    const fleet = fleetFor(homes, i % 2);
+    const plans = range(homes - 1).map(() => randomPlan(rng));
+    const others = S4.map((s) => total(plans.map((p) => householdPlan(p).grid[s])));
+    const sched = randomPlan(rng);
+    const flag = rng.pick([null, 0, 1, 2, 3]);
+    for (const strategy of ['bill', 'battery', 'loads']) {
+      const r = bestDay({ others, fleet, sched, strategy, flag });
+      const want = bruteForce({ others, fleet, sched, strategy, flag });
+      assert.equal(r.bill, want, `${strategy}, ${homes} homes, flag ${flag}`);
+      assert.ok(safe(r.sched), 'the plan never trips the fuse');
+      assert.equal(billOf(r.sched, others, fleet, flag), r.bill, 'and it really costs what the HEMS says');
+      assert.equal(billOf(sched, others, fleet, flag), r.now);
+      if (strategy !== 'loads') assert.ok(r.bill <= r.now, 'never worse than the plan of this moment');
     }
   }
-  ok('deterministic: identical plan for identical prices, independent of `current` (blind herding is reproducible)');
-  // 5 "homes" on the same provisional prices all land on the same hours
-  const price = [10, 0, 0, 90];
-  const homes = [0, 1, 2, 3, 4].map((i) => hems.plan('price', { price, soc0: 2, fuseMax: 3, current: i % 2 ? NAIVE : SMART }));
-  homes.forEach((h) => assert.deepEqual(h, homes[0]));
-  ok('herd: 5 homes on the same prices run exactly the same plan');
-}
-
-// ── 3. strategy guarantees ──
-for (const price of V) {
-  const t = hems.plan('trader', { price });
-  const et = householdPlan(sched(t));
-  assert.deepEqual(t.bat, [0, 0, 0, 0], 'trader never touches the battery');
-  assert.equal(et.socEnd, SOC_CAP, 'trader leaves the battery FULL (soc 2)');
-  assert.deepEqual(et.soc, [2, 2, 2, 2]);
-  const s = hems.plan('self', { price });
-  const es = householdPlan(sched(s));
-  assert.deepEqual(s.bat, [0, 0, 0, 0], 'self keeps the battery idle');
-  assert.ok(Math.max(...es.grid) <= 2, `self: never more than 2 bricks in a slot (${price} -> ${es.grid})`);
-}
-ok("'trader' leaves soc 2 and the battery untouched, 'self' never exceeds 2 bricks per slot (2000 vectors)");
-
-// ── 4. 'price' never costs more than the old NAIVE habit; trader/self never beat 'price' ──
-for (const price of V) {
-  const naive = billOf(price, householdPlan({ ev: NAIVE.ev, laundry: NAIVE.laundry, bat: [0, 0, 0, 0] }).grid);
-  const p = hems.plan('price', { price });
-  const bill = billOf(price, householdPlan(sched(p)).grid);
-  assert.ok(bill <= naive, `price (${bill}) must not cost more than the naive plan (${naive}) for ${price}`);
-  for (const other of ['trader', 'self']) {
-    const o = hems.plan(other, { price });
-    const ob = billOf(price, householdPlan(sched(o)).grid);
-    assert.ok(bill <= ob, `price (${bill}) must not be dearer than ${other} (${ob}) for ${price}`);
+});
+await check('it counts its own bricks: a cheap hour with one brick of room is not free for three', () => {
+  const fleet = fleetFor(10, 0);
+  const room = fleet.solar[2] + fleet.wind[2];
+  const others = [40, 40, room - 1, 40]; // everywhere gas, except that one brick still fits in the afternoon
+  const r = bestDay({ others, fleet, sched: { ev: [2, 2], laundry: 1, bat: [0, 0, 0, 0] } });
+  assert.equal(r.grid[2], 1, JSON.stringify(r));
+});
+await check('"battery only" keeps the car and the laundry where the player put them', () => {
+  const rng = makeRng(4);
+  for (let i = 0; i < 40; i++) {
+    const sched = randomPlan(rng);
+    const r = bestDay({ others: range(4).map(() => rng.int(5, 25)), fleet: fleetFor(9, i % 2), sched, strategy: 'battery' });
+    assert.deepEqual(r.sched.ev, sched.ev);
+    assert.equal(r.sched.laundry, sched.laundry);
   }
-  assert.equal(hems.cost(p, price), bill, 'hems.cost agrees with the engine bill');
-}
-ok("'price' is never dearer than the NAIVE habit, nor than 'trader' / 'self' (2000 vectors)");
-
-// ── 5. 'price' equals the brute-force optimum (independent search straight on the engine) on 200 random vectors ──
-{
-  // all candidate schedules, judged ONLY by engine.householdPlan
-  const all = [];
-  for (let a = 0; a < 4; a++)
-    for (let b = a; b < 4; b++)
-      for (let l = 0; l < 4; l++)
-        for (let i = 0; i < 625; i++) {
-          const bat = [0, 1, 2, 3].map((k) => Math.floor(i / 5 ** k) % 5 - 2);
-          const s = { ev: [a, b], laundry: l, bat };
-          const e = householdPlan(s);
-          if (e.shed.some(Boolean) || e.blocked.some(Boolean) || Math.max(...e.grid) > FUSE_MAX) continue;
-          all.push({ s, grid: e.grid });
-        }
-  const r = rng(99);
-  const vecs = priceVectors(200, 4242).map((v, i) => (i < 20 ? v : [0, 1, 2, 3].map(() => Math.floor(r() * 111))));
-  for (const price of vecs) {
-    let best = Infinity;
-    for (const c of all) best = Math.min(best, billOf(price, c.grid));
-    const p = hems.plan('price', { price, soc0: 2, fuseMax: 3 });
-    assert.equal(billOf(price, householdPlan(sched(p)).grid), best, `price must reach the optimum ${best} for ${price}`);
+});
+await check('when nothing can be saved it changes nothing', () => {
+  const fleet = fleetFor(12, 0);
+  const others = [12, 12, 12, 0];
+  const first = bestDay({ others, fleet, sched: { ...NAIVE, bat: [0, 0, 0, 0] } });
+  const again = bestDay({ others, fleet, sched: first.sched });
+  assert.equal(again.bill, again.now);
+  assert.deepEqual(again.sched, first.sched);
+});
+await check('a car or laundry that was not placed always gets a safe spot', () => {
+  const rng = makeRng(8);
+  for (let i = 0; i < 300; i++) {
+    const full = randomPlan(rng);
+    const sched = { ev: full.ev.map((x) => (rng() < 0.6 ? null : x)), laundry: rng() < 0.6 ? null : full.laundry, bat: full.bat };
+    if (!safe(sched)) continue; // the game never accepts such a plan
+    const r = placeMissing({ others: range(4).map(() => rng.int(0, 30)), fleet: fleetFor(10, i % 2), sched });
+    assert.ok(r, JSON.stringify(sched));
+    assert.ok(safe({ ...sched, ...r }));
+    sched.ev.forEach((x, k) => x !== null && assert.equal(r.ev[k], x, 'what was placed stays'));
+    if (sched.laundry !== null) assert.equal(r.laundry, sched.laundry);
   }
-  ok(`'price' reaches the brute-force optimum on ${vecs.length} vectors (${all.length} legal plans searched through the engine)`);
-}
+});
+await check('it says in plain words what it did', () => {
+  assert.equal(describeMove({ ...NAIVE, bat: [0, 0, 0, 0] }, { ev: [2, 0], laundry: 1, bat: [0, 0, 0, -1] }), 'Car to Night and Afternoon, laundry to Morning, battery used in the Evening');
+  assert.equal(describeMove({ ...NAIVE, bat: [0, 0, 0, 0] }, { ...NAIVE, bat: [0, 0, 0, 0] }), 'Nothing to change');
+});
 
-// ── 6. tie-break order (Afternoon -> Morning -> Night -> Evening) ──
-{
-  const eq = [5, 5, 5, 5];
-  // 'price' spends the full battery (free stored bricks always lower the bill), preferring Afternoon then Morning
-  assert.deepEqual(hems.plan('trader', { price: eq }).ev, [2, 2]);
-  // equal cheap slots: the preferred one wins; with the dear slot excluded
-  assert.deepEqual(hems.plan('price', { price: [0, 0, 0, 90] }).ev, [2, 2]);
-  assert.deepEqual(hems.plan('self', { price: [0, 0, 90, 0] }).ev, [0, 1], 'self: cheapest two slots first, then the preference order');
-  ok('ties are broken Afternoon -> Morning -> Night -> Evening, deterministically');
+console.log('HEMS: a whole town');
+/** Day 2 with a HEMS in every home that starts from the old habit (or a random plan), until the market closes. */
+function town({ homes, seed, random = false, flagTo = null }) {
+  const t = new Table({ homes, producers: 0, guardians: 1, seed });
+  t.start().to('PLAN');
+  t.next().next(); // the bill of day 1, and day 2
+  assert.equal(t.g.L.dayNo, 1);
+  const rng = makeRng(seed + 17);
+  if (random) for (const h of t.g.L.hh) h.sched = randomPlan(rng);
+  if (flagTo !== null) t.say(t.guards[0], { t: 'flag', slot: flagTo });
+  for (const p of t.homes) assert.equal(t.say(p, { t: 'hems', on: true, strategy: 'bill' }), null);
+  const log = [];
+  const end = t.g.deadline;
+  while (t.now < end) {
+    const before = t.g.L.hh.map((h) => JSON.stringify(h.sched));
+    t.wait(150);
+    if (t.g.L.hh.some((h, i) => JSON.stringify(h.sched) !== before[i])) log.push(t.now);
+  }
+  return { t, log, end };
 }
-
-// ── 7. a realistic Level-1 picture: prices 10 / 0 / 0 / 90 ──
-{
-  const price = [10, 0, 0, 90];
-  const p = hems.plan('price', { price });
-  const e = householdPlan(sched(p));
-  assert.ok(p.ev.every((s) => s === 1 || s === 2), 'EV in the free slots');
-  assert.ok(p.laundry === 1 || p.laundry === 2, 'laundry in a free slot');
-  assert.equal(billOf(price, e.grid), 0, 'with a full battery the whole day can be paid for with free power + battery');
-  assert.equal(e.grid[3], 0, 'no bricks from the street in the €90 evening');
-  ok('Level-1 prices 10/0/0/90: EV + laundry land in the free hours and the evening is battery-powered');
-}
-
-// ── 8. hostile / odd input never throws, unknown strategy gives null, ESM-style loading attaches GL.hems ──
-{
-  assert.equal(hems.plan('nonsense', { price: [1, 2, 3, 4] }), null);
-  for (const bad of [undefined, null, {}, { price: null }, { price: [NaN, 'x', undefined, -5] }, { price: [1, 2] }, { fuseMax: 0, price: [1, 2, 3, 4] }, { fuseMax: 1, price: [1, 2, 3, 4] }, { soc0: 0, price: [9, 9, 0, 9] }, { soc0: 9, cap: 9, price: [9, 9, 0, 9] }]) {
-    for (const strat of hems.STRATEGIES) {
-      const p = hems.plan(strat, bad);
-      if (p) assert.ok(hems.evaluate(p, bad).ok, `${strat} remains safe for ${JSON.stringify(bad)}`);
-      else assert.ok(bad && bad.fuseMax <= 1, `${strat} returns null only when no safe plan exists for ${JSON.stringify(bad)}`);
+await check('every town from 4 to 30 homes comes to rest long before the market closes, and nobody could still win something', () => {
+  for (const homes of [4, 7, 12, 18, 24, 30]) for (const random of [false, true]) {
+    const { t, log, end } = town({ homes, seed: homes * 3 + 1, random });
+    const L = t.g.L;
+    const lastMove = log.length ? (end - log[log.length - 1]) / 1000 : 60;
+    assert.ok(lastMove > 10, `${homes} homes: the last move was ${lastMove} s before the end`);
+    assert.ok(Math.max(...L.hh.map((h) => h.hems.moves)) <= 4, 'no home keeps jumping up and down');
+    for (const h of L.hh) {
+      const b = bestDay({ others: t.g.othersOf(h), fleet: L.fleet, sched: h.sched, flag: L.flag });
+      assert.ok(b.now - b.bill < requiredGain(h.hems.moves), `${homes} homes: somebody could still save €${b.now - b.bill}`);
     }
   }
-  // soc0 0: the battery cannot be discharged at first, so the plan must never start with a discharge
-  const p0 = hems.plan('price', { price: [100, 0, 0, 100], soc0: 0 });
-  const e0 = hems.evaluate(p0, { soc0: 0 });
-  assert.ok(e0.ok, 'a plan that is legal for an empty battery');
-  assert.notEqual(p0.bat[0], -1);
-  // loading through ESM `import` (no `module`) puts the API on globalThis.GL
-  await import('../public/js/hems.js');
-  assert.equal(typeof globalThis.GL.hems.plan, 'function');
-  ok('hostile input never throws; empty-battery plans are legal; ESM import exposes GL.hems');
-}
-
-console.log(`\nall ${n} hems checks passed`);
+});
+await check('a town full of HEMS pays far less than with the old habit, and does not all run to the same hour', () => {
+  for (const homes of [6, 12, 18, 30]) {
+    const { t } = town({ homes, seed: homes });
+    t.next();
+    const d = t.g.L.days[1];
+    const avg = total([...d.homes.values()].map((x) => x.bill)) / homes;
+    assert.ok(avg < 0.45 * d.habit.bill, `${homes} homes pay €${Math.round(avg)}, the old habit costs €${d.habit.bill}`);
+    const cheap = S4.map((s) => t.g.renewFleet(s));
+    assert.ok(S4.every((s) => d.market.demand[s] <= Math.max(cheap[s], 1.5 * homes)), `demand ${d.market.demand}, cheap ${cheap}`);
+  }
+});
+await check('it reacts to the flag of the Guardian', () => {
+  const busiest = town({ homes: 12, seed: 5 }).t.g.computeMarket().demand;
+  const top = busiest.indexOf(Math.max(...busiest));
+  const { t } = town({ homes: 12, seed: 5, flagTo: top });
+  assert.ok(t.g.computeMarket().demand[top] < busiest[top], `without flag ${busiest}, with flag on ${top}: ${t.g.computeMarket().demand}`);
+});
+await check('it moves one home at a time, and stops in the last seconds', () => {
+  const { log, end } = town({ homes: 18, seed: 2, random: true });
+  for (let i = 1; i < log.length; i++) assert.ok(log[i] - log[i - 1] >= HEMS.everyMs - 150, `two moves within ${log[i] - log[i - 1]} ms`);
+  assert.ok(log.every((x) => x <= end - HEMS.freezeMs + 150));
+});

@@ -1,0 +1,104 @@
+// Small helpers for the tests: a check that keeps going after a failure, and a game table with a clock that only moves when the test says so.
+//
+//   await check('what has to be true', () => { assert.equal(...) });
+//
+//   const t = new Table({ homes: 3, producers: 2, guardians: 1, seed: 7 });
+//   t.start(2);                                  // the briefing of Level 2
+//   t.to('LIVE');                                // press the big button until that phase
+//   t.say(t.plants[0], { t: 'act', kind: 'choose', n: 1 });   // a message from a phone: null = it worked, a text = refused
+//   t.wait(5000);                                // five seconds go by, robots included
+import assert from 'node:assert/strict';
+import { Game } from '../server/engine.js';
+
+export { assert };
+
+/** One thing that has to be true. Prints one line. When something fails the other checks still run, and the file ends with an error. */
+export async function check(name, fn) {
+  try {
+    await fn();
+    console.log(`  ✓ ${name}`);
+  } catch (e) {
+    process.exitCode = 1;
+    console.error(`  ✗ ${name}\n      ${String((e && e.stack) || e).split('\n').slice(0, 9).join('\n      ')}`);
+  }
+}
+
+export const S4 = [0, 1, 2, 3];
+export const total = (list) => list.reduce((a, b) => a + b, 0);
+export const range = (n) => Array.from({ length: n }, (_, i) => i);
+const NAMES = ['Sanne', 'Daan', 'Fatima', 'Bram', 'Noor', 'Yusuf', 'Lotte', 'Thijs', 'Mila', 'Finn', 'Zoë', 'Omar', 'Eva', 'Ravi', 'Julia', 'Sem', 'Aisha', 'Tom', 'Emma', 'Luuk', 'Nina', 'Koen', 'Leyla', 'Max', 'Iris', 'Amir', 'Tess', 'Gijs', 'Sara', 'Jip'];
+
+export class Table {
+  constructor({ homes = 3, producers = 2, guardians = 1, seed = 7, settings = {} } = {}) {
+    this.now = Date.now();
+    this.g = new Game('TEST', 'host-token', seed);
+    Object.assign(this.g.settings, settings);
+    const sit = (role, n) => range(n).map(() => this.g.addPlayer(NAMES[this.g.players.size % NAMES.length], role));
+    this.homes = sit('HOUSEHOLD', homes);
+    this.plants = sit('PRODUCER', producers);
+    this.guards = sit('GUARDIAN', guardians);
+  }
+
+  get day() {
+    return this.g.L.day;
+  }
+
+  get cards() {
+    return this.g.L.cards;
+  }
+
+  /** Start the game, at the briefing of a level. */
+  start(level = 1) {
+    assert.ok(this.g.start());
+    if (level > 1) this.g.jumpToLevel(level);
+    return this;
+  }
+
+  /** The seat of a player at the table. */
+  seat(p) {
+    return this.g.actorOf(p.id);
+  }
+
+  /** A message from a phone. Returns null when it worked, or the friendly reason why not. */
+  say(p, msg) {
+    return this.g.play(this.seat(p), msg, this.now);
+  }
+
+  wait(ms) {
+    const end = this.now + ms;
+    while (this.now < end) {
+      this.now = Math.min(end, this.now + 150);
+      this.g.tick(this.now);
+    }
+    return this;
+  }
+
+  until(fn, max = 300000) {
+    const end = this.now + max;
+    while (!fn() && this.now < end) this.wait(150);
+    assert.ok(fn(), `this never happened: ${fn}`);
+    return this;
+  }
+
+  /** The big button of the host. */
+  next() {
+    this.g.advance(this.now);
+    return this;
+  }
+
+  /** Press the big button until this phase starts. */
+  to(phase, level = this.g.level) {
+    for (let i = 0; i < 90 && (this.g.phase !== phase || this.g.level !== level); i++) this.next();
+    assert.equal(this.g.phase, phase);
+    assert.equal(this.g.level, level);
+    return this;
+  }
+
+  pub() {
+    return JSON.parse(JSON.stringify(this.g.publicView(this.now)));
+  }
+
+  me(p) {
+    return JSON.parse(JSON.stringify(this.g.privateView(p.id, this.now)));
+  }
+}

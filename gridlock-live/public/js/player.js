@@ -55,6 +55,12 @@
     else if (navigator.vibrate) navigator.vibrate(60);
   }
 
+  /** The server said no: a change that was on its way does not count any more. */
+  function refused(msg) {
+    if (S.ui.household) S.ui.household.pend = null;
+    toast(msg);
+  }
+
   const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', l2: 'level2', l3: 'level3', l4: 'level4', card: 'cards', common: 'common', tut: 'tutorial' };
   const uiFor = (name) => S.ui[name] || (S.ui[name] = {});
 
@@ -91,7 +97,7 @@
         S.coachOff = null;
         S.lastHtml = '';
       } else if (d.glSim === 'toast' && d.msg) {
-        toast(d.msg);
+        refused(d.msg);
       }
     });
   } else {
@@ -123,7 +129,7 @@
             S.joined = false;
             if (m.gone) store.del('gl.token.' + S.code);
             render();
-          } else toast(m.msg);
+          } else refused(m.msg);
         }
       },
     });

@@ -34,7 +34,7 @@
 .house-tab:has(.ht-flag) { padding-bottom: 24px; }
 .house-tab.is-sel { border-color: #ffe27a; transform: translateY(-2px); box-shadow: 0 0 0 2px rgba(255, 226, 122, .55), inset 0 -14px 20px rgba(0, 0, 0, .18), 0 6px 12px rgba(0, 0, 0, .35); }
 .house-tab.is-sel::after { content: ""; position: absolute; left: 50%; bottom: -1px; width: 16px; height: 8px; margin-left: -8px; background: #ffe27a; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
-.house-tab.is-shed { border-color: #ff6a6a; }
+.house-tab.is-over { border-color: #ff6a6a; }
 .house-tab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (max-width: 359px) { .house-tab .ht-ic { display: block; } .house-tab .ht-name b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .house-tab .ht-ic { width: 26px; height: 26px; } }
 
@@ -126,7 +126,6 @@
 .house .house-soc-inline { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 4px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: .9rem; font-weight: 800; }
 .house .house-soc-inline .bk { display: inline-flex; gap: 0; }
 .house .hr-cap { margin-left: auto; font-size: .82rem; font-weight: 800; line-height: 1.15; color: #fff; padding: 3px 9px; border-radius: 999px; background: #1e2a45; white-space: nowrap; }
-.house .hr-cap.is-bad { background: #e0344a; border: 1.5px solid #fff; }
 .house .house-rocker { width: 100%; }
 .house .hr-segs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px; border-radius: 14px; background: linear-gradient(#1a1f2b, #0f131b); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
 .house .hr-seg { position: relative; min-height: 44px; padding: 4px 6px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; color: #e8ecf8; font-size: .88rem; font-weight: 900; line-height: 1; touch-action: manipulation;
@@ -137,8 +136,7 @@
 .house .hr-seg.is-on.v1 { background: linear-gradient(180deg, #6ae67f, #2fae4a 50%, #1f8a3a); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 2px #fff, 0 0 10px 2px rgba(80, 255, 120, .5); }
 .house .hr-seg.is-on.v0 { background: linear-gradient(180deg, #ffd666, #e8a81e 50%, #b87c0a); color: #2a1a00; text-shadow: none; }
 .house .hr-seg.is-on.vn { background: linear-gradient(180deg, #c58bff, #8e4fd8 50%, #6a2fb0); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 2px #fff, 0 0 10px 2px rgba(178, 102, 255, .55); }
-.house .hr-seg.is-cancel { box-shadow: inset 0 0 0 2px #ff4d4d, 0 2px 0 #0b0e14; background: linear-gradient(180deg, #7a3236, #4d1519); animation: hs-nope .5s ease-out 1; }
-.house .hr-seg .x { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #e0344a; color: #fff; border: 2px solid #fff; font-style: normal; font-size: .875rem; font-weight: 900; }
+.house .hr-seg.is-no { opacity: .42; }
 .house .hr-seg:focus-visible { outline: 3px solid #ffe27a; outline-offset: 1px; }
 
 .house .house-soc { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border-radius: 999px; background: rgba(12, 18, 36, .84); border: 2px solid rgba(255, 255, 255, .85); color: #fff; font-size: .875rem; font-weight: 800; z-index: 1; pointer-events: none; }
@@ -294,7 +292,6 @@
 @keyframes hs-tap { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 45% { transform: translate(-50%, -62%) scale(.92); } 60% { transform: translate(-50%, -58%) scale(.84); } }
 @keyframes hs-pop { from { transform: translate(calc(var(--tx, 50%) * -1), calc(-100% - 12px)) scale(.7); opacity: 0; } }
 @keyframes hs-flash { 0% { opacity: .5; } 100% { opacity: 0; } }
-@keyframes hs-nope { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 
 /* reduced motion: the global kill-switch (style.css / art.css) stops animations + transitions; keep the one pop-in readable */
 @media (prefers-reduced-motion: reduce) {

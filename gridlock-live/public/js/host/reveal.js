@@ -16,7 +16,6 @@
   const { esc, eur, SLOTS, SLOT_ICON, ROLE } = GL;
   const ROLES = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
   const sum = (l) => l.reduce((a, b) => a + b, 0);
-  const mean = (l) => (l.length ? Math.round(sum(l) / l.length) : null);
   const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
   const meeple = (role, size) => A.meeple((ROLE[role] || ROLE.HOUSEHOLD).color, { size, shadow: true });
 
@@ -162,7 +161,7 @@
     }
     if (level === 3) {
       const l = { early: pub.repair[3], late: pub.repair[2] || null };
-      return { ...l, deals: day.dealCount, price: mean(day.prices.flat()), broken: sum(day.seen.map((x) => (x ? x.lost : 0))), booked: sum(day.seen.map((x) => (x ? x.booked : 0))), needed: sum(day.seen.map((x) => (x ? x.needed : 0))) };
+      return { ...l, deals: day.traded.n, price: day.traded.price, broken: sum(day.seen.map((x) => (x ? x.lost : 0))), booked: sum(day.seen.map((x) => (x ? x.booked : 0))), needed: sum(day.seen.map((x) => (x ? x.needed : 0))) };
     }
     const r = day.rounds;
     const players = sum(r.map((x) => x.bought - x.contract)); // the rest came from the factory with the contract
@@ -196,7 +195,7 @@
       const list = [late === null ? null : ['Level 2: at the last minute', late, eur(late), 'is-bad'], early === null ? null : ['Level 3: in advance', early, eur(early), 'is-good'], ['Own gas, in time', 70, '€70', ''], ['The robot shop', 120, '€120', '']].filter(Boolean);
       return `<h2>${early === null ? 'You made ' + many(x.deals, 'deal') : late !== null && early < late ? `Repairing in advance: ${eur(early)} instead of ${eur(late)}` : `A missing brick cost ${eur(early)} in advance`}</h2>
         <p class="rv-lead">What did the producers pay on average for one missing brick?</p>${bars(list, Math.max(...list.map((l) => l[1])))}
-        <div class="rv-tiles">${tile(many(x.deals, 'deal'), x.price === null ? 'on the board.' : `on the board, for ${eur(x.price)} on average.`)}${tile(`${x.booked} for ${x.broken}`, `bricks bought in advance by the Guardian, for ${many(x.broken, 'brick')} that broke down.${x.needed ? ` ${many(x.needed, 'brick')} of emergency power for €200 each.` : ''}`, x.needed ? 'is-bad' : 'is-good')}</div>`;
+        <div class="rv-tiles">${tile(many(x.deals, 'deal'), x.price === null ? 'on the board.' : `between players on the board, for ${eur(x.price)} on average.`)}${tile(`${x.booked} for ${x.broken}`, `bricks bought in advance by the Guardian, for ${many(x.broken, 'brick')} that broke down.${x.needed ? ` ${many(x.needed, 'brick')} of emergency power for €200 each.` : ''}`, x.needed ? 'is-bad' : 'is-good')}</div>`;
     }
     return `<h2>${x.trips ? `The cable tripped ${x.trips === 1 ? 'once' : `${x.trips} times`}` : 'The cable held, three times'}</h2>
       <table class="rv-table"><thead><tr><th>Round</th><th>Too much</th><th>Pairs bought</th><th>Result</th><th>Cost</th><th>Per person</th></tr></thead><tbody>${x.rounds.map((r, i) => `<tr><th>${SLOT_ICON[r.slot]} Round ${i + 1}</th><td>${r.actual}${r.actual > r.need ? ' (one more than forecast)' : ''}</td><td>${r.bought}</td><td>${r.trip ? '<b class="is-bad">tripped</b>' : r.spare ? `${r.spare} to spare` : 'exactly enough'}</td><td>${eur(r.cost)}</td><td>${eur(r.fee)}</td></tr>`).join('')}</tbody></table>

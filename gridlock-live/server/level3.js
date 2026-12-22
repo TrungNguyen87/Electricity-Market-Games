@@ -153,6 +153,11 @@ export class TradingDay {
     return null;
   }
 
+  /** The same for a new card on the board: there is only room for a few cards of one player. */
+  whyNotCard(a, s, side) {
+    return this.whyNot(a, s, side) || (this.mine(a, s, side).length >= L3.boardMax ? 'Three at a time is enough' : null);
+  }
+
   // ───────────── the board ─────────────
   /** Best counter-order for somebody who wants to `side` in slot s. The robot shop is always there to buy from. */
   best(s, side, notPid) {
@@ -175,7 +180,8 @@ export class TradingDay {
     if (no) return no;
     const b = this.best(slot, side, a.id);
     if (b && (side === 'buy' ? b.price <= price : b.price >= price)) return this.deal(a, b, now);
-    if (this.mine(a, slot, side).length >= L3.boardMax) return 'Three at a time is enough';
+    const full = this.whyNotCard(a, slot, side);
+    if (full) return full;
     this.orders.push({ id: this.nextId++, slot, side, pid: a.id, name: a.name, role: a.role, price, at: now });
     this.log(side === 'sell' ? '🏷️' : '🙋', a.name, `${side === 'sell' ? 'sells' : 'asks for'} ${AN[slot]} ${SLOT_NAMES[slot]} brick at €${price}`, 'info', { kind: 'list', slot, amount: price });
     return null;
@@ -463,11 +469,13 @@ export class TradingDay {
   // ───────────── what the screens show ─────────────
   view() {
     const g = this.onDuty(Math.min(3, this.open));
+    const traded = this.deals.filter((d) => d.sellerId !== SHOP.id); // between players: the robot shop always asks the same
     return {
       kind: 'trade', open: this.open, last: this.last, practice: this.practice, openedAt: this.openedAt, gateAt: this.gateAt, gasAt: this.gateAt === null ? null : this.gateAt - this.ms.gas, gasShut: this.gasShut, promise: this.promise, gas: GAS_FUEL, brickLeft: BATTERY_VALUE, shop: L3.shop, fee: L3.fee, tags: L3.prices,
       orders: this.orders.map(({ id, slot, side, pid, name, role, price }) => ({ id, slot, side, pid, name, role, price })),
       deals: this.deals.slice(-14).reverse().map(({ id, slot, price, buyer, seller, buyerRole, sellerRole }) => ({ id, slot, price, buyer, seller, buyerRole, sellerRole })),
-      prices: SLOTS4.map((s) => this.deals.filter((d) => d.slot === s && d.sellerId !== SHOP.id).slice(-24).map((d) => d.price)),
+      prices: SLOTS4.map((s) => traded.filter((d) => d.slot === s).slice(-24).map((d) => d.price)),
+      traded: { n: traded.length, price: traded.length ? Math.round(sum(traded.map((d) => d.price)) / traded.length) : null },
       totals: this.totals(), news: this.news ? { slot: this.news.slot, lines: this.news.lines } : null, dealCount: this.deals.length, duty: { id: g.id, name: g.name, human: g.human },
       seen: SLOTS4.map((s) => (s < this.open ? { lost: this.outage[s], booked: this.booked[s], needed: this.needed[s] } : null)), envelopes: this.envelopes(),
       producers: this.producers.map((a) => ({ id: a.id, name: a.name, human: a.human, pos: SLOTS4.map((s) => this.pos(a, s)), missing: this.pr.get(a.id).missing, spare: this.pr.get(a.id).spare })),
@@ -476,7 +484,7 @@ export class TradingDay {
 
   viewFor(a) {
     const mine = this.orders.filter((o) => o.pid === a.id).map(({ id, slot, side, price }) => ({ id, slot, side, price }));
-    const can = (s) => ({ whyBuy: this.whyNot(a, s, 'buy', false), whySell: this.whyNot(a, s, 'sell', false), whyAsk: this.whyNot(a, s, 'buy'), whyOffer: this.whyNot(a, s, 'sell') });
+    const can = (s) => ({ whyBuy: this.whyNot(a, s, 'buy', false), whySell: this.whyNot(a, s, 'sell', false), whyAsk: this.whyNotCard(a, s, 'buy'), whyOffer: this.whyNotCard(a, s, 'sell') });
     if (this.isProducer(a)) {
       const p = this.pr.get(a.id);
       return { mine, slots: SLOTS4.map((s) => ({ delta: p.delta[s], first: p.first[s], pos: this.pos(a, s), gasLeft: this.gasLeft(a, s), gas: p.gas[s], bought: p.bought[s], sold: p.sold[s], buyEur: p.buyEur[s], sellEur: p.sellEur[s], missing: p.missing[s], spare: p.spare[s], ...can(s) })) };

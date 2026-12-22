@@ -1,265 +1,184 @@
-// End-to-end: real server process, real WebSockets, 1 host + 7 phones playing all 4 levels.
-import { spawn } from 'node:child_process';
-import assert from 'node:assert/strict';
-import WebSocket from 'ws';
+// A complete game over the wire: a real server, one host and seven phones on real connections, all four levels, cards and the hunt.
+// The phones only know what the server tells them, just like in class. On the way one phone loses its connection, somebody comes in late,
+// and the host reloads the page.
+import { check, assert, total } from './kit.js';
+import { startServer, openRoom, until } from './net.js';
 
-const PORT = 4100 + Math.floor(Math.random() * 500);
-const srv = spawn('node', ['server/server.js'], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const url = `ws://127.0.0.1:${PORT}/ws`;
-
-function client(label) {
-  const c = { label, ws: null, state: null, me: null, errs: [], token: null, id: null };
-  c.open = () =>
-    new Promise((res) => {
-      c.ws = new WebSocket(url);
-      c.ws.on('open', res);
-      c.ws.on('message', (raw) => {
-        const m = JSON.parse(raw);
-        if (m.t === 'state') { c.state = m.pub; c.me = m.me; }
-        if (m.t === 'welcome') { c.token = m.token; c.id = m.id; }
-        if (m.t === 'host:ok') { c.code = m.code; c.hostToken = m.hostToken; }
-        if (m.t === 'err') c.errs.push(m.msg);
-      });
-    });
-  c.send = (o) => c.ws.send(JSON.stringify(o));
-  return c;
-}
-async function until(fn, ms = 20000, what = '') {
-  const t0 = Date.now();
-  while (Date.now() - t0 < ms) { if (fn()) return; await sleep(40); }
-  throw new Error('timeout waiting for ' + what);
-}
-
-let failed = false;
+const server = await startServer();
+const S4 = [0, 1, 2, 3];
 try {
-  await until(() => true);
-  await sleep(600);
-  const host = client('host');
-  await host.open();
-  host.send({ t: 'host:create' });
-  await until(() => host.code, 3000, 'room');
-  const code = host.code;
-  assert.match(code, /^[A-Z]{4}$/);
+  let host = await openRoom(server);
+  const { code } = host;
+  const PEOPLE = [['Sanne', 'HOUSEHOLD', 'fair'], ['Daan', 'HOUSEHOLD', 'dirty'], ['Noor', 'HOUSEHOLD', 'fair'], ['Bram', 'PRODUCER', 'generator'], ['Fatima', 'PRODUCER', 'fair'], ['Yusuf', 'PRODUCER', 'dirty'], ['Lotte', 'GUARDIAN', 'fair']];
+  const phones = await Promise.all(PEOPLE.map(([name, role]) => server.client(name).join(code, role)));
+  const cardOf = new Map(PEOPLE.map(([name, , card]) => [name, card]));
+  await until(() => host.pub.players.length === 7, 'seven players');
 
-  const roles = ['HOUSEHOLD', 'HOUSEHOLD', 'HOUSEHOLD', 'PRODUCER', 'PRODUCER', 'PRODUCER', 'GUARDIAN'];
-  const phones = [];
-  for (let i = 0; i < roles.length; i++) {
-    const p = client('p' + i);
-    await p.open();
-    p.send({ t: 'join', code, name: 'Bot' + i, role: roles[i] });
-    phones.push(p);
+  /** What does this player do now? One message, or nothing. Based only on what is on the phone. */
+  function think(pub, me, name) {
+    if (!me || me.pending) return null;
+    const { cards, day } = me;
+    if (cards) {
+      if (cards.open && !cards.chosen) return { t: 'card', card: cardOf.get(name) || 'fair' };
+      if (cards.canUse && !cards.armed && cards.card !== 'fair') return { t: 'use', on: true };
+      const hunt = pub.cards.hunt;
+      if (pub.phase === 'HUNT' && hunt && hunt.stage === 'point') {
+        const suspects = hunt.suspects.filter((x) => x.id !== me.id && !hunt.picks.some((p) => p.id === x.id));
+        if (me.role === 'GUARDIAN') return cards.left && suspects.length ? { t: 'inspect', id: suspects[0].id } : null;
+        return cards.pointed || !suspects.length ? null : { t: 'point', id: suspects[0].id };
+      }
+    }
+    if (pub.phase === 'PLAN') {
+      if (me.locked) return null;
+      if (me.role === 'PRODUCER') return S4.some((s) => me.gas[s] !== me.share[s]) ? { t: 'autofit' } : { t: 'lock', v: true };
+      if (me.role === 'GUARDIAN') {
+        const top = pub.market.demand.indexOf(Math.max(...pub.market.demand));
+        return pub.flag === top ? { t: 'lock', v: true } : { t: 'flag', slot: top };
+      }
+      if (me.fuseTrip) return { t: 'fuse:reset' };
+      if (pub.dayNo === 1) return me.hems.on ? { t: 'lock', v: true } : { t: 'hems', on: true, strategy: 'bill' };
+      return me.sched.bat[3] === -2 ? { t: 'lock', v: true } : { t: 'sched', ev0: 2, ev1: 0, laundry: 3, bat: [0, 0, 0, -2] };
+    }
+    const act = (kind, more) => ({ t: 'act', kind, ...more });
+    const now = pub.day;
+    if (!now || !day) return null;
+    if (pub.phase === 'LIVE' && now.dir) {
+      if (now.stage === 'own' && me.role === 'PRODUCER' && day.n === null) return act('choose', { n: name === 'Bram' ? 0 : 1 });
+      if (now.stage === 'help' && me.role === 'HOUSEHOLD' && !day.helped && now.price >= day.tag) return act('help');
+      if (now.stage === 'help' && day.onDuty && now.left > now.helps.length && !now.atLimit && Date.now() - now.priceAt > day.raiseMs + 200) return act('price');
+    }
+    if (pub.phase === 'TRADE' && now.open < 4) {
+      const s = now.open;
+      const x = day.slots[s];
+      if (me.role === 'PRODUCER' && x.pos < 0) return x.gasLeft ? act('gas', { slot: s }) : act('take', { slot: s, side: 'buy', price: 120 });
+      if (me.role === 'PRODUCER' && x.pos > 0 && !x.whyOffer) return act('offer', { slot: s, side: 'sell', price: 40 });
+      if (me.role === 'HOUSEHOLD' && !x.whyBuy && s < 3 && now.orders.some((o) => o.slot === s && o.side === 'sell' && o.price <= 40 && o.pid !== me.id)) return act('take', { slot: s, side: 'buy', price: 40 });
+      if (me.role === 'GUARDIAN' && !x.whyBuy && x.chance * 200 > 60 && now.orders.some((o) => o.slot === s && o.side === 'sell' && o.price <= 60)) return act('take', { slot: s, side: 'buy', price: 60 });
+    }
+    if (pub.phase === 'CABLE') {
+      if (now.stage === 'offer' && day.job && !day.offer) return act('offer', { price: day.job.cost + 20 });
+      if (now.stage === 'buy' && day.onDuty) return now.wish === now.need + 1 ? act('buy') : act('wish', { n: now.need + 1 });
+    }
+    return null;
   }
-  await until(() => host.state && host.state.players.length === 7, 3000, '7 players');
-  console.log('  ✓ 7 phones joined room', code);
-
-  // security: a player socket cannot drive host controls
-  phones[0].send({ t: 'h:next' });
-  await sleep(300);
-  assert.equal(host.state.phase, 'LOBBY', 'player must not be able to start the game');
-  console.log('  ✓ players cannot use host commands');
-
-  // wrong code
-  const stray = client('stray'); await stray.open(); stray.send({ t: 'join', code: 'ZZZZ', name: 'x' });
-  await until(() => stray.errs.length, 2000, 'bad code error');
-  console.log('  ✓ unknown room code rejected');
-
-  assert.equal(host.state.settings.auto, false, 'auto-advance defaults to false');
-  host.send({ t: 'h:setting', key: 'auto', value: true });
-  host.send({ t: 'h:setting', key: 'planSec', value: 20 });
-  host.send({ t: 'h:setting', key: 'liveSlotSec', value: 6 });
-  host.send({ t: 'h:setting', key: 'intradaySec', value: 15 });
-  host.send({ t: 'h:setting', key: 'gopacsSec', value: 15 });
-  host.send({ t: 'h:next' }); // start
-  await until(() => host.state.phase === 'BRIEF' && host.state.level === 1, 3000, 'level 1 brief');
-
-  const act = (p, o) => p.send(o);
-  const by = (r) => phones.filter((p, i) => roles[i] === r);
-  const batPhone = by('HOUSEHOLD')[2]; // the third household plays with the battery at level 1 (UI v2 wire protocol)
-  let lateJoined = false;
-  const everyone = () => (lateJoined && lateJoined.me && !lateJoined.me.pending ? [...phones, lateJoined] : phones);
-  let reconnectDone = false;
-  const seen = new Set();
-
-  for (let level = 1; level <= 4; level++) {
-    await until(() => host.state.phase === 'BRIEF' && host.state.level === level, 5000, `L${level} brief`);
-    host.send({ t: 'h:next' });
-    await until(() => host.state.phase === 'PLAN', 3000, 'PLAN');
-    seen.add('PLAN');
-    await sleep(150);
-    // smart household spreads loads across cheap slots while phones[1] stays naive, producers auto-fit, guardian predicts
-    if (level !== 2) {
-      act(by('HOUSEHOLD')[0], { t: 'sched', ev0: 2, ev1: 0, laundry: 1 });
-      by('PRODUCER').forEach((p) => act(p, { t: 'autofit' }));
-      act(by('GUARDIAN')[0], { t: 'predict', slot: 3 });
-    }
-    await sleep(200);
-    if (level !== 2) assert.ok(phones[0].me.est !== undefined && phones[0].me.est < phones[0].me.naive, 'smart household sees savings');
-    else assert.equal(phones[0].me.sched.hems, 'trader', 'level 2 plan is prepared automatically');
-    if (level === 1) {
-      // ── UI v2: battery + Meterkast fuse over the wire ──
-      const hh = batPhone;
-      assert.equal(hh.me.fuseMax, 3, 'me.fuseMax is sent to households');
-      assert.deepEqual(hh.me.sched.bat, [0, 0, 0, 0], 'a fresh plan already carries bat zeros');
-      // A) An overloaded plan trips the fuse, preserves the prior plan, and cuts power.
-      const previous = JSON.stringify(hh.me.sched);
-      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2, bat: [-1, 0, 1, -1], hems: null });
-      await until(() => hh.me.fuseTrip, 3000, 'fuse trip echoed back');
-      assert.deepEqual(hh.me.fuseTrip, { slot: 2, attempt: 4 });
-      assert.equal(JSON.stringify(hh.me.sched), previous);
-      assert.deepEqual(hh.me.loads, [0, 0, 0, 0]);
-      assert.ok(hh.errs.length > 0, 'overload reports an error');
-      act(hh, { t: 'fuse:reset' });
-      await until(() => !hh.me.fuseTrip, 3000, 'manual fuse reset');
-      assert.deepEqual(hh.me.loads, hh.me.plan.grid);
-      hh.errs.length = 0;
-      console.log('  ✓ overload trips fuse, preserves plan, cuts power and resets over WebSocket');
-      // B) a stale OLD-style message (no bat, no hems) still works and resets the battery plan
-      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2 });
-      await until(() => hh.me.sched.ev[0] === 2 && hh.me.sched.ev[1] === 1 && hh.me.sched.laundry === 2, 3000, 'old-style sched applied');
-      assert.deepEqual(hh.me.sched.bat, [0, 0, 0, 0]);
-      assert.deepEqual(hh.me.plan.bat, [0, 0, 0, 0]);
-      assert.deepEqual(hh.me.loads, [1, 2, 3, 1]);
-      assert.equal(hh.errs.length, 0, 'old-style message is not an error: ' + hh.errs);
-      console.log('  ✓ stale old-style {t:"sched",ev0,ev1,laundry} still works (bat defaults to zeros)');
-      // C) malformed bat / hems from a hostile client are normalised, not rejected, and never crash the server
-      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2, bat: [-1, 'x', {}, 1], hems: 'evil' });
-      await until(() => hh.me.sched.bat[0] === -1, 3000, 'malformed bat normalised');
-      assert.deepEqual(hh.me.sched.bat, [-1, 0, 0, 1]);
-      assert.equal(hh.me.sched.hems, null);
-      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2, bat: 'nope', hems: { x: 1 } });
-      await until(() => hh.me.sched.bat[0] === 0, 3000, 'non-array bat becomes zeros');
-      assert.equal(hh.errs.length, 0);
-      console.log('  ✓ malformed bat/hems over the wire are normalised (no error, no crash)');
-      // D) the plan we actually play with for the rest of the day
-      act(hh, { t: 'sched', ev0: 2, ev1: 1, laundry: 2, bat: [-1, 1, 0, -1], hems: 'price' });
-      await until(() => hh.me.sched.hems === 'price', 3000, 'final bat plan');
-    }
-    // mid-game reconnect of a phone using its token
-    if (level === 2 && !reconnectDone) {
-      const p = phones[1];
-      p.ws.terminate();
-      await sleep(200);
-      const q = client('re'); await q.open();
-      q.send({ t: 'join', code, name: 'whatever', token: p.token });
-      await until(() => q.me && q.me.id === p.id, 3000, 'reconnect same identity');
-      phones[1] = q; q.token = p.token;
-      reconnectDone = true;
-      console.log('  ✓ phone reconnected with token and kept its identity');
-    }
-    if (level === 3 && !lateJoined) {
-      const l = client('late'); await l.open();
-      l.send({ t: 'join', code, name: 'Latecomer' });
-      await until(() => l.me && l.me.pending, 3000, 'pending late joiner');
-      act(l, { t: 'assist' });
-      lateJoined = l;
-      console.log('  ✓ late joiner is held until next level');
-    }
-    everyone().forEach((p) => act(p, { t: 'lock', v: true }));
-    await until(() => host.state.phase === 'CLEARING', 5000, 'CLEARING');
-    seen.add('CLEARING');
-    assert.equal(host.state.market.final, true);
-    if (level === 1) {
-      const hh = batPhone;
-      await until(() => hh.state.phase === 'CLEARING' && hh.me.soc === 1, 3000, 'battery ends the day where the plan left it');
-      const fuse = host.state.ticker.find((e) => e.kind === 'fuse');
-      assert.ok(fuse, 'ticker reports the tripped Meterkast');
-      assert.ok(Number.isInteger(fuse.id) && fuse.slot === 2 && fuse.amount === 1 && fuse.actor === hh.me.name, JSON.stringify(fuse));
-      const ids = host.state.ticker.map((e) => e.id);
-      assert.ok(ids.every((x, i) => i === 0 || x < ids[i - 1]), 'ticker ids strictly decrease newest-first: ' + ids);
-      assert.deepEqual(host.state.hems, { price: 1, self: 0, trader: 0, manual: 2, total: 3 });
-      const row = host.state.plans.hh.find((x) => x.id === hh.id);
-      assert.equal(row.hems, 'price');
-      assert.deepEqual(row.bat, [-1, 1, 0, -1]);
-      assert.equal(hh.state.plans, undefined, 'plans stay host-only');
-      assert.deepEqual(hh.state.hems, host.state.hems, 'phones get the HEMS counts too');
-      console.log('  ✓ day-ahead: fuse ticker entry (kind/slot/amount/id), pub.hems counts, plans.hh hems+bat, soc = socEnd');
-    }
-    host.send({ t: 'h:next' });
-
-    if (level >= 3) {
-      await until(() => host.state.phase === 'INTRADAY', 3000, 'INTRADAY');
-      seen.add('INTRADAY');
-      await sleep(200);
-      // any producer with a hole buys the cheapest listing
-      for (const p of by('PRODUCER')) {
-        const holes = p.me.holes || [];
-        holes.forEach((h, s) => {
-          if (h > 0) {
-            const l = host.state.listings.filter((x) => x.slot === s).sort((a, b) => a.price - b.price)[0];
-            if (l) act(p, { t: 'buy', id: l.id });
-          }
-        });
+  const last = new Map(); // nobody sends the same thing twice in a row for the same screen
+  let sentAt = 0;
+  /** The next message of this phone, or null when it has nothing to do (any more) on this screen. */
+  const wish = (c) => {
+    const { pub, me } = c;
+    const m = think(pub, me, c.name);
+    const key = m && JSON.stringify([m, pub.phase, pub.dayNo, pub.day && [pub.day.slot, pub.day.stage, pub.day.round, pub.day.open], me.day]);
+    return m && last.get(c.name) !== key ? { m, key } : null;
+  };
+  const wake = (c) => {
+    c.onState = () => {
+      const w = wish(c);
+      if (!w) return;
+      last.set(c.name, w.key);
+      sentAt = Date.now();
+      c.send(w.m);
+    };
+    if (c.pub) c.onState();
+  };
+  phones.forEach(wake);
+  const press = () => host.send({ t: 'h:next' });
+  const online = () => phones.filter((c) => c.closed === null);
+  /** The host presses the big button as soon as nobody has anything left to do, until this phase. */
+  async function on(level, phase) {
+    const there = (c) => c.pub.phase === phase && c.pub.level === level;
+    let pressed = 0;
+    await until(() => {
+      if (there(host)) return online().every(there);
+      const now = Date.now();
+      if (now - sentAt > 320 && now - pressed > 320) { // two rounds of news later
+        press();
+        pressed = now;
       }
-      act(by('GUARDIAN')[0], { t: 'prebuy', slot: 3 });
-      await sleep(200);
-      everyone().forEach((p) => act(p, { t: 'lock', v: true }));
-    }
-    if (level === 4) {
-      await until(() => ['GOPACS', 'LIVE'].includes(host.state.phase), 5000, 'GOPACS/LIVE');
-      if (host.state.phase === 'GOPACS') {
-        seen.add('GOPACS');
-        act(by('GUARDIAN')[0], { t: 'bounty', v: 100 });
-        await sleep(200);
-        everyone().forEach((p) => act(p, { t: 'lock', v: true }));
-      }
-    }
-    if (level >= 2) {
-      await until(() => host.state.phase === 'LIVE', 8000, 'LIVE');
-      seen.add('LIVE');
-      let helped = 0;
-      const t0 = Date.now();
-      while (host.state.phase === 'LIVE' && Date.now() - t0 < 40000) {
-        const lv = host.state.live;
-        if (lv && lv.active && Math.abs(lv.res) >= 1) {
-          for (const p of [...by('PRODUCER'), ...by('HOUSEHOLD')]) { act(p, { t: 'assist' }); helped++; }
-        }
-        await sleep(120);
-        if (level === 2 && host.state.phase === 'LIVE') {
-          const current = host.state.live.slot;
-          host.send({ t: 'h:next' });
-          await until(() => host.state.phase !== 'LIVE' || host.state.live.slot !== current, 3000, 'next live slot');
-        }
-      }
-      assert.ok(host.state.slotLog.length === 4, 'all 4 slots settled, got ' + host.state.slotLog.length);
-      console.log(`  ✓ level ${level} live delivery done (${helped} assist taps, ${host.state.slotLog.filter((s) => s.blackout).length} blackouts)`);
-    }
-    await until(() => host.state.phase === 'RESULTS', 8000, 'RESULTS');
-    seen.add('RESULTS');
-    assert.ok(Object.keys(host.state.results).length >= 3);
-    for (const p of phones) assert.ok(Number.isFinite(p.me.total), 'finite totals');
-    if (level === 1) {
-      const h = phones[0];
-      assert.ok(h.state.results[h.id].stars >= 2, 'smart household earned stars at L1');
-      const r = batPhone.state.results[batPhone.id];
-      assert.equal(r.fuseTrips, 1, 'results report the fuse trip');
-      assert.ok(r.notes.some((n) => /^Battery:/.test(n)) && r.notes.some((n) => /Fuse trips: 1/.test(n)), r.notes.join(' | '));
-      assert.equal(h.state.results[h.id].fuseTrips, 0);
-    }
-    console.log(`  ✓ level ${level} complete: ${host.state.levelName}`);
-    host.send({ t: 'h:next' });
+      return false;
+    }, `${phase} of level ${level}`, 60000);
   }
-  await until(() => host.state.phase === 'FINAL', 5000, 'FINAL');
-  for (const ph of ['PLAN', 'CLEARING', 'INTRADAY', 'LIVE', 'RESULTS']) assert.ok(seen.has(ph), 'saw ' + ph);
-  assert.ok(lateJoined.me && !lateJoined.me.pending, 'late joiner became a full player');
-  console.log('  ✓ reached FINAL; phases seen:', [...seen].join(', '));
 
-  host.send({ t: 'h:reset' });
-  await until(() => host.state.phase === 'LOBBY', 3000, 'reset');
-  console.log('  ✓ host reset back to lobby');
+  console.log('a complete game over the wire');
+  host.send({ t: 'h:setting', key: 'pace', value: 0.5 });
+  await until(() => host.pub.settings.pace === 0.5, 'the pace');
+  press();
 
-  // host resume after refresh
-  const h2 = client('host2'); await h2.open();
-  h2.send({ t: 'host:resume', code, hostToken: host.hostToken });
-  await until(() => h2.state && h2.state.code === code, 3000, 'host resume');
-  const h3 = client('host3'); await h3.open();
-  h3.send({ t: 'host:resume', code, hostToken: 'nope' });
-  await until(() => h3.errs.length, 3000, 'bad host token');
-  console.log('  ✓ host can resume; wrong host token is refused');
-  console.log('\nsimulate: ALL GOOD');
+  await check('Level 1: two days, the HEMS on day 2, and everybody saves money', async () => {
+    await on(1, 'RESULTS');
+    const homes = phones.filter((c) => c.me.role === 'HOUSEHOLD');
+    assert.equal(homes.length, 3);
+    for (const c of homes) assert.ok(c.me.scores[1].points > 20, `${c.name}: ${c.me.scores[1].points} points`);
+    assert.ok(host.pub.days.length === 2 && host.pub.days.every((d) => d.price.every((p) => [0, 10, 90, 100].includes(p))));
+    assert.ok(homes.every((c) => c.me.hems.on), 'every home let the HEMS plan day 2');
+  });
+  await check('Level 2: a phone loses its connection, and comes back in the same seat', async () => {
+    await on(2, 'LIVE');
+    const lost = phones[1];
+    lost.ws.terminate();
+    await until(() => host.pub.players.find((p) => p.id === lost.id).connected === false, 'the empty seat');
+    const back = await server.client(lost.name).join(code, 'GUARDIAN', lost.token);
+    assert.equal(back.id, lost.id);
+    assert.equal(back.me.role, 'HOUSEHOLD', 'the seat keeps its role');
+    phones[1] = back;
+    wake(back);
+    await on(2, 'RESULTS');
+    const { day } = host.pub;
+    assert.equal(day.days.length, 4);
+    for (const d of day.days.filter((x) => x.dir)) assert.equal(d.started + d.helps + d.emergency + d.dark, d.need, 'every problem got solved, or the lights went out');
+    assert.ok(day.days.some((d) => d.helps > 0) && day.days.some((d) => d.started > 0));
+  });
+  let late;
+  await check('Level 3: people trade, and somebody who comes in late waits for the next level', async () => {
+    await on(3, 'TRADE');
+    late = await server.client('Late').join(code, 'PRODUCER');
+    assert.equal(late.me.pending, true);
+    wake(late);
+    await on(3, 'RESULTS');
+    assert.ok(host.pub.day.traded.n > 3, `${host.pub.day.traded.n} deals`);
+    assert.ok(host.pub.day.seen.every(Boolean), 'all four envelopes were opened');
+    assert.ok(host.pub.repair[3].eur / host.pub.repair[3].bricks < 200);
+  });
+  await check('the host reloads the page, and is back in the same room', async () => {
+    const again = await server.client('host').open();
+    again.send({ t: 'host:resume', code, hostToken: host.hostToken });
+    await until(() => again.pub && again.pub.phase === 'RESULTS', 'the same screen');
+    host.ws.close();
+    again.hostToken = host.hostToken;
+    host = again;
+  });
+  await check('Level 4: three rounds, everybody pays the grid fee, and the late player plays along', async () => {
+    await on(4, 'RESULTS');
+    assert.equal(late.me.pending, false);
+    const { rounds } = host.pub.day;
+    assert.equal(rounds.length, 3);
+    assert.ok(rounds.every((r) => r.bought >= r.need && !r.trip), `one spare pair is always enough: ${JSON.stringify(rounds)}`);
+    for (const c of phones) assert.equal(total(c.me.scores[4].bank.lines.filter((l) => l.k === 'fee').map((l) => l.eur)), -total(rounds.map((r) => r.fee)), c.name);
+  });
+  await check('the winner is the richest player, and every bank statement adds up', async () => {
+    await on(4, 'FINAL');
+    await until(() => phones.every((c) => c.pub.phase === 'FINAL'), 'the podium on every phone');
+    for (const c of phones) {
+      assert.equal(c.me.bank, 1000 + total(Object.values(c.me.scores).flatMap((s) => s.bank.lines.map((l) => l.eur))), c.name);
+      assert.equal(host.pub.players.find((p) => p.id === c.id).bank, c.me.bank);
+    }
+    const cards = (c) => Object.values(c.me.scores).map((s) => s.card.id);
+    assert.ok(cards(phones[1]).every((x) => x === 'dirty') && cards(phones[0]).every((x) => x === 'fair'));
+    assert.ok(Object.values(phones[1].me.scores).some((s) => s.card.tricks > 0), 'the cheat did use a trick');
+  });
+  await check('nobody was refused for a strange reason', () => {
+    const odd = phones.concat(late).flatMap((c) => c.errors.map((e) => `${c.name}: ${e.msg}`)).filter((m) => !/faster|Too late|Not now|nothing left|not missing|full power|gate|closed|Give people|settled|The hunt is over/.test(m));
+    assert.deepEqual(odd, []);
+  });
+  await check('back to the lobby: same people, a new game', async () => {
+    host.send({ t: 'h:reset' });
+    await until(() => host.pub.phase === 'LOBBY', 'the lobby');
+    assert.equal(host.pub.players.length, 8);
+    assert.ok(host.pub.players.every((p) => p.bank === 1000));
+    assert.equal(server.errors, '');
+  });
 } catch (e) {
-  failed = true;
-  console.error('\nsimulate FAILED:', e.stack || e.message);
+  process.exitCode = 1;
+  console.error(`  ✗ ${e.stack}\n${server.errors.slice(0, 800)}`);
+} finally {
+  server.stop();
 }
-srv.kill();
-process.exit(failed ? 1 : 0);

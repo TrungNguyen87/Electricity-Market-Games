@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { Game } from './engine.js';
+import { BUNDLES, ENGINE } from './bundles.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, '..', 'public');
@@ -36,14 +37,6 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
 };
 
-const BUNDLES = {
-  '/bundle/host.css': ['css/style.css', 'css/art.css', 'css/parts.css', 'css/host-board.css', 'css/host-floor.css', 'css/host-levels.css', 'css/reveal.css', 'css/host-demo.css'],
-  '/bundle/host.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/parts.js', 'js/host/fit.js', 'js/host/board.js', 'js/host/floor.js', 'js/host/levels.js', 'js/host/reveal.js', 'js/host/demo.js', 'js/host.js'],
-  '/bundle/player.css': ['css/style.css', 'css/art.css', 'css/parts.css', 'css/phone-common.css', 'css/house.css', 'css/yard.css', 'css/desk.css', 'css/levels.css', 'css/cards.css', 'css/tutorial.css'],
-  '/bundle/player.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/parts.js', 'js/views/common.js', 'js/views/household.js', 'js/views/producer.js', 'js/views/guardian.js', 'js/views/cards.js', 'js/views/level2.js', 'js/views/level3.js', 'js/views/level4.js', 'js/views/tutorial.js', 'js/player.js'],
-};
-// The rules of the game, without the server. The host screen runs them in the browser for "Show a phone" (js/host/demo.js).
-const ENGINE = ['engine.js', 'rules.js', 'market.js', 'hems.js', 'cards.js', 'level2.js', 'level3.js', 'level4.js', 'results.js', 'random.js'];
 const bundleCache = new Map();
 
 function getBundle(pathname) {
@@ -335,7 +328,7 @@ function hostAction(ws, g, m) {
 
 function playerAction(ws, g, id, m) {
   const p = g.players.get(id);
-  if (!p) return send(ws, { t: 'err', fatal: true, msg: 'You were removed from the room', gone: true });
+  if (!p) return dismiss(rooms.get(g.code), ws);
   if (m.t === 'role') {
     g.setRole(id, String(m.role)); // during a level the player keeps the seat; the new role starts at the next level
     return;
@@ -345,6 +338,13 @@ function playerAction(ws, g, id, m) {
   const err = g.play(a, m);
   if (err) send(ws, { t: 'err', msg: err });
   g.touch();
+}
+
+/** Somebody whom the host removed: the phone says why, and goes back to the join form. */
+function dismiss(r, ws) {
+  send(ws, { t: 'err', fatal: true, msg: 'The host removed you from the room', gone: true });
+  r.sockets.delete(ws);
+  ws.ctx = null;
 }
 
 // ───────────────────────── loops ─────────────────────────
@@ -357,7 +357,8 @@ function broadcast(r) {
   for (const ws of r.sockets) {
     if (!ws.ctx) continue;
     if (ws.ctx.kind === 'host') send(ws, { t: 'state', pub, host: true, code: g.code });
-    else send(ws, { t: 'state', pub: slim, me: g.privateView(ws.ctx.id) });
+    else if (g.players.has(ws.ctx.id)) send(ws, { t: 'state', pub: slim, me: g.privateView(ws.ctx.id) });
+    else dismiss(r, ws);
   }
   r.sent = g.version;
 }
