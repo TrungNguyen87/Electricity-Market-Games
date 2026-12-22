@@ -211,7 +211,7 @@
     }
     return `<h2>${x.trips ? `The cable switched off ${times(x.trips)}` : 'The cable held, three times'}</h2>
       <table class="rv-table"><thead><tr><th>Round</th><th>Too much</th><th>Pairs bought</th><th>Result</th><th>Cost</th><th>Per person</th></tr></thead><tbody>${x.rounds.map((r, i) => `<tr><th>${SLOT_ICON[r.slot]} Round ${i + 1}</th><td>${r.actual}${r.actual > r.need ? ' (one more than forecast)' : ''}</td><td>${r.bought}</td><td>${r.trip ? '<b class="is-bad">switched off</b>' : r.spare ? `${r.spare} to spare` : 'exactly enough'}</td><td>${eur(r.cost)}</td><td>${eur(r.fee)}</td></tr>`).join('')}</tbody></table>
-      <div class="rv-tiles">${tile(eur(x.cost), 'for help, because one cable is too thin.')}${tile(eur(x.fee), 'is what every one of you paid for that, with the grid fee.', 'is-bad')}${x.pair === null ? '' : tile(eur(x.pair), `for an average pair. The factory asks ${eur(x.contract)}.`)}</div>`;
+      <div class="rv-tiles">${tile(eur(x.cost), 'for help, because one cable is too thin.')}${tile(eur(x.fee), 'is what every one of you paid for that, with the grid fee.', 'is-bad')}${x.pair === null ? '' : tile(eur(x.pair), `for an average pair of two players. The factory asks ${eur(x.contract)}.`)}</div>`;
   }
 
   // ───────────── what did the secret cards pay? ─────────────
@@ -228,6 +228,7 @@
     else if (fair.n && dirty.n) parts.push(dirty.avg > fair.avg ? `This time cheating paid: ${eur(dirty.avg - fair.avg)} more than playing fair. The others paid for it.` : `This time cheating did not pay: ${dirty.avg === fair.avg ? 'just as much as' : `${eur(fair.avg - dirty.avg)} less than`} playing fair.`);
     if (s.honest) parts.push(`The tricks cost every honest player <b>${eur(s.honest)}</b>${s.collapses ? `: the lights went out ${times(s.collapses)}` : ''}.`);
     if (dirty.n) parts.push(s.caught ? `${many(s.caught, 'cheat was', 'cheats were')} caught.` : 'Nobody was caught.');
+    parts.push('<small>These are the homes and the producers, without the Guardians.</small>');
     return { list, best: best && best.id, verdict: parts.join(' ') };
   }
   function paidHtml(pub, cls = '') {

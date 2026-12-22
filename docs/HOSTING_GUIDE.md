@@ -1,14 +1,15 @@
-# GridLock Live – Hosting, Deployment & Facilitation Guide
+# Hosting GridLock Live
 
-Players join on **their phones**; the facilitator ("master") runs the **host screen** on a laptop connected to a projector/TV and guides the session.
+Where does the game run, and how do phones find it? This page is for the person who installs the game. The teacher only needs
+**[HOW_TO_START.md](./HOW_TO_START.md)** and the **[guides per level](./tutorials/README.md)**.
 
 ```
- phones (7–30)  ──┐                              ┌── Host screen  /host   (laptop → projector)
- http(s)://server/join/ABCD   ── Node server ─────┘      facilitator controls + script
-                              (rules, timers, scores; WebSocket on /ws)
+ phones (1 to 30)  ──┐                              ┌── the big screen  /host   (laptop → projector)
+ http(s)://server/join/ABCD   ── one Node server ───┘
+                              (rules, clocks, points; WebSocket on /ws)
 ```
 
-Everything lives in `gridlock-live/`. No build step, no database. Needs **Node ≥ 18**.
+Everything is in `gridlock-live/`. No build step, no database. It needs **Node 18 or newer**.
 
 ---
 
@@ -23,14 +24,8 @@ npm start
 The console prints the host URL and your LAN address(es), e.g. `Players (LAN): http://192.168.1.20:3000`.
 Open **http://localhost:3000/host** on the laptop. The host screen shows a QR code and a 4‑letter room code. Phones scan the QR (or open the address and type the code).
 
-Run the automated checks any time: `npm test` (unit tests, HEMS tests, jargon lint, reveal tests, wire tests, and a full 4‑level simulated game).
-
-### Facilitator Controls at a Glance
-- **🎭 Demo Roles:** Interactive phone simulator in the lobby to demonstrate Household, Producer, and Guardian live before Level 1.
-- **CPU players:** Add computer-controlled players by role; households respond to prices and producers commit gas.
-- **Auto-advance (off by default):** Unchecked by default so the host controls classroom pacing; toggle it on anytime for a hands-off flow.
-- **Adaptive Scaling:** Afternoon sunshine covers every household's home and laundry, including CPU households. Additional EV or battery charging can exhaust it, dispatching committed gas or causing imports.
-- **Replay & Inspect:** Replay any level (**↺ Replay level** / **🎭 Pick roles**) from Market Cleared or Results, and inspect **📊 Load & Prices**, **⚖️ Price Settlement**, and **👤 Inspect Players** after each round.
+Does everything work? `npm test` runs all tests in about 20 seconds. `npm run play` plays a whole game in seven real browsers (about 2 minutes; it needs Playwright with
+Chromium).
 
 ## 2. Choose a hosting option
 
@@ -39,33 +34,31 @@ Run the automated checks any time: `npm test` (unit tests, HEMS tests, jargon li
 | **A. Local network / phone hotspot** | Classroom, workshop, no internet needed | Same Wi‑Fi as the laptop | ★ | Cheapest, most reliable if Wi‑Fi allows device‑to‑device traffic |
 | **B. Tunnel (Cloudflare Tunnel / ngrok)** | Quick public HTTPS link from your laptop | Any internet | ★★ | Laptop must stay on; good for hybrid/remote groups |
 | **C. VPS + Docker + Caddy** | Recurring use, own domain, HTTPS | Any internet | ★★★ | Full control, a few € per month |
-| **D. PaaS (Render / Fly.io / Railway)** | No server admin | Any internet | ★★ | Use a plan that does **not** sleep and **one** instance (see §7) |
+| **D. PaaS (Render / Fly.io / Railway)** | No server admin | Any internet | ★★ | Use a plan that does **not** sleep and **one** instance (see §6) |
 
 ### Option A – Local network (recommended for a live class)
 
 1. Connect the laptop and all phones to the **same Wi‑Fi**. If venue/guest Wi‑Fi isolates devices ("client isolation"), use a **phone hotspot** instead: turn on a hotspot on a spare phone, connect the laptop and the players to it.
 2. On the laptop: `npm start`. Note the `Players (LAN)` address.
 3. Allow inbound connections to port 3000 if the OS asks (Windows Defender Firewall → "Allow access"; Linux: `sudo ufw allow 3000/tcp`).
-4. Open `http://localhost:3000/host`. The QR code uses the LAN address automatically. If it picked the wrong network adapter, click **"Phones can't connect? Change the address"** and type the right one, or start with `PUBLIC_URL=http://192.168.1.20:3000 npm start`.
-5. Limitation: plain `http` on a LAN means the browser can't hold a screen wake‑lock. Ask players to set **Auto‑lock = Never** during the game (phones that sleep reconnect automatically and keep their seat, but they miss live moments).
+4. Open `http://localhost:3000/host`. The QR code uses the LAN address by itself. Is it the wrong network? Click **🔧 Other address**: it lists all addresses of the laptop. Or start with `PUBLIC_URL=http://192.168.1.20:3000 npm start`.
+5. Plain `http` on a local network means that the page cannot keep the phone awake. Ask players to switch **Auto-lock** off during the game. A phone that fell asleep comes back by itself and keeps its seat.
 
 ### Option B – Tunnel from your laptop
 
-```bash
-npm start                                     # terminal 1
-cloudflared tunnel --url http://localhost:3000   # terminal 2 – prints https://<random>.trycloudflare.com
-# or: ngrok http 3000
-
-.\bin\cloudflared.exe tunnel --url http://localhost:3000
-```
-
-Start the server with the public address so the QR code is right:
+One command makes a public address, starts the game with that address in the QR code, and checks that it really works:
 
 ```bash
-PUBLIC_URL=https://<random>.trycloudflare.com npm start
+npm run start:public
 ```
 
-WebSockets work through both tools. Open `https://<random>…/host` on the laptop.
+It uses `cloudflared` ([how to install it](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/)). The program may also stand in the folder `bin/` of this
+repository. Without it, or when Cloudflare does not answer, the command tries a tunnel over `ssh` with tunnl.gg. `TUNNEL=tunnl` goes there at once.
+
+You (the host) open `http://localhost:3000/host` on the laptop; the phones use the public address, on any network. The laptop has to stay on. For a fixed address of your own:
+`CLOUDFLARE_TUNNEL_TOKEN=… PUBLIC_URL=https://game.example.com npm run start:public`.
+
+By hand it works too, for example with ngrok: start the tunnel first, and then the game with `PUBLIC_URL=https://<your address> npm start`.
 
 ### Option C – VPS with Docker + Caddy (HTTPS, own domain)
 
@@ -126,64 +119,53 @@ Common rules: **one instance only** (rooms live in that process's memory), **nev
 | `MAX_PLAYERS` | `30` | Players per room |
 | `ROOM_TTL_HOURS` | `8` | Idle empty rooms are deleted after this |
 
-## 4. Before the session – checklist
+## 4. The lesson itself
 
-- [ ] Server running; `http(s)://…/healthz` answers.
-- [ ] Open `/host` on the projector laptop; browser full‑screen (F11), zoom 100–125 %.
-- [ ] Test with your own phone: scan the QR, join, then remove yourself with ✕ on the host screen.
-- [ ] Laptop on power, sleep disabled, notifications off.
-- [ ] Decide timings (lobby → ⏱ Timings): defaults are 90 s planning, 60 s intraday, 40 s congestion, 15 s per live slot. Add ~30 s per phase for first‑time groups.
-- [ ] Plan the team: about **3 Households : 3 Producers : 1 Guardian**. Smaller groups are fine: robots play missing roles.
-- [ ] Do **not** open the game on two host screens for the same room; refresh is fine (the host reconnects with its stored token).
+Everything about the lesson is somewhere else, so it is written down only once:
 
-## 5. Run of show (≈ 60–75 min for 4 levels)
-
-| Time | Step | Facilitator does |
-|---|---|---|
-| 0–5 | **Lobby** | Show QR + code. Wait for green dots. Click role chips to balance the team. Read the lobby script in the side panel. **START GAME** |
-| each level | **Briefing** | Read the level script aloud; players read their own role card. **Start level** when phones show the briefing |
-| 5–8 | **Plan (day‑ahead)** | Narrate bucket prices moving. Use **+30 s** if needed. Early finish: when everyone shows 🔒 the phase advances |
-| 2 | **Market result** | Ask the script's question: *"Who set the price?"* Celebrate savings, point at idle gas |
-| L3+ 3–4 | **Intraday** | Read the radar alert. Encourage price competition between sellers |
-| L4 3 | **Grid congestion** | Ask the Guardian to explain the bounty; watch pipes turn from red to green |
-| L2+ 2–3 | **Live delivery** | Don't talk over it. Read the ticker out loud after each slot |
-| 5 | **Results** | Debrief with the script question, then the next level |
-| 5 | **Final podium** | Key take‑aways, **Back to lobby** to replay with swapped roles |
-
-Controls (right panel): **Next/Skip** (phase action), **Pause/Resume**, **+30 s / −10 s**, **Announce** (message in the ticker), **Replay level**, **Level 1‑4 jump**, **Auto‑advance** (turn off for fully manual pacing). Below the controls the **Facilitator** card changes with every phase: *say / ask / tip*.
-
-Tips: keep the first level slow – it teaches the one idea everything else builds on (*the last brick sets the price*). Ask Households to talk to each other during planning; the herd effect (everyone moves to the sunny slot) is the lesson. In Level 2 do **not** warn about the cloud.
-
-## 6. Troubleshooting
-
-| Symptom | Cause / fix |
+| | |
 |---|---|
-| Phone says "No room XXXX" | Wrong code, or server restarted (rooms are in memory). Restart the room from `/host`, players re‑scan |
-| QR opens `localhost` or a wrong IP | Start with `PUBLIC_URL=…` or use **Change the address** on the host lobby |
-| Phones can't reach the laptop on Wi‑Fi | Client isolation → use a hotspot; or firewall blocks port 3000 |
-| "Reconnecting…" banner | Weak network. The phone retries automatically and keeps its seat |
-| Works on laptop, WebSocket fails on the public site | Proxy lacks WebSocket upgrade (see nginx snippet); Cloudflare/Caddy/Render/Fly pass it through |
-| Game vanished mid‑session | Process restarted or free PaaS instance slept. Use an always‑on plan; restart policy `always` |
-| Host screen asks for a key | `HOST_KEY` is set. Open `/host?key=<your key>` |
-| Player closed the tab | Opening the same link on the same phone restores their seat. A new phone/browser = new player; remove the old one with ✕ in the lobby |
-| Late player | Held as "pending", joins at the next level |
-| Someone is slow | **+30 s** or **Skip**; unlocked plans are used as they stand |
+| Phones into the game, roles, settings, checklist | [HOW_TO_START.md](./HOW_TO_START.md) |
+| How long it takes, what to skip, all levels in one table | [tutorials/README.md](./tutorials/README.md) |
+| What to say and do in every step | the host guide of [Level 1](./tutorials/level-1/HOST_GUIDE.md), [2](./tutorials/level-2/HOST_GUIDE.md), [3](./tutorials/level-3/HOST_GUIDE.md) and [4](./tutorials/level-4/HOST_GUIDE.md) |
+| Cheating, the hunt and the fines | [tutorials/SECRET_CARDS.md](./tutorials/SECRET_CARDS.md) |
 
-## 7. Capacity, scaling and security
+Open a room on **one** big screen only. Reloading that page is fine: it comes back in the same room.
 
-- One Node process comfortably serves dozens of players; state messages are a few KB and only sent when something changes. Test result: 7 simulated phones through all 4 levels, plus 300+ rapid taps in Level 4, without issue.
-- **Scale = more rooms, not more servers.** Rooms live in one process's memory, so do not run multiple replicas or load‑balance one room across instances. For many parallel classes use a bigger single instance (`MAX_ROOMS`).
-- Rooms are deleted after `ROOM_TTL_HOURS` when empty. No personal data is stored: only a chosen display name, kept in memory.
-- Public deployment: set `HOST_KEY`, serve over HTTPS (Caddy, Render, Fly do this automatically), keep dependencies updated (`npm audit`).
-- Inputs are length‑limited (4 KB frames, name 16 chars) and rate‑limited per connection; all game actions are validated server‑side, so modified clients can't cheat.
+## 5. When something goes wrong
 
-## 8. Developing / changing the game
-
-| Want to change | Edit |
+| What you see | Why, and what to do |
 |---|---|
-| Prices, fleet sizes, star thresholds, frequency slope, weather events | top of `server/engine.js` (`COST`, `FLEET`, `HZ_*`, `levelEvents`) |
-| Facilitator script and phone coach tips | `public/js/common.js` (`GL.SCRIPT`, `GL.COACH`) |
-| Phone screens / host screens | `public/js/player.js`, `public/js/host.js` |
-| Look and feel | `public/css/style.css` |
+| `No room "ABCD"` on a phone | A wrong code, or the server was started again (rooms live in memory). Open `/host` for a new room and scan again. |
+| The QR code shows `localhost` or a wrong address | Start with `PUBLIC_URL=…`, or use **🔧 Other address** in the lobby. |
+| Phones cannot reach the laptop | The network keeps devices apart: use a hotspot or option B. Or a firewall blocks port 3000. |
+| "Reconnecting…" on a phone | A weak network. The phone keeps trying and keeps its seat. |
+| It works on the laptop, but the phones never get past the first page on the public site | The proxy does not let WebSockets through (see the nginx example). Cloudflare, Caddy, Render and Fly do. |
+| The game is gone in the middle of a lesson | The process was started again, or a free server fell asleep. Use a plan that is always on. |
+| `/host` asks for a key | `HOST_KEY` is set. Open `/host?key=<your key>`. |
+| Somebody closed the page | The same phone and browser get the same seat back. A new phone is a new player. |
 
-Run `npm test` after every change; `npm run dev` restarts the server on file changes (this ends running rooms).
+## 6. How big, how safe
+
+- One Node process is enough for many classes at the same time. A message is a few kilobytes, and it is only sent when something changes.
+- **More classes = more rooms, not more servers.** A room lives in the memory of one process, so never run two copies behind a load balancer. `MAX_ROOMS` sets the limit.
+- A room without anybody in it is deleted after `ROOM_TTL_HOURS`. The game stores no personal data: only the name that somebody typed, in memory, until the room is gone.
+- On a public server: set `HOST_KEY`, use HTTPS (Caddy, Render and Fly do that by themselves), and run `npm audit` now and then.
+- The server checks every action: messages are at most 4 KB and 30 per second, names at most 16 characters, and all rules run on the server. A changed phone page cannot cheat.
+  (Playing dirty is something else. That is a [card](./tutorials/SECRET_CARDS.md).)
+
+## 7. Changing the game
+
+| You want to change | Look in |
+|---|---|
+| Prices, clocks, limits, fines, points | `server/rules.js`. Every number of the game is in this one file |
+| How a level works | `server/engine.js` (Level 1), `server/level2.js`, `server/level3.js`, `server/level4.js` |
+| The secret cards and the hunt | `server/cards.js` |
+| The HEMS | `server/hems.js` |
+| How points and results are made | `server/results.js` |
+| Every text on the screens, and the Game Master card | `public/js/content.js`; the pages after a level: `public/js/host/reveal.js` |
+| The phones | `public/js/views/` |
+| The big screen | `public/js/host/` |
+
+How everything is calculated is in **[ALGORITHMS.md](./ALGORITHMS.md)**. Run `npm test` after every change: the tests also check that the amounts in the texts are the same as
+in `rules.js`. `npm run dev` starts the server again after every change (and that ends all running games).

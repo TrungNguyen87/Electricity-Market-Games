@@ -1,46 +1,51 @@
 # How to start GridLock Live
 
-**Goal:** from "I just got the code" to "everybody is in the lobby and I press START" in about **10 minutes**.
+From "I just got the code" to "everybody is in the room and I press Start" in about **10 minutes**.
 
-> 🎬 Prefer to watch? **[Video 01 – Start the game](./videos/01-setup/01-start-the-game.mp4)** shows every step below (≈ 100 s, with spoken narration & captions).
-> Next step after this page: **[Gameplay tutorial](./GAMEPLAY_TUTORIAL.md)** (what the Game Master and each role do).
+After this page: **[the guides for every level](./tutorials/README.md)**, one for you and one for the players.
 
 ```
- players' phones  ──┐
- (1 – 30 people)    │      the same Wi-Fi / hotspot
-                    ├──►  your laptop runs the game server  ──►  projector / TV shows the HOST SCREEN
- Game Master ───────┘      (npm start)                           (you, the Game Master, press the buttons)
+ phones of the players ──┐
+ (1 to 30 people)        │      the same Wi-Fi or hotspot
+                         ├──►  your laptop runs the game  ──►  projector or TV shows THE BIG SCREEN
+ you, the host ──────────┘      (npm start)                    (you press the big yellow button)
 ```
 
 ## 0. What you need
 
-| You need | Notes |
+| You need | Good to know |
 |---|---|
-| A laptop with **Node.js 18 or newer** | check with `node --version`. Windows, macOS and Linux all work. |
-| A **projector or TV** (or a shared screen) | the host screen is designed for **1366×768 up to 1920×1080**. |
-| **Phones** for the players | any modern browser, nothing to install (tested in Chromium; Safari and Firefox are untested). |
-| A **network the phones and laptop share** | classroom Wi-Fi, or a hotspot from a spare phone (see step 3). Internet is **not** needed. |
-| **60 – 90 minutes** | four levels of ≈ 10–18 minutes plus the short story cards in between. 2 players can play a single level in 15 minutes. |
+| A laptop with **Node.js 18 or newer** | Check it with `node --version`. Windows, macOS and Linux all work. |
+| A **projector or TV** | The big screen is made for 1920×1080. It also fits on 1366×768. |
+| **Phones** for the players | Any modern browser. Nothing to install. Tested in Chromium; Safari and Firefox are not tested. |
+| **One network** for the laptop and the phones | Classroom Wi-Fi, or the hotspot of a spare phone (see step 3). |
+| **50 to 60 minutes** | For all four levels with talking. Less time? See [how to plan your lesson](./tutorials/README.md#time). |
 
-Best group: about **3 Households : 3 Producers : 1 Grid Guardian** (7 players). Any number from **1 to 30** works — missing roles are played by robots 🤖.
+Any number from **1 to 30** players works. Robots take the empty seats.
 
 ---
 
-## Step 1 — Get the game and install it (once)
+## Step 1: get the game (only once)
 
 ```bash
-git clone <your repository url>
+git clone <the address of this repository>
+```
+
+```bash
 cd Electricity-Market-Games/gridlock-live
+```
+
+```bash
 npm install
 ```
 
-## Step 2 — Start the server
+## Step 2: start the game
 
 ```bash
 npm start
 ```
 
-After two header lines from npm, you should see:
+You should see this:
 
 ```
   GridLock Live is running on port 3000
@@ -48,117 +53,125 @@ After two header lines from npm, you should see:
   Players (LAN): http://192.168.1.20:3000
 ```
 
-* **Keep this terminal window open** for the whole session — closing it ends the game (rooms live in the server's memory).
-* The `Players (LAN)` line is the address your phones will use. Your number will differ. If the laptop has several network cards you may see several lines.
-* Port 3000 in use? Start on another one: `PORT=3100 npm start` (Windows PowerShell: `$env:PORT=3100; npm start`).
+- **Keep this window open** until the lesson is over. A game lives in the memory of the laptop: close the window, and the game is gone.
+- `Players (LAN)` is the address for the phones. Your number is different. You can see more than one line when your laptop has more than one network.
+- Is port 3000 in use? Take another one: `PORT=3100 npm start`. In Windows PowerShell: `$env:PORT=3100; npm start`.
 
-> **Just trying it out alone?** Skip the phones: open **http://localhost:3000/demo**. The *split view* shows the host screen and **two phones side by side in one browser tab** (pre-named Sanne and Bram). Copy the 4-letter room code from the host into both phones and join. The two phones are independent players even though they share one browser. (The links *Player join* and *Split preview* also appear at the top of the host lobby, and under the join form on a phone.)
+> **Only want to try it, alone?** Open **http://localhost:3000/demo**. You see the big screen and two phones in one browser window. Tap *Join game* on both
+> phones, press *Start the game*, and robots take the other seats.
 
-## Step 3 — Put laptop and phones on the same network
+## Step 3: put the laptop and the phones on one network
 
-1. Connect the **laptop and every phone to the same Wi-Fi**.
-2. Some school and guest networks block devices from talking to each other ("client isolation"). If a phone cannot open the page, use a **hotspot**: switch on the hotspot of a spare phone, connect the laptop and all players to it. This is the most reliable option.
-3. If your laptop asks whether to allow incoming connections (Windows Defender Firewall, macOS firewall), choose **Allow**. On Linux with `ufw`: `sudo ufw allow 3000/tcp`.
-4. Ask players to set **Auto-lock → Never** for the session. A phone that falls asleep reconnects by itself and keeps its seat, but misses live moments.
+1. Connect the laptop and all phones to the **same Wi-Fi**. A phone on 4G or 5G cannot find your laptop.
+2. Does your laptop ask if it may accept connections? (Windows Defender Firewall, macOS firewall.) Choose **Allow**. On Linux with `ufw`: `sudo ufw allow 3000/tcp`.
+3. **Test it with your own phone.** Many school networks do not let phones and laptops talk to each other. Then the page does not open, and you have two ways out:
+   - **A hotspot.** Switch on the hotspot of a spare phone. Connect the laptop and all players to it. No internet needed.
+   - **A public address.** Does your laptop have internet? Stop the game (Ctrl+C) and start it with the command below. Now the phones can use any network, also 4G and 5G.
 
-Playing across the internet (remote or hybrid group)? See **[HOSTING_GUIDE.md](./HOSTING_GUIDE.md)** (tunnel, Docker + HTTPS, Render, Fly.io).
+```bash
+npm run start:public
+```
 
-## Step 4 — Open the host screen
+(`start:public` makes a tunnel with Cloudflare. How to install `cloudflared`, and other ways to play over the internet: [HOSTING_GUIDE.md](./HOSTING_GUIDE.md).)
 
-On the laptop that is connected to the projector, open **http://localhost:3000/host** and press **F11** (full screen).
+4. Ask the players to switch **Auto-lock** off for this hour. A phone that falls asleep comes back by itself and keeps its seat, but it misses a part of the game.
 
-You will see the **lobby**:
+**Do this test the day before, in the same classroom.** It is the only thing that can really stop your lesson.
 
-* a big **QR code**,
-* the **4-letter room code** (for example `R Y R U`) and the join address,
-* a roster of players that fills up as people join,
-* a **Timings** plate and an **Auto-advance** checkbox,
-* on the right, the **Game Master card** (what to say) and the big **START GAME** button.
+## Step 4: open the big screen
 
-If the join address under the code is wrong (a different network adapter), click **🔧 Phones can't connect? Change the address** and type the right one, for example `http://192.168.1.20:3000`. You can also start the server with the right address built in: `PUBLIC_URL=http://192.168.1.20:3000 npm start`.
+On the laptop at the projector, open **http://localhost:3000/host** and press **F11** for full screen.
 
-## Step 5 — Players join (30 seconds each)
+![The room before the game starts](./tutorials/img/screen-lobby.webp)
 
-Tell the players:
+| | What you see |
+|---|---|
+| 1 | The **room code** and the address for the phones. Is it the wrong address? Click **🔧 Other address**: it shows all addresses of your laptop. |
+| 2 | The **QR code**. Click on it to make it big. |
+| 3 | The three **roles**, and how many people have each one. With **+ 🤖** you add extra robots. |
+| 4 | The **players**. Click on the picture of a role to give somebody another role. ✕ removes somebody. |
+| 5 | The **settings** (step 6). |
+| 6 | The **Game Master card**: what to say, what to ask, and a tip. It changes with every step of the game. |
+| 7 | The **big button**. During the game this is the only button you really need. |
+| 8 | **🎭 Show a phone**: show on the big screen what a home, a producer or a Guardian sees. |
 
-1. **Scan the QR code** with the phone camera — *or* open the address and type the 4-letter code.
-2. Type **your name** (up to 16 characters) and tap **Join game →**.
-3. You are given a role automatically (its card says **Your role**). Tap another **role card** if you want to swap:
+## Step 5: the players come in
 
-| Card | You are… | You play with… |
+1. **Scan the QR code** with the camera of the phone. Or open the address and type the four letters.
+2. Type a **name** (at most 16 letters) and tap **Join game**.
+3. Tap a **role**:
+
+| Role | You have | You are responsible for |
 |---|---|---|
-| 🏠 **Smart Household** | a home with an electric car, laundry and a battery | the cutaway house, the Meterkast fuse box and the HEMS autopilot |
-| ⚡ **Power Producer** | an owner of solar, wind and gas plants | the power-park yard and the brass gas lever |
-| 🛡️ **Grid Guardian** | the guard of the national 50 Hz grid | the control desk, the reserve vault and the frequency dial |
+| 🏠 **Smart Household** | a car, a washing machine and a battery | your own bill |
+| ⚡ **Power Producer** | sun or wind, and a gas plant | your promise |
+| 🛡️ **Grid Guardian** | nothing but the grid | the balance and the cables |
 
-Each player appears on the host screen as a coloured **meeple** (blue = Household, orange = Producer, green = Guardian) with a green dot while connected.
+**How many of each?** The game gives everybody a role by itself, in good numbers: about six homes, three producers and one Guardian for every ten players.
+Players can take another role, so have a look at the numbers before you start.
 
-A phone that reloads, locks or loses signal **rejoins automatically** and keeps its role, plan and money.
-
-## Step 6 — Balance roles, players & CPUs (optional, 1 minute)
-
-Look at the three role cards above the roster (`🏠 Smart Household`, `⚡ Power Producer`, `🛡️ Grid Guardian`).
-
-* Aim for roughly **3 : 3 : 1** (Households : Producers : Guardians). With a small group, 1 : 1 : 1 is fine.
-* **Add CPUs per role independently:** Use the **🤖 CPU − / +** buttons directly on each role card to add or remove CPU players alongside human players (for example, 2 human Households + 2 CPU Households, or adding a CPU Guardian).
-* **Cap maximum human players:** Use **👥 Max players** in the **Setup & Timings** panel (`0–30`) to control how many phones can join the room.
-* **Change a human player's role:** **Tap the role chip next to their name** on the host screen — it cycles Household → Producer → Guardian. Players can also pick another card themselves while the lobby is open.
-* **✕** removes a player.
-* **Auto-fill fallback:** If any required role is completely empty (`0` humans and `0` CPUs), the game automatically adds 1 robot 🤖 when starting — and you can even run a full game with CPUs alone (`0` phones)! A second Guardian (human or CPU) becomes a co-Guardian who helps manage the grid.
-
-## Step 7 — Check the timings (optional, 30 seconds)
-
-On the **Timings** plate use **−** / **+** (10-second steps; 3-second steps for the live slot). On a narrow window the names are shortened to Planning / Bazaar / Cable / Live slot.
-
-| Setting | Default | Make it shorter when… | Make it longer when… |
+| Class | Homes | Producers | Guardians |
 |---|---|---|---|
-| Planning | 90 s | the group is experienced | people are new (try 120 s in Level 1) |
-| Fix-It Bazaar | 60 s | you are short on time | many people trade |
-| Cable crunch | 40 s | — | Level 4 is new to everyone |
-| Live grid per slot | 15 s | experienced group | new group (20–25 s) |
+| 6 | 3 | 2 | 1 |
+| 12 | 7 | 4 | 1 |
+| 20 | 12 | 6 | 2 |
+| 24 | 14 | 7 | 3 |
+| 30 | 18 | 9 | 3 |
 
-**Auto-advance** (on by default) moves on when the timer ends *or when every player has locked in* (the 🔒 button on the phone). It also moves on by itself about 20 s after the market clears. Turn it **off** if you want to step through the phases yourself with the big button (the four live-grid slots of Levels 2–4 still run on their own timer; use **Pause** to hold them). You can always add time with **+30 s** during a phase.
+It does not have to be exact. Robots take the empty seats: there are always enough homes, producers and Guardians for real prices. More than 30 people? Let some of
+them share a phone and discuss.
 
-## Step 8 — Press **▶ START GAME**
+## Step 6: the settings
 
-(The button needs at least one player in the roster.) The host screen and every phone show the **Level 1 briefing card**. From here the Game Master presses the big button on the right to move on. Everything the Game Master needs to say is on the **Game Master card**.
+The normal settings are good for a first lesson. This is what they do:
 
-➡ Continue with the **[Gameplay tutorial](./GAMEPLAY_TUTORIAL.md)**.
+| Setting | What it does | When to change it |
+|---|---|---|
+| **Speed** | *Calm*: all clocks are 1.5 times longer. *Fast*: 0.7 times. | *Calm* for younger players, or when English is hard. |
+| **🃏 Secret cards** | Players can play fair, play dirty, or bet on the dark. | Off: only the electricity market, without cheating. See [the secret cards](./tutorials/SECRET_CARDS.md). |
+| **🏠 Level 1: everybody has a home** | Robots run the plants in Level 1, so everybody learns the prices first. | On when nobody knows anything about electricity yet. |
+| **⏩ Go on by itself** | Off: the clock runs while players choose, and every result waits for you. | On when there is no teacher, for example on an open day. |
+| **Most players** | How many phones can come in. | |
+
+## Step 7: press **▶ Start the game**
+
+The big screen and all phones now show Level 1. From here you follow the **[host guide of Level 1](./tutorials/level-1/HOST_GUIDE.md)**.
+
+**The one rule you have to know:** *the clock runs while the players choose, and every result waits for you.* Under the big button you can always read who goes on:
+"⏱ Goes on by itself when the time is up", or "🖐 The game waits for you".
 
 ---
 
-## Before a real session — 5-minute checklist
+## Five minutes before the lesson
 
-- [ ] `node --version` shows 18 or newer; `npm install` finished without errors.
-- [ ] `npm test` passes (≈ 1 minute: unit tests plus a complete simulated 4-level game).
-- [ ] Laptop and a test phone are on the **same network**; the phone can open the join address.
-- [ ] The projector shows the lobby at full screen; the room code is readable from the back row.
-- [ ] Phone volume is on if you want the clicks and the fuse **CLACK!** (there is a 🔊 button in the host's top bar and in every phone's header to mute).
-- [ ] A spare hotspot is ready in case the venue network blocks device-to-device traffic.
+- [ ] `npm start` runs, and the laptop is on power and does not go to sleep.
+- [ ] Your own phone, on the network of the players, opens the address and gets into the room. (Remove yourself with ✕.)
+- [ ] The big screen is on the projector, full screen, and the code can be read from the back of the room.
+- [ ] A spare phone with a hotspot is ready.
+- [ ] You have read the host guide of the first level.
 
-## Troubleshooting
+## When something goes wrong
 
 | Problem | What to do |
 |---|---|
-| A phone cannot open the page | Same network? Try the hotspot. Check the firewall prompt. Use the address printed as `Players (LAN)`, not `localhost`. |
-| The QR code opens the wrong address | Click **Phones can't connect? Change the address**, or restart with `PUBLIC_URL=http://<laptop-ip>:3000 npm start`. |
-| `No room "ABCD"` on the phone | The code is typed wrong, **or the server was restarted** (rooms live in memory). Check the code on the host screen: after a restart it is a new one. |
-| The server was restarted while the host screen was open | The host screen opens a fresh lobby with a **new room code** by itself (or reload `/host`). Phones have to join again with the new code. |
-| A player joined **after** the game started | Their phone says "You are in! Pull up a chair", the host roster shows "(next level)", and they enter at the start of the next level. |
-| Everything froze on a phone | Pull down to reload — the phone rejoins with its old role and money. |
-| `EADDRINUSE` / port already in use | Another program uses port 3000: start with `PORT=3100 npm start`. |
-| Host key prompt appears | The server was started with `HOST_KEY=…`. Open `/host?key=<your key>` once; the browser remembers it. |
-| The host screen looks cramped | The host UI adapts down to smaller laptop/tablet screens; for full side-by-side projector view, use **1280 px+** (F11). |
-| Want to explain roles before starting | Click **🎭 Demo Roles** in the lobby to open the interactive phone simulator on the projector. |
-| Start over or switch roles | Press **↺ Replay level** or **🎭 Pick roles** from Market Cleared / Results, or **↺ Back to lobby** on the Final Podium. |
+| A phone cannot open the page | Same Wi-Fi, not 4G? Is it the address after `Players (LAN)`, and not `localhost`? Firewall allowed? Then it is the school network: use a hotspot or `npm run start:public` (step 3). |
+| The QR code has the wrong address | Click **🔧 Other address**. Or start with the right address: `PUBLIC_URL=http://192.168.1.20:3000 npm start`. |
+| `No room "ABCD"` | A typing mistake, or the game was started again and has a new code. Look at the big screen. |
+| Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. |
+| A phone froze, or the battery is empty | Open the page again on the **same** phone: same seat, same money. On another phone you are a new player. |
+| Somebody does nothing | No problem. The homes keep their old plan, and the other roles get few points. The game never waits for one person: the clock goes on. |
+| The big screen was closed by accident | Open `/host` again **on the same laptop and in the same browser**. The game is still there. |
+| `npm start` was stopped | The game is gone, and the big screen makes a new room with a new code. Press **▶ Start the game**, and then **⚙️ More controls → L2, L3 or L4** to go to the level where you were. Everybody starts with €1,000 again. |
+| `EADDRINUSE` | Another program uses port 3000: `PORT=3100 npm start`. |
+| The page asks for a host key | The game was started with `HOST_KEY`. Open `/host?key=<your key>` once; the browser remembers it. |
 
-## Useful settings (environment variables)
+## Settings for the command line
 
-| Variable | Default | Meaning |
+| Variable | Normal | What it is |
 |---|---|---|
-| `PORT` | `3000` | port of the server |
-| `PUBLIC_URL` | – | the address printed in the QR code (needed behind a tunnel/proxy). `APP_URL` is accepted as an alias when `PUBLIC_URL` is not set |
-| `HOST_KEY` | – | secret needed to open `/host` and create rooms (set it on any public server) |
-| `MAX_PLAYERS` | `30` | players per room |
+| `PORT` | `3000` | The port of the game. |
+| `PUBLIC_URL` | | The address in the QR code. `APP_URL` does the same. |
+| `HOST_KEY` | | A secret word that you need to open a room. Always use it on a public server. |
+| `MAX_PLAYERS` | `30` | The most players in one room. |
 
-More options (rooms, TTL, Docker): **[HOSTING_GUIDE.md](./HOSTING_GUIDE.md)**.
+More of them, and how to put the game on the internet: **[HOSTING_GUIDE.md](./HOSTING_GUIDE.md)**.
