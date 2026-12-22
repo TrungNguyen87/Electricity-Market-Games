@@ -174,6 +174,17 @@ await check('the call for help: while bricks are missing the big button is not g
   if (gap <= emergencyLeft) assert.match(side, new RegExp(`If you stop now: ${gap} bricks? of emergency power, €200 each`));
   else assert.match(side, /and the lights go out/);
 });
+await check('the trading board: the big screen calls a part of the day open only when you can trade there', () => {
+  const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start(3).to('TRADE');
+  for (let gate = 0; gate < 4; gate++) {
+    const { stage } = big.show(t.pub());
+    const words = [...stage.matchAll(/<header class="sk-\d">.*?<small>(.*?)<\/small>/gs)].map((x) => x[1]);
+    const closed = [0, 1, 2, 3].map((s) => (t.day.whyNot(t.homes[0], s, 'buy') || t.day.whyNot(t.homes[0], s, 'sell') || '').replace(/^\w+ is /, ''));
+    assert.deepEqual(words, closed.map((why, s) => (why === 'closed' ? 'closed' : why === 'not open yet' ? 'opens later' : s === gate ? 'closes next' : 'open')), `gate ${gate}`);
+    assert.equal((stage.match(/Trading starts when/g) || []).length, words.filter((w) => w === 'opens later').length);
+    t.next();
+  }
+});
 await check('the lobby, a late player, and a pause', () => {
   const t = new Table({ homes: 1, producers: 1, guardians: 0 });
   const phone = new Phone();

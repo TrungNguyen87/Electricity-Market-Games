@@ -42,7 +42,7 @@ Your battery is full in the morning: that is 2 bricks for free.
 ### Day 1: by hand
 
 1. **What you pay now**, compared with the old habit (most of your power in the evening). Are you happy with your plan? Press **✓ I'm done**. You can still change your mind.
-2. **The four parts of the day.** The price now, and how much cheap power is left. *Full* means: the next brick is expensive. The three lights are your fuse. The small pictures show what you planned there. 🚩 is the flag of the Guardian: €20 extra per brick.
+2. **The four parts of the day.** The price now, and how much cheap power is left. *Full* means: the next brick is expensive. *Abroad* means: there is not enough gas either, so the town buys power from another country. The three lights are your fuse. The small pictures show what you planned there. 🚩 is the flag of the Guardian: €20 extra per brick.
 3. **The part of the day that you picked**, and what happens if somebody uses one more brick there.
 4. **Your house.** Tap on the **car** or the **washing machine** to move it to this part of the day.
 5. The same with buttons.
@@ -85,7 +85,7 @@ Your battery is full in the morning: that is 2 bricks for free.
 **What is expected of you**
 
 * Move the car, the laundry and the battery. If you do nothing, you keep the old evening habit, and you get no points.
-* Never use more than **3 bricks at once** from the street. If you do, your fuse trips: it gets dark, and your last change is cancelled. Press **Reset main switch** to go on.
+* Never use more than **3 bricks at once** from the street. If you do, your fuse trips and your house gets dark. Your last change is cancelled, and the plan of before still counts. Press **Switch the power on again** to go on.
 * Say aloud when you move. If all homes choose the same hour, everybody loses.
 
 **What you get**
@@ -117,12 +117,12 @@ Your sun and wind are always sold first. There is nothing to decide. But a gas p
 <td width="350" valign="top"><img src="./img/producer-plan.webp" width="340" alt="The phone of a producer, with numbers 1 to 6"></td>
 <td valign="top">
 
-1. **What your gas earns now**: bricks that are sold, and bricks that stand idle.
+1. **What your gas earns now**: how many bricks are sold, and how many are not used.
 2. **The four parts of the day.** Your sun and wind, your gas (2/6 means: 2 of your 6 bricks stand ready), and what the whole town is still missing.
 3. **The part of the day that you picked.** How much gas does the town need, and how much do all producers offer together?
 4. **More or less gas.** *My share* is an equal share for every producer.
-5. **Your equal share in all four parts of the day**, with one tap.
-6. What one brick earns now, and what an idle brick costs.
+5. **My share in all four parts**, with one tap.
+6. What a brick earns when it is sold, and what it costs when nobody uses it.
 
 **What you do**
 
@@ -145,13 +145,24 @@ Your sun and wind are always sold first. There is nothing to decide. But a gas p
 |---|---|
 | Sold for €90 | +€20 (the fuel costs €70) |
 | Sold for €100, because the town also had to import | +€30 |
-| Ready, but nobody needs it | −€20 |
+| Ready, but not used | −€20 |
 
-**What you get:** points for the gas that you sold, minus the gas that stood idle, compared with an equal share for everybody.
+**What you get**
+
+Both days count together: **points = (bricks sold − bricks not used + 1) ÷ (your equal share + 1)**.
+
+| An example: your equal share is 3 bricks | Points |
+|---|---|
+| You sold 3 bricks, and all of them were used | (3 − 0 + 1) ÷ 4 = **100** |
+| You sold 3 bricks, but 1 more was not used | (3 − 1 + 1) ÷ 4 = **75** |
+| You sold 3 bricks, but 3 more were not used | (3 − 3 + 1) ÷ 4 = **25** |
+| The town needed no gas, and you had none ready | (0 − 0 + 1) ÷ (0 + 1) = **100** |
+
+40, 60 and 80 points are one, two and three stars. Who never touches the gas plant gets 30 points at most. The money on this screen is only there to compare: your bank gets €5 per point.
 
 **Tips**
 
-* The equal share is fair. But is somebody else doing too much? Then your bricks stand idle. Is somebody doing nothing? Then you can sell more.
+* The equal share is fair. But is somebody else doing too much? Then nobody uses a part of your bricks. Is somebody doing nothing? Then you can sell more.
 * On day 2 the homes have a HEMS, and need much less gas. Less is more!
 
 ---
@@ -192,12 +203,12 @@ You cannot switch anybody off. But where your flag stands, every brick costs **�
 
 | Your flag was on the busiest part of the day | Stars | Points |
 |---|---|---|
-| 20% of the time | ★ | 40 |
-| 35% of the time | ★★ | 60 |
-| 50% of the time | ★★★ | 80 |
+| 30% of the time | ★ | 40 |
+| 55% of the time | ★★ | 60 |
+| 80% of the time | ★★★ | 80 |
 
 A part that is almost as busy (90%) also counts. The first 9 seconds do not count, so you have time to look.
-Are there more Guardians? Then every Guardian has a day of their own. The others may help to look.
+Are there more Guardians? Then every Guardian has a day of their own, and the others help to look. All Guardians get the same points.
 
 ---
 
@@ -205,13 +216,15 @@ Are there more Guardians? Then every Guardian has a day of their own. The others
 
 ## 🃏 The secret card in this level
 
-Day 1 is a clean day. After day 1 everybody secretly picks a card for day 2: 😇 play fair, 😈 play dirty, or 🛢️ bet on the dark.
+Day 1 is a clean day. After day 1 a yellow bar appears at the bottom of your phone: *Pick your secret card*. Tap on it and choose: 😇 play fair, 😈 play dirty, or 🛢️ bet on the dark.
+
+Do you want to **use** your card? Then open the bar again during day 2, and press the button in it. You have until the market closes.
 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|
 | 🏠 Home | 🪛 **Turn back the meter.** Your meter "forgets" 2 bricks | 2 × the highest price of the day, at most €200 |
 | ⚡ Producer | 🔧 **The "broken" plant.** You say that your plant is broken, and secretly sell 2 bricks abroad | 2 × the highest price of the day, at most €200 |
-| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but sometimes it is in the newspaper |
+| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but it can come out, and then you pay €300 |
 
 Too many tricks in one round, and the lights go out. How that works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
 

@@ -11,7 +11,7 @@
 | 🏛️ **The real market** | The day-ahead market, dynamic prices, and the HEMS (Home Energy Management System) |
 | 👥 **Who does what** | 🏠 Homes decide *when* they use power. ⚡ Producers decide *how much gas* is ready. 🛡️ The Guardian makes the busiest part of the day more expensive |
 | ⚔️ **The conflict** | Everybody wants the same cheap hour, and then it is not cheap any more |
-| ⏱️ **Time** | 12 to 15 minutes, of which 2½ minutes are pure play |
+| ⏱️ **Time** | About 11 minutes, or 7 when you show only one page of the debrief. The players plan for 2½ minutes |
 
 **After this level your students can**
 
@@ -25,18 +25,19 @@
 * Everybody is in the lobby, and has a role. A good mix for 30 students: 18 homes, 9 producers and 3 Guardians. Robots fill what is missing.
 * Is this the first time for your class? Then you can choose **🏠 Level 1: everybody has a home** in the settings. Robots run the plants, and all students learn the prices first. From Level 2 on they get the role that they chose.
 * The parchment on the right is the **game master card**. In every step it tells you what to say, what to ask, and what to do.
+* **The rule for the whole game:** the clock runs while the players choose, and every result waits for you. Below the big button you always read who goes on. In Level 1 *every* step waits for you, also when the clock is at zero.
 
 ## Step by step
 
 | | Step | Your button | Time |
 |---|---|---|---|
-| 1 | [Briefing](#step1) | ▶ Start the level | 2 min |
-| 2 | [Day 1: plan by hand](#step2) | ⏭ Close the market | 1½ to 3 min |
-| 3 | [The bill of day 1, and the secret cards](#step3) | Day 2 ▶ | 2 min |
-| 4 | [Day 2: with HEMS](#step4) | ⏭ Close the market | 1 to 2 min |
-| 5 | The bill of day 2 | Go on ▶ | 1 min |
-| 6 | The hunt, only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1 min |
-| 7 | [Results and real life](#step7) | Level 2 ▶ | 3 to 4 min |
+| 1 | [Briefing](#step1) | ▶ Start the level | 1½ min |
+| 2 | [Day 1: plan by hand](#step2) | ⏭ Close the market | 1½ min, or longer if you want |
+| 3 | [The bill of day 1, and the secret cards](#step3) | Day 2 ▶ | 1½ min |
+| 4 | [Day 2: with HEMS](#step4) | ⏭ Close the market | 1 min |
+| 5 | The bill of day 2 | 🕵️ Start the hunt ▶, or Results ▶ when nobody played dirty | ½ min |
+| 6 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1½ min |
+| 7 | [Results and real life](#step7) | 🎭 In real life ▶, four pages, and then Level 2 ▶ | 1 to 5 min |
 
 <a id="step1"></a>
 
@@ -85,7 +86,7 @@ The students see their own goal and three steps on their phones. Give them half 
 
 1. The market pours the bricks into the buckets: sun first, then wind, then gas. The last brick sets the price. Did they miss it? Press **▶ Again**.
 2. What an average home paid, compared with the old habit.
-3. The cheapest homes and the best producers.
+3. The cheapest homes, and the producers that earned the most today.
 4. Why the most expensive part of the day was so expensive.
 5. The secret cards: how many dirty tricks the grid can take, and how many students have chosen a card.
 6. On to day 2.
@@ -93,7 +94,7 @@ The students see their own goal and three steps on their phones. Give them half 
 **What you do**
 
 * Ask one of the cheapest homes what they did.
-* Everybody now picks a **secret card** on the phone: play fair, play dirty, or bet on the dark. Nobody tells which one. Read the purple text on your card aloud, and wait until most of them have chosen. More about this: [The secret cards](../SECRET_CARDS.md).
+* Everybody now picks a **secret card** in the yellow bar at the bottom of the phone: play fair, play dirty, or bet on the dark. Nobody tells which one. Read the purple text on your card aloud, and wait until most of them have chosen. Tell them that they also have to *press the button* on day 2, or the card does nothing. What to say word for word: [The secret cards](../SECRET_CARDS.md#say).
 * No time for this? Switch off **🃏 Secret cards** in the lobby, before you start.
 
 <a id="step4"></a>
@@ -106,7 +107,7 @@ The weather is different, but yesterday's plan is still in place. So at the begi
 
 * Ask: *"Every HEMS wants the cheapest hour. Is that a problem?"*
 * Watch the news on the right. The homes move one by one, and the price stays low. A HEMS stays away from a bucket that is full, even when that bucket looks cheaper.
-* Let one student read the sentence *"Why not the Afternoon?"* on the phone aloud.
+* Let one student read the sentence *"Why not the Afternoon at €0?"* on the phone aloud.
 
 <a id="step7"></a>
 
@@ -115,7 +116,7 @@ The weather is different, but yesterday's plan is still in place. So at the begi
 ![The results of Level 1 on the big screen, with numbers 1 to 4](./img/screen-results.webp)
 
 1. All players per role, with stars and points. **Click on a name** to see what that player did. Good for: *"How did you do that?"*
-2. **How does this work in real life?** Opens the curtain, with four pages. You can also turn the pages with the arrow keys.
+2. **🎭 In real life ▶** opens the curtain. The same button then takes you through four pages, and after that to Level 2. You can also use the arrow keys. No time? Press **Skip to Level 2**.
 3. What the secret cards brought on average. Was cheating worth it?
 4. Who is the richest now.
 
@@ -131,17 +132,19 @@ The weather is different, but yesterday's plan is still in place. So at the begi
 
 These numbers come from simulated classes that make normal human mistakes.
 
-| | Old habit | Day 1, by hand | Day 2, some with HEMS | Day 2, everybody with HEMS |
+| What an average home pays | Old habit | Day 1, by hand | Day 2, some with HEMS | Day 2, everybody with HEMS |
 |---|---|---|---|---|
-| 6 students | €290 to €300 | about €100 | about €95 | about €40 |
-| 13 students | €290 to €300 | about €195 | about €125 | about €40 |
-| 30 students | €290 to €300 | about €205 | about €145 | about €40 |
+| 6 students | €290 to €300 | about €125 | about €85 | about €85 |
+| 13 students | €290 to €300 | about €165 | about €125 | about €85 |
+| 30 students | €290 to €300 | about €215 | about €140 | about €80 |
+
+About half of that last column is the flag of the Guardian. Without a flag it is €40.
 
 * **Day 1.** Most homes run to the Afternoon. It fills up, and sometimes the price jumps to €90 or €100. The Evening stays expensive, because not everybody uses the battery.
 * **Day 2.** With a HEMS the homes spread themselves within about 10 seconds. Then the town needs hardly any gas. Producers who leave their plant on lose money. That is not a mistake in the game: homes with batteries really do make gas plants less busy.
 * **Homes that do nothing** pay about as much as with the old habit, or even more, and get 0 points.
 * **The Guardian** is busy on day 1. A flag that works moves the crowd, so an active Guardian plants it about ten times. On day 2 the homes settle down quickly, and once or twice is enough.
-* **Dirty cards.** There is only one round for tricks in this level. When players go for the most money, the lights go out in about half of all games. That is a good start for a discussion. Did nobody cheat? Then everybody gets €50.
+* **Dirty cards.** There is only one round for tricks in this level. In one out of three classes there is one trick too many, and the lights go out (in large classes: one out of two). That is a good start for a discussion. Did nobody cheat? Then everybody gets €50.
 
 ## Questions for the class
 
@@ -167,7 +170,7 @@ These numbers come from simulated classes that make normal human mistakes.
 
 | What happens | What you do |
 |---|---|
-| "My house is dark!" | The fuse tripped: more than 3 bricks at once. Press **Reset main switch**. The last change is cancelled, the plan of before is still there |
+| "My house is dark!" | The fuse tripped: more than 3 bricks at once. Press **Switch the power on again**. The last change is cancelled, and the plan of before still counts |
 | "My HEMS does nothing" | It moves only when that really saves money, and the homes take turns. A good plan stays as it is |
 | "My HEMS switched itself off" | The student changed something by hand. That is on purpose: you are the boss. Switch it on again |
 | "The Afternoon is €0, but my HEMS goes to the Night" | The Afternoon is full. Let the student read the explanation below the HEMS aloud |
@@ -177,7 +180,7 @@ These numbers come from simulated classes that make normal human mistakes.
 
 ## Less time, or another class
 
-* **Only 8 minutes?** Switch off the secret cards, skip page 1, 3 and 4 of the debrief, and set the speed to *Fast*.
+* **Less than 10 minutes?** Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 2**. That saves about 4 minutes. Still too long? Switch off the secret cards in the lobby.
 * **Very small class** (1 to 6 students): it works, robots fill the rest. Let two students share one Guardian phone and discuss aloud.
 * **Very large class** (more than 30): let students share a phone in pairs. *Most players* goes up to 30.
 * **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Ask the class to agree on a plan first: who goes where? They will be much cheaper, and that is a good moment to talk about working together.

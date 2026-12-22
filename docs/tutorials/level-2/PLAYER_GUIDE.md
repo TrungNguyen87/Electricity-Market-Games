@@ -8,9 +8,9 @@
 | | In this level |
 |---|---|
 | 🎯 **Your goal** | ⚡ Producer: repair your broken promise in the cheapest way. 🏠 Home: help the country, for a good price. 🛡️ Guardian: get back to 50 Hz with the cheapest help |
-| ⏱️ **Time** | Four parts of the day. The Night is for practice, without a clock. After that every part takes 50 seconds |
+| ⏱️ **Time** | Four parts of the day. The Night has no clock. After that you get 25 seconds to choose and 20 seconds to help. The bill stays until the host goes on |
 | ⚔️ **Against you** | ⚡ The other producers: if they all wait for help, it gets very expensive. 🏠 The other homes: they can be faster than you. 🛡️ The clock |
-| 🏦 **Money** | Every point is worth €5. The euros on your bills decide how many points you get |
+| 🏦 **Money** | Every point is worth €5. The euros on your bills decide how many points you get. A good [bet](#home) brings €25 extra |
 
 **Go to your role:** [⚡ Power Producer](#producer) · [🏠 Smart Household](#home) · [🛡️ Grid Guardian](#guardian)
 
@@ -64,9 +64,9 @@ You sold your bricks yesterday for €40 each. That money is yours. But now you 
 1. Look at 3: how big is the problem?
 2. Look at 6: how expensive will the help be, if nobody starts gas?
 3. Guess: how many bricks will the *other* producers start?
-4. Tap on your choice. You can change it until everybody has chosen. Nobody sees it before that.
+4. Tap on your choice. You can change it until everybody is ready. Nobody sees it before that.
 
-**What is expected of you:** always choose something. If you do not choose, nothing is done for you, and you get no points for this part of the day.
+**What is expected of you:** always choose something. **0** is a choice too: then you say that you wait for help. If you do not choose, nothing is done for you, and you get no points for this part of the day.
 
 </td>
 </tr>
@@ -99,13 +99,11 @@ Is there **too much** power? Then it works the same, with other numbers. Switchi
 
 ### Step 3: your bill
 
-1. **Every line says what you pay for.** Here: you sold 5 bricks yesterday (+€200). You started 1 brick of gas (−€90). One brick was still missing, and the help price was €80 (−€80). Together: **+€30**.
-2. **What if?** This is what every other choice would have brought you.
-3. **Your lesson.** The help was cheap this time, so waiting would have been €10 better.
+1. **Every line says what you pay for.** Here: you sold 6 bricks yesterday (+€240). Today 5 of them were missing. You started 1 brick of gas (−€90). The other 4 came from people who helped, and the help price was €80 (4 × €80 = −€320). Together: **−€170**.
+2. **What if?** This is what every other choice would have brought you. The star is the best one.
+3. **Your lesson.** The help was cheap this time: €80 is less than €90. So waiting would have been €10 better.
 
-You cannot change the weather, and you do not lose points for it. All producers get the same four surprises, only in a different order.
-
-The small number at the top, below your money, is your result of this level so far. It starts with everything that you sold yesterday.
+**A red number is not a bad score.** You cannot change the weather, and you do not lose points for it. Only the difference with the best choice counts. All producers get the same four surprises, only in a different order.
 
 </td>
 </tr>
@@ -132,6 +130,31 @@ You can give one brick back: you charge your car later, or cook later. That is n
 
 <table>
 <tr>
+<td width="350" valign="top"><img src="./img/home-bet.webp" width="340" alt="The phone of a home that bets on the help price, with numbers 1 to 4"></td>
+<td valign="top">
+
+### Step 1: make a bet
+
+The producers now choose in secret. You guess what they will do.
+
+1. **The country**: how many bricks are missing (or too many)?
+2. **Your bet.** Where will the help price end? Below every price you see how many bricks are *left* when the producers are ready. The ✓ means: they repair everything, and nobody has to help.
+3. **Your price tag** for step 2: what one brick costs you now.
+4. **All homes together.** How many homes help for which price?
+
+**What you do**
+
+1. Look at the producers in your class. Will they start their own gas, or will they wait?
+2. Tap on a price. You can change it until the choices are shown.
+
+**Right? Then you win €25.** It goes into your bank at the end of the level. Wrong? That costs you nothing. So always bet!
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
 <td width="350" valign="top"><img src="./img/home-help.webp" width="340" alt="The phone of a home that can help, with numbers 1 to 5"></td>
 <td valign="top">
 
@@ -145,10 +168,9 @@ You can give one brick back: you charge your car later, or cook later. That is n
 
 **What you do**
 
-1. In step 1 you wait. Look at your price tag.
-2. In step 2 the price goes up, step by step.
-3. Is the price **higher than your tag** (or the same)? Then press the button, quickly.
-4. Is it lower? Then wait.
+1. The price goes up, step by step.
+2. Is the price **higher than your tag** (or the same)? Then press the button, quickly.
+3. Is it lower? Then wait.
 
 **What is expected of you**
 
@@ -167,7 +189,7 @@ You can give one brick back: you charge your car later, or cook later. That is n
 | 60% of the times | ★★ | 60 |
 | 80% of the times | ★★★ | 80 |
 
-*Right* means: you helped when the price was high enough for you, and you did not help when it was too low. All homes get the same four price tags, only in a different order. So nobody is lucky.
+*Right* means: you helped when the price was high enough for you, and you did not help when it was too low. Who never helps, although it was possible, gets no points. All homes get the same four price tags, only in a different order. So nobody is lucky.
 
 ---
 
@@ -216,7 +238,7 @@ You do not own a power plant. You can only ask for help, with a price.
 | Every time the price had to move by itself | −10 |
 | The lights went out | −30 |
 
-Are there more Guardians? Then you take turns. Your phone tells you when it is your turn.
+Are there more Guardians? Then you take turns, and all of you get the same points. Your phone tells you when it is your turn. Not on duty? Then you can [bet](#home) on the help price, like the homes.
 
 ---
 
@@ -224,13 +246,13 @@ Are there more Guardians? Then you take turns. Your phone tells you when it is y
 
 ## 🃏 The secret card in this level
 
-You choose your card during the briefing or the practice round. After that you can use it in every part of the day.
+You choose your card during the briefing or in the Night, in the bar at the bottom of your phone. The Night itself is clean. After that you can use your card in the Morning, in the Afternoon and in the Evening: open the bar, and press the button in it. You have until the bill comes.
 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|
 | 🏠 Home | 👻 **Ghost help.** You get paid for 2 bricks of help that you never give | 2 × the help price, between €60 and €200 |
 | ⚡ Producer | 👻 **Ghost bricks.** You report 2 bricks more than you made | 2 × the help price, between €60 and €200 |
-| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but sometimes it is in the newspaper |
+| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but it can come out, and then you pay €300 |
 
 How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
 

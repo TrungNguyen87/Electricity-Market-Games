@@ -8,7 +8,7 @@
 | | In this level |
 |---|---|
 | 🎯 **Your goal** | 🏠 Home and ⚡ producer: sell your help for a good price, without asking too much. 🛡️ Guardian: keep the cable whole, for a fair price |
-| ⏱️ **Time** | Three rounds. The first one is for practice, without a clock. After that a round takes about a minute |
+| ⏱️ **Time** | Three rounds. The first one has no clock. After that you get 25 seconds to write a price, and the Guardian gets 20 seconds to buy. The result stays until the host goes on |
 | ⚔️ **Against you** | 🏠 ⚡ Everybody on *your* side of the cable: the cheapest offers win. 🛡️ The helpers: they know that you need them |
 | 🏦 **Money** | Every point is worth €5. In this level you also pay the **grid fee** from your bank |
 
@@ -50,7 +50,7 @@ In this level homes and producers do the same thing. A home charges the car now,
 
 1. Look at your own cost. It is different in every round: about €20, €40 or €60.
 2. Think: how many pairs are needed, and how many people live on my side? Are there many people? Then you have to be cheap.
-3. Write a price that is a bit higher than your own cost. **€10 to €50 more** is normal.
+3. Write a price that is a bit higher than your own cost. **€20 to €30 more** is a good start.
 4. Hand it in.
 
 **What is expected of you**
@@ -148,12 +148,12 @@ Are there more Guardians? Then you take turns, and share the result.
 
 ## 🃏 The secret card in this level
 
-You choose your card during the briefing or the practice round. After that you can use it in round 2 and in round 3.
+You choose your card during the briefing or in round 1, in the bar at the bottom of your phone. Round 1 itself is clean. After that you can use your card in round 2 and in round 3: open the bar, and press the button in it before the power flows.
 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|
 | 🏠 Home and ⚡ producer | 🚧 **Fake traffic jam.** You plan extra power for the full cable. Then you get paid for taking it away again | The average price of a pair, between €60 and €200 |
-| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but sometimes it is in the newspaper |
+| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but it can come out, and then you pay €300 |
 
 How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
 

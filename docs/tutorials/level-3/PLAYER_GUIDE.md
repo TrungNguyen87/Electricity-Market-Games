@@ -8,7 +8,7 @@
 | | In this level |
 |---|---|
 | 🎯 **Your goal** | ⚡ Producer: repair your promise before the gate closes, cheaper than alone. 🏠 Home: buy cheap and sell expensive with your battery. 🛡️ Guardian: be ready for surprises, for as little money as possible |
-| ⏱️ **Time** | The gate of the Night is for practice, without a clock. Then a gate closes about every 40 seconds |
+| ⏱️ **Time** | The Night has no clock: the host closes the first gate. The Morning closes after 48 seconds, and the two others after 38 seconds each |
 | ⚔️ **Against you** | ⚡ The other producers: they want the same bricks. 🏠 The other batteries: they can be faster. 🛡️ The producers: they buy on the same board |
 | 🏦 **Money** | Every point is worth €5. The euros of your trades decide how many points you get |
 
@@ -19,7 +19,7 @@
 1. There is a **board** for every part of the day. You can put up a card: *I sell a brick for €60*, or *I ask for a brick for €40*. The prices are €20, €40, €60, €80 and €100.
 2. Do two cards fit together? Then there is a **deal at once**. The price is the price of the card that was there first.
 3. **The best price goes first.** Is the price the same? Then who came first goes first.
-4. Two parts of the day are open: the one that closes next, and the one after it. When the **gate** closes, nobody can trade for that part any more.
+4. First only the Night is open. After that there are always two parts open: the one that closes next, and the one after it. When the **gate** closes, nobody can trade for that part any more.
 5. The first forecast for the Afternoon and the Evening is **not completely right**. When the part before it closes, there is a new forecast. That is what the **?** means.
 6. The **robot shop** 🤖 always sells a brick for €120. It never buys anything.
 
@@ -183,12 +183,12 @@ Are there more Guardians? Then you share the parts of the day, and the result. Y
 
 ## 🃏 The secret card in this level
 
-You choose your card during the briefing or the practice round. After that you can use it at every gate.
+You choose your card during the briefing or in the Night, in the bar at the bottom of your phone. The Night itself is clean. After that you can use your card once for every gate, in the Morning, in the Afternoon and in the Evening: open the bar, and press the button in it before the gate closes.
 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|
 | 🏠 Home and ⚡ producer | 💨 **Sell air.** You sell 2 bricks that do not exist | 2 × the average price of the deals, between €60 and €200 |
-| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but sometimes it is in the newspaper |
+| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but it can come out, and then you pay €300 |
 
 How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
 

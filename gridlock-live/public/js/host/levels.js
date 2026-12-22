@@ -141,6 +141,7 @@
   function column(d, s) {
     const shut = s < d.open;
     const now = s === d.open;
+    const later = s > d.last;
     const missing = shut ? sum(d.producers.map((p) => p.missing[s])) : d.totals[s].missing;
     const spare = shut ? sum(d.producers.map((p) => p.spare[s])) : d.totals[s].spare;
     const orders = (side) => d.orders.filter((o) => o.slot === s && o.side === side).sort((a, b) => (side === 'sell' ? a.price - b.price : b.price - a.price));
@@ -152,12 +153,15 @@
     const seen = d.seen[s];
     const pile = (kind, n) => `<span class="hl-pile">${A.bricks(kind, Math.min(n, 10), { size: 's', decorative: true, cls: 'calm' })}</span>`;
     const sealed = seen ? `${P.sym('pt-envopen', '0 0 48 34')}<span>${seen.lost ? `${bricks(seen.lost)} broke down, ${seen.booked} bought in advance` : 'Nothing broke down'}</span>` : `${P.sym('pt-env', '0 0 48 34')}<span>What will break down?</span>`;
-    return `<section class="hl-col${shut ? ' is-shut' : now ? ' is-now' : ''}" data-key="co-${s}" aria-label="${SLOTS[s]}">
-      <header class="sk-${s}">${P.skyArt(s)}<b>${SLOTS[s]}</b><small>${shut ? 'closed' : now ? 'closes next' : 'open'}</small></header>
+    const body = shut ? `<p class="hl-shut ${missing ? 't-bad' : 't-good'}">${missing ? `${missing} × €${d.fee} for promises that were not kept` : 'All promises were kept'}</p>`
+      : later ? `<p class="hl-later">🔒 Trading starts when the ${SLOTS[Math.max(0, s - 2)]} is closed</p>` // two parts are open at the same time, only the Night is alone
+        : book('sell', 'For sale', 'no offers') + book('buy', 'Wanted', 'nobody asks');
+    return `<section class="hl-col${shut ? ' is-shut' : now ? ' is-now' : later ? ' is-later' : ''}" data-key="co-${s}" aria-label="${SLOTS[s]}">
+      <header class="sk-${s}">${P.skyArt(s)}<b>${SLOTS[s]}</b><small>${shut ? 'closed' : now ? 'closes next' : later ? 'opens later' : 'open'}</small></header>
       <div class="hl-need"><p class="${missing ? 't-bad' : 't-good'}"><b>${missing || '✓'}</b><span>${missing ? 'missing' : 'nothing missing'}</span>${pile('cracked', missing)}</p>
         <p class="${spare ? 't-spare' : ''}"><b>${spare || '–'}</b><span>${spare ? (shut ? 'not sold' : 'to spare') : 'nothing to spare'}</span>${pile('solar', spare)}</p></div>
-      ${shut ? `<p class="hl-shut ${missing ? 't-bad' : 't-good'}">${missing ? `${missing} × €${d.fee} for promises that were not kept` : 'All promises were kept'}</p>` : book('sell', 'For sale', 'no offers') + book('buy', 'Wanted', 'nobody asks')}
-      <p class="hl-avg">${avg === null ? 'No deals between players yet' : `Average deal: <b>€${avg}</b>`}</p>
+      ${body}
+      <p class="hl-avg">${avg !== null ? `Average deal: <b>€${avg}</b>` : later ? '' : 'No deals between players yet'}</p>
       <p class="hl-env${seen ? ' is-open' : ''}">${sealed}</p></section>`;
   }
 

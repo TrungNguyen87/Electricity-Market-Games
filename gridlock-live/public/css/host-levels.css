@@ -90,7 +90,8 @@
 .hl-book li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: max(18px, calc(var(--u) * 22)); }
 .hl-book .hl-more { padding: 0; font-size: max(18px, calc(var(--u) * 21)); }
 .hl-book.is-buy { min-height: calc(var(--u) * 110); }
-.hl-shut { font-weight: 700; }
+.hl-shut, .hl-later { font-weight: 700; } .hl-later { margin-top: calc(var(--u) * 8); color: #cfd8f0; }
+.hl-col.is-later > header { filter: saturate(.6) brightness(.8); }
 .hl-col.is-shut .hl-avg { margin: auto 0; } .hl-col.is-shut .hl-avg b { display: block; font-size: max(30px, calc(var(--u) * 62)); line-height: 1.05; font-weight: 900; }
 .hl-avg { margin-top: auto; font-size: max(18px, calc(var(--u) * 22)); font-weight: 600; color: #cfd8f0; } .hl-avg b { color: #ffe27a; }
 .hl-env { display: flex; align-items: center; gap: 10px; font-size: max(18px, calc(var(--u) * 20)); line-height: 1.15; font-weight: 700; color: #f0dcb4; }

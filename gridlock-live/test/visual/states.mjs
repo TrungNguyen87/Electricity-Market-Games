@@ -99,6 +99,21 @@ function level2(out) {
     t.until(() => d().stage === 'bill', 60000).all(`L2-${name}-bill`);
   });
   t.to('RESULTS').all('L2-results');
+
+  // The Night of a bigger class that plays well: a bill without emergency power, for the tutorial.
+  const w = new Film({ homes: 9, producers: 4, guardians: 1, seed: 11 }, out).start(2).next();
+  const s = () => w.day;
+  const missing = (p) => -s().pr.get(p.id).delta[0];
+  const short = w.plants.slice().sort((a, b) => missing(b) - missing(a))[0]; // the biggest broken promise
+  w.plants.forEach((p) => w.do(p, act('choose', { n: p === short ? 1 : 0 })));
+  while (s().stage === 'own') w.next();
+  for (let i = 0; i < 30 && s().stage === 'help'; i++) {
+    w.homes.filter((p) => s().tagOf(w.seat(p)) <= s().price).forEach((p) => w.say(p, act('help')));
+    w.wait(2300);
+    if (s().stage === 'help') w.say(w.guard(), act('price'));
+  }
+  w.shot('L2-5well-bill-producer', short);
+  w.shot('L2-5well-bill-home', w.homes.find((p) => s().helps.some((h) => h.id === p.id)));
 }
 
 function level3(out) {

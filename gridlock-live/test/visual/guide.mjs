@@ -34,7 +34,8 @@ const PHONE = [
   { to: 'level-1/guardian-plan', of: 'L1-day1-busy-guardian', until: '.ds-coach', hide: [COACH], marks: ['.ds-status', '.ds-town', '.ds-coach'] },
 
   { to: 'level-2/producer-choose', of: 'L2-2morning-own-producer', until: LAST_CARD, marks: ['.pt-days', '.lv-clock', '.lv-country', '.lv-promise', '.lv-opts', '.pt-ladder'] },
-  { to: 'level-2/producer-bill', of: 'L2-1night-bill-producer', until: LAST_CARD, marks: ['.lv-rows', '.lv-what', '.lv-verdict'] },
+  { to: 'level-2/producer-bill', of: 'L2-5well-bill-producer', until: LAST_CARD, marks: ['.lv-rows', '.lv-what', '.lv-verdict'] },
+  { to: 'level-2/home-bet', of: 'L2-2morning-own-home', until: LAST_CARD, marks: ['.lv-country', '.lv-opts', '.lv-tag', '.pt-ladder'] },
   { to: 'level-2/home-help', of: 'L2-4evening-good-price-home', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.lv-tag', '.pt-ladder'] },
   { to: 'level-2/guardian-help', of: 'L2-2morning-help-guardian', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.pt-ladder', '.lv-card .lv-mute'] },
 

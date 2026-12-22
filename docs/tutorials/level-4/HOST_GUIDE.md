@@ -11,7 +11,7 @@
 | 🏛️ **The real market** | Grid congestion (*netcongestie*) and GOPACS |
 | 👥 **Who does what** | 🛡️ The Guardian is *responsible* for the cable. 🏠 Homes and ⚡ producers *can help*, one on each side of the cable. Everybody *pays* together, with the grid fee |
 | ⚔️ **The conflict** | Helpers want a high price, but the cheapest ones win. The Guardian needs them, and they know it |
-| ⏱️ **Time** | 12 to 15 minutes, of which 3 minutes are pure play |
+| ⏱️ **Time** | About 10 minutes, or 5 when you show only one page of the debrief. And 3 minutes for the podium |
 
 **After this level your students can**
 
@@ -32,16 +32,24 @@
 
 | | Step | Your button | Time |
 |---|---|---|---|
-| 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 2 to 3 min |
-| 2 | [Round 1: practice](#practice) | ⏭ Open the envelopes · ⏭ Buy, and let the power flow · Round 2 ▶ | 3 min |
-| 3 | [Rounds 2 and 3](#clock) | None: the clock does it. You *can* press to go faster | 2 min |
-| 4 | The hunt, only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1 min |
-| 5 | [Results and real life](#results) | The podium ▶ | 3 to 4 min |
+| 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 1 to 2 min |
+| 2 | [Round 1, without a clock](#round1) | Round 2 ▶ | 2 min |
+| 3 | [Rounds 2 and 3](#clock) | Round 3 ▶, after the result of round 2 | 2 min |
+| 4 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty | 🕵️ Start the hunt ▶, ⏭ End the hunt, Results ▶ | 1 min |
+| 5 | [Results and real life](#results) | 🎭 In real life ▶, four pages, and then The podium ▶ | 1 to 4 min |
 | 6 | [The podium](#podium) | ↺ Back to the lobby | 3 min |
 
-<a id="practice"></a>
+### What goes on by itself, and what waits for you?
 
-### Step 2 · Round 1: practice with the whole class
+| Step | When does it go on? |
+|---|---|
+| 1 · Everybody writes a price | When everybody has handed in a price, or after 25 seconds. In round 1 there is no clock: press **⏭ Open the envelopes** when it takes too long |
+| 2 · The Guardian buys | When the Guardian presses **Buy**, or after 20 seconds. In round 1 there is no clock. Does the Guardian say *"Too expensive!"*? Then everybody gets 12 seconds to lower the price, also in round 1 |
+| 3 · The power flows | Never. The result waits for you, so you can talk about it |
+
+<a id="round1"></a>
+
+### Step 2 · Round 1: step by step with the whole class
 
 **Write your price**
 
@@ -80,11 +88,11 @@
 
 ### Step 3 · Rounds 2 and 3
 
-The clock runs now: 25 seconds to write a price, 20 seconds to buy, 11 seconds to look. In round 1 the East has too much (sun on the solar fields), in rounds 2 and 3 the West (wind at sea).
+The clock runs now while people choose: 25 seconds to write a price, 20 seconds to buy. The result still waits for you. In round 1 the East has too much (sun on the solar fields), in rounds 2 and 3 the West (wind at sea).
 
 **What you do**
 
-* After round 1: *"What was the highest price that was still chosen? What will you do now?"*
+* After round 1, before you press **Round 2 ▶**: *"What was the highest price that was still chosen? What will you do now?"*
 * Has the surprise brick come already? Ask the Guardian what that means for the next round.
 * Did the Guardian press **"Too expensive!"**? Then ask: *"Who went lower, and why?"*
 
@@ -92,7 +100,7 @@ The clock runs now: 25 seconds to write a price, 20 seconds to buy, 11 seconds t
 
 ### Step 5 · Results and real life
 
-Click on a helper who earned a lot, and on one who was never chosen. Compare their three prices with their three costs. Then open the curtain.
+Click on a helper who earned a lot, and on one who was never chosen. Compare their three prices with their three costs. Then press **🎭 In real life ▶**. The same button takes you through the four pages, and then to the podium.
 
 <a id="podium"></a>
 
@@ -128,7 +136,7 @@ These numbers come from simulated classes that make normal human mistakes.
 * **In rounds 2 and 3 the prices come closer together.** Everybody saw what the highest chosen price was.
 * **The cable trips** when the surprise brick comes and there is no spare pair. In our simulated classes that happens in about one of three games. A Guardian who *never* buys a spare pair in the first two rounds sees it in two of three games. It costs everybody €100, and it makes a very good discussion.
 * **The grid fee** is €30 to €55 per person per round. Somebody will say: *"I was not even chosen, and I still have to pay!"* Exactly. That is how it works with your own energy bill too.
-* **Dirty cards.** There are two rounds for tricks. A *fake traffic jam* is worth about €120.
+* **Dirty cards.** There are two rounds for tricks. A *fake traffic jam* is worth about €120. In about half of all classes the lights go out once in this level, because there were too many tricks.
 
 ## Questions for the class
 
@@ -156,12 +164,12 @@ These numbers come from simulated classes that make normal human mistakes.
 |---|---|
 | "I asked €70 and my neighbour got €90 for the same thing. That is not fair!" | Here everybody gets what they asked. In Level 2 everybody got the same. Ask the class which one is better, and why |
 | "I handed in nothing" | A price that was on the screen goes in by itself when the time is up. Did somebody touch nothing? Then there is no offer |
-| The Guardian does not press **Buy** | When the time is up, the number of pairs on the screen is bought. In the practice round *you* press the big button |
+| The Guardian does not press **Buy** | When the time is up, the number of pairs on the screen is bought. In round 1 there is no clock: then *you* press the big button |
 | "We lost money, although we were chosen" | The grid fee is higher than the profit. In total the class always pays: a full cable costs money |
 | Everybody asks €200 | Then the factory does it for €160 per pair, nobody earns anything, and everybody pays a high grid fee |
 
 ## Less time, or another class
 
-* **Only 8 minutes?** Keep the practice round, and skip page 1 and 3 of the debrief.
+* **Only 5 minutes?** Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to the podium**. But keep three minutes for the podium itself: that is where everybody hears who cheated.
 * **Small class:** robots live in the East and in the West too. The factory makes sure that nobody can ask whatever they want.
 * **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Challenge: *"Can you make an agreement about the price on your side? And does everybody keep it?"* That is a cartel, and it is forbidden in real life. A nice subject to talk about.

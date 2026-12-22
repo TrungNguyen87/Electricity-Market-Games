@@ -11,7 +11,7 @@
 | 🏛️ **The real market** | The intraday market |
 | 👥 **Who does what** | ⚡ Every producer is *responsible* until the gate closes. 🏠 Homes with a battery *can help*, and producers with spare bricks too. 🛡️ The Guardian *prepares* for things that break down. Who is short *pays* the seller, at a price that they both like |
 | ⚔️ **The conflict** | Buyers want a low price, sellers want a high price. And everybody wants the best card on the board |
-| ⏱️ **Time** | 12 to 15 minutes, of which 3 minutes are pure play |
+| ⏱️ **Time** | About 10 minutes, or 6 when you show only one page of the debrief |
 
 **After this level your students can**
 
@@ -25,21 +25,23 @@
 ## Before you start
 
 * This is the most lively level. Students may walk around and talk to each other: *"I need a brick for the Evening, who has one?"* Just like real traders.
-* Do you have more time? Give the class one minute after the practice round to talk about their prices.
+* Do you have more time? Press **⏸ Pause** after the Night, and give the class one minute to talk about their prices.
 
 ## Step by step
 
 | | Step | Your button | Time |
 |---|---|---|---|
-| 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 2 to 3 min |
-| 2 | [The Night: practice](#practice) | ⏭ Close the gate of the Night | 2 to 3 min |
-| 3 | [Morning, Afternoon, Evening](#clock) | None: the clock does it. You *can* press to go faster | 2 min |
-| 4 | The hunt, only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1 min |
-| 5 | [Results and real life](#results) | Level 4 ▶ | 3 to 4 min |
+| 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 1 to 2 min |
+| 2 | [The Night, without a clock](#night) | ⏭ Close the gate of the Night | 1½ min |
+| 3 | [Morning, Afternoon, Evening](#clock) | None: the clock closes the gates. You *can* press to go faster | 2 min |
+| 4 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty. It starts by itself after the Evening | ⏭ End the hunt, Results ▶ | 1 min |
+| 5 | [Results and real life](#results) | 🎭 In real life ▶, four pages, and then Level 4 ▶ | 1 to 4 min |
 
-<a id="practice"></a>
+**The Night waits for you.** After that the clock closes one gate after the other, without a break in between. Do you want to talk about something? Press **⏸ Pause**.
 
-### Step 2 · The Night: practice the board
+<a id="night"></a>
+
+### Step 2 · The Night: learn the board together
 
 ![The trading floor on the big screen, with numbers 1 to 7](./img/screen-board.webp)
 
@@ -51,7 +53,7 @@
 6. All deals.
 7. Your button closes the gate.
 
-In the practice round only the Night and the Morning are open, and there is no clock.
+In the Night there is no clock, and only the Night is open. After that there are always two parts open: the one that closes next, and the one after it. The Night does count for the points.
 
 **You say:** *"Red bricks are missing, green bricks are spare. Find each other! Everybody makes at least one deal in the Night."*
 
@@ -59,7 +61,7 @@ In the practice round only the Night and the Morning are open, and there is no c
 
 * Read a few deals aloud: who sells, who buys, and for which price?
 * Ask a seller: *"Why €60?"* And a producer who waits: *"What are you waiting for?"*
-* Has everybody tried the board? Then press **⏭ Close the gate of the Night**. The first envelope opens.
+* Look at the line above the deals: *"✋ 12 of 13 players joined in"*. Has nearly everybody tried the board? Then press **⏭ Close the gate of the Night**. The first envelope opens.
 
 <a id="clock"></a>
 
@@ -86,7 +88,7 @@ Now the clock runs: 48 seconds for the Morning, and 38 seconds for each of the o
 
 ![Page 1 of the debrief of Level 3](./img/screen-numbers.webp)
 
-Page 1 compares Level 2 and Level 3: what did a missing brick cost at the last minute, and what did it cost in advance? If your class did not play Level 2, you only see the second number.
+Press **🎭 In real life ▶**. The same button takes you through the four pages. Page 1 compares Level 2 and Level 3: what did a missing brick cost at the last minute, and what did it cost in advance? If your class did not play Level 2, you only see the second number.
 
 ## What to expect
 
@@ -104,6 +106,7 @@ These numbers come from simulated classes that make normal human mistakes.
 * **Shortly before the gate** the price of missing bricks goes up, and the price of spare bricks goes down to €20. Let the class see that.
 * **In a large class** some producers are too late. They pay €200 per brick, and they will tell everybody about it.
 * **The Guardian** buys about eight emergency bricks in total. Six bricks break down on this day (0 + 1 + 2 + 3), so two or three were not needed, and sometimes one is missing at a bad moment. That is not a mistake: that is what safety costs.
+* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In most classes the lights go out once in this level, because there were too many tricks.
 
 ## Questions for the class
 
@@ -138,7 +141,7 @@ These numbers come from simulated classes that make normal human mistakes.
 
 ## Less time, or another class
 
-* **Only 8 minutes?** Keep the practice round, because the board is new. Skip page 3 and 4 of the debrief.
+* **Only 6 minutes?** Take your time for the Night, because the board is new. Show only page 1 of the debrief, *Your numbers*, and then press **Skip to Level 4**.
 * **Small class:** robots trade too, a bit slower than people. They only take cards that have been on the board for a few seconds.
 * **Large class:** put the producers on one side of the room and the homes on the other side. That makes it easy to find each other.
 * **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Challenge: *"Now nobody pays €200."*
