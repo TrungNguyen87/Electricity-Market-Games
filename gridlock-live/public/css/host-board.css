@@ -177,6 +177,8 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
 .hb-ctl-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .hb-ctl .btn.small { min-height: 42px; padding: 4px 2px; font-size: 18px; white-space: nowrap; }
 .hb-ctl .hb-go.btn { min-height: 56px; font-size: 20px; background: linear-gradient(180deg, #fff0b0, #e8c25c 50%, #b98621); width: 100%; border-radius: 16px; }
+.hb-ctl .hb-go.btn.is-calm { color: #f2e6c9; background: linear-gradient(180deg, #4a5468, #2c3446); box-shadow: inset 0 0 0 2px #8a95ab, 0 4px 0 #171c28; }
+.hb-go-note { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 700; text-align: center; color: #d7def2; } .hb-go-note.is-warn { color: #ffd08a; }
 .hb-more { border-top: 1px dashed rgba(243, 220, 142, .3); padding-top: 6px; }
 .hb-more summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 10px; font-weight: 800; font-size: 18px; color: #f4e3b0; background: rgba(15, 22, 48, .55); border: 1px solid rgba(201, 162, 74, .45); }
 .hb-more summary::-webkit-details-marker { display: none; }

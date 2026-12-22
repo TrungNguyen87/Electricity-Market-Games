@@ -47,6 +47,7 @@ export class TradingDay {
     this.pr = new Map(producers.map((a, i) => [a.id, { ...fc[i], delta: fc[i].first.slice(), bought: zeros(), sold: zeros(), gas: zeros(), buyEur: zeros(), sellEur: zeros(), missing: zeros(), spare: zeros() }]));
     this.hm = new Map(homes.map((a) => [a.id, { bought: zeros(), sold: zeros(), eur: 0, deals: 0 }]));
     this.orders = []; // { id, slot, side: 'sell'|'buy', pid, name, role, price, at }
+    this.active = new Set(); // who did anything at all: the host waits for these people before the first gate closes
     this.deals = []; // { id, slot, price, buyer, seller, buyerId, sellerId, at }
     this.nextId = 1;
     this.open = 0; // the part of the day whose gate closes next; everything before it is closed
@@ -364,6 +365,12 @@ export class TradingDay {
 
   /** Every tap of a player ends up here. Returns null when it worked, or a short friendly reason why not. */
   act(a, m, now) {
+    const err = this.doIt(a, m, now);
+    if (!err) this.active.add(a.id);
+    return err;
+  }
+
+  doIt(a, m, now) {
     if (m.kind === 'offer') return this.place(a, m.slot, m.side, m.price, now);
     if (m.kind === 'take') return this.take(a, m.slot, m.side, m.price, now);
     if (m.kind === 'cancel') return this.cancel(a, m.id);
@@ -477,7 +484,7 @@ export class TradingDay {
       deals: this.deals.slice(-14).reverse().map(({ id, slot, price, buyer, seller, buyerRole, sellerRole }) => ({ id, slot, price, buyer, seller, buyerRole, sellerRole })),
       prices: SLOTS4.map((s) => traded.filter((d) => d.slot === s).slice(-24).map((d) => d.price)),
       traded: { n: traded.length, price: traded.length ? Math.round(sum(traded.map((d) => d.price)) / traded.length) : null },
-      totals: this.totals(), news: this.news ? { slot: this.news.slot, lines: this.news.lines } : null, dealCount: this.deals.length, duty: { id: g.id, name: g.name, human: g.human },
+      totals: this.totals(), news: this.news ? { slot: this.news.slot, lines: this.news.lines } : null, dealCount: this.deals.length, active: this.active.size, people: [...this.producers, ...this.homes, ...this.guards].filter((a) => a.human).length, duty: { id: g.id, name: g.name, human: g.human },
       seen: SLOTS4.map((s) => (s < this.open ? { lost: this.outage[s], booked: this.booked[s], needed: this.needed[s] } : null)), envelopes: this.envelopes(),
       producers: this.producers.map((a) => ({ id: a.id, name: a.name, human: a.human, pos: SLOTS4.map((s) => this.pos(a, s)), missing: this.pr.get(a.id).missing, spare: this.pr.get(a.id).spare })),
     };

@@ -307,24 +307,76 @@ await check('the phone shows what a trick brings, and during the level the bank 
     assert.equal(t.me(p).bank, 1000 + trick - t.me(p).cards.cost - 100 * t.cards.darkCount, `Level ${level}: ${JSON.stringify(r)}`);
   }
 });
-await check('the hunt: 25 seconds, or until all inspections are done; then the verdict waits for the host', () => {
-  const t = new Table({ homes: 5, producers: 3, seed: 5 }).start(3).to('TRADE');
+/** A hunt in Level 3 for one dirty trick of the first home. */
+function hunt(o = {}) {
+  const t = new Table({ homes: 5, producers: 3, seed: 5, ...o }).start(3).to('TRADE');
+  t.g.hunts = o.hunts || 0;
   t.say(t.homes[0], { t: 'card', card: 'dirty' });
   t.next();
   t.say(t.homes[0], { t: 'use' });
-  t.to('HUNT');
+  return t.to('HUNT');
+}
+await check('the first hunt of a game has no clock: the host has to explain it, and ends it', () => {
+  const t = hunt();
+  assert.equal(t.g.deadline, null);
   assert.equal(t.pub().cards.hunt.stage, 'point');
   assert.equal(t.say(t.homes[1], { t: 'point', id: t.homes[0].id }), null);
   assert.equal(t.pub().cards.hunt.suspects.find((s) => s.id === t.homes[0].id).votes, 1);
-  t.wait(CARDS.huntMs + 300);
+  t.wait(CARDS.huntMs * 4);
+  assert.equal(t.pub().cards.hunt.stage, 'point', 'the Guardian did not inspect, so it goes on');
+  t.next();
   assert.equal(t.pub().cards.hunt.stage, 'verdict');
   t.wait(60000);
   assert.equal(t.g.phase, 'HUNT');
   t.next();
   assert.equal(t.g.phase, 'RESULTS');
 });
+await check('later hunts: 40 seconds, or until all inspections are done; then the verdict waits for the host', () => {
+  const t = hunt({ hunts: 1 });
+  assert.equal(t.g.deadline - t.now, CARDS.huntMs);
+  t.wait(CARDS.huntMs - 300);
+  assert.equal(t.pub().cards.hunt.stage, 'point');
+  t.wait(600);
+  assert.equal(t.pub().cards.hunt.stage, 'verdict');
+  t.wait(60000);
+  assert.equal(t.g.phase, 'HUNT');
+});
+await check('a Guardian first sees who the others point at: 12 seconds, or until everybody has pointed', () => {
+  const t = hunt();
+  const [g] = t.guards;
+  const suspect = t.homes[0].id;
+  assert.match(t.say(g, { t: 'inspect', id: suspect }), /first see who the others point at/);
+  assert.equal(t.pub().cards.inspectAt, t.g.phaseStarted + CARDS.listenMs);
+  for (const p of [...t.homes, ...t.plants]) assert.equal(t.say(p, { t: 'point', id: p.id === suspect ? t.homes[1].id : suspect }), null);
+  assert.equal(t.pub().cards.inspectAt, 0, 'all fingers are up');
+  assert.equal(t.say(g, { t: 'inspect', id: suspect }), null);
+  const late = hunt();
+  late.wait(CARDS.listenMs + 300);
+  assert.equal(late.say(late.guards[0], { t: 'inspect', id: late.homes[0].id }), null);
+});
+await check('nobody can point at somebody who is inspected already: that money would be too easy', () => {
+  const t = hunt({ homes: 18, producers: 9, seed: 6 });
+  t.wait(CARDS.listenMs + 300);
+  assert.equal(t.cards.picksLeft(t.cards.guards[0]), 2);
+  assert.equal(t.say(t.guards[0], { t: 'inspect', id: t.homes[0].id }), null);
+  assert.equal(t.pub().cards.hunt.stage, 'point');
+  assert.match(t.say(t.homes[1], { t: 'point', id: t.homes[0].id }), /inspected already/);
+  assert.equal(t.say(t.homes[1], { t: 'point', id: t.homes[2].id }), null);
+});
+await check('robot Guardians wait for the people, and the host can always end the hunt: then they inspect at once', () => {
+  const t = hunt({ guardians: 0 });
+  t.wait(CARDS.huntMs - 600);
+  assert.equal(t.cards.picks.length, 0);
+  t.next();
+  assert.equal(t.cards.picks.length, 1);
+  assert.equal(t.pub().cards.hunt.stage, 'verdict');
+  const slow = hunt({ guardians: 0 });
+  slow.wait(CARDS.huntMs + 600);
+  assert.equal(slow.cards.picks.length, 1, 'without a clock they do not wait for ever');
+});
 await check('the lights go out in the very last round: the dark screen does not take time from the hunt', () => {
   const t = new Table({ homes: 6, producers: 4, seed: 3 }).start(4);
+  t.g.hunts = 1;
   const people = [...t.homes, ...t.plants];
   people.forEach((p) => t.say(p, { t: 'card', card: 'dirty' }));
   t.to('CABLE');

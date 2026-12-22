@@ -60,7 +60,7 @@ export class People {
     }
     if (g.phase === 'HUNT' && c.stage === 'point') {
       const list = c.suspects().filter((x) => x.id !== a.id && !c.picks.some((p) => p.id === x.id));
-      if (a.role === 'GUARDIAN') return list.length && c.picksLeft(a) && now > g.phaseStarted + 7000 ? () => g.inspect(a, list[0].id, now) : null;
+      if (a.role === 'GUARDIAN') return list.length && c.picksLeft(a) && now > Math.max(g.phaseStarted + 7000, g.inspectAt) ? () => g.inspect(a, list[0].id, now) : null;
       return list.length && !c.points.has(a.id) ? () => g.pointAt(a, rng.pick(list.slice(0, 3)).id) : null;
     }
     const card = c.card.get(a.id);

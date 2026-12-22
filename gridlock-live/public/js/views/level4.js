@@ -29,7 +29,7 @@
       offer: day.noClock ? 'No clock now, but it counts' : '✉️ Envelopes close in',
       buy: day.noClock ? 'No clock now, but it counts' : 'The Guardian buys',
       lower: 'Last chance to go lower',
-      test: day.noClock ? 'The host goes on' : day.round < 2 ? 'Next round' : 'Next: your result',
+      test: !day.stageEnd ? 'The host goes on' : day.round < 2 ? 'Next round' : 'Next: your result',
     }[day.stage];
     return `<div class="lv-clock">${P.steps(names, day.round)}${P.bar(day.stageAt, day.stageEnd, label)}</div>
       <section class="lv-cable">${P.cable(day)}${day.stage === 'offer' ? `<p>${esc(day.why)}</p>` : ''}</section>`;

@@ -292,7 +292,7 @@
           onConfirm: (t) => { if (t && String(t).trim()) api.send({ t: 'h:note', text: String(t).trim().slice(0, 140) }); } });
         break;
       case 'editurl':
-        hostDialog({ title: 'Change the join address', message: 'The address phones should use (no trailing slash), for example http://192.168.1.20:3000', inputDefault: H.joinBase || '', confirmLabel: 'Update address',
+        hostDialog({ title: 'Change the join address', message: `The phones need an address of this computer on the same network, for example http://192.168.1.20:3000.${H.info.lan.length ? ` This computer has: ${H.info.lan.join(' or ')}.` : ''} Not one of them works? Then the network keeps devices apart: use the hotspot of a phone, or another Wi-Fi.`, inputDefault: H.joinBase || '', confirmLabel: 'Update address',
           onConfirm: (v) => { if (v && String(v).trim()) { H.joinBase = String(v).trim(); store.set('gl.base', H.joinBase); H.last.stage = ''; H.last.top = ''; render(); } } });
         break;
     }

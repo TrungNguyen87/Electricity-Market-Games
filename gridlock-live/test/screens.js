@@ -81,15 +81,17 @@ function openPage(bundle, search = '', skip = []) {
   return { GL: window.GL, $, listeners, errors, posted, window };
 }
 
-/** The buttons in a piece of html that are not grey: [{ act, data, tag }]. */
+/** The buttons in a piece of html that are not grey: [{ act, data, tag, cls, text }]. */
 export function tappable(html) {
   const out = [];
-  for (const [, tag, rest] of html.matchAll(/<([a-zA-Z][\w-]*)((?:[^>"]|"[^"]*")*)>/g)) {
+  for (const m of html.matchAll(/<([a-zA-Z][\w-]*)((?:[^>"]|"[^"]*")*)>/g)) {
+    const [whole, tag, rest] = m;
     if (!rest.includes('data-act="')) continue;
     const attr = Object.fromEntries([...rest.matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map((m) => [m[1], m[2] === undefined ? '' : m[2]]));
     if ('disabled' in attr) continue;
     const data = Object.fromEntries(Object.entries(attr).filter(([k]) => k.startsWith('data-')).map(([k, v]) => [k.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase()), v]));
-    out.push({ act: data.act, data, tag });
+    const from = m.index + whole.length;
+    out.push({ act: data.act, data, tag, cls: attr.class || '', text: tag === 'button' ? html.slice(from, html.indexOf('</button>', from)).replace(/<[^>]*>/g, '') : '' });
   }
   return out;
 }

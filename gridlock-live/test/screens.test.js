@@ -111,11 +111,69 @@ for (const level of [1, 2, 3, 4]) {
       tap('reveal:who', { id });
       tap('reveal:who', { id: '' });
     }
-    for (const i of [0, 1, 2, 3]) tap('reveal:go', { i });
+    for (let i = 0; i < 4; i++) tap('reveal:next'); // the big button
+    for (const i of [0, 1, 2, 3]) tap('reveal:go', { i }); // the tabs
     tap('reveal:go', { i: -1 });
     assert.equal(texts.size, people.length + 1 + 4, 'every page is a different one');
   });
 }
+await check('the big button tells who goes on, the clock or the host, and names the hunt before it starts', () => {
+  for (const [auto, cheat] of [[false, true], [false, false], [true, true]]) {
+    const t = new Table({ homes: 5, producers: 3, guardians: 1, seed: 9, settings: { auto } }).start(1);
+    const says = new Set();
+    for (let n = 0; t.g.phase !== 'FINAL'; n++) {
+      assert.ok(n < 400, 'stuck');
+      if (cheat && t.g.level !== 3) for (const p of t.homes) if (t.me(p).cards.open) t.say(p, { t: 'card', card: p === t.homes[0] ? 'dirty' : 'fair' });
+      if (cheat && t.me(t.homes[0]).cards.canUse) t.say(t.homes[0], { t: 'use' });
+      const pub = t.pub();
+      const { side } = big.show(pub);
+      const b = big.buttons().find((x) => /hb-go/.test(x.cls));
+      const [, note = ''] = /hb-go-note[^>]*>([^<]*)/.exec(side) || [];
+      const where = `Level ${pub.level} ${pub.phase} ${pub.day ? pub.day.stage : ''}: "${b.text}" "${note}"`;
+      const card = /<section class="hb-gm[^]*?<\/section>/.exec(side);
+      assert.ok(card && /hb-gm-ask/.test(card[0]) && card[0].length > 300, `${where}: the game master has nothing to say`);
+      assert.equal(/Next is the hunt/.test(card[0]), /Start the hunt/.test(b.text) || (pub.phase === 'TRADE' && pub.day.open === 3 && pub.cards.rounds.some((r) => r.count)), where);
+      if (pub.phase !== 'LOBBY') {
+        assert.ok(note, where);
+        if (!/^⚠️|^⏳/.test(note) && !(pub.phase === 'PLAN' && !auto) && b.act === 'next') assert.equal(/by itself/.test(note), !!pub.deadline, where);
+        says.add(note.split(' ')[0]);
+      }
+      const before = pub.phase;
+      if (pub.phase === 'RESULTS') { // four pages, and then the next level
+        const texts = [];
+        for (let i = 0; i < 4; i++) {
+          const go = big.buttons().find((x) => /hb-go/.test(x.cls));
+          assert.equal(go.act, 'reveal:next', where);
+          assert.deepEqual(big.tap(go), [], 'nothing goes to the server yet');
+          texts.push(/hb-gm-ask">.*?<\/span>([^<]*)/.exec(big.html.side)[1]);
+          assert.deepEqual(problems(big.html.stage, big.acts), []);
+        }
+        assert.equal(new Set(texts).size, 4, 'every page has its own question');
+        const go = big.buttons().find((x) => /hb-go/.test(x.cls));
+        assert.match(go.text, pub.level < 4 ? new RegExp(`^Level ${pub.level + 1}`) : /^The podium/);
+        assert.deepEqual(big.tap(go).map((m) => m.t), ['h:next']);
+      }
+      t.next();
+      if (/Start the hunt/.test(b.text)) assert.equal(t.g.phase, 'HUNT', where);
+      if (/^Results/.test(b.text) && before !== 'HUNT') assert.equal(t.g.phase, 'RESULTS', where);
+      if (!cheat && before === 'RESULTS') assert.equal(t.cards.trickCount, 0);
+      t.wait(400);
+    }
+    assert.ok(says.has('🖐') && says.has('⏱'), [...says].join());
+  }
+});
+await check('the call for help: while bricks are missing the big button is not golden, and tells what stopping costs', () => {
+  const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start(2).to('LIVE');
+  t.until(() => t.day.stage === 'own' && t.day.dir < 0, 400000);
+  t.next();
+  assert.equal(t.day.stage, 'help');
+  const { gap, emergencyLeft } = t.pub().day;
+  assert.ok(gap > 0);
+  const { side } = big.show(t.pub());
+  assert.match(big.buttons().find((x) => /hb-go/.test(x.cls)).cls, /is-calm/);
+  if (gap <= emergencyLeft) assert.match(side, new RegExp(`If you stop now: ${gap} bricks? of emergency power, €200 each`));
+  else assert.match(side, /and the lights go out/);
+});
 await check('the lobby, a late player, and a pause', () => {
   const t = new Table({ homes: 1, producers: 1, guardians: 0 });
   const phone = new Phone();

@@ -19,7 +19,7 @@ function play([homes, producers, guardians], { seed = 1, auto = false, cards, ha
   const { g } = t;
   const people = new People(g, { seed, cards, habits });
   const out = { t, people, path: {}, scores: [], began: t.now };
-  const readFor = { BRIEF: 60000, CLEARING: 30000, RESULTS: 90000, HUNT: 40000 }; // how long the host waits
+  const readFor = { BRIEF: 60000, CLEARING: 30000, RESULTS: 90000, HUNT: 40000, bill: 15000, test: 12000 }; // how long the host waits
   let screen = '';
   let since = t.now;
   t.start(1);
@@ -38,7 +38,7 @@ function play([homes, producers, guardians], { seed = 1, auto = false, cards, ha
     }
     const waited = t.now - since;
     const host = ['BRIEF', 'RESULTS'].includes(g.phase) ? waited > readFor[g.phase]
-      : !auto && ((g.phase === 'CLEARING' && waited > readFor.CLEARING) || (g.phase === 'HUNT' && waited > readFor.HUNT) || (d && d.noClock && waited > 35000)
+      : !auto && ((g.phase === 'CLEARING' && waited > readFor.CLEARING) || (g.phase === 'HUNT' && waited > readFor.HUNT) || (['LIVE', 'TRADE', 'CABLE'].includes(g.phase) && !g.deadline && waited > (readFor[d.stage] || 35000))
         || (g.phase === 'PLAN' && (t.now > g.deadline || g.humanActors().every((a) => a.locked))));
     if (host) t.next();
     people.step(t.now);

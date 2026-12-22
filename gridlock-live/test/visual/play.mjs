@@ -109,7 +109,7 @@ try {
   const code = await getRoomCode(host);
   const phones = [];
   for (const who of PEOPLE) phones.push({ ...who, page: await joinPhone(browser, url, code, { ...who, theme: 'light' }), idle: 0 });
-  const state = () => host.evaluate(() => { const { phase, level, step, dayNo, day, cards } = GL.hostApp.H.pub; return { phase, level, step, dayNo, stage: day && [day.slot, day.stage, day.round, day.open].join(), hunt: cards && cards.hunt && cards.hunt.stage }; });
+  const state = () => host.evaluate(() => { const { phase, level, step, dayNo, day, cards } = GL.hostApp.H.pub; return { phase, level, step, dayNo, stage: day && [day.slot, day.stage, day.round, day.open].join(), hunt: cards && cards.hunt && cards.hunt.stage, page: phase === 'RESULTS' ? GL.host.reveal.state.page : null }; });
   const picture = async (name) => {
     if (!pictures) return;
     await Promise.all([host.screenshot({ path: path.join(out, `${name}-screen.jpg`), quality: 80, type: 'jpeg' }), ...[0, 3, 5].map((i) => phones[i].page.screenshot({ path: path.join(out, `${name}-${phones[i].role.toLowerCase()}.jpg`), quality: 80, type: 'jpeg' }))]);
@@ -140,7 +140,7 @@ try {
   const fingers = phones.map(finger);
 
   await picture('L0-lobby');
-  const press = async (selector = '[data-act="next"]') => {
+  const press = async (selector = '.hb-go') => { // the big button of the host
     if (await host.$('.hl-dark')) await host.click('.hl-dark'); // "lights out" fills the screen for a few seconds, a click closes it
     await host.click(selector, { timeout: 4000 });
   };
@@ -164,7 +164,7 @@ try {
     }
     // wait until nobody has anything left to do, then make a picture and press the button
     if (phones.every((p) => p.idle > 3) || Date.now() - since > 25000) {
-      const name = `L${s.level}-${s.phase.toLowerCase()}${s.phase === 'PLAN' || s.phase === 'CLEARING' ? s.dayNo + 1 : ''}${s.stage && ['LIVE', 'TRADE', 'CABLE'].includes(s.phase) ? `-${s.stage.replace(/[^\w]+/g, '')}` : ''}${s.hunt ? `-${s.hunt}` : ''}`;
+      const name = `L${s.level}-${s.phase.toLowerCase()}${s.phase === 'PLAN' || s.phase === 'CLEARING' ? s.dayNo + 1 : ''}${s.stage && ['LIVE', 'TRADE', 'CABLE'].includes(s.phase) ? `-${s.stage.replace(/[^\w]+/g, '')}` : ''}${s.hunt ? `-${s.hunt}` : ''}${s.page === null ? '' : `-page${s.page + 1}`}`;
       if (Date.now() - since > 25000) issues.push(`${name}: still busy after 25 seconds`);
       if (JSON.stringify(await state()) !== key) continue;
       await picture(name);

@@ -102,7 +102,7 @@
     const must = m.open && !m.chosen;
     const fresh = must || (m.canUse && ui.seen !== roundKey(pub)); // the same light for everybody
     const last = lastRound(pub);
-    const small = must ? 'Nobody sees your choice' : m.canUse ? (ready(ctx) ? '✓ Ready for this round' : 'Tap: use it in this round?') : status(pub);
+    const small = must ? 'Secret until the podium' : m.canUse ? (ready(ctx) ? '✓ Ready for this round' : 'Tap: use it in this round?') : status(pub);
     const until = pub.level === 1 ? 'until the market of day 2 closes' : 'until the first round is over';
     const c = GL.CARDS[m.card];
     const t = trickOf(ctx);
@@ -112,7 +112,7 @@
         ${must ? '' : `<div class="cd-act">${action(ctx)}</div>`}
         ${sofar(ctx)}
         ${must ? '' : `<p class="cd-last">${last ? meter(last.count, pub.cards.limit) : ''}<span>${esc(status(pub))}</span></p>`}
-        ${m.open ? `<div class="cd-change">${must ? options(ctx) + danger(pub) : swap(m)}<p class="cd-foot">${must ? 'No choice? Then you play fair.' : `✓ Chosen. You can change it ${until}.`}</p></div>` : ''}
+        ${m.open ? `<div class="cd-change">${must ? options(ctx) + danger(pub) : swap(m)}<p class="cd-foot">${must ? 'Your card is secret until the podium, at the end of the game. No choice? Then you play fair.' : `✓ Chosen. You can change it ${until}.`}</p></div>` : ''}
       </section>` : '';
     return `<div class="cd-dock" data-key="cd-dock">${sheet}
       <button type="button" class="cd-bar${must ? ' is-must' : ''}${fresh ? ' is-fresh' : ''}" data-act="card:toggle" aria-expanded="${!!ui.open}"><span class="cd-back" aria-hidden="true">${K.svgUse('spark')}</span><span class="cd-bar-t"><b>${must ? 'Pick your secret card' : 'Your secret card'}</b><small>${esc(small)}</small></span>${fresh ? '<span class="cd-dot"><span class="gl-sr">You can use it now</span></span>' : ''}<span class="cd-chev" aria-hidden="true">${ui.open ? '▾' : '▴'}</span></button></div>`;
@@ -152,23 +152,25 @@
     const over = h.stage === 'verdict';
     const total = sum(pub.cards.rounds.map((r) => r.count));
     const done = (id) => h.picks.some((p) => p.id === id);
+    const listen = guard && !over && !!pub.cards.inspectAt; // first the others point
+    const right = !guard && h.picks.some((p) => p.id === me.cards.pointed && p.caught);
     const sel = guard ? (ui.pick && !done(ui.pick) ? ui.pick : null) : me.cards.pointed;
     const role = (r) => GL.art.meeple(GL.ROLE[r].color, { size: 's' });
     const tile = (s) => {
-      const off = over || s.id === me.id || done(s.id) || (guard && !left);
+      const off = over || right || s.id === me.id || done(s.id) || (guard && !left);
       return `<button type="button" class="cd-who${s.id === sel ? ' is-sel' : ''}" data-act="card:point" data-id="${esc(s.id)}" data-key="who-${esc(s.id)}" aria-pressed="${s.id === sel}"${off ? ' disabled' : ''}>${role(s.role)}<span class="cd-who-t">${esc(s.name)}${s.id === me.id ? ' <em>(you)</em>' : ''}</span><span class="cd-ns">${SEEN(s.tips)}${VOTE(s.votes)}</span></button>`;
     };
     const tips = pub.cards.tips.length ? `<ul class="cd-tips">${pub.cards.tips.map((t, i) => `<li data-key="tip${i}"><b>👀 ${esc(GL.SLOTS[t.slot])}</b><span>${t.names.map((n) => `<em class="${n === nameOf(pub, sel) ? 'is-sel' : ''}">${esc(n)}</em>`).join(', ')}</span></li>`).join('')}</ul>` : '';
     const how = guard
-      ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. An innocent player gets €${pub.cards.eur.wrong} from you.` : 'No inspections left.'
+      ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. ${listen ? 'First see who the others point at (👉).' : `An innocent player gets €${pub.cards.eur.wrong} from you.`}` : 'No inspections left.'
       : `Point at somebody. Is that one caught? Then you earn €${pub.cards.eur.finder}. The Guardian decides who is inspected.`;
     return K.screen('cd-hunt', `hunt:${pub.level}`, 'cm-bg-wood', `<div class="lvl">
-      ${over ? '' : GL.parts.bar(pub.phaseStarted, pub.deadline, guard ? 'Time to inspect' : 'Time to point')}
+      ${over ? '' : GL.parts.bar(pub.phaseStarted, pub.deadline, `${listen ? 'First listen' : guard ? 'Time to inspect' : 'Time to point'}${pub.deadline ? '' : ' · the host ends the hunt'}`)}
       ${panel(`<p class="cd-big">${tricks(total)} in this level.</p>${over ? '' : `<p class="cd-lead">${how}</p>`}
         ${h.picks.length ? `<ul class="cd-verdicts">${h.picks.map(verdict).join('')}</ul>` : ''}${h.scandal ? '<p class="cd-say is-bad"><i aria-hidden="true">📰</i><span>In the newspaper: a Guardian took hush money!</span></p>' : ''}
         ${mine(ctx)}`, { cls: 'navy lv-card', title: over ? 'The hunt is over' : guard ? 'Who will you inspect?' : 'Who did it?' })}
       ${over ? '' : panel(`${tips ? `<p class="cd-lead">In every tip, <b>at least one</b> of the names is right.</p>${tips}` : ''}<div class="cd-whos">${h.suspects.map(tile).join('')}</div>`, { cls: 'navy lv-card', title: 'Suspects' })}
-      ${guard && left && !over ? `<div class="cd-go-wrap"><button type="button" class="cd-use is-go" data-act="card:inspect"${sel ? '' : ' disabled'}><b>${sel ? `Inspect ${esc(nameOf(pub, sel))}` : 'Tap on a suspect'}</b></button></div>` : ''}
+      ${guard && left && !over ? `<div class="cd-go-wrap"><button type="button" class="cd-use is-go" data-act="card:inspect"${sel && !listen ? '' : ' disabled'}><b>${listen ? 'You can inspect in a moment…' : sel ? `Inspect ${esc(nameOf(pub, sel))}` : 'Tap on a suspect'}</b></button></div>` : ''}
       ${over ? K.waiting('Next: your result…') : ''}
     </div>`);
   }

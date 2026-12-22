@@ -138,7 +138,7 @@ export class PromiseDay {
     return this.stage === 'own' ? null : CARDS.bricks * this.price;
   }
 
-  /** The first part of the day waits for the host. */
+  /** The first part of the day waits for the host. After that the clock runs while people choose; a bill always waits for the host. */
   get noClock() {
     return this.handheld && this.slot === 0;
   }
@@ -152,7 +152,7 @@ export class PromiseDay {
   setStage(stage, now, ms) {
     this.stage = stage;
     this.stageAt = now;
-    this.stageEnd = this.noClock ? null : now + ms;
+    this.stageEnd = this.noClock || (this.handheld && stage === 'bill') ? null : now + ms;
   }
 
   startSlot(slot, now) {

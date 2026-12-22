@@ -24,7 +24,7 @@ try {
       const hunt = pub.cards.hunt;
       if (pub.phase === 'HUNT' && hunt && hunt.stage === 'point') {
         const suspects = hunt.suspects.filter((x) => x.id !== me.id && !hunt.picks.some((p) => p.id === x.id));
-        if (me.role === 'GUARDIAN') return cards.left && suspects.length ? { t: 'inspect', id: suspects[0].id } : null;
+        if (me.role === 'GUARDIAN') return cards.left && suspects.length && !pub.cards.inspectAt ? { t: 'inspect', id: suspects[0].id } : null;
         return cards.pointed || !suspects.length ? null : { t: 'point', id: suspects[0].id };
       }
     }

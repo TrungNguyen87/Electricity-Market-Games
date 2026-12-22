@@ -63,9 +63,11 @@
     const top = price.indexOf(Math.max(...price));
     if (price[top] >= PRICE.gas) {
       const below = (d) => priceAt(stacks[top], d) < price[top];
-      const what = cars[top] && below(demand[top] - cars[top]) ? `because ${homes(carHomes[top])} charge${carHomes[top] === 1 ? 's' : ''} the car there`
+      const few = stacks[top].import;
+      const what = few ? `because the producers ${final ? 'offered' : 'offer'} ${P.bricks(few)} of gas too few`
+        : cars[top] && below(demand[top] - cars[top]) ? `because ${homes(carHomes[top])} charge${carHomes[top] === 1 ? 's' : ''} the car there`
         : wash[top] && below(demand[top] - wash[top]) ? `because ${homes(wash[top])} run${wash[top] === 1 ? 's' : ''} the washing machine there`
-        : stacks[top].import ? 'because there is not enough gas ready' : 'because sun and wind are not enough there';
+        : 'because sun and wind are not enough there';
       return `The ${SLOTS[top]} ${final ? 'cost' : 'is heading for'} €${price[top]}, ${what}.`;
     }
     const low = price.indexOf(Math.min(...price));
@@ -76,7 +78,7 @@
   function sky(pub) {
     const cells = S4.map((s) => {
       const st = pub.market.stacks[s];
-      return `<div class="hb-skycell${pub.flag === s ? ' is-flag' : ''}" data-key="sky${s}">${A.sky(s)}
+      return `<div class="hb-skycell${pub.flag === s ? ' is-flag' : ''}" data-key="sky${s}">${A.sky(s, { grey: pub.weather.id === 'windy' })}
         <div class="hb-wx" aria-label="${SLOTS[s]}: ${st.solar.off} sun and ${st.wind.off} wind bricks"><span class="hb-chip k-solar">${A.icon('sun', { size: 22 })}<b>${st.solar.off}</b></span><span class="hb-chip k-wind">${A.icon('turbine', { size: 22 })}<b>${st.wind.off}</b></span></div>
         ${pub.flag === s ? `<span class="hb-flag" data-key="flag" role="img" aria-label="The flag of the Guardian: every brick costs €${pub.fee} more">${P.sym('pt-flag', '0 0 30 46')}<b>+€${pub.fee}</b></span>` : ''}</div>`;
     }).join('');
@@ -198,7 +200,7 @@
     const best = (title, list, text) => `<div class="hb-best"><h4>${title}</h4><ol>${list.sort((a, b) => b.eur - a.eur).slice(0, 3).map((x) => `<li data-key="be-${esc(x.id)}">${A.meeple(roleColor(x.role), { size: 's', shadow: true })}<b>${esc(x.name)}</b><span>${text(x)}</span></li>`).join('')}</ol></div>`;
     return `<section class="hb-town gl-panel parch" data-key="bill">
       <h3>What did an average home pay?</h3>${bars(all)}${day ? '<p class="hb-note">Other weather, so you cannot simply compare the two days.</p>' : ''}
-      <div class="hb-bests">${best('Cheapest homes', hh, (x) => (x.eur ? `€${-x.eur}` : '€0'))}${best('Best producers', prod, (x) => (x.eur ? GL.signed(x.eur) : '€0'))}</div>
+      <div class="hb-bests">${best('Cheapest homes', hh, (x) => (x.eur ? `€${-x.eur}` : '€0'))}${best('Earned most today', prod, (x) => (x.eur ? GL.signed(x.eur) : '€0'))}</div>
     </section>`;
   }
 
@@ -247,45 +249,100 @@
   /** The text for the game master at this moment. */
   function scriptOf(pub) {
     const X = GL.SCRIPT;
-    if (pub.phase === 'LOBBY' || pub.phase === 'FINAL') return X[pub.phase];
-    if (pub.phase === 'HUNT') return X.HUNT[pub.cards.hunt ? pub.cards.hunt.stage : 'point'];
+    if (pub.phase === 'LOBBY') return X.LOBBY;
+    if (pub.phase === 'FINAL') {
+      const top = Object.entries(pub.paid || {}).filter(([, x]) => x.n).sort((a, b) => b[1].avg - a[1].avg)[0];
+      return { ...X.FINAL, ask: top ? X.FINAL.best[top[0]] : X.FINAL.ask };
+    }
+    if (pub.phase === 'HUNT') {
+      const s = X.HUNT[pub.cards.hunt ? pub.cards.hunt.stage : 'point'];
+      return s.free && !clockOf(pub) ? { ...s, tip: s.free } : s;
+    }
+    const page = pub.phase === 'RESULTS' && GL.host.reveal.script(pub);
+    if (page) return page;
     const last = pub.cards && pub.cards.rounds[pub.cards.rounds.length - 1];
     const d = pub.day;
     // too many tricks: this comes instead of the normal text, from the bill of that round until the bill of the next one
     const round = pub.phase === 'RESULTS' ? null : d ? { live: d.slot + (d.stage === 'bill'), trade: d.open, cable: d.round + (d.stage === 'test') }[d.kind] : pub.phase === 'CLEARING' ? pub.dayNo + 1 : null;
     if (last && last.dark === 'tricks' && round === last.round + 1 && (pub.phase !== 'CLEARING' || B.landed)) return X.COLLAPSE;
     const s = X[pub.level][pub.phase];
-    return Array.isArray(s) ? s[pub.dayNo] : s && s.title ? s : s && d && s[d.stage];
+    if (Array.isArray(s)) return s[pub.dayNo];
+    if (pub.phase === 'TRADE') return s.news && d.news && d.news.lines.length ? { ...s, ask: s.news } : s;
+    if (pub.phase !== 'LIVE') return s && !s.title && d ? s[d.stage] : s;
+    return d.dir === 0 ? s.calm : d.dir > 0 && d.stage === 'own' ? s.many : s[d.stage];
   }
 
-  /** What the big button does now. */
-  function nextLabel(pub) {
+  const clockOf = (pub) => !!(pub.deadline || (pub.paused && pub.pausedLeft));
+  /** Somebody played dirty in this level, so there will be a hunt. */
+  const tricked = (pub) => !!pub.cards && pub.cards.rounds.some((r) => r.count);
+  /** After this step the level is over. */
+  function lastStep(pub) {
     const d = pub.day || {};
+    return { CLEARING: pub.dayNo === 1, LIVE: d.slot === 3 && d.stage === 'bill', TRADE: d.open === 3, CABLE: d.round === 2 && d.stage === 'test' }[pub.phase] || false;
+  }
+  /** One line about the secret cards: choose now, or: the hunt comes. */
+  function cardsLine(pub) {
+    const X = GL.SCRIPT.CARDS;
+    if (!pub.cards) return '';
+    const late = pub.cards.open && pub.cards.chosen < pub.cards.people;
+    if (pub.cards.open) return pub.phase === 'CLEARING' ? X.bill : pub.phase === 'BRIEF' ? X.brief : !late ? '' : pub.phase === 'PLAN' ? X.day2 : X.first;
+    return lastStep(pub) && tricked(pub) ? X.hunt : '';
+  }
+
+  /**
+   * What the big button does now: { text, act, note, calm }. The note always tells who goes on: the clock or the host. calm = not in gold,
+   * because pressing it now breaks something off; then the note tells what that costs.
+   */
+  function bigButton(pub) {
+    const d = pub.day || {};
+    const clock = clockOf(pub);
+    const note = clock ? '⏱ Goes on by itself when the time is up' : '🖐 The game waits for you';
+    const after = tricked(pub) ? '🕵️ Start the hunt ▶' : 'Results ▶';
     switch (pub.phase) {
-      case 'LOBBY': return pub.replayLevel ? `▶ Start Level ${pub.replayLevel}` : '▶ Start the game';
-      case 'BRIEF': return '▶ Start the level';
-      case 'PLAN': return '⏭ Close the market';
-      case 'CLEARING': return pub.dayNo ? 'Go on ▶' : 'Day 2 ▶';
-      case 'LIVE': return { own: '⏭ Show the choices', help: '⏭ Stop the call for help', bill: d.slot < 3 ? `${SLOTS[d.slot + 1]} ▶` : 'Go on ▶' }[d.stage];
-      case 'TRADE': return `⏭ Close the gate of the ${SLOTS[Math.min(3, d.open)]}`;
-      case 'CABLE': return { offer: '⏭ Open the envelopes', buy: '⏭ Buy, and let the power flow', lower: '⏭ Open the envelopes again', test: d.round < 2 ? `Round ${d.round + 2} ▶` : 'Go on ▶' }[d.stage];
-      case 'HUNT': return pub.cards.hunt && pub.cards.hunt.stage === 'verdict' ? 'Results ▶' : '⏭ End the hunt';
-      case 'RESULTS': return pub.level < 4 ? `Level ${pub.level + 1} ▶` : 'The podium ▶';
-      default: return '↺ Back to the lobby';
+      case 'LOBBY': return { text: pub.replayLevel ? `▶ Start Level ${pub.replayLevel}` : '▶ Start the game', act: 'next' };
+      case 'BRIEF': return { text: '▶ Start the level', act: 'next', note };
+      case 'PLAN': return { text: '⏭ Close the market', act: 'next', note: pub.settings.auto ? note : '🖐 The game waits for you, also when the time is up' };
+      case 'CLEARING': return { text: pub.dayNo ? after : 'Day 2 ▶', act: 'next', note };
+      case 'LIVE': {
+        if (d.stage === 'bill') return { text: d.slot < 3 ? `${SLOTS[d.slot + 1]} ▶` : after, act: 'next', note };
+        if (d.stage === 'own') return { text: '⏭ Show the choices', act: 'next', note };
+        const spare = Math.min(d.gap, d.dir < 0 ? d.emergencyLeft : d.gap);
+        const cost = d.gap - spare ? `${P.bricks(d.gap - spare)} short, and the lights go out` : `${P.bricks(spare)} ${d.dir < 0 ? 'of emergency power' : 'switched off by force'}, €${d.emergencyPrice} each`;
+        return { text: '⏭ Stop the call for help', act: 'next', calm: d.gap > 0, note: d.gap ? `⚠️ If you stop now: ${cost}` : note };
+      }
+      case 'TRADE': return { text: `⏭ Close the gate of the ${SLOTS[Math.min(3, d.open)]}`, act: 'next', note };
+      case 'CABLE': return { text: { offer: '⏭ Open the envelopes', buy: '⏭ Buy, and let the power flow', lower: '⏭ Open the envelopes again', test: d.round < 2 ? `Round ${d.round + 2} ▶` : after }[d.stage], act: 'next', note };
+      case 'HUNT': {
+        const h = pub.cards.hunt;
+        if (!h || h.stage === 'verdict') return { text: 'Results ▶', act: 'next', note };
+        const busy = h.guards.filter((g) => g.human && g.left);
+        return { text: '⏭ End the hunt', act: 'next', calm: busy.length > 0, note: busy.length ? `⏳ ${busy.map((g) => esc(g.name)).join(' and ')} can still inspect${clock ? '' : '. The game waits for you'}` : note };
+      }
+      case 'RESULTS': {
+        const { state, PAGES } = GL.host.reveal;
+        const go = pub.level < 4 ? `Level ${pub.level + 1}` : 'The podium';
+        if (state.page === PAGES.length - 1) return { text: `${go} ▶`, act: 'next', note };
+        return { text: state.page === null ? '🎭 In real life ▶' : `${PAGES[state.page + 1]} ▶`, act: 'reveal:next', note: state.page === null ? `🖐 Four short pages, and then ${pub.level < 4 ? go : 'the podium'}` : note, skip: `Skip to ${pub.level < 4 ? go : 'the podium'}` };
+      }
+      default: return { text: '↺ Back to the lobby', act: 'reset' };
     }
   }
 
   function side(pub) {
     const sc = scriptOf(pub);
+    const extra = cardsLine(pub);
+    const go = bigButton(pub);
     const card = sc ? `<section class="hb-gm" aria-label="Card of the game master" data-key="gm"><header><span class="hb-gm-tag">Game master</span><h3>${esc(sc.title)}</h3></header>
         ${sc.say.map((t) => `<p>${esc(t)}</p>`).join('')}
-        ${pub.cards && pub.cards.open ? `<p class="hb-gm-cards"><span aria-hidden="true">🃏</span> ${esc(GL.SCRIPT.CARDS)}</p>` : ''}
+        ${extra ? `<p class="hb-gm-cards"><span aria-hidden="true">${pub.cards.open ? '🃏' : '🕵️'}</span> ${esc(extra)}</p>` : ''}
         ${sc.ask ? `<p class="hb-gm-ask"><span aria-hidden="true">❓</span> ${esc(sc.ask)}</p>` : ''}
         ${sc.tip ? `<p class="hb-gm-tip"><span aria-hidden="true">💡</span> ${esc(sc.tip)}</p>` : ''}</section>` : '';
     const running = pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
     const btn = (act, text, attrs = '') => `<button type="button" class="btn small hb-btn" data-act="${act}" ${attrs}>${text}</button>`;
     const ctl = `<section class="hb-ctl" aria-label="Controls" data-key="ctl">
-      <button type="button" class="btn primary big hb-btn hb-go" data-act="${pub.phase === 'FINAL' ? 'reset' : 'next'}">${nextLabel(pub)}</button>
+      <button type="button" class="btn ${go.calm ? 'is-calm' : 'primary'} big hb-btn hb-go" data-act="${go.act}">${go.text}</button>
+      ${go.note ? `<p class="hb-go-note${go.calm ? ' is-warn' : ''}">${go.note}</p>` : ''}
+      ${go.skip ? btn('next', go.skip) : ''}
       ${running ? `<div class="hb-ctl-3">${btn('pause', pub.paused ? '▶ Resume' : '⏸ Pause', `data-v="${pub.paused ? 0 : 1}"`)}${btn('time', '+30 s', `data-sec="30"${pub.deadline ? '' : ' disabled'}`)}${btn('time', '−10 s', `data-sec="-10"${pub.deadline ? '' : ' disabled'}`)}</div>
       <details class="hb-more"><summary><span>⚙️ More controls</span><i aria-hidden="true">▾</i></summary><div class="hb-more-body">
         <div class="hb-ctl-3">${btn('note', '📣 Announce')}${btn('restart', '↺ Replay')}${btn('replayRoles', '🎭 Roles')}</div>
@@ -294,7 +351,7 @@
       </div></details>` : ''}</section>`;
     const players = pub.players.slice().sort((a, b) => b.bank - a.bank);
     const even = players.every((p) => p.bank === players[0].bank);
-    const roster = pub.phase === 'LOBBY' || !players.length ? '' : even ? `<section class="hb-roster is-even" aria-label="Players" data-key="roster"><h3><span>🏦 Everybody has</span><b>${eur(players[0].bank)}</b></h3></section>` : `<section class="hb-roster" aria-label="Players" data-key="roster"><h3><span>🏦 Richest players</span><small>${pub.phase === 'FINAL' ? 'the end' : pub.phase === 'RESULTS' ? 'after this level' : pub.level > 1 ? `after Level ${pub.level - 1}` : ''}</small></h3>
+    const roster = pub.phase === 'LOBBY' || !players.length ? '' : even ? `<section class="hb-roster is-even" aria-label="Players" data-key="roster"><h3><span>🏦 Everybody has</span><b>${eur(players[0].bank)}</b></h3>${pub.level === 1 ? '<small>New money comes at the end of every level</small>' : ''}</section>` : `<section class="hb-roster" aria-label="Players" data-key="roster"><h3><span>🏦 Richest players</span><small>${pub.phase === 'FINAL' ? 'the end' : `after Level ${pub.phase === 'RESULTS' ? pub.level : pub.level - 1}`}</small></h3>
       <ol class="hb-roster-list">${players.map((p) => `<li class="hb-rp${p.connected ? '' : ' is-off'}" data-key="rp-${esc(p.id)}"><span class="hb-rp-r">${p.pending ? '' : GL.rankOf(players, p.id)}</span>${A.meeple(roleColor(p.role), { size: 's' })}<span class="hb-rp-n">${esc(p.name)}${p.pending ? ' <small>(next level)</small>' : p.connected ? '' : ' <small>(away)</small>'}</span><b class="hb-rp-s">${eur(p.bank)}</b></li>`).join('')}</ol></section>`;
     const news = `<section class="hb-cause" aria-label="News" data-key="news"><h3><span>📜 News</span></h3>
       <div class="hb-cause-list">${pub.ticker.map((t) => `<div class="hb-ce sev-${esc(t.sev)}" data-key="ce-${t.id}"><span aria-hidden="true">${esc(t.icon)}</span> <b>${esc(t.actor)}</b> ${esc(t.text)}</div>`).join('') || '<span class="mute">Nothing yet</span>'}</div></section>`;

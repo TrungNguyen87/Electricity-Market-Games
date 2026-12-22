@@ -149,7 +149,7 @@ function level4(out) {
   t.next().wait(3000).all('L4-2offer');
   t.until(() => d().stage === 'buy', 60000).do(t.guard(), act('wish', { n: d().need - 1 })).wait(200).shot('L4-2buy-too-few-guardian', t.guard());
   t.do(t.guard(), act('buy')).wait(200).all('L4-2trip');
-  t.until(() => d().round === 2 && d().stage === 'buy', 90000).shot('L4-3buy-guardian', t.guard());
+  t.next().until(() => d().round === 2 && d().stage === 'buy', 90000).shot('L4-3buy-guardian', t.guard());
   t.to('RESULTS').all('L4-results');
 }
 
@@ -179,11 +179,13 @@ function cards(out) {
   t.shot('C4-dirty-on', t.home(), open);
   t.to('CLEARING').shot('C5-lights-out-home', t.home());
   t.shot('C5-lights-out-generator', t.plant());
+  const listened = () => t.until(() => t.now >= t.g.inspectAt); // first everybody points, then the Guardian may inspect
   t.to('HUNT').shot('C6-hunt-home', t.home(1));
-  t.shot('C6-hunt-guardian', t.guard());
+  t.shot('C6-listen-guardian', t.guard());
   const list = t.cards.suspects();
   for (const p of [t.home(1), t.home(4)]) t.do(p, { t: 'point', id: list[0].id });
   t.shot('C6-pointed-home', t.home(1));
+  listened().shot('C6-hunt-guardian', t.guard());
   t.shot('C6-pick-guardian', t.guard(), { cards: { pick: list[0].id } });
   t.do(t.guard(), { t: 'inspect', id: list[0].id });
   if (t.cards.stage === 'point') t.do(t.guard(), { t: 'inspect', id: list[1].id });
@@ -204,6 +206,7 @@ function cards(out) {
   t.until(() => t.day.stage === 'bill').shot('C9-L2-bill', t.home());
   t.shot('C9-L2-guardian', t.guard(), open);
   t.to('HUNT');
+  listened();
   const cheat = t.cards.suspects().find((x) => t.cards.tricksOf(x.id).length);
   t.do(t.guard(), { t: 'inspect', id: cheat.id }).shot('C9-hush-money-guardian', t.guard());
   const paid = [...t.homes, ...t.plants].find((p) => p.id === cheat.id);
@@ -249,7 +252,8 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
     if (g.phase !== 'HUNT') return;
     run(8000);
     if (g.L.cards.stage === 'point') shot(`${level}8-hunt`);
-    until(() => g.L.cards.stage === 'verdict');
+    until(() => g.L.cards.stage === 'verdict' || (!g.deadline && t.now - g.phaseStarted > 40000));
+    if (g.L.cards.stage === 'point') t.next(); // the first hunt has no clock
     shot(`${level}8-verdict`);
     t.next();
   };
@@ -295,7 +299,7 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
     run(d.stage === 'bill' ? 1200 : 6500);
     if (!same()) continue;
     shot(`2${d.slot + 2}-${['night', 'morning', 'afternoon', 'evening'][d.slot]}-${d.stage}`);
-    until(() => !same() || (d.noClock && t.now - d.stageAt > 30000));
+    until(() => !same() || (!d.stageEnd && t.now - d.stageAt > 30000));
     if (same()) t.next();
   }
   hunt(2);
@@ -332,7 +336,7 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
     run(5000);
     if (!same()) continue;
     shot(`4${d.round + 1}-${['afternoon', 'night', 'evening'][d.round]}-${d.stage}`);
-    until(() => !same() || (d.noClock && t.now - d.stageAt > 30000));
+    until(() => !same() || (!d.stageEnd && t.now - d.stageAt > 30000));
     if (same()) t.next();
   }
   hunt(4);

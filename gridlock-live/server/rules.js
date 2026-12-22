@@ -86,7 +86,8 @@ export const CARDS = {
   tipNames: [3, 5], // names in one tip, at least one of them did it: about one in five players, between these two numbers
   peoplePerPick: 12, // one inspection per level for every so many homes and producers
   afterCollapse: 2, // ... and this many times as many inspections when dirty tricks made the lights go out
-  huntMs: 25000, // point at somebody, and inspect
+  huntMs: 40000, // point at somebody, and inspect. The first hunt of a game has no clock: the host ends it
+  listenMs: 12000, // before that a Guardian cannot inspect yet: first see who the others point at (earlier when everybody has pointed)
   darkMs: 5000, // extra time when "LIGHTS OUT!" still fills all screens at the start of the hunt
   verdictMs: 9000,
   robots: { dirty: 0.25, generator: 0.1, play: 0.6, afraid: 0.2, start: 0.5 }, // shares of the robots; chance that a dirty robot plays its trick, also when the last round was close to the limit; chance that a robot starts its generator

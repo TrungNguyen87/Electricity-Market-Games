@@ -218,56 +218,87 @@
 
   // ── The host's script (side panel of the host screen): GL.SCRIPT[level][phase] ──
   GL.SCRIPT = {
-    // an extra line on the card of the game master, while everybody chooses a secret card
-    CARDS: 'Secret cards! Everybody picks one on the phone: play fair, play dirty, or bet on the dark. Nobody tells which one. The first round is clean.',
+    // an extra line on the card of the game master: while everybody chooses a secret card, and just before the hunt
+    CARDS: {
+      bill: 'Secret cards! Everybody picks one on the phone: play fair, play dirty, or bet on the dark. Give them a minute. Nobody tells which one.',
+      day2: 'No secret card yet? Pick one now. Day 1 was clean, but from now on tricks count.',
+      brief: 'Secret cards! Everybody picks one on the phone, and nobody tells which one. The first round is clean.',
+      first: 'No secret card yet? Pick one now. This round is still clean. From the next one on, tricks count.',
+      hunt: 'Next is the hunt: who played dirty? Everybody needs the phone, and silence first.',
+    },
     // instead of the normal text, in the round after dirty tricks made the lights go out
     COLLAPSE: { title: 'The lights went out!', say: ['Too many of you played dirty at the same time. No trick paid, and everybody lost €100.', 'One cheat gets rich. When everybody cheats, everybody is poor.'], ask: 'Who thought: the others will play fair, so I can do it?', tip: 'Do not ask who did it. Ask what you could agree on together, and who would keep that promise.' },
     HUNT: {
-      point: { title: 'The hunt', say: ['Somebody played dirty in this level, and all of you paid for it. Read the tips, and point at your suspect on your phone.', 'Guardians: you can inspect. Who is caught pays back all the trick money, and a fine of €200.'], ask: 'Who do you trust, and why?', tip: 'Let the suspects defend themselves aloud. They may lie! The clock decides, or you press the big button.' },
-      verdict: { title: 'The verdict', say: ['Whoever played fair shares the fines.', '“Nothing found” does not always mean innocent…'], ask: 'Was cheating worth it? And what if there were more inspectors?', tip: 'Look at your own phone: it tells you alone what happened to you.' },
+      point: {
+        title: 'The hunt',
+        say: ['Somebody played dirty in this level, and all of you paid for it. Read the tips, and point at your suspect on your phone.', 'Guardians: first listen, then inspect. Who is caught pays back all the trick money, and a fine of €200.'],
+        ask: 'Who do you trust, and why?',
+        tip: 'Let the suspects defend themselves aloud. They may lie! The hunt ends when all inspections are used, or when the time is up.',
+        free: 'No clock this first time. Let the suspects defend themselves aloud. They may lie! The hunt ends when all inspections are used, or when you press the big button.',
+      },
+      verdict: { title: 'The verdict', say: ['Whoever played fair shares the fines.', '“Nothing found” does not always mean innocent: a Guardian can play dirty too, and keep quiet for money.'], ask: 'Was cheating worth it? And what if there were more inspectors?', tip: 'Look at your own phone: it tells you alone what happened to you.' },
     },
     LOBBY: {
       title: 'Open the room',
       say: ['Scan the code, type your name and pick a role. There is no wrong choice.', 'We play four short levels. Every level has its own problem, and somebody who has to solve it.'],
       ask: 'Who knows what one kilowatt-hour costs at home? And who knows why that changes every hour?',
-      tip: 'Click a role chip to balance the teams. Good for a class of 30: 18 homes, 9 producers, 3 Guardians. Robots fill what is missing.',
+      tip: 'The page does not open on a phone? Then the phone is on another network. For a class of 30: 18 homes, 9 producers, 3 Guardians. Robots fill what is missing.',
     },
     1: {
       BRIEF: { title: 'Level 1 · The Sunny Bargain', say: ['Every day, everybody plans the next day. Homes choose when they use power. Producers decide how much gas stands ready. The Guardian makes the busiest part of the day more expensive.', 'The last brick that is needed sets the price for everybody.'], ask: 'Which part of a sunny day will be cheapest?', tip: 'Start when everybody has read the card on the phone. Day 1 is by hand. On day 2 the HEMS arrives, the Home Energy Management System.' },
       PLAN: [
-        { title: 'Day 1: sunny, plan by hand', say: ['Look at the prices under the buckets. Sun and wind used up? Then a bucket is full, and one more brick costs everybody €90.', 'In the last 12 seconds nobody can make power more expensive any more.'], ask: 'What happens to the price when EVERYBODY goes to the afternoon?', tip: 'Point at a bucket when the price jumps and ask who did that. Time is up? You close the market with the big button.' },
+        { title: 'Day 1: sunny, plan by hand', say: ['Look at the prices under the buckets. Sun and wind used up? Then a bucket is full, and one more brick costs everybody €90.', 'In the last 12 seconds (after the orange mark on the clock) nobody can make power more expensive any more.'], ask: 'What happens to the price when EVERYBODY goes to the afternoon?', tip: 'Point at a bucket when the price jumps and ask who did that. Time is up? You close the market with the big button.' },
         { title: 'Day 2: grey and windy, with HEMS', say: ['Other weather! Yesterday’s clever plan is still in place, and today it is expensive.', 'Every home may switch on its HEMS now: the Home Energy Management System. It keeps looking for the cheapest plan.'], ask: 'Every HEMS wants the cheapest hour. Is that a problem?', tip: 'Watch the HEMS messages in the news on the right: the homes move one by one. A HEMS stays away from a bucket that is full, also when that bucket looks cheaper.' },
       ],
       CLEARING: [
         { title: 'Day 1 is sold', say: ['From cheap to expensive: sun, wind, gas, and power from abroad. The last brick sets the price for all bricks.'], ask: 'Who made gas in the evening? Who paid the gas price? Is that the same person?', tip: 'Ask a home that saved a lot what it did. Then go on to day 2.' },
-        { title: 'Day 2 is sold', say: ['Other weather, other cheap hours. Compare with yesterday.'], ask: 'Who had less work today, and who still did it by hand?', tip: 'It was other weather, so you cannot simply compare the two days. Next are the results.' },
+        { title: 'Day 2 is sold', say: ['Other weather, other cheap hours. Compare with yesterday.'], ask: 'Who had less work today, and who still did it by hand?', tip: 'It was other weather, so you cannot simply compare the two days.' },
       ],
-      RESULTS: { title: 'After Level 1', say: ['Using power at the right moment is cheaper for you, and it needs less gas.'], ask: 'The weather was exactly as forecast. What if it is not?', tip: 'Look at the money list together: who is rich with few points? Then open the curtain to show how this works in real life.' },
+      RESULTS: { title: 'After Level 1', say: ['Using power at the right moment is cheaper for you, and it needs less gas.'], ask: 'The weather was exactly as forecast. What if it is not?', tip: 'Look at the money list together: who is rich with few points? Then the big button opens four short pages about real life.' },
     },
     2: {
       BRIEF: { title: 'Level 2 · The Broken Promise', say: ['Yesterday the producers sold their power. That is a promise. Today the weather is different.', 'First every producer chooses: repair it myself, or wait for help? What is still missing, the Guardian finds with a price.'], ask: 'If the sun does not shine, is that the producer’s fault? And who should pay?', tip: 'The Night has no clock: you decide when it goes on. It counts, like all other parts of the day.' },
       LIVE: {
-        own: { title: 'Step 1: repair it yourself, or wait?', say: ['Producers: own gas in a hurry costs €90 per brick, that is certain. Or you wait, and pay the help price. Nobody knows yet how high that will be.', 'Homes: bet where the help price will end. A good bet brings €25.'], ask: 'If everybody waits, what happens to the price?', tip: 'All choices and all bets are in? Then the choices are shown at once. In the Night you can also press the big button.' },
-        help: { title: 'Step 2: the Guardian looks for help', say: ['Every home has its own price tag. The Guardian starts with the cheapest helpers, and goes up until there are enough.'], ask: 'Would you help now, or wait for a better price?', tip: 'Read the needle aloud. It is back at 50 when the last brick is there.' },
-        bill: { title: 'Step 3: the bill', say: ['Who broke the promise pays. Who helped gets the money. Everybody can see for what.'], ask: 'Who made the best choice this time, and why?', tip: 'Let one producer read the bill on the phone aloud, with the line “the best choice”.' },
+        own: { title: 'Step 1: repair it yourself, or wait?', say: ['Producers: own gas in a hurry costs €90 per brick, that is certain. Or you wait, and pay the help price. Nobody knows yet how high that will be.', 'Homes: bet where the help price will end. A good bet brings €25.'], ask: 'If everybody waits, what happens to the price?', tip: 'All choices and all bets are in? Then the choices are shown at once.' },
+        many: { title: 'Step 1: switch off, or wait?', say: ['This time there is too much power. Producers: switching something off costs €50 per brick, that is certain. Or you wait, and pay a home to use it. Nobody knows yet for what price.', 'Homes: bet where the help price will end. A good bet brings €25.'], ask: 'Why is too much power also a problem?', tip: 'The producers make too much, or the homes use too little: the needle goes up, and that is just as bad for all machines.' },
+        help: { title: 'Step 2: the Guardian looks for help', say: ['Every home has its own price tag. The Guardian starts with the cheapest helpers, and goes up until there are enough.'], ask: 'Would you help now, or wait for a better price?', tip: 'Read the needle aloud. This step ends by itself at 50, when the last brick is there. Do not press the big button before that.' },
+        bill: { title: 'Step 3: the bill', say: ['Who broke the promise pays. Who helped gets the money. Everybody can see for what.'], ask: 'Who made the best choice this time, and why?', tip: 'Let one producer read the bill on the phone aloud, with the line “the best choice”. The game waits for you.' },
+        calm: { title: 'In balance', say: ['One producer made too much, another one too little. Together it fits exactly, so nobody has to pay.'], ask: 'Would you rather be lucky together, or repair it alone?', tip: 'Nothing to do here. Go on with the big button.' },
       },
       RESULTS: { title: 'After Level 2', say: ['Nobody could do anything about the weather. But every promise had an owner, and every helper got paid.'], ask: 'What if you could have repaired it earlier, before it was urgent?', tip: 'That question is Level 3. And look at the money list again: who got rich without many points?' },
     },
     3: {
-      BRIEF: { title: 'Level 3 · The Fix-It Shop', say: ['Same promises, same problem. But now you know it earlier, and you can trade with each other.', 'Every part of the day has a gate. When it closes, it is too late to repair.'], ask: 'Why would a spare brick be worth less, the closer the gate is?', tip: 'The Night has no clock: close the gate with the big button when everybody has tried a deal. It counts, like all other gates.' },
-      TRADE: { title: 'Trade until the gate closes', say: ['Red bricks are missing, green bricks are spare. Find each other!', 'Best price first. At the same price: first come, first served.', 'Shortly before the gate it is too late to start a gas plant. Then only the board and the robot shop are left.'], ask: 'Why did the price of the Evening change after the news?', tip: 'Read the deals aloud. The Guardian buys too: ask how many bricks and why.' },
+      BRIEF: { title: 'Level 3 · The Fix-It Shop', say: ['Same promises, same problem. But now you know it earlier, and you can trade with each other.', 'Every part of the day has a gate. When it closes, it is too late to repair.'], ask: 'Why would a spare brick be worth less, the closer the gate is?', tip: 'The Night has no clock. The board counts who has made an offer or a deal: is it nearly everybody? Then close the gate with the big button. It counts, like all other gates.' },
+      TRADE: {
+        title: 'Trade until the gate closes',
+        say: ['Red bricks are missing, green bricks are spare. Find each other!', 'Best price first. At the same price: first come, first served.', 'After the orange mark on the clock it is too late to start a gas plant. Then only the board and the robot shop are left.'],
+        ask: 'Who needs a brick, and who has one to spare?',
+        news: 'The forecast has just changed. What will the price do now, and why?', // instead of `ask`, when there is news
+        tip: 'Read the deals aloud. How many bricks will break down? That is in the envelopes at the bottom, and nobody knows it yet. So the Guardian buys some in advance.',
+      },
       RESULTS: { title: 'After Level 3', say: ['A trade helps both sides: one gets rid of something, the other one needs it.'], ask: 'We have enough power now. But what if it cannot get to the right place?', tip: 'That is Level 4.' },
     },
     4: {
       BRIEF: { title: 'Level 4 · The Full Cable', say: ['There is enough power. But the cable between East and West is too small.', 'One helper on each side: together they take one brick off the cable, and the country stays in balance.'], ask: 'Why is one helper on one side not enough?', tip: 'The first round has no clock: you decide when it goes on. It counts, like the others.' },
       CABLE: {
-        offer: { title: 'Write your price', say: ['Look at your own cost first. Then write your price. Keep it secret!', 'The cheapest offers win. And they get exactly what they asked.'], ask: 'What is a fair price for helping?', tip: 'Wait until most envelopes are in.' },
+        offer: { title: 'Write your price', say: ['Look at your own cost first. Then write your price. Keep it secret!', 'The cheapest offers win. And they get exactly what they asked.'], ask: 'What is a fair price for helping?', tip: 'Who is still writing? They are at the top of the list.' },
         buy: { title: 'The Guardian buys', say: ['One of the three rounds has one brick more than forecast. Nobody knows which one.'], ask: 'Would you buy a spare pair?', tip: 'Ask the Guardian to think aloud.' },
         lower: { title: 'Too expensive!', say: ['Everybody may lower the price once.'], ask: 'What if only one person could help? What would they ask?', tip: 'This is why it is good when many people can help.' },
         test: { title: 'The power flows', say: ['Did the Guardian buy enough?'], ask: 'Who pays for this in the end?', tip: 'Go on when everybody has seen the result.' },
       },
-      RESULTS: { title: 'After Level 4', say: ['A full cable costs money: first for help, later for a thicker cable. All users pay that together.'], ask: 'When would you charge your car if the cable in your street was full?', tip: 'Next is the podium.' },
+      RESULTS: { title: 'After Level 4', say: ['A full cable costs money: first for help, later for a thicker cable. All users pay that together.'], ask: 'When would you charge your car if the cable in your street was full?', tip: 'After the four pages comes the podium. It shows the money and all secret cards of everybody. Say it now: cheating was part of the game.' },
     },
-    FINAL: { title: 'The podium', say: ['Congratulate the winners.', 'Four problems, four ways to solve them: a price for tomorrow, a price for this moment, a trade in between, and a pair for a full cable.'], ask: 'Which role would you like to have in real life?', tip: 'You can play one level again, or go back to the lobby with new roles.' },
+    FINAL: {
+      title: 'The podium',
+      say: ['Congratulate the winners.', 'Four problems, four ways to solve them: a price for tomorrow, a price for this moment, a trade in between, and a pair for a full cable.'],
+      ask: 'Which role would you like to have in real life?',
+      // instead of `ask`: which secret card paid best?
+      best: {
+        fair: 'Playing fair paid best. Why did it work out like that? And would you dare to cheat if we played again tomorrow?',
+        dirty: 'Cheating paid best. Who paid for it? Which rule would you change: more inspectors, higher fines, or something else?',
+        generator: 'Betting on the dark paid best. Is it all right to earn money when everybody else sits in the dark? Which rule would you change?',
+      },
+      tip: 'Keep it friendly: every card was part of the game. The big button goes back to the lobby. Then you can change roles, and everybody starts again with €1,000.',
+    },
   };
 })();

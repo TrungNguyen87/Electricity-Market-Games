@@ -34,6 +34,8 @@
   const CPU = { HOUSEHOLD: 'cpuHousehold', PRODUCER: 'cpuProducer', GUARDIAN: 'cpuGuardian' };
   const ROLE_IS = { HOUSEHOLD: 'A car, a washer and a battery', PRODUCER: 'Sun, wind and gas', GUARDIAN: 'Nothing but the grid' };
   let zoom = false; // the big QR code
+  /** An address that only works inside one network: then the phones have to be on that network too. */
+  const isLocal = (host) => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[|[\w-]+(:\d+)?$|[\w.-]+\.local\b)/i.test(host);
 
   const knob = (key, v, sign, label, off) => `<button type="button" class="hf-knob" data-act="set" data-key="${key}" data-v="${v}" aria-label="${label}"${off ? ' disabled' : ''}>${sign}</button>`;
   /** A setting with two round buttons. */
@@ -52,7 +54,7 @@
       <div class="hf-hero-t"><h1 class="hf-title gl-brass-text">GridLock Live</h1>
         <p class="hf-sub">${pub.replayLevel ? `Level ${pub.replayLevel} once more. You can change roles now.` : 'Four levels, one electricity grid. The richest player wins. If the lights stay on…'}</p>
         <div class="hf-hero-join"><div class="hf-code" role="img" aria-label="Room code ${esc(code.split('').join(' '))}">${tiles}</div>
-          <div class="hf-addr"><span>On your phone, go to</span><b>${addr}</b><button type="button" class="hf-link" data-act="editurl">🔧 Other address</button></div></div></div>
+          <div class="hf-addr"><span>On your phone, go to</span><b>${addr}</b><button type="button" class="hf-link" data-act="editurl">🔧 Other address</button>${isLocal(addr) ? '<small>📶 Phones need the <b>same Wi-Fi</b> as this computer, not 4G or 5G. The page does not open? Try “Other address”.</small>' : ''}</div></div></div>
       <button type="button" class="hf-qrcard" data-act="floor:qr" aria-label="Show the QR code big"><span class="hf-qr">${qr('QR code to join')}</span><b>Scan me 🔍</b></button></header>`;
 
     const roles = ROLES.map((k) => {
@@ -72,7 +74,7 @@
       <div class="hf-row"><span><b>Speed</b><small>Normal: about 50 minutes with talking</small></span><span class="hf-seg">${pace}</span></div>
       ${check(st, 'cards', '🃏 Secret cards', 'Play fair, play dirty, or bet on the dark')}
       ${check(st, 'allHomes', '🏠 Level 1: everybody has a home', 'Robots run the plants, so all learn the prices first')}
-      ${check(st, 'auto', '⏩ Go on by itself', 'Off: you press the button after every step')}
+      ${check(st, 'auto', '⏩ Go on by itself', 'Off: the clock runs while players choose, and every result waits for you')}
       <div class="hf-row"><span><b>Most players</b></span>${stepper('maxPlayers', st.maxPlayers, [1, 30, 1], 'Most players')}</div></aside>`;
     const big = zoom ? `<div class="gl-modal hf-qr-ov" role="dialog" aria-modal="true" aria-label="QR code" data-act="floor:qr"><div class="hf-qr-zoom"><span class="hf-qr">${qr('Large QR code to join')}</span><div class="hf-code">${tiles}</div><b>${addr}</b></div></div>` : '';
     return wrap('hf-lobby', `${hero}<section class="hf-roles" aria-label="Roles">${roles}</section>
@@ -182,8 +184,9 @@
     const quiet = played.find((x) => x.card && x.card.hush && x.card.hush.length); // a Guardian with the dirty card: nobody could know this until now
     const awards = [...ofRole, quiet ? award('🤫', 'The secret of the hunt', quiet.p, `found ${esc(quiet.card.hush[0])} in Level ${quiet.level}, and kept quiet for money`) : '', honest ? award('😇', 'Richest honest player', honest, `always fair, ${eur(honest.bank)}`) : '', crook ? award('😈', 'Never got caught', crook.p, `${plural(crook.n, 'dirty trick')}. Really!`) : ''].join('');
 
-    const kinds = Object.keys(GL.CARDS).map((id) => ({ id, list: cards.filter((x) => x.card.id === id) })).filter((x) => x.list.length);
-    const paid = kinds.length > 1 ? `<section class="hf-paid" aria-label="What did every card pay?"><h2>What paid best?</h2>${kinds.map((x) => `<p><i aria-hidden="true">${GL.CARDS[x.id].icon}</i><span>${GL.CARDS[x.id].name}<small>${plural(x.list.length, 'time')}</small></span><b>${eur(Math.round(sum(x.list.map((y) => y.eur)) / x.list.length))}</b></p>`).join('')}<small>on average, per level</small></section>` : '';
+    const kinds = Object.entries(pub.paid || {}).map(([id, x]) => ({ id, ...x })).filter((x) => x.n);
+    const top = Math.max(...kinds.map((x) => x.avg));
+    const paid = kinds.length > 1 ? `<section class="hf-paid" aria-label="What did every card pay?"><h2>What paid best?</h2>${kinds.map((x) => `<p class="${x.avg === top ? 'is-best' : ''}"><i aria-hidden="true">${GL.CARDS[x.id].icon}</i><span>${GL.CARDS[x.id].name}<small>${plural(x.n, 'time')}</small></span><b>${x.avg ? GL.signed(x.avg) : '€0'}</b></p>`).join('')}<small>Only the card, on average per level</small></section>` : '';
     const rest = all.slice(3);
     return wrap('hf-fin', `<header class="hf-fhero"><div class="hf-fttl"><h1 class="hf-title gl-brass-text">The podium</h1><p class="hf-sub">The richest player wins. And now the masks come off: these are the cards you played.</p>${paid}</div>
         <section class="hf-podium" aria-label="Podium">${all.length ? [1, 0, 2].map((i) => step(all[i], i)).join('') : '<p class="hf-wait">Nobody played this time.</p>'}</section>${confetti()}</header>

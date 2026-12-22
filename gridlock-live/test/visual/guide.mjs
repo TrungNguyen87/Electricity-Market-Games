@@ -61,7 +61,7 @@ const SCREEN = [
   { to: 'level-1/screen-briefing', of: '10-brief', marks: ['.hf-card-art', '.pt-who', '.hf-jobs', '.pt-when', '.hb-gm', '.hb-go'] },
   { to: 'level-1/screen-plan', of: '11-day1-busy', marks: ['.hb-skystrip', '.hb-towers', '.hb-town', '.hb-why', '.hb-gm', '.hb-ctl', '.hb-cause', '.hb-watch'] },
   { to: 'level-1/screen-bill', of: '12-day1-bill', marks: ['.hb-towers', '.hb-bars', '.hb-bests', '.hb-why', '.hl-grid', '.hb-go'] },
-  { to: 'level-1/screen-results', of: '19-results', marks: ['.rv-cols', '.rv-open', '.rv-paid', '.hb-roster'] },
+  { to: 'level-1/screen-results', of: '19-results', marks: ['.rv-cols', '.hb-go', '.rv-paid', '.hb-roster'] },
   { to: 'level-1/screen-real-life', of: '19-results-page2', marks: ['.rv-tabs', '.rv-real', '.rv-diff', '.rv-who', '.pt-when'] },
 
   { to: 'level-2/screen-choose', of: '25-evening-own', marks: ['.pt-steps', '.hl-dial', '.hl-side .hl-list', '.hl-duel', '.pt-days', '.hb-go'] },

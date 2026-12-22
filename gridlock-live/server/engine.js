@@ -15,7 +15,7 @@ import { randomHex, randomSeed, makeRng } from './random.js';
 import { PromiseDay } from './level2.js';
 import { TradingDay } from './level3.js';
 import { CableDay } from './level4.js';
-import { SecretCards, worthOf } from './cards.js';
+import { CARD_IDS, SecretCards, worthOf } from './cards.js';
 import { results, netOf, habitOf, repairCost } from './results.js';
 
 export * from './rules.js';
@@ -43,7 +43,7 @@ export const PLAN_SEC = [90, 60]; // planning time of the two days in Level 1, a
 const BILL_MS = 25000; // Level 1: how long the bill stays on the screens in a game that moves by itself
 export const DEFAULTS = {
   pace: 1, // 1.5 = more time for everything, 0.7 = less
-  auto: false, // the game moves on by itself when the time is up; otherwise the host leads the first round of every level by hand
+  auto: false, // everything moves on by itself when the time is up. Otherwise the first round of a level and every bill or result wait for the host
   cards: true, // the secret cards: play fair, play dirty or bet on a blackout
   allHomes: false, // Level 1: everybody runs a home, robots run the power plants
   maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0,
@@ -65,8 +65,10 @@ export class Game {
     this.pausedLeft = 0;
     this.settings = { ...DEFAULTS };
     this.replayLevel = null;
+    this.hunts = 0; // hunts in this game so far: the first one has no clock
     this.plays = {}; // level -> how often its day was played, so a replay brings a different day
     this.repair = {}; // level 2 and 3 -> { bricks, eur }: what the class paid to repair its broken promises
+    this.cardPay = {}; // level -> what every secret card brought on average, for the podium
     this.ticker = [];
     this.tickerSeq = 0; // ticker ids only go up, also after a reset, so the host never sees one twice
     this.L = null;
@@ -344,6 +346,8 @@ export class Game {
     this.replayLevel = null;
     this.ticker = [];
     this.repair = {};
+    this.cardPay = {};
+    this.hunts = 0;
     for (const p of this.players.values()) p.scores = {};
     this.touch();
   }
@@ -401,8 +405,9 @@ export class Game {
       if (!L.cards.trickCount) this.nextPhase(now); // nobody played dirty: there is nobody to hunt
       else {
         L.cards.startHunt();
+        // the first hunt waits for the host, who has to explain it; after that there is a clock
         const dark = L.day && L.cards.rounds[L.cards.rounds.length - 1].dark;
-        this.deadline = now + CARDS.huntMs * this.pace() + (dark ? CARDS.darkMs : 0);
+        if (this.hunts++ || this.settings.auto) this.deadline = now + CARDS.huntMs * this.pace() + (dark ? CARDS.darkMs : 0);
       }
     } else if (this.phase === 'RESULTS') this.bankResults();
   }
@@ -496,8 +501,14 @@ export class Game {
     return this.phase === 'HUNT' ? this.L.cards.point(a, String(id)) : 'Not now';
   }
 
+  /** When may the Guardians inspect? First they see who the others point at. */
+  get inspectAt() {
+    return this.phase !== 'HUNT' || this.L.cards.allPointed ? 0 : this.phaseStarted + CARDS.listenMs * this.pace();
+  }
+
   inspect(g, id, now = Date.now()) {
     if (this.phase !== 'HUNT') return 'Not now';
+    if (now < this.inspectAt) return 'Wait a moment: first see who the others point at';
     const err = this.L.cards.inspect(g, String(id));
     this.afterHunt(now);
     return err;
@@ -511,9 +522,13 @@ export class Game {
   huntTick(now) {
     const c = this.L.cards;
     if (c.stage === 'verdict') return this.deadline && now >= this.deadline ? this.advance(now) : false;
-    // robot Guardians wait, so that people can point at somebody first
-    let changed = now >= this.phaseStarted + CARDS.huntMs * this.pace() * 0.5 && c.robotInspects();
-    if (c.stage === 'point' && now >= this.deadline) {
+    const mayInspect = now >= this.inspectAt;
+    let changed = mayInspect !== this.L.mayInspect; // the button of the Guardians comes on
+    this.L.mayInspect = mayInspect;
+    // robot Guardians take their time, so that people can talk and point at somebody first
+    const slow = this.deadline ? CARDS.huntMs * 0.6 : CARDS.huntMs;
+    if (now >= this.phaseStarted + slow * this.pace() || (c.allPointed && now >= this.phaseStarted + CARDS.listenMs * this.pace())) changed = c.robotInspects() || changed;
+    if (c.stage === 'point' && this.deadline && now >= this.deadline) {
       c.endHunt();
       changed = true;
     }
@@ -805,14 +820,26 @@ export class Game {
       const a = L.actors.get(id);
       const lines = [{ k: 'pay', icon: '💼', text: `Your work: ${r.points} points × €${BANK.perPoint}`, eur: r.points * BANK.perPoint }];
       if (L.day && L.day.bankLines) lines.push(...L.day.bankLines(a));
-      lines.push(...L.cards.lines(a));
+      const extra = L.cards.lines(a);
+      lines.push(...extra);
       r.bank = { lines, eur: sum(lines.map((l) => l.eur)) };
       // open on the podium only: the card, and for a Guardian who kept quiet about somebody: about whom
-      r.card = { id: L.cards.card.get(id), tricks: L.cards.tricksOf(id).length, caught: L.cards.caught(id), hush: L.cards.picks.filter((x) => x.by === id && x.hush).map((x) => L.cards.actor(x.id).name) };
+      r.card = { id: L.cards.card.get(id), eur: sum(extra.map((l) => l.eur)), tricks: L.cards.tricksOf(id).length, caught: L.cards.caught(id), hush: L.cards.picks.filter((x) => x.by === id && x.hush).map((x) => L.cards.actor(x.id).name) };
       const p = this.players.get(id);
       if (p) p.scores[this.level] = { ...r, role: L.actors.get(id).role };
     }
+    if (L.cards.on) this.cardPay[this.level] = L.cards.stats().by;
     this.log('🏆', 'Host', 'Level complete: the results are in!', 'good');
+  }
+
+  /** What every card brought in all levels together: { id: { n, avg } }. The same money as on the results page of every level. */
+  cardsPaid() {
+    const all = Object.values(this.cardPay);
+    if (!all.length) return null;
+    return Object.fromEntries(CARD_IDS.map((id) => {
+      const n = sum(all.map((by) => by[id].n));
+      return [id, { n, avg: n ? Math.round(sum(all.map((by) => by[id].n * (by[id].avg || 0))) / n) : null }];
+    }));
   }
 
   // ───────────────────────── time ─────────────────────────
@@ -924,9 +951,10 @@ export class Game {
       v.promise = { perSlot: L.scale.promise, price: NORMAL_PRICE, plant: L.scale.plant };
       if (L.day) v.day = L.day.view(now);
     }
-    if (L.cards.on) v.cards = { ...L.cards.view(), open: this.cardsOpen(), round: this.trickRound(), ...(L.results ? { stats: L.cards.stats() } : {}) };
+    if (L.cards.on) v.cards = { ...L.cards.view(), inspectAt: this.inspectAt > now ? this.inspectAt : 0, open: this.cardsOpen(), round: this.trickRound(), ...(L.results ? { stats: L.cards.stats() } : {}) };
     if (this.phase === 'RESULTS' || this.phase === 'FINAL') {
       v.repair = this.repair;
+      if (this.phase === 'FINAL') v.paid = this.cardsPaid();
       v.results = Object.fromEntries(Object.entries(L.results || {}).map(([id, { bank, card, ...r }]) => [id, { ...r, name: L.actors.get(id).name, role: L.actors.get(id).role, human: L.actors.get(id).human }]));
     }
     return v;
@@ -946,7 +974,12 @@ export class Game {
     v.duty = { id: this.onDuty().id, name: this.onDuty().name, human: this.onDuty().human };
     v.habit = L.habit;
     v.hems = { on: L.hh.filter((h) => h.hems.on).length, total: L.hh.length, allowed: L.dayNo >= HEMS.fromDay };
-    v.days = L.days.map((d) => ({ weather: weather(d.weather), habit: d.habit, before: d.before, flag: d.flag, demand: d.market.demand, price: d.market.price, stacks: d.market.stacks }));
+    const mean = (list) => (list.length ? Math.round(sum(list.map((x) => x.bill)) / list.length) : null);
+    v.days = L.days.map((d) => {
+      const homes = [...d.homes.values()];
+      const by = (on) => homes.filter((x) => x.hems === on);
+      return { weather: weather(d.weather), habit: d.habit, before: d.before, flag: d.flag, demand: d.market.demand, price: d.market.price, stacks: d.market.stacks, hems: { n: by(true).length, bill: mean(by(true)) }, hand: { n: by(false).length, bill: mean(by(false)) } };
+    });
     v.plans = {
       hh: L.hh.map((h) => {
         const plan = householdPlan(h.sched);

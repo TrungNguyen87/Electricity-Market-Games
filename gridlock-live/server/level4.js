@@ -58,7 +58,7 @@ export class CableDay {
     this.startRound(0, now);
   }
 
-  /** The first round waits for the host. */
+  /** The first round waits for the host. After that the clock runs while people choose; a result always waits for the host. */
   get noClock() {
     return this.handheld && this.round === 0;
   }
@@ -113,7 +113,7 @@ export class CableDay {
   setStage(stage, now) {
     this.stage = stage;
     this.stageAt = now;
-    this.stageEnd = this.noClock && stage !== 'lower' ? null : now + this.ms[stage];
+    this.stageEnd = (this.noClock && stage !== 'lower') || (this.handheld && stage === 'test') ? null : now + this.ms[stage];
   }
 
   /** Offers of one direction, cheapest first; at the same price the earliest offer goes first. */

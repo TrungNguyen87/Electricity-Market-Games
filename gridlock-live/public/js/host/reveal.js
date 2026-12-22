@@ -7,8 +7,12 @@
 // THIS IS THE ONLY FILE WHERE REAL NAMES MAY APPEAR (EPEX SPOT, TenneT, GOPACS ...). Everything in play stays friendly; test/jargon.test.js
 // checks that. The facts and their sources are in docs/DUTCH_MARKET_RESEARCH.md. Styles: css/reveal.css (all .rv-*).
 //
+// The big button of the host walks through these pages before it goes on to the next level (js/host/board.js), and every page has its own
+// text on the card of the game master.
+//
 //   GL.host.stages.RESULTS(pub)
-//   GL.host.reveal = { PAGES, REAL, THEORY, CASES, numbers(pub), paid(pub) }   numbers and paid are pure, see test/reveal.test.js
+//   GL.host.reveal = { PAGES, REAL, THEORY, CASES, TALK, state, numbers(pub), paid(pub), script(pub), next() }
+//                                                               numbers and paid are pure, see test/reveal.test.js
 (function () {
   const GL = window.GL;
   const A = GL.art;
@@ -143,18 +147,20 @@
 
   // ───────────── 1. Your numbers ─────────────
   /** What the class did, computed from the public state:
-   *  Level 1 { saved %, bills [{ now, old }] per day, gas, gasHabit (bricks of gas and import, now and with the old habit), hems }
+   *  Level 1 { saved %, bills [{ now, old }] per day, gas, gasHabit (bricks of gas and import, now and with the old habit), hems,
+   *            auto, hand { n, bill } (homes on day 2 with a HEMS, and planned by hand) }
    *  Level 2 { rows, repair { eur, bricks }, emergency, helps, own (bricks) }
-   *  Level 3 { early, late { eur, bricks }, deals, price, broken, booked, needed }
+   *  Level 3 { early, late { eur, bricks }, missed (bricks that were too late), deals, price, broken, booked, needed }
    *  Level 4 { rounds, cost, fee, trips, pair (average price of a pair of players), contract } */
   function numbers(pub) {
     const { level, day } = pub;
     if (level === 1) {
       const bills = pub.days.map((d) => GL.host.market.townBill(d, pub.hems.total, pub.fee));
       const used = pub.days.map((d) => sum(d.stacks.map((x) => x.gas.acc + x.import)));
+      const { hems: auto, hand } = pub.days[pub.days.length - 1]; // the only fair comparison: the same day, the same weather
       const habit = pub.days.map((d) => sum(d.habit.demand.map((n, s) => Math.max(0, n - d.stacks[s].solar.off - d.stacks[s].wind.off))));
       const saved = Math.round((1 - sum(bills.map((b) => b.now)) / sum(bills.map((b) => b.old))) * 100);
-      return { saved, bills, gas: sum(used), gasHabit: sum(habit), hems: pub.hems };
+      return { saved, bills, gas: sum(used), gasHabit: sum(habit), hems: pub.hems, auto, hand };
     }
     if (level === 2) {
       const played = day.days.filter((d) => d.dir);
@@ -162,7 +168,7 @@
     }
     if (level === 3) {
       const l = { early: pub.repair[3], late: pub.repair[2] || null };
-      return { ...l, deals: day.traded.n, price: day.traded.price, broken: sum(day.seen.map((x) => (x ? x.lost : 0))), booked: sum(day.seen.map((x) => (x ? x.booked : 0))), needed: sum(day.seen.map((x) => (x ? x.needed : 0))) };
+      return { ...l, missed: sum(day.producers.flatMap((p) => p.missing)), deals: day.traded.n, price: day.traded.price, broken: sum(day.seen.map((x) => (x ? x.lost : 0))), booked: sum(day.seen.map((x) => (x ? x.booked : 0))), needed: sum(day.seen.map((x) => (x ? x.needed : 0))) };
     }
     const r = day.rounds;
     const players = sum(r.map((x) => x.bought - x.contract)); // the rest came from the factory with the contract
@@ -181,7 +187,7 @@
       return `<h2>${x.saved > 0 ? `Your power became ${x.saved}% cheaper` : 'The old habit was just as good'}</h2>
         ${GL.host.market.bars(x.bills.map((b, i) => ({ ...b, title: `Day ${i + 1} ${pub.days[i].weather.icon}: an average home paid`, label: i ? 'with HEMS' : 'planned by hand' })))}
         <div class="rv-tiles">${tile(`${x.gas} instead of ${x.gasHabit}`, less > 0 ? `gas bricks for the town. ${many(less, 'brick')} less, only because you used power at another moment.` : 'gas bricks for the town.', less > 0 ? 'is-good' : '')}
-          ${tile(`${x.hems.on} of ${x.hems.total}`, 'homes let the HEMS plan day 2. The weather was different, so you cannot simply compare the two days.')}</div>`;
+          ${x.auto.n && x.hand.n ? tile(`${eur(x.auto.bill)} or ${eur(x.hand.bill)}`, `on day 2 a home with HEMS paid ${eur(x.auto.bill)}, and a home by hand ${eur(x.hand.bill)}. The same day, so this you can compare.`) : tile(`${x.hems.on} of ${x.hems.total}`, 'homes let the HEMS plan day 2. The weather was different, so you cannot simply compare the two days.')}</div>`;
     }
     if (pub.level === 2) {
       const own = 90;
@@ -200,7 +206,7 @@
       const title = early === null ? `You made ${many(x.deals, 'deal')}` : !both ? `A missing brick cost ${eur(early)} in advance` : early < late ? `Repairing in advance: ${eur(early)} instead of ${eur(late)}`
         : early === late ? `In advance or at the last minute: ${eur(early)}` : `This time the last minute was cheaper: ${eur(late)} instead of ${eur(early)}`;
       return `<h2>${title}</h2>
-        <p class="rv-lead">What did the producers pay on average for one missing brick?${both && early >= late ? ' Waiting was a gamble, and this time it went well. With too few helpers a brick costs up to €200.' : ''}</p>${bars(list, Math.max(...list.map((l) => l[1])))}
+        <p class="rv-lead">What did the producers pay on average for one missing brick?${x.missed ? ` ${many(x.missed, 'brick was', 'bricks were')} not repaired before the gate closed, and cost €200 each: that is in this average.` : ''}${both && early >= late ? ' Waiting in Level 2 was a gamble, and this time it went well. With too few helpers a brick costs up to €200.' : ''}</p>${bars(list, Math.max(...list.map((l) => l[1])))}
         <div class="rv-tiles">${tile(many(x.deals, 'deal'), x.price === null ? 'on the board.' : `between players on the board, for ${eur(x.price)} on average.`)}${tile(`${x.booked} bought`, `by the Guardian for safety, and ${many(x.broken, 'brick')} broke down.${x.needed ? ` ${many(x.needed, 'brick')} had to come at the last minute, for €200 each.` : ''}`, x.needed ? 'is-bad' : 'is-good')}</div>`;
     }
     return `<h2>${x.trips ? `The cable switched off ${times(x.trips)}` : 'The cable held, three times'}</h2>
@@ -234,6 +240,29 @@
   const PAGES = ['Your numbers', 'In real life', 'The game behind it', 'Cheating in real life'];
   const V = { page: null, who: null, key: '' }; // which page is open, and whose list; both start closed in every level
 
+  // What the game master says and asks next to every page.
+  const TALK = {
+    say: ['These are the numbers of your own class.', 'What you just played really exists. Only the names are different.', 'Behind this level there is a small game that scientists have studied. And one about the secret cards.', 'Dirty tricks also really exist. Somebody tried this one.'],
+    tip: ['Turn the pages with the big button, or with the arrow keys.', 'Read the left side aloud. On the right the class can find its own role.', 'Read the text aloud, or let a student do it.', 'Read the newspaper aloud, or let a student do it. After this page the next level starts.'],
+    ask: {
+      1: ['The town used just as much power as before. So why was it cheaper?', 'Who has a contract at home with another price for every hour? Would you want one?', 'When did you change your plan because of what the others did?', 'Would €150,000 stop a big power company? What would?'],
+      2: ['In which part of the day was help most expensive? What happened there?', 'Your supplier has promised how much power you use today. What if everybody comes home an hour earlier?', 'Own gas, or waiting: what did you choose, and what did you expect from the others?', 'The company had to pay three times what it earned. Is that enough?'],
+      3: ['Which bricks did you repair in time, and which ones not? What was the difference in euros?', 'Why does the owner of a wind farm still trade, one hour before the wind blows?', 'Who can tell us about one deal? Why were both of you happy with it?', 'They sold power that they did not have. Who got the problem?'],
+      4: ['Was a spare pair worth its money?', 'Who knows a school, a house or a company that has to wait for a power connection?', 'How did you choose your price? And what did you do in the next round?', 'Which rule would make this trick useless?'],
+    },
+  };
+  /** The card of the game master for the page that is open, or null. */
+  const script = (pub) => (V.page === null || V.key !== keyOf(pub) ? null : { title: PAGES[V.page], say: [TALK.say[V.page]], ask: TALK.ask[pub.level][V.page], tip: V.page === 3 && pub.level === 4 ? TALK.tip[3].replace('the next level starts', 'comes the podium') : TALK.tip[V.page] });
+  const keyOf = (pub) => `${pub.level}:${pub.phaseStarted}`;
+  /** The big button: the next page. Returns false on the last page: then the game goes on. */
+  function next() {
+    if (V.page === PAGES.length - 1) return false;
+    if (V.page === null) GL.sfx.play('whoosh');
+    V.page = V.page === null ? 0 : V.page + 1;
+    V.who = null;
+    return true;
+  }
+
   function realPage(pub) {
     const r = REAL[pub.level];
     return `<div class="rv-real"><section><h2>${r.name}</h2><p class="rv-lead">${r.sub}</p>${r.text.map((t) => `<p>${t}</p>`).join('')}<p class="rv-diff"><b>Different from the game:</b> ${r.diff}</p></section>
@@ -248,9 +277,9 @@
   function casePage(pub) {
     const c = CASES[pub.level];
     const trick = GL.TRICKS[pub.level];
-    const names = [...new Set([trick.HOUSEHOLD, trick.PRODUCER].map((x) => `${x.icon} ${x.name}`))].join(' and ');
+    const tricks = [...new Set([trick.HOUSEHOLD, trick.PRODUCER])].map((x) => `<span>${x.icon} <b>${x.name}</b>: ${x.text}</span>`).join('');
     return `<div class="rv-news"><article><header>The Grid Times</header><h2>${c.head}</h2><p>${c.text}</p><small>Source: ${c.source}</small></article>
-      <aside><p><b>In the game</b> this was the trick ${names}.</p><p><b>${c.ask[0]}</b> ${c.ask[1]}</p>${c.also ? `<p>${c.also[0]} ${c.also[1]} <small>Source: ${c.also[2]}</small></p>` : ''}</aside></div>`;
+      <aside><p class="rv-tricks"><b>In the game:</b>${tricks}</p><p><b>${c.ask[0]}</b> ${c.ask[1]}</p>${c.also ? `<p>${c.also[0]} ${c.also[1]} <small>Source: ${c.also[2]}</small></p>` : ''}</aside></div>`;
   }
 
   function curtain(pub) {
@@ -260,7 +289,7 @@
         <nav class="rv-tabs" aria-label="Pages">${PAGES.map((name, i) => `<button type="button" data-act="reveal:go" data-i="${i}" class="${i === V.page ? 'is-on' : ''}"${i === V.page ? ' aria-current="page"' : ''}><i>${i + 1}</i>${name}</button>`).join('')}</nav>
         <div class="rv-body" data-key="rv-page-${V.page}">${pages[V.page](pub)}</div>
         <footer><button type="button" class="btn hb-btn" data-act="reveal:go" data-i="${V.page - 1}">${V.page ? '◀ Back' : '◀ Results'}</button>
-          <button type="button" class="btn hb-btn" data-act="reveal:go" data-i="${V.page === last ? -1 : V.page + 1}">${V.page === last ? 'Back to the results' : `${PAGES[V.page + 1]} ▶`}</button></footer></div>
+          ${V.page === last ? '<button type="button" class="btn hb-btn" data-act="reveal:go" data-i="-1">Back to the results</button>' : ''}</footer></div>
       <i class="rv-curtain is-l" aria-hidden="true"></i><i class="rv-curtain is-r" aria-hidden="true"></i></div>`;
   }
 
@@ -277,7 +306,7 @@
   }
 
   function results(pub) {
-    const key = `${pub.level}:${pub.phaseStarted}`;
+    const key = keyOf(pub);
     if (V.key !== key) Object.assign(V, { key, page: null, who: null });
     if (V.page !== null) return curtain(pub);
     const all = Object.entries(pub.results).map(([id, r]) => ({ id, ...r })).sort((a, b) => b.points - a.points || b.net - a.net);
@@ -289,26 +318,30 @@
         <ol>${l.map((r) => `<li data-key="rs-${esc(r.id)}"><button type="button" data-act="reveal:who" data-id="${esc(r.id)}" class="${r.human ? '' : 'is-robot'}">${meeple(r.role, 's')}<b>${esc(r.name)}</b>${stars(r.stars)}<span>${esc(r.score)}</span><strong>${r.points}</strong></button></li>`).join('')}</ol></section>`;
     };
     return `<div class="rv-stage" data-key="rv-list-${V.key}">
-      <header class="rv-head"><div><h1>${esc(pub.levelName)}</h1><p>Level ${pub.level} is over. Click on a name to see what somebody did.</p></div><button type="button" class="btn hb-btn rv-open" data-act="reveal:go" data-i="0">🎭 How does this work in real life?</button></header>
+      <header class="rv-head"><div><h1>${esc(pub.levelName)}</h1><p>Level ${pub.level} is over. 1 point = ${eur(GL.MONEY.perPoint)}. Click on a name to see what somebody did.</p></div></header>
       <div class="rv-cols${dense ? ' is-dense' : ''}" style="--rv-cols:${ROLES.map((role) => `minmax(0, ${[1, 1, 1.75, 2.4][wide(role)]}fr)`).join(' ')}">${ROLES.map(col).join('')}</div>
       ${paidHtml(pub, 'is-strip')}${person(pub)}</div>`;
   }
 
   GL.host.stages.RESULTS = results;
-  GL.host.reveal = { PAGES, REAL, THEORY, CASES, numbers, paid, state: V };
+  GL.host.reveal = { PAGES, REAL, THEORY, CASES, TALK, numbers, paid, script, next, state: V };
   Object.assign(GL.host.actions, {
     'reveal:go': { click: (d) => {
       if (V.page === null) GL.sfx.play('whoosh');
       V.page = +d.i < 0 ? null : +d.i;
     } },
+    'reveal:next': { click: () => void next() },
     'reveal:who': { click: (d) => void (V.who = d.id || null) },
     'reveal:stay': { click: () => false },
   });
-  // with the arrow keys the host can turn the pages, like slides
+  // with the arrow keys or a presenter the host can turn the pages, like slides
   document.addEventListener('keydown', (e) => {
+    const pub = GL.hostState && GL.hostState.pub;
+    if (!pub || pub.phase !== 'RESULTS' || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     const step = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
     if (e.key === 'Escape' && V.who) V.who = null;
-    else if (step && V.page !== null && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) V.page = V.page + step < 0 ? null : Math.min(PAGES.length - 1, V.page + step);
+    else if (step > 0) next();
+    else if (step && V.page !== null) V.page = V.page ? V.page - 1 : null;
     else return;
     GL.hostApp.render();
   });

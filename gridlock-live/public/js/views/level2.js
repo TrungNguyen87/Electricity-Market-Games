@@ -27,9 +27,11 @@
   }
 
   function head(day) {
-    const labels = day.noClock
-      ? { own: 'No clock now, but it counts', help: 'No clock now, but it counts', bill: 'The host goes on' }
-      : { own: 'Producers choose', help: 'Help is wanted', bill: day.slot < 3 ? `Next: ${SLOTS[day.slot + 1]}` : 'Next: your result' };
+    const free = 'No clock now, but it counts';
+    const labels = {
+      own: day.noClock ? free : 'Producers choose', help: day.noClock ? free : 'Help is wanted',
+      bill: !day.stageEnd ? 'The host goes on' : day.slot < 3 ? `Next: ${SLOTS[day.slot + 1]}` : 'Next: your result',
+    };
     return `${strip(day)}
       <div class="lv-clock">${P.steps(['Producers', 'Help', 'Bill'], STEP[day.stage])}${P.bar(day.stageAt, day.stageEnd, labels[day.stage])}</div>`;
   }

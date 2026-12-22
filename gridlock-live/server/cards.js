@@ -176,8 +176,15 @@ export class SecretCards {
     if (this.isGuard(a)) return 'You inspect, the others point';
     if (id === a.id) return 'You cannot point at yourself';
     if (!this.players.some((x) => x.id === id)) return 'Pick a home or a producer';
+    if (this.caught(this.points.get(a.id))) return 'Your suspect is caught already. Well done!';
+    if (this.picks.some((p) => p.id === id)) return 'That one is inspected already: point at somebody else';
     this.points.set(a.id, id);
     return null;
+  }
+
+  /** Everybody who can point has pointed at somebody. */
+  get allPointed() {
+    return this.all.every((a) => !a.human || a.away || this.isGuard(a) || this.points.has(a.id));
   }
 
   inspect(g, id) {
@@ -211,7 +218,9 @@ export class SecretCards {
     return false;
   }
 
+  /** The time is up, or the host ends the hunt. Robot Guardians who did not inspect yet do it now. */
   endHunt() {
+    while (this.stage === 'point' && this.robotInspects());
     if (this.stage === 'verdict') return;
     this.stage = 'verdict';
     if (this.picks.some((p) => p.hush) && this.rng() < CARDS.scandalChance) {

@@ -99,6 +99,26 @@ await check('when the host leads the game nothing important ends by itself: the 
   assert.equal(t.day.slot, 0);
   assert.equal(t.day.noClock, true);
 });
+await check('after the first round the clock runs while people choose, and every result waits for the host (unless the game goes on by itself)', () => {
+  for (const auto of [false, true]) {
+    const two = new Table({ settings: { auto } }).start(2).to('LIVE');
+    while (two.day.slot === 0) two.next();
+    assert.ok(two.g.deadline, 'Level 2, step 1: a clock');
+    two.until(() => two.day.stage === 'help', 60000);
+    assert.ok(two.g.deadline, 'Level 2, step 2: a clock');
+    two.until(() => two.day.stage === 'bill', 60000);
+    assert.equal(!!two.g.deadline, auto, 'Level 2: the bill');
+    const four = new Table({ settings: { auto } }).start(4).to('CABLE');
+    while (four.day.round === 0) four.next();
+    assert.ok(four.g.deadline, 'Level 4, step 1: a clock');
+    four.until(() => four.day.stage === 'test', 120000);
+    assert.equal(!!four.g.deadline, auto, 'Level 4: the power flows');
+    if (auto) continue;
+    two.wait(100000);
+    four.wait(100000);
+    assert.deepEqual([two.day.slot, two.day.stage, four.day.round, four.day.stage], [1, 'bill', 1, 'test']);
+  }
+});
 
 console.log('engine: the clock');
 await check('a pause stops everything, and afterwards exactly the same time is left', () => {

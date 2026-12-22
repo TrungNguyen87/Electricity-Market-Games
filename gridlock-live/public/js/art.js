@@ -161,6 +161,9 @@
     `<symbol id="gl-sky-3" viewBox="0 0 300 60"><circle cx="232" cy="44" r="13" fill="#ffb25a" opacity=".85"/>
       <path d="M0 60V42h14V30h16v14h10V36h14V46h16V26h18v20h12V38h16V48h14V30h18v16h12V40h16V50h14V34h18v14h12V42h16V60Z" fill="#1d1040"/>
       <g fill="#ffd36a" opacity=".85">${[[18, 38], [18, 46], [34, 44], [64, 34], [64, 42], [88, 36], [88, 44], [112, 40], [136, 38], [158, 36], [158, 44], [180, 42], [206, 40], [228, 44], [252, 42], [274, 46]].map((p) => `<rect x="${p[0]}" y="${p[1]}" width="2.4" height="2.8"/>`).join('')}</g></symbol>`,
+    // clouds that cover the sun of the morning and the afternoon
+    `<symbol id="gl-sky-cloud" viewBox="0 0 300 60"><rect width="300" height="60" fill="#5d6b80" opacity=".42"/><g fill="#8b97a8"><ellipse cx="236" cy="36" rx="42" ry="13"/><ellipse cx="216" cy="28" rx="20" ry="14"/><ellipse cx="243" cy="23" rx="22" ry="15"/><ellipse cx="60" cy="26" rx="34" ry="9"/><ellipse cx="52" cy="20" rx="16" ry="10"/><ellipse cx="74" cy="21" rx="14" ry="8"/></g>
+      <g fill="#c3ccd8"><ellipse cx="232" cy="39" rx="34" ry="9"/><ellipse cx="250" cy="31" rx="18" ry="9"/><ellipse cx="62" cy="29" rx="26" ry="6"/></g></symbol>`,
   ];
   const slotIcons = `<symbol id="gl-ic-night" viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 13a7.2 7.2 0 0 1-6-13Z" fill="#f6efb6" stroke="#b8a95a" stroke-width="1"/></symbol>
     <symbol id="gl-ic-morning" viewBox="0 0 24 24"><g stroke="#ffb13a" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M4.2 8l2.1 2.1M19.8 8l-2.1 2.1M2 15h3M19 15h3"/></g><path d="M6 15a6 6 0 0 1 12 0Z" fill="#ffd25a" stroke="#e8902a" stroke-width="1"/><path d="M3 18.5h18" stroke="#ffb13a" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -410,10 +413,10 @@
     const i = slotIndex(slot);
     return Object.assign({ i, cls: 'sky-' + i }, SKY[i]);
   }
-  function skyHtml(d, o) {
+  function skyHtml(d, o) { // o.grey = a cloudy day: clouds in front of the sun
     o = o || {};
     const label = o.label === false ? '' : `<b>${esc(o.name || d.name)}</b>`;
-    return `<span class="gl-sky sky-${d.i}${clsAttr(o.cls)}" data-slot="${d.i}"><svg class="gl-sky-art" viewBox="0 0 300 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gl-sky-${d.i}"/></svg><span class="gl-sky-t"><svg class="gl-sky-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${d.ic}"/></svg>${label}</span></span>`;
+    return `<span class="gl-sky sky-${d.i}${clsAttr(o.cls)}" data-slot="${d.i}"><svg class="gl-sky-art" viewBox="0 0 300 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gl-sky-${d.i}"/>${o.grey && (d.i === 1 || d.i === 2) ? '<use href="#gl-sky-cloud"/>' : ''}</svg><span class="gl-sky-t"><svg class="gl-sky-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${d.ic}"/></svg>${label}</span></span>`;
   }
   function sky(slot, o) {
     const d = slotSky(slot);

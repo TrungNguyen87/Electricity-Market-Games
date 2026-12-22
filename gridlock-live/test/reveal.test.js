@@ -8,7 +8,7 @@ const big = await BigScreen.open();
 const R = big.GL.host.reveal;
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
-/** Four levels with a scripted class. Calls `at(level, t, pub, events)` when the results of a level are on the screen. */
+/** Four levels with a scripted class. Calls `at(level, t, pub)` when the results of a level are on the screen, and returns the podium. */
 function game(seed, at, size = { homes: 6, producers: 4, guardians: 1 }) {
   const t = new Table({ ...size, seed, settings: { auto: true } });
   const people = new People(t.g, { seed });
@@ -24,6 +24,7 @@ function game(seed, at, size = { homes: 6, producers: 4, guardians: 1 }) {
     t.wait(300);
   }
   assert.equal(level, 4);
+  return t.pub();
 }
 const LEVELS = {
   1(t, x) {
@@ -68,8 +69,10 @@ console.log('the debrief: the numbers of this class');
 const seen = { 1: [], 2: [], 3: [], 4: [] };
 const failures = { 1: [], 2: [], 3: [], 4: [] };
 const paid = [];
+const podiums = [];
 for (const seed of range(8)) {
-  game(seed + 1, (level, t, pub) => {
+  const from = paid.length;
+  const end = game(seed + 1, (level, t, pub) => {
     try {
       const x = plain(R.numbers(pub));
       seen[level].push(x);
@@ -79,6 +82,7 @@ for (const seed of range(8)) {
     }
     if (pub.cards) paid.push({ pub, p: plain(R.paid(pub)), stats: t.g.L.cards.stats() });
   });
+  podiums.push({ end, levels: paid.slice(from).map((x) => x.p.list) });
 }
 for (const level of [1, 2, 3, 4]) await check(`Level ${level}: the same as counted by hand, in 8 games`, () => {
   assert.deepEqual(failures[level], []);
@@ -106,6 +110,21 @@ await check('the sentence under it never says that cheating paid when it did not
     if (/cheating paid/.test(p.verdict)) assert.ok(at('dirty').avg > at('fair').avg);
     if (/did not pay/.test(p.verdict)) assert.ok(at('dirty').avg <= at('fair').avg);
     if (/Nobody cheated/.test(p.verdict)) assert.equal(at('dirty').n, 0);
+  }
+});
+
+await check('the podium shows the same money as the four levels together, and asks about the card that paid best', () => {
+  for (const { end, levels } of podiums) {
+    assert.equal(levels.length, 4);
+    for (const id of ['fair', 'dirty', 'generator']) {
+      const l = levels.map((list) => list.find((x) => x.id === id));
+      const n = total(l.map((x) => x.n));
+      assert.deepEqual(end.paid[id], { n, avg: n ? Math.round(total(l.map((x) => x.n * (x.avg || 0))) / n) : null });
+    }
+    const best = Object.entries(end.paid).filter(([, x]) => x.n).sort((a, b) => b[1].avg - a[1].avg)[0][0];
+    const { stage, side } = big.show(end);
+    assert.ok(side.includes(big.GL.SCRIPT.FINAL.best[best]), best);
+    assert.ok(stage.includes('What paid best?'));
   }
 });
 

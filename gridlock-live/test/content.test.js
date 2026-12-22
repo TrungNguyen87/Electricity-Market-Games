@@ -32,6 +32,7 @@ await check('Level 2', () => {
   says(L(2, 'GUARDIAN'), `€${EMERGENCY_PRICE} per brick`, `everybody loses €${LIGHTS_OUT}`, 'minus 2 for every euro per brick', 'minus 30 when the lights go out');
   says(L(2, 'HOUSEHOLD'), `€${L2.bet}`);
   says(S(2), `€${L2.gas} per brick`);
+  says(GL.SCRIPT[2].LIVE.many.say.join(' '), `€${L2.off} per brick`, `brings €${L2.bet}`);
 });
 await check('Level 3', () => {
   says(L(3, 'HOUSEHOLD'), `worth €${BATTERY_VALUE} per brick`);
@@ -59,9 +60,10 @@ await check('the bank, the cards and the hunt', () => {
   assert.deepEqual({ ...GL.MONEY }, { start: BANK.start, perPoint: BANK.perPoint });
   says(JSON.stringify(GL.SCRIPT.HUNT), `a fine of €${CARDS.fine}`);
   says(JSON.stringify(GL.SCRIPT.COLLAPSE), `everybody lost €${LIGHTS_OUT}`);
+  says(GL.SCRIPT.FINAL.tip, `€${BANK.start.toLocaleString('en-US')} again`.replace(' again', ''));
 });
 await check('no other amounts are hidden in the texts', () => {
-  const rules = new Set([0, FLAG_FEE, STANDBY, GAS_FUEL, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS.fine, L2.gas, L2.off, L2.bet, GRADES[4].guardian.fair, ...GRADES[3].home.at, ...GRADES[3].guardian.at, ...GRADES[4].player.at, L3.shop, L3.fee, L4.contract, ...Object.values(COST), ...L2.prices.short, ...L2.prices.long]);
+  const rules = new Set([0, BANK.start, FLAG_FEE, STANDBY, GAS_FUEL, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS.fine, L2.gas, L2.off, L2.bet, GRADES[4].guardian.fair, ...GRADES[3].home.at, ...GRADES[3].guardian.at, ...GRADES[4].player.at, L3.shop, L3.fee, L4.contract, ...Object.values(COST), ...L2.prices.short, ...L2.prices.long]);
   const real = new Set([150000, 200000, 175000]); // the true stories in the debrief
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(path.join(dir, f.name)) : path.join(dir, f.name)));
   for (const file of walk(path.join(ROOT, 'public/js')).filter((f) => f.endsWith('.js'))) {
@@ -88,9 +90,13 @@ await check('every phase has a name, on the phone and for the game master', () =
   const s = GL.SCRIPT;
   for (const k of ['LOBBY', 'FINAL', 'COLLAPSE']) full(s[k], k);
   for (const k of ['point', 'verdict']) full(s.HUNT[k], `HUNT ${k}`);
+  for (const k of ['bill', 'day2', 'brief', 'first', 'hunt']) assert.ok(s.CARDS[k].length > 20, `CARDS ${k}`);
+  assert.deepEqual(Object.keys(s.FINAL.best), Object.keys(GL.CARDS), 'a question for every card that can be the best');
+  const talk = host.host.reveal.TALK;
+  assert.equal(new Set([1, 2, 3, 4].flatMap((level) => talk.ask[level])).size, 16, 'every page of the debrief has its own question');
   for (const level of [1, 2, 3, 4]) for (const k of ['BRIEF', 'RESULTS']) full(s[level][k], `${level} ${k}`);
   for (const day of [0, 1]) for (const k of ['PLAN', 'CLEARING']) full(s[1][k][day], `1 ${k} ${day}`);
-  for (const k of ['own', 'help', 'bill']) full(s[2].LIVE[k], `2 ${k}`);
+  for (const k of ['own', 'many', 'help', 'bill', 'calm']) full(s[2].LIVE[k], `2 ${k}`);
   full(s[3].TRADE, '3 TRADE');
   for (const k of ['offer', 'buy', 'lower', 'test']) full(s[4].CABLE[k], `4 ${k}`);
 });
