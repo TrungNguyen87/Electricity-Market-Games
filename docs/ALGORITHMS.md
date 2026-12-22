@@ -245,6 +245,7 @@ the game shows it:
 
 * under every price on the phone: *"3 left"*, *"full"*, *"gas"* or *"import"*;
 * below the HEMS: *"Why not the Afternoon at €0? It is full: one more brick there makes it €90."*;
+* what the HEMS did, and what happened after that: *"It chose: laundry to Night. €380 → €210. Then the prices changed: now €90."* The neighbours move too, and the flag can move. So the last amount is always the bill at the top of the phone;
 * on the big screen, under every bucket: *"2 cheap left"* or *"full: next €90"*.
 
 ### Does it work?

@@ -88,6 +88,29 @@ await check('every action of the phone has a button somewhere', () => {
 });
 
 console.log('screens that random fingers do not reach');
+await check('the HEMS tells what it did, and the last amount in its story is the bill at the top of the phone', () => {
+  const seen = { chose: 0, changed: 0, kept: 0 };
+  for (const seed of [1, 2, 3, 4]) {
+    const t = new Table({ homes: 6, producers: 2, guardians: 1, seed }).start(1);
+    while (!(t.g.phase === 'PLAN' && t.g.L.dayNo === 1)) t.next().wait(400);
+    const phones = new Map(t.homes.map((p) => [p, new Phone()]));
+    for (const p of [...t.homes, t.guards[0]]) {
+      // first every home switches its HEMS on, then the Guardian puts the flag in the Night, where the cars are
+      assert.equal(t.say(p, p === t.guards[0] ? { t: 'flag', slot: 0 } : { t: 'hems', on: true, strategy: 'bill' }), null);
+      for (const [q, phone] of phones) {
+        const me = t.me(q);
+        if (!me.hems.on) continue;
+        const [, story] = /<p class="hh-status"[^>]*>([^]*?)<\/p>/.exec(phone.show(t.pub(), me));
+        const euros = [...story.matchAll(/€([\d,]+)/g)].map((x) => Number(x[1].replace(',', '')));
+        seen[/Then the prices changed/.test(story) ? 'changed' : euros.length ? 'chose' : 'kept']++;
+        if (euros.length) assert.equal(euros.pop(), me.est, story);
+        else assert.equal(me.hems.last.to, me.est, story);
+      }
+      t.wait(1300);
+    }
+  }
+  assert.ok(seen.chose > 5 && seen.changed > 5, JSON.stringify(seen));
+});
 const big = await BigScreen.open();
 for (const level of [1, 2, 3, 4]) {
   await check(`the debrief of Level ${level}: four pages, and the card of every player`, () => {

@@ -88,6 +88,7 @@ await check('the HEMS comes on day 2; on day 1 you plan by hand', () => {
   assert.equal(me.hems.on, true);
   assert.ok(me.hems.last.text.length > 5, 'it tells what it did');
   assert.ok(me.est < me.habit);
+  assert.equal(me.hems.last.to, me.est, 'the bill that the HEMS promises is the bill on the phone');
   assert.equal(t.say(t.homes[0], sched(3, 0, 3)), null);
   assert.equal(t.me(t.homes[0]).hems.on, false, 'a change by hand takes over');
 });

@@ -517,7 +517,10 @@
     if (!allowed) return `<div class="house-tomorrow">${robot('rb-m')}<span><b>Your HEMS arrives tomorrow,</b> the Home Energy Management System. Today you do it by hand.</span></div>`;
     const dis = m.paused || m.tripped;
     const cur = HEMS_PLANS.find((p) => p.id === strategy) || HEMS_PLANS[0];
-    const did = last && on ? `<b>It chose:</b> ${esc(last.text)} <span class="hh-eur">${eur(last.from)} → ${eur(last.to)}</span>` : '';
+    const est = Math.round(m.me.est || 0);
+    const same = !!last && last.from === last.to; // nothing to gain: the text is a complete sentence
+    const later = !last || est === Math.round(last.to) || m.tripped ? '' : `${same ? '' : '.'} Then the prices changed: now <span class="hh-eur">${eur(est)}</span>.`; // the neighbours moved too, or the flag
+    const did = last && on ? `<b>It chose:</b> ${esc(last.text)}${same ? '' : ` <span class="hh-eur">${eur(last.from)} → ${eur(last.to)}</span>`}${later}` : '';
     const status = on ? did || `“${esc(cur.quote)}” is on. It keeps looking, and moves only when that is really cheaper.` : 'It looks at every part of the day and also counts what your own bricks do to the price.';
     const chips = HEMS_PLANS.map((p) => `<button type="button" class="hm-preset ${p.cls}${on && strategy === p.id ? ' is-on' : ''}" data-act="house:hems" data-strategy="${p.id}" data-key="pre-${p.id}" aria-pressed="${on && strategy === p.id}"${dis ? ' disabled' : ''}>
         <span class="pi">${p.icon}</span><span class="pt"><b>${esc(p.title)}</b><small>${esc(p.sub)}</small></span></button>`).join('');
