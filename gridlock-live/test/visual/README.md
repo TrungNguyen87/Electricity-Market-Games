@@ -17,7 +17,8 @@ Pictures are written to `test/visual/out/` (not in git), or to `--out DIR`. Only
 
 `play.mjs` opens one big screen and six phones: three homes, two producers and a Guardian. They join with the form. Every action is a real tap
 on a button that must be visible, enabled and not covered, and the host really presses the big button. Two of the six play dirty, one bets on
-the dark. It ends with an error when a page or the server reports an error, when a button cannot be tapped, or when a phase never comes.
+the dark. It ends with an error when a page or the server reports an error, when a button cannot be tapped, when a button moves away from under
+the finger (measured without the help that Chrome gives and Safari does not), or when a phase never comes.
 At the end it shows how often every button was used, and how much money everybody has.
 
 Options: `--level N` (only this level), `--pictures no`, `--out DIR`.

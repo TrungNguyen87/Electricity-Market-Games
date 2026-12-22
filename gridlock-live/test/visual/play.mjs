@@ -5,7 +5,8 @@
 //   npm run play                     the whole game (about two minutes), pictures of every phase in test/visual/out/play
 //   npm run play -- --level 3        only Level 3 (less than a minute)      --pictures no     without pictures      --out DIR
 //
-// It fails on: a page error, a console error, a button that cannot be tapped, a phase that never comes, a server error.
+// It fails on: a page error, a console error, a button that cannot be tapped, a button that moves away from under the finger, a phase that never
+// comes, a server error.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,8 +87,8 @@ function choose(p, { pub, me, ui }) {
     if (me.role === 'GUARDIAN' && !x.whyBuy && x.chance * 200 > 60 && now.orders.some((o) => o.slot === s && o.side === 'sell' && o.price <= 60)) return on('l3:take', { slot: s, side: 'buy' });
   }
   if (pub.phase === 'CABLE') {
-    if (now.stage === 'offer' && day.job && !day.offer) return (p.up = (p.up || 0) + 1) % 5 ? on('l4:price', { d: 5 }) : on('l4:offer');
-    if (now.stage === 'buy' && day.onDuty) return now.wish > now.need ? on('l4:buy') : on('l4:wish', { n: now.wish + 1 });
+    if (now.stage === 'offer' && day.job && !day.offer) return (p.up = (p.up || 0) + 1) % 5 ? on('l4:price', { step: 5 }) : on('l4:offer');
+    if (now.stage === 'buy' && day.onDuty) return now.wish > now.need ? on('l4:buy') : on('l4:wish', { step: 1 });
   }
   return null;
 }
@@ -97,6 +98,23 @@ const look = (p) => p.page.evaluate(() => {
   const { S } = GL.player;
   return S.pub && S.me ? JSON.parse(JSON.stringify({ pub: { ...S.pub, ticker: undefined }, me: { ...S.me, scores: undefined }, ui: { ...S.ui, now: GL.now(), carMenu: !!document.querySelector('[data-act="house:evMove"][data-from="3"]'), dark: !!document.querySelector('.cd-dark') } })) : null;
 });
+
+/** Remember where every button was at the moment of the tap. Without the help of Chrome: Safari does not keep the page in place by itself. */
+const watchTaps = async (page) => {
+  await page.addStyleTag({ content: '* { overflow-anchor: none !important }' });
+  await page.evaluate(() => document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    window.lastTap = b && { b, act: b.dataset.act, top: b.getBoundingClientRect().top, step: GL.player.S.pub.stepKey };
+  }, true));
+};
+/** How far did the button move since the tap, in pixels? A short page cannot scroll along, so there it does not count. */
+const moved = (p) => p.page.evaluate(() => {
+  const t = window.lastTap;
+  if (!t || !t.b.isConnected || !t.b.offsetParent || t.step !== GL.player.S.pub.stepKey) return null;
+  const px = Math.round(t.b.getBoundingClientRect().top - t.top);
+  const room = px < 0 ? window.scrollY : document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+  return Math.abs(px) > 8 && room > Math.abs(px) ? `${t.act}: the button moved ${px} px away from under the finger` : null;
+}).catch(() => null);
 
 const server = await startServer({ PUBLIC_URL: 'http://192.168.1.20:3000' });
 const url = `http://127.0.0.1:${server.port}`;
@@ -109,6 +127,7 @@ try {
   const code = await getRoomCode(host);
   const phones = [];
   for (const who of PEOPLE) phones.push({ ...who, page: await joinPhone(browser, url, code, { ...who, theme: 'light' }), idle: 0 });
+  for (const p of phones) await watchTaps(p.page);
   const state = () => host.evaluate(() => { const { phase, level, step, dayNo, day, cards } = GL.hostApp.H.pub; return { phase, level, step, dayNo, stage: day && [day.slot, day.stage, day.round, day.open].join(), hunt: cards && cards.hunt && cards.hunt.stage, page: phase === 'RESULTS' ? GL.host.reveal.state.page : null }; });
   const picture = async (name) => {
     if (!pictures) return;
@@ -135,6 +154,8 @@ try {
         if (!stop && still && choose(p, still) === target) issues.push(`${p.name} (${s.pub.phase}, level ${s.pub.level}): cannot tap ${target}: ${e.message.split('\n').slice(0, 1).join()} ${(/<[^>]+>.*intercepts pointer events/.exec(e.message) || [''])[0].slice(0, 160)}`);
       }
       await sleep(260);
+      const jump = await moved(p);
+      if (jump) issues.push(`${p.name} (${s.pub.phase}, level ${s.pub.level}): ${jump}`);
     }
   };
   const fingers = phones.map(finger);

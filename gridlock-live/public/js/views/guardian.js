@@ -84,7 +84,6 @@
   GL.actions = GL.actions || {};
   GL.actions['desk:flag'] = (d, ctx) => {
     ctx.send({ t: 'flag', slot: Number(d.slot), on: d.on === '1' });
-    ctx.S.coachOff = `${ctx.pub.phase}:${ctx.pub.level}:${ctx.pub.dayNo}`; // the first tip has done its job
     ctx.sfx.play('clack');
     ctx.fx.haptic('clack');
     return false; // the server's answer draws the flag

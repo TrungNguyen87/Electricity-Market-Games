@@ -37,9 +37,9 @@
   /** An address that only works inside one network: then the phones have to be on that network too. */
   const isLocal = (host) => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[|[\w-]+(:\d+)?$|[\w.-]+\.local\b)/i.test(host);
 
-  const knob = (key, v, sign, label, off) => `<button type="button" class="hf-knob" data-act="set" data-step="${key}${sign}" data-key="${key}" data-value="${v}" aria-label="${label}"${off ? ' disabled' : ''}>${sign}</button>`;
+  const knob = (key, step, label, off) => `<button type="button" class="hf-knob" data-act="step" data-key="${key}" data-step="${step}" aria-label="${label}"${off ? ' disabled' : ''}>${step > 0 ? '+' : '−'}</button>`;
   /** A setting with two round buttons. */
-  const stepper = (key, v, [lo, hi, step], label) => `<span class="hf-step2">${knob(key, Math.max(lo, v - step), '−', `${label}: less`, v <= lo)}<output>${v}</output>${knob(key, Math.min(hi, v + step), '+', `${label}: more`, v >= hi)}</span>`;
+  const stepper = (key, v, [lo, hi], label) => `<span class="hf-step2">${knob(key, -1, `${label}: less`, v <= lo)}<output>${v}</output>${knob(key, 1, `${label}: more`, v >= hi)}</span>`;
   const check = (st, key, title, text) => `<label class="hf-check"><input type="checkbox" data-act="setting" data-key="${key}"${st[key] ? ' checked' : ''}><span><b>${title}</b><small>${text}</small></span></label>`;
 
   function lobby(pub, H) {
@@ -63,11 +63,11 @@
       const shown = Math.min(humans, 9);
       const stack = Array.from({ length: shown }, () => meeple(k, 'm')).join('') + Array.from({ length: Math.min(robots, 9 - shown) }, () => meeple(null, 'm')).join('');
       return `<article class="hf-role" style="--rc:${color(k)}"><header><i aria-hidden="true">${ROLE[k].icon}</i><div><h3>${ROLE[k].name}</h3><p>${ROLE_IS[k]}</p></div><b>${humans}</b></header>
-        <footer><div class="hf-stack" aria-hidden="true">${stack}</div><span title="Extra robots">+ 🤖</span>${stepper(CPU[k], robots, [0, k === 'GUARDIAN' ? 3 : 10, 1], `Extra robots, ${ROLE[k].name}`)}</footer></article>`;
+        <footer><div class="hf-stack" aria-hidden="true">${stack}</div><span title="Extra robots">+ 🤖</span>${stepper(CPU[k], robots, [0, k === 'GUARDIAN' ? 3 : 10], `Extra robots, ${ROLE[k].name}`)}</footer></article>`;
     }).join('');
 
     const seats = players.map((p) => `<li class="hf-seat${p.connected ? '' : ' is-off'}" data-key="seat-${esc(p.id)}" style="--rc:${color(p.role)}">${meeple(p.role, 's')}<b title="${esc(p.name)}">${esc(p.name)}</b>
-        <button type="button" class="hf-chip" data-act="cycle" data-step="${esc(p.id)}" data-id="${esc(p.id)}" data-role="${esc(p.role)}" aria-label="${esc(p.name)} is a ${esc(ROLE[p.role].name)}. Click for another role">${ROLE[p.role].icon}</button>
+        <button type="button" class="hf-chip" data-act="cycle" data-step="1" data-id="${esc(p.id)}" aria-label="${esc(p.name)} is a ${esc(ROLE[p.role].name)}. Click for another role">${ROLE[p.role].icon}</button>
         <button type="button" class="hf-x" data-act="kick" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></li>`).join('');
     const pace = [[1.5, 'Calm'], [1, 'Normal'], [0.7, 'Fast']].map(([v, name]) => `<button type="button" data-act="set" data-key="pace" data-value="${v}" aria-pressed="${st.pace === v}" class="${st.pace === v ? 'is-on' : ''}">${name}</button>`).join('');
     const plate = `<aside class="hf-plate" aria-label="Settings"><h2>Settings</h2>
@@ -75,7 +75,7 @@
       ${check(st, 'cards', '🃏 Secret cards', 'Play fair, play dirty, or bet on the dark')}
       ${check(st, 'allHomes', '🏠 Level 1: everybody has a home', 'Robots run the plants, so all learn the prices first')}
       ${check(st, 'auto', '⏩ Go on by itself', 'Off: the clock runs while players choose, and every result waits for you')}
-      <div class="hf-row"><span><b>Most players</b></span>${stepper('maxPlayers', st.maxPlayers, [1, 30, 1], 'Most players')}</div></aside>`;
+      <div class="hf-row"><span><b>Most players</b></span>${stepper('maxPlayers', st.maxPlayers, [1, 30], 'Most players')}</div></aside>`;
     const big = zoom ? `<div class="gl-modal hf-qr-ov" role="dialog" aria-modal="true" aria-label="QR code" data-act="floor:qr"><div class="hf-qr-zoom"><span class="hf-qr">${qr('Large QR code to join')}</span><div class="hf-code">${tiles}</div><b>${addr}</b></div></div>` : '';
     return wrap('hf-lobby', `${hero}<section class="hf-roles" aria-label="Roles">${roles}</section>
       <div class="hf-lobby-b"><section class="hf-roster" aria-label="Players"><h2><span>Players <b>${players.length}</b></span><small>Click a role to change it</small></h2>

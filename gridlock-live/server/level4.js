@@ -236,7 +236,7 @@ export class CableDay {
     if (m.kind === 'offer') return this.offer(a, m.price, now);
     if (a.role !== 'GUARDIAN') return 'You cannot do that';
     if (a !== this.onDuty() && !this.onDuty().away) return `${this.onDuty().name} is on duty now`;
-    const err = m.kind === 'wish' ? this.wish(m.n) : m.kind === 'buy' ? this.confirm(now) : m.kind === 'shout' ? this.shout(a, now) : 'You cannot do that';
+    const err = m.kind === 'wish' ? this.wish(m.by === undefined ? int(m.n) : this.buyWish + int(m.by)) : m.kind === 'buy' ? this.confirm(now) : m.kind === 'shout' ? this.shout(a, now) : 'You cannot do that';
     if (!err) this.decisions++;
     return err;
   }
@@ -254,7 +254,7 @@ export class CableDay {
 
   wish(n) {
     if (this.stage === 'test') return 'This round is over';
-    this.buyWish = clamp(int(n), 0, this.need + 2);
+    this.buyWish = clamp(n, 0, this.need + 2);
     return null;
   }
 

@@ -27,8 +27,9 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
 - **The HEMS** calculates the price *with* its own bricks and always finds the cheapest plan. Homes move one at a time. Before, a town could go from €290 to
   €450 and back for ever.
 - **The producer in Level 2** no longer gets a fine whatever they do. Every producer has the same surprises, in another order.
-- **Fingers.** A double tap is one tap, so a switch does not jump back. A price that changes under your finger does not buy for the new price. A double click
-  on the big button is one step, and two taps on *Join* are one player.
+- **Fingers.** A double tap is one tap, so a switch does not jump back and you do not sell two bricks. But every tap on **+** counts, also on a slow Wi-Fi. A
+  button stays under your finger when the text above it changes. A price that changes under your finger does not buy for the new price. A double click on the
+  big button is one step, and two taps on *Join* are one player.
 - **Phones that lose their connection** notice it themselves, also after they were locked, and take their own seat again. Before, a phone could show an old
   game for minutes.
 - **A pause** stops everything, in every level and in the hunt.

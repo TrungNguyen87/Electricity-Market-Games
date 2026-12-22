@@ -128,31 +128,67 @@ await check('every stepper counts every tap: gas, the battery, the wish of the G
     }
     assert.equal(sent, n, act);
   };
-  const fourOnTheBigScreen = (act, step) => {
+  const fourOnTheBigScreen = (act, text, answer) => {
     big.wait(1000);
-    let sent = 0;
+    const sent = [];
     for (let i = 0; i < 4; i++) {
-      sent += big.tap(big.buttons().find((b) => b.act === act && b.data.step === step), HERE).length;
+      sent.push(...big.tap(big.buttons().find((b) => b.act === act && b.text === text), HERE)); // without an answer of the server in between
       big.wait(90);
     }
-    assert.equal(sent, 4, act);
+    assert.deepEqual(sent, [answer, answer, answer, answer], act);
   };
   const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 });
   big.show(t.pub());
-  fourOnTheBigScreen('set', 'cpuHousehold+');
-  fourOnTheBigScreen('cycle', t.homes[0].id);
+  fourOnTheBigScreen('step', '+', { t: 'h:setting', key: 'cpuHousehold', by: 1 });
+  fourOnTheBigScreen('cycle', '🏠', { t: 'h:role', id: t.homes[0].id });
   t.start(1).to('PLAN');
   big.show(t.pub());
-  fourOnTheBigScreen('time', '+');
-  quick(4, new Hand(t, t.plants[0]), 'yard:gas', { step: '3+' }); // one producer has many gas plants, so there is a + and a −
+  fourOnTheBigScreen('time', '+30 s', { t: 'h:time', sec: 30 });
+  quick(4, new Hand(t, t.plants[0]), 'yard:gas', { step: 1 }); // one producer has many gas plants, so there is a + and a −
   assert.equal(t.me(t.plants[0]).gas[3], 4);
   quick(4, new Hand(t, t.homes[0]), 'house:batCycle');
   t.to('CABLE', 4);
   t.next();
   assert.equal(t.day.stage, 'buy');
   assert.equal(t.day.need, 3);
-  quick(3, new Hand(t, t.guards[0]), 'l4:wish', { step: '−' });
+  quick(3, new Hand(t, t.guards[0]), 'l4:wish', { step: -1 });
   assert.equal(t.pub().day.wish, 0);
+});
+await check('a slow line loses no tap on a stepper: the answer to the first tap comes after the third one', () => {
+  const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 }).start(1).to('PLAN');
+  const yard = new Hand(t, t.plants[0]);
+  const { phone } = yard;
+  const shown = () => Number(/yd-sp-val"[^>]*><b>(\d+)/.exec(phone.html)[1]);
+  const late = []; // what the server says, but the phone did not hear yet
+  const tap = (step) => {
+    for (const m of phone.tap(phone.find('yard:gas', { step }), { at: [step > 0 ? 300 : 60, 300] })) assert.equal(t.say(yard.player, m), null);
+    late.push([t.pub(), t.me(yard.player)]);
+    phone.wait(110);
+  };
+  const hear = () => phone.show(...late.shift());
+  tap(1);
+  tap(1);
+  assert.equal(shown(), 2, 'the phone counts on by itself');
+  hear();
+  assert.equal(shown(), 2, 'and an old answer does not push it back');
+  tap(1);
+  hear();
+  tap(-1);
+  tap(1);
+  while (late.length) hear();
+  assert.deepEqual([shown(), t.me(yard.player).gas[3]], [3, 3]);
+  phone.wait(1500);
+  assert.equal(shown(), 3);
+  // the wish of the Guardian: the server adds up, so it does not matter what the phone shows
+  t.to('CABLE', 4);
+  t.next();
+  const guard = new Hand(t, t.guards[0]);
+  const less = guard.phone.find('l4:wish', { step: -1 });
+  for (let i = 0; i < 3; i++) {
+    for (const m of guard.phone.tap(less, HERE)) assert.equal(t.say(guard.player, m), null);
+    guard.phone.wait(110);
+  }
+  assert.equal(t.pub().day.wish, t.day.need - 3);
 });
 await check('five quick taps on + are five steps, and a tap that closes something does not press what was behind it', () => {
   const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(4).to('CABLE');
@@ -160,7 +196,7 @@ await check('five quick taps on + are five steps, and a tap that closes somethin
   const price = () => Number(/data-key="w(\d+)"/.exec(home.phone.html)[1]);
   const start = price();
   for (let i = 0; i < 5; i++) {
-    home.tap('l4:price', { d: 5 });
+    home.tap('l4:price', { step: 5 });
     home.phone.wait(90);
   }
   assert.equal(price(), start + 25);
@@ -386,7 +422,7 @@ await check('Level 4: the price on the wheel goes in by itself when the time is 
     t.until(() => (t.day.round === 1 && t.day.stage === 'offer') || !t.next(), 9e5);
     const hand = new Hand(t, t.homes[0]);
     const { phone } = hand;
-    phone.tap(phone.find('l4:price', { d: 5 }), HERE);
+    phone.tap(phone.find('l4:price', { step: 5 }), HERE);
     if (paused) t.g.pause(true, t.now);
     // one message is slower than the others: the clock of the phone is a little behind after that
     phone.show({ ...t.pub(), serverNow: t.now - slower }, t.me(t.homes[0]));

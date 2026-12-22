@@ -28,8 +28,12 @@ try {
     assert.deepEqual(Object.keys(host.pub.settings).sort(), ['allHomes', 'auto', 'cards', 'cpuGuardian', 'cpuHousehold', 'cpuProducer', 'maxPlayers', 'pace']);
     assert.equal(host.pub.settings.pace, 2);
     assert.equal(host.pub.settings.maxPlayers, 0);
-    for (const [key, value] of [['pace', 1], ['maxPlayers', 30], ['cpuHousehold', 0]]) host.send({ t: 'h:setting', key, value });
-    await until(() => host.pub.settings.cpuHousehold === 0 && host.pub.settings.maxPlayers === 30, 'the old settings');
+    // + and − send a step. Ten quick clicks are ten, also when the big screen has not seen an answer yet, and they stop at the border
+    for (let i = 0; i < 10; i++) host.send({ t: 'h:setting', key: 'cpuHousehold', by: -1 });
+    for (let i = 0; i < 5; i++) host.send({ t: 'h:setting', key: 'cpuProducer', by: 1 });
+    await until(() => host.pub.settings.cpuHousehold === 0 && host.pub.settings.cpuProducer === 5, 'the clicks');
+    for (const [key, value] of [['pace', 1], ['maxPlayers', 30], ['cpuProducer', 0]]) host.send({ t: 'h:setting', key, value });
+    await until(() => host.pub.settings.cpuProducer === 0 && host.pub.settings.maxPlayers === 30, 'the old settings');
   });
   await check('a room that does not exist, and a host with the wrong key', async () => {
     const stray = await server.client('stray').open();

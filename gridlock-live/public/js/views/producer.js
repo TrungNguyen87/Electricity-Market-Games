@@ -66,7 +66,7 @@
     const m = pub.market;
     const final = !!m.final;
     const opt = u.opt;
-    if (opt && (Date.now() - opt.at > OPT_MS || me.gas[opt.slot] !== opt.from)) u.opt = null; // the server answered, or never will
+    if (opt && (Date.now() - opt.at > OPT_MS || !opt.from.includes(me.gas[opt.slot]))) u.opt = null; // the server has caught up with the last tap, or never will
     const acc = me.prov.acc;
     const slots = [0, 1, 2, 3].map((s) => {
       const fl = { solar: me.fleet.solar[s] | 0, wind: me.fleet.wind[s] | 0, gas: me.fleet.gas[s] | 0 };
@@ -316,13 +316,15 @@
       lv = lv.replace(/class="gl-lv-stop"([^>]*?)aria-label="(\d+)"([^>]*?)data-value="(\d+)"/g, (m, a, v, b, dv) => `class="gl-lv-stop"${a}aria-label="${v === '0' ? 'Gas off' : `Light ${v} gas ${v === '1' ? 'brick' : 'bricks'}${gap != null && +v === gap ? ', your share' : ''}`}"${b}data-value="${dv}"${gap != null && +dv === gap && n !== gap ? ' data-hint="1"' : ''}`);
       return `<div class="yd-lever lv-${max}">${lv}<p class="yd-lv-read"><b>${n}</b> of ${max} ready${gap != null ? ` <span class="yd-lv-gap">· your share: <b>${gap}</b></span>` : ''}</p></div>`;
     }
-    const b = (val, txt, aria, dis, cls) => `<button type="button" class="yd-sb${cls ? ' ' + cls : ''}" data-act="yard:gas"${/^[−+]/.test(txt) ? ` data-step="${t.s}${txt}"` : ''} data-slot="${t.s}" data-value="${clamp(val, 0, max)}" aria-label="${esc(aria)}"${dis ? ' disabled' : ''}>${txt}</button>`;
+    const button = (data, txt, aria, dis, cls) => `<button type="button" class="yd-sb${cls ? ' ' + cls : ''}" data-act="yard:gas" data-slot="${t.s}" ${data} aria-label="${esc(aria)}"${dis ? ' disabled' : ''}>${txt}</button>`;
+    const b = (val, ...rest) => button(`data-value="${val}"`, ...rest);
+    const step = (by, aria) => button(`data-step="${by}"`, `${by > 0 ? '+' : '−'}${Math.abs(by) > 1 ? Math.abs(by) : ''}`, aria, by > 0 ? n >= max : n <= 0);
     const chips = [b(0, 'Off', 'Turn gas off', n <= 0)];
     if (gap != null && n !== gap) chips.push(b(gap, `My share (${gap})`, `Your share of what the town needs: ${gap} gas bricks`, false, 'is-gap'));
-    if (max >= 10) chips.push(b(n - 5, '−5', 'Five gas bricks less', n <= 0), b(n + 5, '+5', 'Five gas bricks more', n >= max));
+    if (max >= 10) chips.push(step(-5, 'Five gas bricks less'), step(5, 'Five gas bricks more'));
     chips.push(b(max, 'Max', 'All gas bricks on', n >= max));
     return `<div class="yd-stepper" role="group" aria-label="${esc(lab)}">
-      <div class="yd-sp-main">${b(n - 1, '−', 'One gas brick less', n <= 0)}<output class="yd-sp-val" aria-live="off"><b>${n}</b><small>of ${max} ready</small></output>${b(n + 1, '+', 'One gas brick more', n >= max)}</div>
+      <div class="yd-sp-main">${step(-1, 'One gas brick less')}<output class="yd-sp-val" aria-live="off"><b>${n}</b><small>of ${max} ready</small></output>${step(1, 'One gas brick more')}</div>
       <div class="yd-sp-q c${chips.length}">${chips.join('')}</div></div>`;
   }
 
@@ -405,12 +407,13 @@
     const s = slotOf(d.slot, -1);
     if (s < 0) return false;
     const max = me.fleet.gas[s] | 0;
-    const next = clamp(Math.round(Number(d.value)), 0, max);
-    const cur = ctx.ui.opt && ctx.ui.opt.slot === s ? ctx.ui.opt.n : me.gas[s] | 0;
+    const { opt } = ctx.ui;
+    const mine = opt && opt.slot === s; // the server does not know my last tap yet
+    const cur = mine ? opt.n : me.gas[s] | 0;
+    const next = clamp(d.step ? cur + Number(d.step) : Math.round(Number(d.value)), 0, max);
     if (!Number.isFinite(next) || next === cur) return false; // tapping the current stop is not an action
     ctx.send({ t: 'gas', slot: s, n: next });
-    ctx.ui.opt = { slot: s, n: next, from: me.gas[s] | 0, at: Date.now() };
-    ctx.S.coachOff = `${ctx.pub.phase}:${ctx.pub.level}:${ctx.pub.dayNo}`; // the first tip has done its job
+    ctx.ui.opt = { slot: s, n: next, from: mine ? [...opt.from, opt.n] : [me.gas[s] | 0], at: Date.now() };
     setTimeout(() => ctx.rerender && ctx.rerender(), OPT_MS + 60);
     try {
       if (next > cur) {

@@ -576,7 +576,7 @@
     return `<div class="house-dock" role="group" aria-label="Quick appliance controls for ${SLOT_NAME[s]}">
       <button type="button" class="house-dock-btn${evOn ? ' is-on' : ''}" data-act="house:ev"${chooser(m)}><span>🚗 Car</span><small>${evOn ? 'On' : 'Move'}</small></button>
       <button type="button" class="house-dock-btn${washOn ? ' is-on' : ''}" data-act="house:laundry"><span>🧺 Wash</span><small>${washOn ? 'On' : 'Move'}</small></button>
-      <button type="button" class="house-dock-btn${eff !== 0 ? ' is-on' : ''}" data-act="house:batCycle" data-step="next"><span>🔋 Battery</span><small>${batTxt}</small></button>
+      <button type="button" class="house-dock-btn${eff !== 0 ? ' is-on' : ''}" data-act="house:batCycle" data-step="1"><span>🔋 Battery</span><small>${batTxt}</small></button>
       <button type="button" class="house-dock-btn" data-act="house:meter"${meterBox(m)} aria-expanded="${!!m.u.meter}"><span>⚡ Fuse</span><small>${m.grid[s]} of ${m.fuse}</small></button>
     </div>`;
   }
@@ -660,7 +660,6 @@
     u.pend = { sched: next, from: waiting(u, ctx.me) ? [...u.pend.from, u.pend.sched] : [copySched(ctx.me.sched)], until: Date.now() + 2500 };
     u.moved = true;
     u.fb = { est0: ctx.me.est, node: node || null, at: Date.now(), ready: false };
-    ctx.S.coachOff = `${ctx.pub.phase}:${ctx.pub.level}:${ctx.pub.dayNo}`; // the first tip has done its job
     if (GL.sfx) GL.sfx.play('click');
     if (GL.fx) GL.fx.haptic('tap');
   }
@@ -699,14 +698,10 @@
     'house:meter'(d, ctx) {
       ctx.ui.meter = d.on === '1';
       if (GL.sfx) GL.sfx.play('click');
-      if (ctx.ui.meter) setTimeout(() => {
-        const el = document.querySelector('.house-meter');
-        if (el) el.scrollIntoView({ behavior: GL.fx && GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' });
-      }, 60);
+      if (ctx.ui.meter) setTimeout(() => GL.player.show(document.querySelector('.house-meter')), 60);
     },
     'house:toHems'() {
-      const el = document.getElementById('house-hems');
-      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: GL.fx && GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' });
+      GL.player.show(document.getElementById('house-hems'));
       return false;
     },
     'house:laundry'(d, ctx) {
@@ -819,7 +814,6 @@
   /** The HEMS runs on the server. The phone switches it, and shows how much its first move saved. */
   function setHems(ctx, on, strategy) {
     ctx.send({ t: 'hems', on, strategy });
-    ctx.S.coachOff = `${ctx.pub.phase}:${ctx.pub.level}:${ctx.pub.dayNo}`;
     ctx.ui.bubble = null;
     ctx.ui.moved = true;
     if (on) ctx.ui.fb = { est0: ctx.me.est, node: null, at: Date.now(), hems: ctx.me.hems.on ? -1 : 0 };
@@ -896,7 +890,7 @@
       panel.classList.add('hm-trip-now');
     }
     const first = rootEl.querySelector('.house-coach.is-bad');
-    if (first) first.scrollIntoView({ behavior: GL.fx && GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' }); // the message has the only button that helps
+    if (first) GL.player.show(first); // the message has the only button that helps
   }
 
   GL.views.household = { plan, clearing };

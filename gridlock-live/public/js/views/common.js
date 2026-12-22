@@ -286,6 +286,7 @@
   }
 
   // ───────────────────────────── 3. COACH (Spark) ─────────────────────────────
+  /** It stays until you close it. When it goes away by itself, everything jumps up, and the next tap lands on another button. */
   function coach(ctx) {
     const { S, pub, me } = ctx;
     if (S.coachOff === `${pub.phase}:${pub.level}:${pub.dayNo}`) return '';

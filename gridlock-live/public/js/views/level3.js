@@ -126,7 +126,7 @@
     const picture = `<div class="lv-bricks" role="img" aria-label="Promised ${day.promise}, you have ${day.promise + t.pos}">${cube('wind', full)}${cube('battery', t.bought)}${cube('gas', t.gas)}${cube('cracked', Math.max(0, -t.pos), { cls: 'calm' })}${t.pos > 0 ? `<span class="lv-extra">${cube('solar', t.pos, { glow: true })}</span>` : ''}</div>`;
     const title = t.pos < 0 ? `<b class="t-bad">${bricks(-t.pos)} missing</b>` : t.pos > 0 ? `<b class="t-warn">${bricks(t.pos)} spare</b>` : '<b class="t-good">Promise kept ✓</b>';
     const past = [t.bought ? `${t.bought} bought (−${eur(t.buyEur)})` : '', t.sold ? `${t.sold} sold (+${eur(t.sellEur)})` : '', t.gas ? `${t.gas} own gas (−${eur(t.gas * day.gas)})` : ''].filter(Boolean).join(', ');
-    const status = `<div class="lv-promise"><p><span>${title}</span><span>Promised <b>${day.promise}</b></span></p>${picture}${past ? `<p class="lv-mute">So far: ${past}.</p>` : ''}</div>`;
+    const status = `<div class="lv-promise"><p><span>${title}</span><span>Promised <b>${day.promise}</b></span></p>${picture}<p class="lv-mute">So far: ${past || 'nothing bought or sold'}.</p></div>`;
     const later = unsure(day, sel) ? say('🌦️', `This forecast can still change when the ${SLOTS[sel - 1]} closes. Early is cheap, but not sure.`) : '';
     let act;
     if (t.pos < 0) {
@@ -154,7 +154,8 @@
     const status = `<div class="lv-bat">${cells(level)}<p><b>${bricks(level)} in your battery</b><span>after the ${SLOTS[sel]}</span></p>${A.coin(me.eur ? signed(me.eur) : '€0', { kind: me.eur > 0 ? 'plus' : me.eur < 0 ? 'minus' : 'plain', size: 'm' })}</div>`;
     const tip = sel === 3 ? (level ? say('🌆', `Last part of the day. Sell for more than €${day.brickLeft}, or keep it for €${day.brickLeft}.`) : '')
       : me.deals ? '' : say('💡', 'Buy when a brick is cheap. Sell it in a later part of the day for more.');
-    return `<div class="lvl lv3">${gate(ctx, 'household')}${head}${news(ctx, sel)}${card(SLOTS[sel], `${status}${tip}<div class="lv-two">${counter(ctx, sel, 'buy', { title: 'BUY', wait: 'Or ask and wait:' })}${counter(ctx, sel, 'sell', { title: 'SELL', wait: 'Or offer and wait:' })}</div>
+    // the tip comes and goes, so it stands below the buttons: then they stay where they are
+    return `<div class="lvl lv3">${gate(ctx, 'household')}${head}${news(ctx, sel)}${card(SLOTS[sel], `${status}<div class="lv-two">${counter(ctx, sel, 'buy', { title: 'BUY', wait: 'Or ask and wait:' })}${counter(ctx, sel, 'sell', { title: 'SELL', wait: 'Or offer and wait:' })}</div>${tip}
       ${sel === 3 ? '' : `<p class="lv-mute">A brick that is still in your battery at the end of the day is worth €${day.brickLeft}.</p>`}${K.moneyNote()}`)}${board(ctx, sel)}</div>`;
   }
 

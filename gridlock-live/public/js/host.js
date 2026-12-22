@@ -279,7 +279,7 @@
         hostDialog({ title: 'Back to lobby?', message: 'Go back to the lobby and start again? Everybody begins with the same money.', confirmLabel: 'Back to lobby', onConfirm: () => api.send({ t: 'h:reset' }) });
         break;
       case 'pause': api.send({ t: 'h:pause', v: d.v === '1' }); break;
-      case 'time': api.send({ t: 'h:time', sec: Number(d.sec) }); break;
+      case 'time': api.send({ t: 'h:time', sec: Number(d.step) }); break;
       case 'level':
         hostDialog({ title: `Jump to Level ${d.level}?`, message: 'The money of finished levels is kept.', confirmLabel: `Start Level ${d.level}`, onConfirm: () => api.send({ t: 'h:level', level: Number(d.level) }) });
         break;
@@ -295,14 +295,11 @@
         });
         break;
       case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.value) }); break;
+      case 'step': api.send({ t: 'h:setting', key: d.key, by: Number(d.step) }); break;
       case 'kick':
         hostDialog({ title: 'Remove player?', message: 'Remove this player from the room? A robot takes over the seat.', confirmLabel: 'Remove', onConfirm: () => api.send({ t: 'h:kick', id: d.id }) });
         break;
-      case 'cycle': {
-        const order = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
-        api.send({ t: 'h:role', id: d.id, role: order[(order.indexOf(d.role) + 1) % 3] });
-        break;
-      }
+      case 'cycle': api.send({ t: 'h:role', id: d.id }); break;
       case 'note':
         hostDialog({ title: 'Announce to the players', message: 'This message appears in the news on the big screen and on every phone (up to 140 characters).', inputDefault: '', confirmLabel: 'Send',
           onConfirm: (t) => { if (t && String(t).trim()) api.send({ t: 'h:note', text: String(t).trim().slice(0, 140) }); } });

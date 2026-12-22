@@ -295,7 +295,7 @@ function hostAction(ws, g, m) {
       if (['auto', 'allHomes', 'cards'].includes(m.key)) g.settings[m.key] = !!m.value;
       else if (Object.hasOwn(lim, m.key)) {
         const [lo, hi] = lim[m.key];
-        const raw = Number(m.value);
+        const raw = m.by === undefined ? Number(m.value) : g.settings[m.key] + Number(m.by); // + and − send a step, so a slow line does not lose one
         const val = Number.isFinite(raw) ? (m.key === 'pace' ? Math.round(raw * 100) / 100 : Math.round(raw)) : lo;
         g.settings[m.key] = Math.max(lo, Math.min(hi, val));
       }
@@ -318,7 +318,7 @@ function hostAction(ws, g, m) {
       g.kick(String(m.id));
       break;
     case 'h:role':
-      g.setRole(String(m.id), String(m.role)); // outside the lobby it takes effect at the next level
+      g.nextRole(String(m.id)); // outside the lobby it takes effect at the next level
       break;
     case 'h:note':
       g.log('📣', 'Host', String(m.text || '').slice(0, 140), 'info', { kind: 'host' });

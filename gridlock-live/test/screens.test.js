@@ -310,7 +310,7 @@ await check('the guide on the phone: every tab, and the toy of every role can be
   const t = new Table({ homes: 1, producers: 1, guardians: 1, seed: 4 }).start(1).to('PLAN');
   const play = {
     HOUSEHOLD: [['tut:move', { i: 0 }], ['tut:move', { i: 0 }], ['tut:move', { i: 1 }], ['tut:move', { i: 1 }], ['tut:move', { i: 1 }], ['tut:move', { i: 2 }]], // both car bricks to the Afternoon, the laundry to the Night
-    PRODUCER: [...Array(3).fill(['tut:gas', { d: 1 }]), ['tut:stage', {}], ['tut:gas', { d: -1 }]],
+    PRODUCER: [...Array(3).fill(['tut:gas', { step: 1 }]), ['tut:stage', {}], ['tut:gas', { step: -1 }]],
     GUARDIAN: [['tut:flag', { slot: 0 }], ['tut:flag', { slot: 3 }], ['tut:flag', { slot: 2 }], ['tut:flag', { slot: 0 }]],
   };
   for (const p of [t.homes[0], t.plants[0], t.guards[0]]) {

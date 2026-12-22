@@ -211,7 +211,7 @@ export class BigScreen {
   static async open() {
     const b = new BigScreen();
     Object.assign(b, openPage('/bundle/host.js', '', ['js/morph.js']));
-    b.acts = new Set([...Object.keys(b.GL.host.actions), 'next', 'reset', 'pause', 'time', 'level', 'restart', 'replayRoles', 'set', 'kick', 'cycle', 'note', 'editurl', 'setting']);
+    b.acts = new Set([...Object.keys(b.GL.host.actions), 'next', 'reset', 'pause', 'time', 'level', 'restart', 'replayRoles', 'set', 'step', 'kick', 'cycle', 'note', 'editurl', 'setting']);
     for (let i = 0; i < 20 && !b.GL.wire; i++) await null; // the shell asks the server for its address first
     b.GL.wire.onMessage({ t: 'host:ok', code: 'TEST', hostToken: 'x' });
     return b;
@@ -261,8 +261,8 @@ export function problems(html, acts) {
   for (const m of html.matchAll(/<button\b((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/button>/g)) if (!m[2].replace(/<[^>]*>/g, '').trim() && !/aria-label="[^"]+"/.test(m[1])) out.push(`a button without a text: ${m[0].slice(0, 120)}`);
   if (acts) for (const m of html.matchAll(/data-act="([^"]*)"/g)) if (!acts.has(m[1])) out.push(`nothing happens for data-act="${m[1]}"`);
   for (const b of tappable(html)) {
-    const number = ['n', 'value', 'd', 'sec'].some((k) => k in b.data);
-    if (number && /^\s*[+−]\s*\d*( s)?\s*$/.test(b.text) && !b.data.step) out.push(`"${b.text.trim()}" (${b.act}) is a stepper without data-step: quick taps would not count`);
+    const stepper = /^\s*[+−]\s*\d*( s)?\s*$/.test(b.text) && !['house:ev', 'house:laundry'].includes(b.act); // the + of the car puts one thing in one place
+    if (stepper && !Number(b.data.step)) out.push(`"${b.text.trim()}" (${b.act}) is a stepper without data-step: quick taps would not count`);
   }
   return out;
 }

@@ -150,6 +150,12 @@ export class Game {
     return true;
   }
 
+  /** The host taps on the role of a player: the next one of the three. */
+  nextRole(playerId) {
+    const p = this.players.get(playerId);
+    return !!p && this.setRole(playerId, ROLES[(ROLES.indexOf(p.role) + 1) % ROLES.length]);
+  }
+
   kick(playerId) {
     const p = this.players.get(playerId);
     if (!p) return;

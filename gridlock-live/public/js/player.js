@@ -275,16 +275,30 @@
   };
   let lastScreen = '';
   let fresh = { until: 0, old: new Set() }; // a new step just came on the screen; old = the buttons that were there before
+  /**
+   * What you tapped on stays under your finger, also when a text above it gets a line longer: then the page scrolls along. Some browsers do that by
+   * themselves, but Safari does not. It stops when you scroll, or when the screen brings you to another place.
+   */
+  let held = { until: 0 };
+  const letGo = () => void (held.until = 0);
+  ['touchmove', 'wheel'].forEach((type) => window.addEventListener(type, letGo, { passive: true }));
+  function show(el) {
+    letGo();
+    if (el) el.scrollIntoView({ behavior: GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' });
+  }
   function render() {
     const ctx = makeCtx('common');
     const html = build(ctx);
     if (html === S.lastHtml) return;
     const screen = screenKey();
     if (screen !== lastScreen) fresh = { until: Date.now() + GL.FINGER_MS, old: new Set([...root.querySelectorAll('[data-act]')].map(GL.buttonId)) };
+    const finger = Date.now() < held.until && screen === lastScreen && held.button.offsetParent ? held.button : null;
+    const top = finger && finger.getBoundingClientRect().top;
     GL.morph(root, html); // in place: keeps focus, scroll, running animations and an input that is being dragged
     S.lastHtml = html;
     document.body.classList.toggle('has-dock', html.includes('class="cd-dock"')); // the bar of the secret card needs room at the bottom
     if (screen !== lastScreen) window.scrollTo(0, 0);
+    if (finger && finger.isConnected && finger.offsetParent) window.scrollBy(0, finger.getBoundingClientRect().top - top);
     lastScreen = screen;
     ctx.ui = uiFor('common');
     GL.hooks.render.forEach((fn) => {
@@ -330,7 +344,10 @@
   function dispatch(e) {
     const b = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b || b.disabled || !root.contains(b)) return;
-    if (e.type === 'click' && tooEarly(e, b)) return;
+    if (e.type === 'click') {
+      held = { button: b, until: Date.now() + 1500 };
+      if (tooEarly(e, b)) return;
+    }
     const act = b.dataset.act;
     const h = GL.actions[act];
     // A bare function means "a tap": it fires on click, or on input/change when the target is a form control
@@ -370,6 +387,6 @@
   });
 
   // test hooks / other files: GL.player.S, .send, .api, .ctx()
-  GL.player = { S, send, get api() { return api; }, ctx: makeCtx, render, rerender };
+  GL.player = { S, send, get api() { return api; }, ctx: makeCtx, render, rerender, show };
   if (IS_SIM) try { window.parent.postMessage({ glSim: 'ready' }, '*'); } catch {}
 })();

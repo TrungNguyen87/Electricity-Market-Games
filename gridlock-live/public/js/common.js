@@ -156,11 +156,13 @@
 
   // ── fingers ──
   GL.FINGER_MS = 400; // the two taps of a double tap are not further apart, and nobody stops a finger faster than this
-  /** Which button is this? On a stepper (data-step) the numbers change with every tap, so there data-step is the name. */
-  GL.buttonId = ({ dataset }) => (dataset.step ? `${dataset.act} ${dataset.step}` : JSON.stringify(dataset));
+  /** Which button is this? */
+  GL.buttonId = (b) => JSON.stringify(b.dataset);
   /**
    * A double tap is one tap, everywhere on the page: a switch does not jump back, one brick is not two bricks, and closing a message does not press
-   * the button behind it. Only on a stepper every tap counts: five quick taps on + are five. This listener hears a tap before any button does.
+   * the button behind it. This listener hears a tap before any button does.
+   * Only on a stepper every tap counts: five quick taps on + are five. A stepper is a button with data-step = how much one tap adds. It never holds
+   * the new number: on a slow line that is an old number, and then two quick taps would be one.
    */
   let last = null; // the last tap that counted
   document.addEventListener('click', (e) => {
