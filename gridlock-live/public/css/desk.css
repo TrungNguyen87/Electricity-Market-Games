@@ -50,6 +50,8 @@ button.ds-col:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .ds-flag { position: absolute; left: 50%; bottom: 20px; width: 26px; height: 38px; margin-left: -5px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); transform-origin: 20% 100%; animation: ds-plant .55s cubic-bezier(.3, 1.6, .5, 1); }
 .ds-flag svg { display: block; width: 100%; height: 100%; }
 .ds-col-n { display: block; width: 100%; padding: 3px 0; border-radius: 6px; font-size: .875rem; line-height: 1.2; letter-spacing: -.035em; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+@media (max-width: 380px) { .ds-col-n { letter-spacing: -.06em; } }
+@media (max-width: 359px) { .ds-col-n { width: 118%; transform: scaleX(.8475); letter-spacing: -.035em; } } /* "Afternoon" in a very narrow column */
 .sk-0 > .ds-col-n { background: linear-gradient(180deg, #0f1438, #2d3a7c); } .sk-1 > .ds-col-n { background: linear-gradient(180deg, #6a4f98, #d8824a); } .sk-2 > .ds-col-n { background: linear-gradient(180deg, #2f86d6, #5aa8e0); } .sk-3 > .ds-col-n { background: linear-gradient(180deg, #2c1b5c, #a0528a); }
 .ds-col .chip { padding: 2px 4px; font-size: .9rem; white-space: nowrap; background: rgba(8, 12, 28, .88); }
 .ds-col .chip.p-low { color: #7dffb0; border-color: #35d07f; } .ds-col .chip.p-mid { color: #ffd666; border-color: #ffc83d; } .ds-col .chip.p-high { color: #ff9aa0; border-color: #ff5a5f; }

@@ -58,13 +58,13 @@
   // ───────────── the bet: while the producers choose, the others guess where the help price will end ─────────────
   const place = (price) => (price ? `the help price ends at <b>€${price}</b>` : '<b>nobody has to help</b>');
 
-  /** Every home brings one brick, so the number of bricks that is left decides where the price ends: "3–4 left". */
+  /** Every home brings one brick, so the number of bricks that is left decides where the price ends: "3–4 left" (on one line). */
   function leftAt(day) {
     let from = 1;
     return day.ladder.map((x, i) => {
       const last = i === day.ladder.length - 1;
       const to = Math.min(day.need, last ? day.need : from + x.homes - 1);
-      const text = to < from ? 'few help' : to > from ? `${from}–${to} left` : `${from} left`;
+      const text = to < from ? 'few help' : to > from ? `${from}–${to}\u00a0left` : `${from}\u00a0left`;
       from += x.homes;
       return text;
     });
@@ -73,7 +73,7 @@
   function bet(day, b) {
     if (!b.can) return '';
     const left = leftAt(day);
-    const options = [[0, '✓', '0 left', 'Nobody has to help'], ...day.prices.map((x, i) => [x, `€${x}`, left[i], `The help price ends at €${x}`])];
+    const options = [[0, '✓', '0\u00a0left', 'Nobody has to help'], ...day.prices.map((x, i) => [x, `€${x}`, left[i], `The help price ends at €${x}`])];
     const list = options.map(([price, big, n, aria]) => `<button type="button" class="lv-opt is-bet${b.bet === price ? ' is-on' : ''}" data-act="l2:bet" data-price="${price}" data-key="b${price}" aria-pressed="${b.bet === price}" aria-label="${esc(`${aria}: ${n}`)}"><b>${big}</b><span class="rest">${n}</span></button>`).join('');
     return card('Make a bet', `<p class="lv-q">Where will the help price end?</p>
         <div class="lv-opts is-row" role="group" aria-label="Your bet">${list}</div>

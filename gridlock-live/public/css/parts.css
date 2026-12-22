@@ -131,4 +131,5 @@ button.pt-day { touch-action: manipulation; }
 .pt-weather b { font-weight: 900; } .pt-weather span { font-weight: 700; }
 
 @media (max-width: 380px) { .pt-day { padding-inline: 1px; } .pt-day-n, .pt-day-t, .pt-day-b { letter-spacing: -.035em; } .pt-day-t, .pt-day-b { padding-inline: 3px; } }
+@media (max-width: 359px) { .pt-day-b { letter-spacing: -.06em; } }
 @media (prefers-reduced-motion: reduce) { .pt-load, .pt-place .gl-brick { animation: none !important; } .pt-bar > i { transition: none; } }

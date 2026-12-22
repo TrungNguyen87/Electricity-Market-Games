@@ -70,9 +70,13 @@ export async function openScreen(browser, port, options = {}) {
   return p;
 }
 
-/** Runs inside the page of a phone: text below 14 pixels, buttons below 44 (42 on the smallest phones), and text that is cut or outside. */
+/**
+ * Runs inside the page of a phone: text below 14 pixels, buttons below 44 (42 on the smallest phones), and text that is cut, outside the screen
+ * or sticks out of its button.
+ */
 export function lookAtPhone() {
   const out = [];
+  const range = document.createRange();
   const W = innerWidth;
   const least = W < 350 ? 41.5 : 43.5;
   if (document.documentElement.scrollWidth > W) out.push(`the page is wider than the screen: ${document.documentElement.scrollWidth}`);
@@ -86,6 +90,16 @@ export function lookAtPhone() {
     if (el.matches('button,a,input,select') && (r.height < least || r.width < least) && !el.closest('.gl-lever')) out.push(`small button ${Math.round(r.width)}x${Math.round(r.height)} ${say}`);
     if (text && css.position !== 'absolute' && el.scrollWidth > el.clientWidth + 2 && css.overflow !== 'visible' && css.display !== 'inline' && css.textOverflow !== 'ellipsis') out.push(`cut ${say}`);
     if (text && r.right > W + 1) out.push(`outside the screen ${say}`);
+    const button = text && r.width > 2 && el.closest('button'); // narrower: only for screen readers
+    if (button) {
+      const b = button.getBoundingClientRect();
+      for (const n of el.childNodes) {
+        if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+        range.selectNode(n);
+        const far = Math.max(...[...range.getClientRects()].filter((t) => t.width).map((t) => Math.max(b.left - t.left, t.right - b.right, t.bottom - b.bottom - 2)));
+        if (far > 0.5) out.push(`sticks out of its button (${far.toFixed(1)} px) ${say}`);
+      }
+    }
   }
   return [...new Set(out)];
 }

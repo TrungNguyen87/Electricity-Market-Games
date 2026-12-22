@@ -31,7 +31,9 @@
 /* ---------- 3. the toys ---------------------------------------------------------------------------------------------- */
 .tut-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .tut-tile { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 176px; padding: 7px 3px 8px; font: inherit; color: #fff; border: 2px solid rgba(255, 255, 255, .28); border-radius: 13px; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
-.tut-tile b { font-size: .875rem; line-height: 1.1; font-weight: 800; } .tut-price { font-size: 1rem; font-weight: 900; white-space: nowrap; } .tut-use { font-size: .875rem; font-weight: 700; } .tut-use.is-over { padding: 0 6px; border-radius: 6px; background: #c21f33; }
+.tut-tile b { font-size: .875rem; line-height: 1.1; font-weight: 800; }
+@media (max-width: 359px) { .tut-tile b { letter-spacing: -.055em; } }
+ .tut-price { font-size: 1rem; font-weight: 900; white-space: nowrap; } .tut-use { font-size: .875rem; font-weight: 700; } .tut-use.is-over { padding: 0 6px; border-radius: 6px; background: #c21f33; }
 .tut-tile.sk-0 { background: linear-gradient(180deg, #1c2350, #3a3f78); } .tut-tile.sk-1 { background: linear-gradient(180deg, #8a5a7a, #c07f52); } .tut-tile.sk-2 { background: linear-gradient(180deg, #2873b8, #3f8f7a); } .tut-tile.sk-3 { background: linear-gradient(180deg, #45306e, #a3543c); }
 .tut-chip { width: 52px; height: 44px; padding: 0; font-size: 1.45rem; line-height: 1; border-radius: 11px; background: #fdf4d8; border: 2px solid #2b1d05; box-shadow: 0 3px 0 #2b1d05; cursor: pointer; touch-action: manipulation; } .tut-chip:active { transform: translateY(2px); }
 .is-crowd .tut-tile { cursor: pointer; touch-action: manipulation; } .tut-col { flex: 1; display: flex; align-items: flex-end; width: 32px; } .tut-col i { display: block; width: 100%; height: calc(var(--n) * 11px); border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #ffe27a, #e08a1e); border: 2px solid #2b1d05; }

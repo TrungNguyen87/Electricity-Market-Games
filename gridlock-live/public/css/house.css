@@ -251,6 +251,7 @@
 .house-dock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .house-dock-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 6px 3px; border-radius: 12px; background: var(--panel2); border: 1.5px solid var(--line); font-size: .9rem; font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
 .house-dock-btn small { font-size: .875rem; font-weight: 700; color: var(--mute); }
+@media (max-width: 359px) { .house-dock-btn { letter-spacing: -.05em; } }
 .house-dock-btn.is-on { border-color: #35d07f; background: rgba(53, 208, 127, .14); }
 .house-dock-btn.is-bad { border-color: #ff5a5f; background: rgba(255, 90, 95, .16); color: #ff8c91; }
 
