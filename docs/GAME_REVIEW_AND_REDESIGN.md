@@ -1,7 +1,10 @@
 # Game review and redesign (December 2026)
 
-Part 1 lists what was wrong and how it was found. Part 2 is the new design. The exact formulas are in [`ALGORITHMS.md`](./ALGORITHMS.md), the
-real market behind the game is in [`DUTCH_MARKET_RESEARCH.md`](./DUTCH_MARKET_RESEARCH.md).
+[Part 1](#part-1--what-was-wrong) lists what was wrong and how it was found. [Part 2](#part-2--how-every-flaw-was-solved) says how every flaw was solved.
+[Part 3](#part-3--the-new-design) is the new design. [Part 4](#part-4--what-was-tested) says what was tested, and what still has to be tried in a real class.
+
+The exact formulas are in [`ALGORITHMS.md`](./ALGORITHMS.md), the real market behind the game is in [`DUTCH_MARKET_RESEARCH.md`](./DUTCH_MARKET_RESEARCH.md), and a guide per level
+for hosts and players is in [`tutorials/`](./tutorials/README.md).
 
 ---
 
@@ -13,10 +16,10 @@ Every item marked **measured** was reproduced by running the old engine. The oth
 
 | # | Flaw | Evidence |
 |---|---|---|
-| 1.1 | **The autopilot (HEMS) works against its owner.** It looked at today's prices and ignored that moving three or four bricks changes those prices. | **Measured.** 2, 3 or 5 homes that all choose "Lowest bill" stay at €290. The next tap gives €450, then it flips back and forth forever. The best possible bill is about €20. |
+| 1.1 | **The HEMS works against its owner.** It looked at today's prices and ignored that moving three or four bricks changes those prices. | **Measured.** 2, 3 or 5 homes that all choose "Lowest bill" stay at €290. The next tap gives €450, then it flips back and forth forever. The best possible bill is about €20. |
 | 1.2 | **"Compared with your old habit" was wrong.** The old habit was priced at the *current* prices, so it shrank when your own plan made power cheap. | **Measured.** A bill that did not change was shown as "+190% extra". |
 | 1.3 | An empty part of the day showed €0, even where the first brick would cost €90. | **Measured.** It invited everybody into the evening. |
-| 1.4 | Two of the three autopilot strategies did not do what their name said. "Max self-consumption" had no own solar power to consume and "Grid trader" never traded. | Read in the code. |
+| 1.4 | Two of the three HEMS strategies did not do what their name said. "Max self-consumption" had no own solar power to consume and "Grid trader" never traded. | Read in the code. |
 | 1.5 | Robot homes changed their plan every 3.5 seconds, with the same short-sighted logic, so prices kept jumping for no visible reason. | Read in the code. |
 | 1.6 | The Guardian only had to guess the most expensive part of the day, which was already on the screen. | Played. |
 
@@ -51,127 +54,192 @@ Every item marked **measured** was reproduced by running the old engine. The oth
 | G3 | **Roles stayed vague.** Nothing told players who is *responsible* for a problem, who may *help*, and who *pays*. |
 | G4 | The role guide covered the phone during play and explained four levels at once. |
 | G5 | The Demo on the host screen used its own copy of the rules, which no longer matched the real game. |
+| G6 | **No real conflict.** Players did their own task next to each other. Nobody could gain by working against the others, so there was no tension and no strategy to choose. |
 
 ---
 
-# Part 2 · The new design
+# Part 2 · How every flaw was solved
 
-## 2.1 Principles
+| # | Flaw | Now | Checked by |
+|---|---|---|---|
+| 1.1 | HEMS works against its owner | It calculates the price *with* its own bricks included, tries every safe plan, and homes move one at a time. No home is ever worse off. | Compared with every possible plan in 60 random towns; 150 complete games |
+| – | A good HEMS choice can still *look* strange | The screens show when a part of the day is full: *"full"*, *"Why not the Afternoon at €0? It is full: one more brick there makes it €90."* | 3,600 situations: a full hour was always the reason |
+| 1.2 | Yardstick moved with the price | The old habit has one fixed bill per day: €290 (sunny) and €300 (windy). | Test for every town size |
+| 1.3 | Empty part of the day looked free | It shows the price of the first brick. | Test |
+| 1.4 | Strategies did not do what they said | Two strategies that do exactly what they say: *Lowest bill* and *Battery only*. | Test |
+| 1.5 | Robots made prices jump | Robots use the same HEMS, one home at a time, and come to rest. In the last 12 seconds nobody can make power more expensive. | Towns of 4 to 30 homes |
+| 1.6 | Guardian only had to guess | The flag is a real tool: €20 extra per brick. The crowd moves, so the Guardian has to keep looking. | Test, simulation |
+| 2.1 | **Producer always got a fine** | One rule: who makes the problem bigger pays the help price, who makes it smaller receives it. There is always a better and a worse choice, and the bill shows the result of *every* choice. Bad weather costs no points. | Test with the name "THE OLD COMPLAINT" |
+| 2.2 | Repairing did not lower the fine | Every brick that you repair yourself disappears from your own bill. | Test |
+| 2.3 | Luck of the seat | Every producer gets the same four surprises, in another order. | Test for every class size |
+| 2.4 | Wind producer paid for too much under the wrong title | With too much power the bill says so: *"2 too many"*. | Pictures of all screens |
+| 2.5 | Paying for gas that you did not choose | You pay only for what you choose yourself. | Test |
+| 2.6 | Three rounds, five switches | Four parts of the day, always the same three steps: own plant, help, bill. | Browser game |
+| 2.7 | Action button below the screen | Every phone screen shows one question, with the buttons in reach of the thumb. | 176 phone screens drawn and checked for texts that do not fit |
+| 3.1, 3.2 | Hardly anything to trade in Level 3 | Every producer has bricks missing or to spare in every part of the day. Homes trade with their battery, the Guardian buys on the same board. About 2 to 3 deals per player. | Simulation |
+| 4.1 | Overload did not depend on players | Three rounds with a clear reason, and the full side changes, so everybody is on both sides. | Test |
+| 4.2 | Producers fined for the cable | Producers are never fined for a full cable. Everybody pays the help together, as in reality. | Test |
+| 4.3 | Jargon visible while playing | Real names appear only in the debrief. | `jargon.test.js` |
+| G1 | **Redundancy between levels** | No replays. Every level has its own market, its own way of trading and its own question. | See 3.1 |
+| G2 | Stars rewarded the wrong thing | Points come from the skill of the level. | Simulated good and bad players |
+| G3 | Vague roles | Every briefing shows who is responsible, who can help and who pays. | Pictures of all screens |
+| G4 | Role guide covered the phone | A card with one goal and three steps, for this level and this role only. It can be opened again with **?** | Browser game |
+| G5 | Demo had its own rules | *Show a phone* runs the real phone with the real rules, in the browser. | Test |
+| G6 | No conflict | Every level has a rival for every role, and secret cards: play fair, play dirty, or bet on a blackout. | Simulations: no card is always the best |
 
-1. **One market per level, and no replays.** Each level starts where its market starts. What happened before is a ten-second recap.
-2. **Four markets, four ways of trading.** The mechanism on screen is the mechanism of the real market:
+---
 
-| Level | Real market | How it works, in reality and in the game |
-|---|---|---|
-| 1 · The Sunny Bargain | Day-ahead, dynamic prices | One auction for the whole day. The last brick needed sets the price for everybody. |
-| 2 · The Broken Promise | Balancing and imbalance | The price climbs until enough helpers join. Whoever broke a promise pays the helpers. |
-| 3 · The Fix-It Shop | Intraday | Non-stop trading, first come first served, until the gate closes. |
-| 4 · The Full Cable | Congestion management | Secret offers that count only on the right side of the cable, always bought in pairs. |
+# Part 3 · The new design
 
-3. **Three questions are answered on every screen: who is responsible, who can help, who pays?**
-4. **No unavoidable penalties.** Every cost is announced before it happens, has a named cause and comes with a way to avoid it.
+## 3.1 Principles
+
+1. **One market per level, and no replays.** Each level starts where its market starts.
+2. **Four markets, four ways of trading.** The mechanism on the screen is the mechanism of the real market:
+
+| Level | Real market | How the price is made | The question for the players |
+|---|---|---|---|
+| 1 · The Sunny Bargain | Day-ahead, dynamic prices | One auction. The last brick needed sets the price for everybody | When do I use power? |
+| 2 · The Broken Promise | Balancing and imbalance | The price climbs until enough helpers join. All get the last price | Do I repair it myself, or do I wait for help? |
+| 3 · The Fix-It Shop | Intraday | Non-stop trading. Every deal has its own price | Do I trade now, or later? |
+| 4 · The Full Cable | Congestion management | Secret offers in pairs. Everybody gets what they asked | How much do I dare to ask? |
+
+3. **Three questions are answered on every briefing: who is responsible, who can help, who pays?**
+4. **No unavoidable penalties.** Every cost is announced before it happens, has a cause with a name, and can be avoided.
 5. **Every role has a real decision in every level.**
-6. **Fair by design.** Every producer gets the same set of good and bad surprises, in a different order.
-7. **The same simple numbers everywhere**, so that players can calculate in their heads:
+6. **Fair by design.** Every producer gets the same good and bad luck, every home the same price tags, every helper the same costs, in another order.
+7. **A real conflict in every level.** What is good for me can be bad for all of us. Money decides who wins, as in Monopoly.
+8. **Small whole numbers**, so that players can calculate in their heads.
 
-| Thing | Value |
+## 3.2 Level 1 · The Sunny Bargain
+
+**Steps:** briefing → day 1 (90 s) → bill → day 2 (60 s) → bill → (hunt) → results.
+
+* **Day 1 is sunny, and everybody plans by hand**: the car (2 bricks), the laundry (1 brick) and the battery (2 bricks). More than 3 bricks at once trips the fuse.
+* **Day 2 is grey and windy.** Yesterday's clever plan is still in place, and now it is expensive. The HEMS arrives. So players first feel the problem and then get the tool.
+* **Cheap bricks run out.** There is enough sun and wind for everybody, but never in one part of the day. The lesson: if everybody runs to the cheap hour it is not cheap any more.
+* **Producers** decide how much gas stands ready. Sold gas earns €20 per brick, idle gas costs €20.
+* **The Guardian** puts a flag on the busiest part of the day: €20 extra per brick.
+
+## 3.3 Level 2 · The Broken Promise
+
+**Steps:** briefing → four parts of the day, each with three steps → (hunt) → results.
+
+Every producer promised the same number of bricks. Reality is different: three parts of the day are short, one has too much.
+
+1. **Own plant (18 s).** Producers choose in secret and at the same time: start own gas for €90 per brick, or wait for help? With too much power: switch off for €50, or wait?
+2. **Help (20 s).** The Guardian calls for help and raises the price: €60, €80, €100, €120. Every home has its own price tag and joins when the price is good enough. Everybody gets the last price.
+3. **The bill (12 s).** Who made the problem pays, who helped receives. The phone shows what every other choice would have cost.
+
+No help left? Then emergency power for €200. Nothing left? Then the lights go out.
+
+This is a *game of chicken*: waiting is smart as long as the others do not wait too.
+
+## 3.4 Level 3 · The Fix-It Shop
+
+**Steps:** briefing → four gates, one after the other → (hunt) → results.
+
+* The same kind of surprises, but now they are known beforehand and everybody can trade on one board: put up a card, or take one.
+* **Two parts of the day are open at a time.** The forecast of the next one can still change when the gate before it closes. Buy now, or wait?
+* **12 seconds before the gate** it is too late to start a gas plant. At the gate a missing brick costs €200, and a spare brick is worth nothing.
+* **Homes** trade with their battery: buy cheap, sell expensive.
+* **The Guardian** buys emergency bricks against four sealed envelopes with 0, 1, 2 and 3 broken bricks.
+* A robot shop always sells for €120, so a hole can always be repaired.
+
+## 3.5 Level 4 · The Full Cable
+
+**Steps:** briefing → three rounds of offer, buy and test → (hunt) → results.
+
+* The country is in balance, but the cable between East and West is too small. Only a **pair** helps: one brick less on one side, one more on the other.
+* **Offer (25 s):** everybody sees their own cost and writes a secret price. The cheapest win, and get exactly what they asked.
+* **Buy (20 s):** the Guardian decides how many pairs to buy. In one of the three rounds one brick more comes than forecast. Buy a spare pair, or take the risk?
+* The Guardian can say **"Too expensive!"** once. A factory with a contract always helps for €160 per pair.
+* **Test:** enough pairs, or the cable trips and everybody loses €100. Everybody pays the help together with a grid fee.
+
+## 3.6 The secret cards: strategy, conflict and a grid that can collapse
+
+In every level everybody secretly picks one of three cards:
+
+| Card | Idea |
 |---|---|
-| A brick in your home battery | worth €40 to you |
-| Start your own gas plant | €70 per brick |
-| Emergency power | €200 per brick |
+| 😇 **Play fair** | No risk. You share the fines of everybody who gets caught |
+| 😈 **Play dirty** | A trick per round for €60 to €200. All others pay it together. Caught: everything back, and €200 on top |
+| 🛢️ **Bet on the dark** | Rent a generator for €75 per round. If the lights go out you earn €100, and everybody else loses €100 |
 
-## 2.2 Level 1 · The Sunny Bargain
+The tricks are different per level and copy real fraud: a meter that "forgets" bricks, a plant that is "broken", ghost help, selling air, a fake traffic jam.
 
-**Steps:** Briefing → Plan the day (90 s) → The market clears → Day over.
+**The grid can take only so many tricks per round**: about one for every five homes and producers. One more and the lights go out for everybody: no trick pays, and everybody loses €100. After the level there is a **hunt**: tips, pointing at suspects, and a few
+inspections by the Guardians. A Guardian can be dirty too, and take hush money.
 
-What stays: planning the car, the laundry and the battery with live prices, the fuse of 3 bricks, the gas lever.
+So everybody has to guess what the others do, and there is no card that always wins. In simulations players who learn keep mixing all three cards, and together they are poorer than an honest class. The debrief uses that for a talk about the tragedy of the commons, free
+riding and supervision, with a true case per level.
 
-What changes:
+## 3.7 Who works against whom
 
-* **The autopilot works.** It runs on the server, counts its own effect on the price, moves one home at a time and only when that saves money. It
-  explains each move ("Moved the car to the night. Bill €290 → €40"). It has two strategies: **Lowest bill** and **Battery only**
-  (you plan the car and the laundry, the autopilot runs the battery).
-* **Plan first, automate later.** The autopilot unlocks after two moves of your own, or after 30 seconds.
-* **"Old habit" is a fixed number**: the bill if the whole town had kept its old evening habit (€290).
-* **An empty part of the day shows the price of the first brick**, not €0.
-* **The Guardian plants a public warning flag**: "Busy here, please move". The Guardian may not touch anybody's plan. Stars depend on how flat the
-  day becomes. If everybody listens, the warned peak never happens, and that is the success.
+| | 🏠 Home | ⚡ Producer | 🛡️ Guardian |
+|---|---|---|---|
+| **Level 1** | Other homes run to the same cheap hour | Other producers sell the same gas | The crowd runs away from the flag, to the next cheap hour |
+| **Level 2** | Other homes may help first | Other producers: do they repair, or wait like me? | Homes want a high price, producers a low one, and time runs |
+| **Level 3** | Other batteries are faster | Other producers need the same bricks at the same moment | Buys on the same board as the producers |
+| **Level 4** | Everybody on your side of the cable: the cheapest wins | The same | The helpers know that you need them |
+| **Always** | The cheats, the generators and the Guardian | | |
 
-## 2.3 Level 2 · The Broken Promise
-
-**Steps:** Briefing → Yesterday's auction (recap) → Live, four parts of the day of about 35 s → Day over.
-
-Every producer promised the same amount in every part of the day. During the day each producer gets the same four surprises in a different
-order: one big shortage, one smaller shortage, one big surplus and one small surplus.
-
-Each part of the day has three clear steps:
-
-1. **Fix it yourself (10 s).** Producers see "You promised 4, you make 2, **2 missing**". They may start their own gas plant (€70 per brick, limited) or
-   switch off a surplus for free.
-2. **Help wanted (up to 20 s).** The Guardian calls for help and the price climbs in steps of €20. Homes give or take battery power, pause or start the
-   car, producers sell spare gas. First come, first served. **The price of the last helper counts for everybody.** The Guardian can raise the
-   price faster, or use the limited emergency power (€200).
-3. **The bill (8 s).** Everybody sees one receipt: who was short, who helped, what the price was, who paid whom, and what would have been cheaper.
-
-The money rule fits in one sentence: **missing bricks pay the help price, helping bricks receive it.** That includes a producer whose accidental
-surplus helps the grid: same mistake, but it earns money. With too much power it works the other way round: the price falls, below zero if it has to.
-
-## 2.4 Level 3 · The Fix-It Shop
-
-**Steps:** Briefing → Yesterday's auction (recap) → Trading, about 2 minutes → Day over.
-
-The same kind of surprises, but now the news comes **before** delivery and everybody can trade.
-
-* **Four gates close one after the other**: Night, Morning, Afternoon, Evening. After a gate closes nothing can be changed for that part of the day.
-* **Fresh news after every gate.** A hole can grow, shrink or turn into a surplus. Buy now, or wait?
-* **One open board with offers and requests.** The best price goes first, and the first to tap gets the deal.
-* A brick still missing at the gate costs **€160**. A spare brick nobody bought is worth **€0**.
-* A robot shop always sells at €120, so a hole can always be repaired. Own gas costs €70.
-* **Homes are traders**: buy cheap surplus, store it, sell it when it is scarce.
-* **The Guardian buys insurance.** Four sealed envelopes hold 0, 1, 2 and 3 lost bricks, one for each part of the day. Booking emergency power early costs
-  €40 per brick, needing it unbooked costs €200. Every opened envelope makes the rest easier to predict.
-
-## 2.5 Level 4 · The Full Cable
-
-**Steps:** Briefing → Yesterday's auction with the map (recap) → three cable rounds of about 45 s → Day over.
-
-The country is in balance, but the cable between East and West is too small for the plan. In the afternoon the sun in the East pushes power to the West.
-At night offshore wind that lands in the West pushes power to the East. So everybody is on both sides once.
-
-1. **Name your price (20 s).** Players on the side with too much power can use more or produce less. Players on the other side can use less or produce
-   more. Each player sees their own cost and writes a secret offer.
-2. **The Guardian buys pairs (15 s)**: always one brick on each side, cheapest first. The Guardian can say "Too expensive!" once, after which everybody may
-   lower their offer. The Guardian also decides **how many** pairs: in one of the three rounds the cable will be one brick fuller than forecast.
-3. **The test.** The power flows. Enough pairs: the cable holds. Too few: it trips, which costs the *Guardian* €200 and a star. Producers are never fined for a
-   full cable.
-
-Chosen players are paid exactly what they asked. Profit = your offer − your own cost.
-
-## 2.6 Who does what
+## 3.8 Who does what
 
 | Role in the game | Level 1 | Level 2 | Level 3 | Level 4 |
 |---|---|---|---|---|
-| 🏠 Household | Chooses *when* to use power | Sells quick help from battery and car | Trades with the battery | Sells help on its side of the cable |
-| ⚡ Producer | Decides how much gas to offer | **Responsible for the promise**, pays when it breaks | **Responsible for the promise**, repairs it by trading | Sells help on its side of the cable |
-| 🛡️ Guardian | Warns the town about the peak | **Responsible for 50 Hz**, buys help, owns no power plant | Books emergency power | **Responsible for the cable**, buys pairs |
+| 🏠 Home | Chooses *when* to use power | Sells quick help | Trades with the battery | Sells help on its side of the cable |
+| ⚡ Producer | Decides how much gas stands ready | **Responsible for the promise**: repairs it or pays | **Responsible for the promise**: repairs it in advance | Sells help on its side of the cable |
+| 🛡️ Guardian | Spreads the crowd with a flag | **Responsible for the balance**, but owns no power plant | Buys emergency power in advance | **Responsible for the cable**, buys pairs |
+| In real life the Guardian is | Government and grid operators | TenneT | TenneT | TenneT, or Liander, Enexis, Stedin and others |
 
-After each level the reveal shows the same table with the real names.
+After each level the debrief shows the same roles with their real names.
 
-## 2.7 Robots and small groups
+## 3.9 Money, points and stars
 
-Robots fill empty roles, so the game works from 1 to 30 players. From Level 2 on there are at least two homes and two producers, and robots keep the
-two groups in proportion. Robots act a little later than people, so that a human can always be first.
+* Good work gives **0 to 100 points** per level. 40, 60 and 80 points are one, two and three stars.
+* Everybody starts with **€1,000**. Every point pays **€5**. The secret cards add or take money.
+* **The richest player wins.** So there are two ways to get rich: do your job well, or play your cards well.
 
-## 2.8 Stars
+What you have to do for each star is in [`ALGORITHMS.md`](./ALGORITHMS.md#7-points-stars-and-money). The borders were set with complete games of simulated players: a careless player gets 0 or 1 star, a sensible player about 2, a very good player 3.
 
-Stars reward the skill of the level. All limits come from simulations in which careless, sensible and very good players were compared (see
-`ALGORITHMS.md`): a careless player gets 0 or 1 star, a sensible player 2, a very good player 3.
+## 3.10 After every level: the debrief
 
-| | ★ | ★★ | ★★★ |
-|---|---|---|---|
-| Level 1 | *to be filled in after calibration* | | |
+The host opens the curtain on the big screen. Four pages: **Your numbers** (what this class did), **In real life** (the real names, who does what, and what is different from the game), **The game behind it** (one idea from game theory, and what the secret cards paid) and **Cheating in real life** (a
+true case with its source). The host can also click on a name, to see what that player did.
 
-## 2.9 Kept on purpose
+## 3.11 Robots and small groups
 
-The board-game look, the 50 Hz seesaw, robots, late joining, replaying or jumping to a level, one phone per player without installing anything, and no market
-jargon until the reveal after each level.
+Robots fill empty roles, so the game works from 1 player to a whole class. There are always at least 4 homes, 2 producers and 1 Guardian. Robots play by the same rules, and a little slower than people.
+
+## 3.12 Ideas that were tested and rejected
+
+| Idea | Why not |
+|---|---|
+| Lasting damage: every trick leaves a crack in the grid | Hard to follow, and one bad round decided the whole game |
+| Buying streets or plants, as in Monopoly | More rules, less electricity. Who was rich early became richer |
+| Private witnesses who know a cheat | One phone knew the answer, the others had nothing to discuss |
+| A cheat has to skip a round ("jail") | A player with nothing to do gets bored |
+| The lights can go out only once per level | After that everybody could cheat without risk |
+
+## 3.13 Kept on purpose
+
+The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping to a level, one phone per player without installing anything, and no market jargon until the debrief.
+
+---
+
+# Part 4 · What was tested
+
+| What | Result |
+|---|---|
+| Automatic tests, 18 files | All pass |
+| Complete game in seven real browsers (one big screen, six phones), played by a script | Works, without errors |
+| 176 phone screens and 65 to 75 big-screen pages, drawn for classes from 1 to 40 players | No text is cut off or too small |
+| 47,000 random taps on every screen | No crash |
+| Complete games with a scripted class (sensible, greedy, lazy and clever players) | 21 to 25 minutes of play, plus talking: about 50 minutes |
+| Every strategy against every other one: producers in Level 2, Guardians, all secret cards | No choice always wins |
+
+**Not tested yet: a real class.** Simulated players do not laugh, do not whisper and do not get bored. Things to watch in the first real lesson:
+
+1. Is 90 seconds enough for the first plan of Level 1? If not: *Speed* on the host screen, or **+30 s**.
+2. How many people really cheat? If the lights go out in every round, talk about it before the next level. You can also switch the cards off.
+3. Do players read their bill in Level 2? It is the most important screen of the level, so give it time.

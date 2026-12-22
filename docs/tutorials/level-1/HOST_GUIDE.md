@@ -1,84 +1,183 @@
-# Level 1 Host Guide — *The Sunny Bargain*
+# Level 1 · The Sunny Bargain · Host guide
 
-> **Category:** Level-by-Level Guides · **Role:** Game Master (Host) · **Typical duration:** 10–12 minutes
-> **Narrated Video:** [07 — Level 1: The Sunny Bargain](../../videos/03-levels/07-level-1-sunny-bargain.mp4) · **Player Version:** [Level 1 Player Guide](./PLAYER_GUIDE.md)
+[All guides](../README.md) · [Player guide of this level](./PLAYER_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [Level 2 ▶](../level-2/HOST_GUIDE.md)
 
----
+## This level in one minute
 
-## 1. Level Goal & Market Lesson
-Level 1 introduces **only one market**: the daily price auction.
-- **Core discovery:** The cheapest energy bricks fill each time slot first (☀️ Solar €0 → 🌬️ Wind €10 → 🔥 Gas €90 → 🚢 Imports €100). The **last brick needed** sets the price for **everyone** in that slot.
-- **Real-world concept (revealed on the story card at the end):** *Day-Ahead Auction (EPEX Spot)* & *Merit-Order Pricing*, plus *Smart-Home Herding* when multiple automated homes chase the exact same cheap hour.
+| | Level 1 |
+|---|---|
+| 📖 **The story** | Every day, everybody plans the next day. The day has four parts, and every part has one price |
+| ❗ **The problem** | Everybody wants power at the same moment. First that is the evening, and later the cheapest hour |
+| 🏛️ **The real market** | The day-ahead market, dynamic prices, and the HEMS (Home Energy Management System) |
+| 👥 **Who does what** | 🏠 Homes decide *when* they use power. ⚡ Producers decide *how much gas* is ready. 🛡️ The Guardian makes the busiest part of the day more expensive |
+| ⚔️ **The conflict** | Everybody wants the same cheap hour, and then it is not cheap any more |
+| ⏱️ **Time** | 12 to 15 minutes, of which 2½ minutes are pure play |
 
----
+**After this level your students can**
 
-## 2. Lobby Setup Before Starting
-1. **Recommended mix:** Aim for roughly **3 Households : 3 Producers : 1 Guardian**.
-   - *Level 1 note:* In Level 1, the **Grid Guardian** only predicts the peak-price hour (observer role). Recommend that players who want active controls pick **Household** or **Producer** in Level 1 (or use the 1-tap switch button on their phone!), and switch into Guardian for Levels 2–4 — or use **🎭 Pick roles** after Level 1.
-2. **Using CPUs:** Use **🤖 CPU −/+** on each role card to add computer-controlled players. CPU households respond to prices and CPU producers commit gas.
-3. **Adaptive Scaling:** Afternoon solar covers every household's home and laundry, including CPUs. Additional EV or battery charging can exhaust it: committed gas sets a **€90** price, or imports fill an uncommitted shortage.
-4. **Recommended Level 1 timer:** Set **Planning** to `90 s`. **Auto-advance** is **unchecked by default** so you stay in control of classroom pacing.
-5. **Explain roles live (optional):** Press **🎭 Demo Roles** in the lobby to open the interactive phone simulator on the projector and show Household, Producer, and Guardian controls before starting.
-6. Press **▶ START GAME** to land on the Level 1 Briefing.
+1. explain why power has a different price in every part of the day;
+2. explain that the last power plant that is needed sets the price for everybody;
+3. predict what happens when everybody moves to the same cheap hour;
+4. say what a HEMS does, and why it does not always choose the hour that *looks* cheapest.
 
----
+## Before you start
 
-## 3. Phase-by-Phase Host Runbook
+* Everybody is in the lobby, and has a role. A good mix for 30 students: 18 homes, 9 producers and 3 Guardians. Robots fill what is missing.
+* Is this the first time for your class? Then you can choose **🏠 Level 1: everybody has a home** in the settings. Robots run the plants, and all students learn the prices first. From Level 2 on they get the role that they chose.
+* The parchment on the right is the **game master card**. In every step it tells you what to say, what to ask, and what to do.
 
-### Phase 1 · Briefing (`BRIEF`)
-- **What is on screen:** The glass-tower toy preview + your **Game Master Card** on the right.
-- **What to say:**
-  > *"Welcome to Level 1: The Sunny Bargain. Only one market exists today: the daily price auction. Look at the weather forecast — it is perfect, with no surprises. Read your mission card on your phone, and we will start planning in a moment."*
-- **Action:** Wait ~20–30 seconds for everyone to read their role card, then press **▶ Start level**.
+## Step by step
 
-### Phase 2 · Plan the Day (`PLAN` — default 90 s)
-- **What happens:** Everyone plans simultaneously. Watch the **four glass towers** (Night 🌙, Morning 🌅, Afternoon ☀️, Evening 🌆) in the center of the host screen.
-- **Watch for:**
-  - Households initially start with the "old evening habit" (EV + laundry in the Evening), pushing Evening to €90 gas or €100 red imports.
-  - As Households move loads into the Afternoon, watch the Evening price drop and the Afternoon tower rise!
-- **Questions to ask out loud mid-round (with expected answers):**
-  - *"Look at the Evening tower — why is it orange/red? Who is charging their car in the evening?"*
-    - **Expected answer:** There is no solar power in the evening (`0` sun) and very little wind, so when multiple Households charge their EVs and run laundry in the evening, demand exceeds renewables and pushes the market into expensive **🔥 Gas (€90)** or **🚢 Imports (€100)**.
-  - *"Households: what happens to the Afternoon price if **everybody** moves their car and laundry there at the same time?"*
-    - **Expected answer:** If too many Households (or *Price-Reactive* HEMS autopilots) pile into the Afternoon at once, they use up all the free **☀️ Solar (€0)** and **🌬️ Wind (€10)** bricks and force Gas (€90) to turn on — so the "cheap" Afternoon stops being cheap!
-  - *"Producers: do you see red import bricks at the top of any tower? Have you committed enough gas?"*
-    - **Expected answer:** Red import bricks mean Producers didn't commit enough gas to cover demand, pushing the whole town's price to **€100** (and costing Producers their star). Pulling the gas lever up to match demand removes the red imports and drops the price to **€90** (or lower if demand shifts).
-- **Controls to use:**
-  - **+30 s** if players are still experimenting with HEMS autopilot or the Meterkast fuse.
-  - **⏸ Pause** if someone asks a rule question or needs help reconnecting.
-  - Watch the bottom row of meeples: a 🔒 icon means that player has locked in.
-- **Action:** Press **⏭ Close planning & clear market** (or let Auto-advance trigger when all players lock in / timer hits zero).
+| | Step | Your button | Time |
+|---|---|---|---|
+| 1 | [Briefing](#step1) | ▶ Start the level | 2 min |
+| 2 | [Day 1: plan by hand](#step2) | ⏭ Close the market | 1½ to 3 min |
+| 3 | [The bill of day 1, and the secret cards](#step3) | Day 2 ▶ | 2 min |
+| 4 | [Day 2: with HEMS](#step4) | ⏭ Close the market | 1 to 2 min |
+| 5 | The bill of day 2 | Go on ▶ | 1 min |
+| 6 | The hunt, only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1 min |
+| 7 | [Results and real life](#step7) | Level 2 ▶ | 3 to 4 min |
 
-### Phase 3 · Market Clears (`CLEARING`)
-- **What happens:** Bricks pour into the four glass towers from cheapest to dearest, a white demand waterline drops onto each tower, and price tags flip. A crown marks the dearest slot.
-- **What to say:**
-  > *"Watch the bricks pour in! Solar at €0 goes in first, then wind at €10, then gas at €90. The last brick we need sets the price for **everybody** in that hour!"*
-- **Questions to ask (with expected answers):**
-  - *"Did only the person who caused the last brick pay €90, or did **every** household in that hour pay €90?"*
-    - **Expected answer:** **Everybody** buying in that hour paid €90! In a uniform clearing-price (merit-order) auction, the **last brick needed** sets one single price for all buyers and sellers in that slot.
-  - *"Producers: if solar costs €0 to run, why did your solar bricks earn €90 when gas set the price?"*
-    - **Expected answer:** Every accepted seller receives the same clearing price (`€90`), regardless of fuel cost. That extra margin (*inframarginal rent*) is how solar and wind farms pay back their upfront construction costs when they run for €0–€10.
-- **If the room blinked and missed it:** Press **▶ Replay clearing** to pour the bricks again.
-- **Want to re-run this level?** Press **↺ Replay level** (same roles) or **🎭 Pick roles** (back to lobby to swap roles) right from the Market Cleared screen.
-- **Action:** When discussion winds down, press **Continue ▶**.
+<a id="step1"></a>
 
-### Phase 4 · Results, Charts & Player Inspector (`RESULTS`)
-- **What happens:** A **curtain-pull story card** pops up showing what happened in your actual room (e.g., whether people piled into the Afternoon, whether imports occurred, and how much households saved).
-- **Explore the 3 Results Tabs:**
-  - **🏆 Scores:** Role columns & overall ranking. Click **any player row** (or **👤 Inspect Players**) to open their exact phone plan, fuse trips, and bill breakdown on the big screen!
-  - **📊 Load & Prices:** Visualizes **Old Habit Demand vs. Actual Demand** and **Price Change** per slot (highlighting crowding spikes).
-  - **⚖️ Price Settlement:** Shows the **Merit-Order Staircase** (`☀️ Solar → 🌬️ Wind → 🔥 Gas → 🚢 Import`) and the exact **Uniform Clearing Price** line for each slot.
-- **What to say:** Read the headline aloud and ask: *"What surprised you most in round one?"*
-  - **Expected answers to listen for:**
-    - One extra car or laundry load can jump a whole slot from **€0/€10** to **€90** for everyone.
-    - If everyone chases the same cheap solar hour (*herding*), it can stop being cheap.
-    - Discharging the home battery in the Evening saves **€90–€100** per brick without touching the fuse.
-    - Stacking Home + EV + Laundry + Battery Charge (`4/3`) trips the Meterkast fuse, darkens the house, and cancels the charge.
-- **Action:** Press **▶ Level 2** when ready for *The Cloud Surprise*, or **↺ Replay level** / **🎭 Pick roles** if the group wants another round.
+### Step 1 · Briefing
 
----
+![The briefing on the big screen, with numbers 1 to 6](./img/screen-briefing.webp)
 
-## 4. Common Classroom Snags
-- **"A Household says their battery charge vanished!"** → They put EV + Laundry + Battery Charge in the same hour (4 bricks on a 3-brick fuse). Point out it is not a bug — the Meterkast tripped!
-- **"A Producer says they have no solar or wind!"** → Normal: solar and wind are split across Producers, while every Producer owns gas.
-- **"Every tower is green/cheap or every tower has red imports!"** → Great teaching moment! Press **↺ Replay level** after debriefing so players try coordinating out loud on attempt #2.
+1. The idea of the level in one picture: four glass buckets, one for every part of the day.
+2. Who does what in this market.
+3. The goal of every role, and who works *against* you.
+4. When this happens in real life: the day before. The other three levels happen later.
+5. Your card: what to say, and a question for the class.
+6. The big button. You always decide when the game goes on.
+
+**You say:** read the two sentences on your card. **You ask:** *"Which part of a sunny day will be cheapest?"* Do not give the answer yet.
+
+The students see their own goal and three steps on their phones. Give them half a minute to read, then press **▶ Start the level**.
+
+<a id="step2"></a>
+
+### Step 2 · Day 1: plan by hand
+
+![The big screen during the planning of day 1, with numbers 1 to 8](./img/screen-plan.webp)
+
+1. The weather: how much sun and wind there is in every part of the day. The flag 🚩 of the Guardian stands here too.
+2. The four buckets. The red line shows how many bricks are used. The colour is the kind of power: sun, wind or gas. Below it: the price, and how many cheap bricks are left.
+3. What an average home pays now, and the four most important facts of this moment. At the bottom: who is ready.
+4. *Why?* One sentence about the price.
+5. Your card.
+6. Your controls: go on, pause, more or less time.
+7. The news: who does what.
+8. The clock. When it is at zero, *you* close the market.
+
+**What you do**
+
+* Point at a bucket when its price jumps. *"Who did that?"*
+* Read the news aloud, for example when somebody trips a fuse.
+* In the last 12 seconds nobody can make power more expensive any more. So nobody can spoil it for the others in the last second.
+* Time is up? Press **⏭ Close the market**. Do they need more time? Press **+30 s**.
+
+<a id="step3"></a>
+
+### Step 3 · The bill of day 1, and the secret cards
+
+![The bill of day 1 on the big screen, with numbers 1 to 6](./img/screen-bill.webp)
+
+1. The market pours the bricks into the buckets: sun first, then wind, then gas. The last brick sets the price. Did they miss it? Press **▶ Again**.
+2. What an average home paid, compared with the old habit.
+3. The cheapest homes and the best producers.
+4. Why the most expensive part of the day was so expensive.
+5. The secret cards: how many dirty tricks the grid can take, and how many students have chosen a card.
+6. On to day 2.
+
+**What you do**
+
+* Ask one of the cheapest homes what they did.
+* Everybody now picks a **secret card** on the phone: play fair, play dirty, or bet on the dark. Nobody tells which one. Read the purple text on your card aloud, and wait until most of them have chosen. More about this: [The secret cards](../SECRET_CARDS.md).
+* No time for this? Switch off **🃏 Secret cards** in the lobby, before you start.
+
+<a id="step4"></a>
+
+### Step 4 · Day 2: grey and windy, with HEMS
+
+The weather is different, but yesterday's plan is still in place. So at the beginning almost everything is expensive again. Now every home can switch on its HEMS.
+
+**What you do**
+
+* Ask: *"Every HEMS wants the cheapest hour. Is that a problem?"*
+* Watch the news on the right. The homes move one by one, and the price stays low. A HEMS stays away from a bucket that is full, even when that bucket looks cheaper.
+* Let one student read the sentence *"Why not the Afternoon?"* on the phone aloud.
+
+<a id="step7"></a>
+
+### Step 7 · Results and real life
+
+![The results of Level 1 on the big screen, with numbers 1 to 4](./img/screen-results.webp)
+
+1. All players per role, with stars and points. **Click on a name** to see what that player did. Good for: *"How did you do that?"*
+2. **How does this work in real life?** Opens the curtain, with four pages. You can also turn the pages with the arrow keys.
+3. What the secret cards brought on average. Was cheating worth it?
+4. Who is the richest now.
+
+![The page "In real life" on the big screen, with numbers 1 to 5](./img/screen-real-life.webp)
+
+1. The four pages: *Your numbers*, *In real life*, *The game behind it* and *Cheating in real life*. Short of time? Then only show page 2.
+2. The real name, and how it works.
+3. What is different from the game. Do not skip this: it prevents wrong ideas.
+4. Who plays which role in real life.
+5. Where this level belongs on a real day.
+
+## What to expect
+
+These numbers come from simulated classes that make normal human mistakes.
+
+| | Old habit | Day 1, by hand | Day 2, some with HEMS | Day 2, everybody with HEMS |
+|---|---|---|---|---|
+| 6 students | €290 to €300 | about €100 | about €95 | about €40 |
+| 13 students | €290 to €300 | about €195 | about €125 | about €40 |
+| 30 students | €290 to €300 | about €205 | about €145 | about €40 |
+
+* **Day 1.** Most homes run to the Afternoon. It fills up, and sometimes the price jumps to €90 or €100. The Evening stays expensive, because not everybody uses the battery.
+* **Day 2.** With a HEMS the homes spread themselves within about 10 seconds. Then the town needs hardly any gas. Producers who leave their plant on lose money. That is not a mistake in the game: homes with batteries really do make gas plants less busy.
+* **Homes that do nothing** pay about as much as with the old habit, or even more, and get 0 points.
+* **The Guardian** is busy on day 1. A flag that works moves the crowd, so an active Guardian plants it about ten times. On day 2 the homes settle down quickly, and once or twice is enough.
+* **Dirty cards.** There is only one round for tricks in this level. When players go for the most money, the lights go out in about half of all games. That is a good start for a discussion. Did nobody cheat? Then everybody gets €50.
+
+## Questions for the class
+
+| Question | A good answer |
+|---|---|
+| What happens to the price when *everybody* goes to the Afternoon? | The sun is used up, a gas plant has to start, and *everybody* in the Afternoon pays €90 |
+| Who made the gas in the Evening? Who paid the gas price? Is that the same person? | A producer made it. All homes that used power in the Evening paid €90 for *every* brick, also for the cheap wind |
+| A wind brick costs €10, but was sold for €90. Is that fair? | Everybody gets the same price. That extra money pays for building the wind farm. The discussion about this is a real one |
+| Who did better, the HEMS or the people? | Usually the HEMS: it looks at all the plans, and also counts what its own bricks do to the price |
+| Every home in the Netherlands gets the same HEMS. What happens? | They all like the same cheap hour. If they do not look at each other, they make a new peak |
+| The weather was exactly as forecast. What if it is not? | That is the question of Level 2 |
+
+## The debrief: page by page
+
+| Page | What you show | What you can ask |
+|---|---|---|
+| 1 Your numbers | How much cheaper your class was, and how many gas bricks you saved together | *"Did we use less power, or the same power at another moment?"* (The same) |
+| 2 In real life | The day-ahead market: one auction at 12:00 for tomorrow, on exchanges such as EPEX SPOT and Nord Pool. Dynamic contracts | *"Who has a dynamic contract at home?"* |
+| 3 The game behind it | Nash equilibrium: it stops when nobody can do better by moving alone. And the tragedy of the commons | *"When did you stop moving? Why?"* |
+| 4 Cheating in real life | A Dutch power company got a fine of €150,000. And power theft at home | *"Who should check this, and what does that cost?"* |
+
+## If something goes wrong
+
+| What happens | What you do |
+|---|---|
+| "My house is dark!" | The fuse tripped: more than 3 bricks at once. Press **Reset main switch**. The last change is cancelled, the plan of before is still there |
+| "My HEMS does nothing" | It moves only when that really saves money, and the homes take turns. A good plan stays as it is |
+| "My HEMS switched itself off" | The student changed something by hand. That is on purpose: you are the boss. Switch it on again |
+| "The Afternoon is €0, but my HEMS goes to the Night" | The Afternoon is full. Let the student read the explanation below the HEMS aloud |
+| A producer says: "there is nothing to do" | Look at all four parts of the day. Is no gas needed? Then *no gas* is the right answer, and it gives full points |
+| A phone falls out | Scan the code again, or open the same address. The student gets the same seat back |
+| Somebody comes too late | They can join at any moment, and play along from the next level. Did the level just start? Then press **⚙️ More controls** and **↺ Replay**: the level starts again, with everybody |
+
+## Less time, or another class
+
+* **Only 8 minutes?** Switch off the secret cards, skip page 1, 3 and 4 of the debrief, and set the speed to *Fast*.
+* **Very small class** (1 to 6 students): it works, robots fill the rest. Let two students share one Guardian phone and discuss aloud.
+* **Very large class** (more than 30): let students share a phone in pairs. *Most players* goes up to 30.
+* **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Ask the class to agree on a plan first: who goes where? They will be much cheaper, and that is a good moment to talk about working together.

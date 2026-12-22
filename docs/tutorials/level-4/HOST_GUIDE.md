@@ -1,56 +1,167 @@
-# Level 4 Host Guide — *Master of the Grid*
+# Level 4 · The Full Cable · Host guide
 
-> **Category:** Level-by-Level Guides · **Role:** Game Master (Host) · **Typical duration:** 15–18 minutes
-> **Narrated Video:** [10 — Level 4: Master of the Grid](../../videos/03-levels/10-level-4-master-of-the-grid.mp4) · **Player Version:** [Level 4 Player Guide](./PLAYER_GUIDE.md)
+[All guides](../README.md) · [Player guide of this level](./PLAYER_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 3](../level-3/HOST_GUIDE.md)
 
----
+## This level in one minute
 
-## 1. Level Goal & Market Lesson
-Level 4 brings **everything together** and adds the final twist: **The East–West Cable (`GOPACS`)**.
-- **Core discovery:** Power cannot teleport. The grid has a physical transmission cable between the **☀️ Sunny East** and the **🏙️ Busy West** with maximum capacity $\max(2, \lceil 0.75 \times \text{households}\rceil)$ bricks per slot.
-- **Why paired actions matter:** To relieve an overloaded cable without tilting the national 50 Hz frequency, **one side must soak up/curtail 1 brick AND the other side must inject 1 brick as a matching pair**.
-- **Real-world concept (revealed on the story card):** *Grid Congestion Management & GOPACS Paired Redispatch*.
+| | Level 4 |
+|---|---|
+| 📖 **The story** | The country is in balance. But the cable between East and West is too small for all the plans |
+| ❗ **The problem** | There is enough power, but it cannot get to the right place |
+| 🏛️ **The real market** | Grid congestion (*netcongestie*) and GOPACS |
+| 👥 **Who does what** | 🛡️ The Guardian is *responsible* for the cable. 🏠 Homes and ⚡ producers *can help*, one on each side of the cable. Everybody *pays* together, with the grid fee |
+| ⚔️ **The conflict** | Helpers want a high price, but the cheapest ones win. The Guardian needs them, and they know it |
+| ⏱️ **Time** | 12 to 15 minutes, of which 3 minutes are pure play |
 
----
+**After this level your students can**
 
-## 2. Weather Events in Level 4
-1. **Known on Radar (`☀️ Afternoon`):** **Cloud bank over the solar fields** (`0.5×` solar). Shown in the Fix-It Bazaar.
-2. **Secret Surprise (`🌆 Evening` — DO NOT SPOIL!):** **Wind drops to nothing in the evening** (`0×` wind). Hits in `LIVE`!
+1. explain why "enough power" is not the same as "power in the right place";
+2. explain why help is always needed on *both* sides of a full cable;
+3. compare two kinds of auctions: everybody the same price (Levels 1 and 2), or everybody their own price (here);
+4. calculate if a spare pair is worth the money: chance × damage;
+5. say who pays for a full cable: all of us.
 
----
+**What is the difference with Levels 2 and 3?** Say this at the start: there the country had too much or too little power. Here the total is exactly right. Only the *place* is wrong.
 
-## 3. Phase-by-Phase Host Runbook
+## Before you start
 
-### Phase 1 · Briefing (`BRIEF`)
-- **What is on screen:** The **East–West cable map** toy showing two regions connected by a brass cable.
-- **What to say:**
-  > *"Welcome to the finale: Level 4 — Master of the Grid! Every player now lives in either the East or the West. Power cannot teleport: if too many bricks try to cross the East–West cable at once, it overloads. Fix the cable with paired actions before it trips!"*
-- **Action:** Press **▶ Start level**.
+* Everybody lives in the East or in the West. The phone shows it at the top. You can let the students stand on two sides of the room: that makes it very clear.
+* Homes and producers do the same thing in this level.
 
-### Phase 2 · Plan → Market Clears → Fix-It Bazaar (`PLAN` → `CLEARING` → `INTRADAY`)
-- All previous tools are active! Watch if East producers over-export to West households during cheap hours.
-- **Note:** If **no slot** exceeds the cable capacity after clearing/bazaar, the game automatically skips `GOPACS` and jumps straight to `LIVE`. (With 2+ Households/Producers and normal solar/wind exports, East→West usually overloads in Afternoon/Morning/Night!)
+## Step by step
 
-### Phase 3 · Cable Crunch (`GOPACS` — default 40 s)
-- **What is on screen:** The **East–West Map** showing each overloaded slot pill, the cable glowing red, live **GOPACS Bounty (€)** set by the Guardian, and **gold relief arcs** whenever an East + West pair completes!
-- **What to say out loud:**
-  > *"The East–West cable is glowing red! Power is jammed. Remember: it takes a PAIR — one person on the exporting side must soak up or curtail 1 brick, and one person on the importing side must inject 1 brick. Coordinate out loud: who is East, who is West?"*
-- **How the Guardian Bounty & Robot Helpers work (Host secret):**
-  - Default bounty is **€60** (range €10–€150).
-  - At phase deadline, robot aggregators react based on the bounty:
-    - **< €50:** Robots stay away completely — if humans don't pair up, the cable trips!
-    - **€50 – €79:** Robots handle **half** of any remaining overload.
-    - **≥ €80:** Robots handle **all** remaining overload (at high cost to the Guardian's treasury!).
-  - **Ask the room:** *"Why did we need a pair — one soaking up on one side, one injecting on the other — instead of just turning off a plant on one side?"*
-    - **Expected answer:** If you only turn down supply in the exporting region without injecting an equal brick in the importing region, total national supply drops below demand and knocks the **50.00 Hz** seesaw out of balance! Paired actions (*GOPACS redispatch*) keep the whole grid at **50.00 Hz** while reducing flow across the overloaded cable.
-- **Action:** Press **⏭ Settle the grid** (or let timer/locks finish). Unresolved overloads **trip the cable** (exporting producers lose bricks, Guardian pays €50 per cut brick).
+| | Step | Your button | Time |
+|---|---|---|---|
+| 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 2 to 3 min |
+| 2 | [Round 1: practice](#practice) | ⏭ Open the envelopes · ⏭ Buy, and let the power flow · Round 2 ▶ | 3 min |
+| 3 | [Rounds 2 and 3](#clock) | None: the clock does it. You *can* press to go faster | 2 min |
+| 4 | The hunt, only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1 min |
+| 5 | [Results and real life](#results) | The podium ▶ | 3 to 4 min |
+| 6 | [The podium](#podium) | ↺ Back to the lobby | 3 min |
 
-### Phase 4 · Live Grid (`LIVE`) & Results (`RESULTS`)
-- Evening brings the secret wind lull (`0×` wind) — final test of spare gas, battery reserves, and Guardian pre-booking!
-- **Debrief questions to ask (with expected answers):**
-  - *"Guardian: how did you choose your GOPACS bounty? What happened if it was too low vs. too high?"*
-    - **Expected answer:** Below **€50**, helper robots stay away so the cable trips unless humans coordinate every pair; from **€50–€79** robots cover half; from **€80** robots cover everything, but the Guardian pays the bounty **to both sides** of every pair (`2 × bounty` per brick) and risks exceeding the **€450** 3-star budget cap.
-  - *"Looking back across Levels 1 to 4, how do the four markets fit together?"*
-    - **Expected answer:** **1. Day-Ahead** sets the baseline schedule and clearing price; **2. Intraday (Fix-It Bazaar)** repairs known forecast errors before delivery; **3. GOPACS (Cable Crunch)** resolves regional bottlenecks via paired East/West actions; **4. Real-Time Balancing (50 Hz Live Grid)** handles last-second surprises to prevent blackouts.
-- After the Level 4 curtain-pull story card, explore **📊 Load & Prices**, **⚖️ Price Settlement**, and **👤 Inspect Players**, then press **Final podium ▶** to reveal the overall **Stars + Euros Podium** across all 4 levels!
-- **Celebrate & Rotate:** On the Final Podium, click **any player** (podium step, winner card, or list chip) or **👤 Inspect Players** to review their last game. Want another round? Press **↺ Back to lobby** (keeps everyone connected, clears scores, and lets you change roles or CPU counts!).
+<a id="practice"></a>
+
+### Step 2 · Round 1: practice with the whole class
+
+**Write your price**
+
+![The big screen while everybody writes an offer, with numbers 1 to 6](./img/screen-offers.webp)
+
+1. The three steps of a round.
+2. The cable: three bricks fit through. The red ones are too many.
+3. How many bricks too many, the chance that one more comes, and what a trip costs.
+4. Who lives where, and who has handed in an envelope.
+5. The three rounds.
+6. Your button opens the envelopes. When everybody is ready, they open by themselves.
+
+**You say:** *"Look at your own cost first. Then write your price. Keep it secret! The cheapest offers win, and they get exactly what they asked."*
+
+**The Guardian buys**
+
+![The big screen while the Guardian buys pairs, with numbers 1 to 4](./img/screen-buy.webp)
+
+1. All offers as pairs, cheapest first. Green: chosen.
+2. The factory always helps, for €160 per pair. That is the highest price that anybody can get away with.
+3. The numbers for the decision: how many, which chance, what damage?
+4. Your button buys what the Guardian has chosen until now.
+
+**You say:** *"Guardian, think aloud. How many pairs? Would you buy a spare one?"* Let the class vote with their hands.
+
+**The power flows**
+
+![The big screen with the result of a round, with numbers 1 to 4](./img/screen-test.webp)
+
+1. The cable holds, or it trips.
+2. What was bought.
+3. What everybody pays: the grid fee.
+4. The three rounds, with what they cost.
+
+<a id="clock"></a>
+
+### Step 3 · Rounds 2 and 3
+
+The clock runs now: 25 seconds to write a price, 20 seconds to buy, 11 seconds to look. In round 1 the East has too much (sun on the solar fields), in rounds 2 and 3 the West (wind at sea).
+
+**What you do**
+
+* After round 1: *"What was the highest price that was still chosen? What will you do now?"*
+* Has the surprise brick come already? Ask the Guardian what that means for the next round.
+* Did the Guardian press **"Too expensive!"**? Then ask: *"Who went lower, and why?"*
+
+<a id="results"></a>
+
+### Step 5 · Results and real life
+
+Click on a helper who earned a lot, and on one who was never chosen. Compare their three prices with their three costs. Then open the curtain.
+
+<a id="podium"></a>
+
+### Step 6 · The podium
+
+![The podium, with numbers 1 to 4](../img/screen-podium.webp)
+
+1. The three richest players. The little faces show which cards they played: now everybody can see it!
+2. What paid best in the whole game: playing fair, playing dirty, or betting on the dark.
+3. The best player of every role, the richest honest player, and who was never caught.
+4. Everybody else.
+
+**You ask:** *"Four problems, four ways to solve them. Which one was which?"*
+
+| When | Problem | Solution | Level |
+|---|---|---|---|
+| The day before | How much power do we need, and who makes it? | One price per part of the day | 1 |
+| The evening before | Does it fit through the cables? | Pairs of helpers on both sides | 4 |
+| Until just before | The forecast was wrong | Trade with each other | 3 |
+| Right now | There is too little or too much | A price for help | 2 |
+
+## What to expect
+
+These numbers come from simulated classes that make normal human mistakes.
+
+| | 6 students | 13 students | 30 students |
+|---|---|---|---|
+| Pairs per round | 3 | 4 | 7 or 8 |
+| Average price of a pair | €124 | €121 | €121 |
+| Bought from the factory | 1 of 7 pairs | 1 of 14 pairs | 1 of 12 pairs |
+
+* **In round 1 the prices are all over the place.** Some students ask €200. They are not chosen, and they learn quickly.
+* **In rounds 2 and 3 the prices come closer together.** Everybody saw what the highest chosen price was.
+* **The cable trips** when the surprise brick comes and there is no spare pair. In our simulated classes that happens in about one of three games. A Guardian who *never* buys a spare pair in the first two rounds sees it in two of three games. It costs everybody €100, and it makes a very good discussion.
+* **The grid fee** is €30 to €55 per person per round. Somebody will say: *"I was not even chosen, and I still have to pay!"* Exactly. That is how it works with your own energy bill too.
+* **Dirty cards.** There are two rounds for tricks. A *fake traffic jam* is worth about €120.
+
+## Questions for the class
+
+| Question | A good answer |
+|---|---|
+| Why is one helper on one side not enough? | The country must stay in balance. Less on one side means more on the other side |
+| What is a fair price for helping? | There is no single answer. At least your own cost. Some will say: as much as they want to pay |
+| What if only one person could help? What would they ask? | As much as the factory, or more if there is no factory. That is why it is good when many people can help |
+| Who pays for this in the end? | Everybody, with the grid fee. In real life too |
+| When would you charge your car if the cable in your street was full? | At another moment than your neighbours. That is why the grid operators ask you to avoid 16:00 to 21:00 |
+| What would you do: pay for help every year, or build a thicker cable? | Both. A cable takes many years, so until then you need help |
+
+## The debrief: page by page
+
+| Page | What you show | What you can ask |
+|---|---|---|
+| 1 Your numbers | For every round: how much too much, how many pairs, the cost, and what every person paid | *"Was the spare pair worth it?"* |
+| 2 In real life | Grid congestion, GOPACS, redispatch | *"Does your own street or company have this problem?"* |
+| 3 The game behind it | Bidding in secret, and your good name | *"Did you ask more or less in round 3? Why?"* |
+| 4 Cheating in real life | Get paid for a traffic jam that you made yourself. The rules still leave room for it | *"How would you change the rules?"* |
+
+## If something goes wrong
+
+| What happens | What you do |
+|---|---|
+| "I asked €70 and my neighbour got €90 for the same thing. That is not fair!" | Here everybody gets what they asked. In Level 2 everybody got the same. Ask the class which one is better, and why |
+| "I handed in nothing" | A price that was on the screen goes in by itself when the time is up. Did somebody touch nothing? Then there is no offer |
+| The Guardian does not press **Buy** | When the time is up, the number of pairs on the screen is bought. In the practice round *you* press the big button |
+| "We lost money, although we were chosen" | The grid fee is higher than the profit. In total the class always pays: a full cable costs money |
+| Everybody asks €200 | Then the factory does it for €160 per pair, nobody earns anything, and everybody pays a high grid fee |
+
+## Less time, or another class
+
+* **Only 8 minutes?** Keep the practice round, and skip page 1 and 3 of the debrief.
+* **Small class:** robots live in the East and in the West too. The factory makes sure that nobody can ask whatever they want.
+* **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Challenge: *"Can you make an agreement about the price on your side? And does everybody keep it?"* That is a cartel, and it is forbidden in real life. A nice subject to talk about.

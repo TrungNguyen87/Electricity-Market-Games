@@ -1,57 +1,144 @@
-# Level 3 Host Guide — *The Fix-It Shop*
+# Level 3 · The Fix-It Shop · Host guide
 
-> **Category:** Level-by-Level Guides · **Role:** Game Master (Host) · **Typical duration:** 12–15 minutes
-> **Narrated Video:** [09 — Level 3: The Fix-It Shop](../../videos/03-levels/09-level-3-fix-it-shop.mp4) · **Player Version:** [Level 3 Player Guide](./PLAYER_GUIDE.md)
+[All guides](../README.md) · [Player guide of this level](./PLAYER_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 2](../level-2/HOST_GUIDE.md) · [Level 4 ▶](../level-4/HOST_GUIDE.md)
 
----
+## This level in one minute
 
-## 1. Level Goal & Market Lesson
-Level 3 adds **the Fix-It Bazaar (`INTRADAY`)** and **the Weather Radar**:
-- **Core discovery:** When a forecast error is caught *before* real-time delivery, players don't have to suffer expensive live penalties! Producers with **cracked bricks** (missing promises) can buy replacement bricks from Households (batteries) or other Producers (spare capacity) — or from the **FlexCo robot** fallback at **€110**. Meanwhile, the Guardian can **pre-book reserve** at **€100** instead of paying **€150** live.
-- **Real-world concept (revealed on the story card):** *Intraday Market (ETPA)* & *Balance Responsible Parties (BRPs)* fixing their own positions before TenneT's imbalance settlement.
+| | Level 3 |
+|---|---|
+| 📖 **The story** | The same promises and the same kind of problem as in Level 2. But now everybody sees it coming, and can trade until the gate closes |
+| ❗ **The problem** | Your plan is not right any more. Do you repair it now, or do you wait for a better forecast? |
+| 🏛️ **The real market** | The intraday market |
+| 👥 **Who does what** | ⚡ Every producer is *responsible* until the gate closes. 🏠 Homes with a battery *can help*, and producers with spare bricks too. 🛡️ The Guardian *prepares* for things that break down. Who is short *pays* the seller, at a price that they both like |
+| ⚔️ **The conflict** | Buyers want a low price, sellers want a high price. And everybody wants the best card on the board |
+| ⏱️ **Time** | 12 to 15 minutes, of which 3 minutes are pure play |
 
----
+**After this level your students can**
 
-## 2. Weather Events in Level 3
-1. **Known on Radar (`🌆 Evening`):** **Wind drops to nothing in the evening** (`0×` wind). Announced on the weather radar as soon as the Fix-It Bazaar opens (visible to everyone).
-2. **Secret Surprise (`🌅 Morning` — DO NOT SPOIL!):** **Morning haze halves solar output** (`0.5×` solar). Not on the radar — revealed only when the Morning live-grid slot begins!
+1. explain why a trade is good for both sides;
+2. explain why a price changes when the weather forecast changes, and when the gate comes closer;
+3. compare: what does a missing brick cost in advance, and what at the last minute?
+4. explain why it costs money to be ready for something that may never happen.
 
-> **Host Tip:** Remind players to check the radar during the Fix-It Bazaar, and keep the Morning haze completely secret until the Morning slot hits in `LIVE`!
+**What is the difference with Level 2?** Say this at the start: in Level 2 it was too late to do anything, so the Guardian had to find help. In Level 3 there is still time, so you repair it *yourselves*, with each other. The Guardian does not call for help here.
 
----
+## Before you start
 
-## 3. Phase-by-Phase Host Runbook
+* This is the most lively level. Students may walk around and talk to each other: *"I need a brick for the Evening, who has one?"* Just like real traders.
+* Do you have more time? Give the class one minute after the practice round to talk about their prices.
 
-### Phase 1 · Briefing (`BRIEF`)
-- **What is on screen:** The **Fix-It market stall** toy (battery bricks on one side, cracked bricks on the other, stacks of gold coins).
-- **What to say:**
-  > *"Welcome to Level 3: The Fix-It Shop! A weather radar now warns us about forecast changes after the auction closes. Before delivery begins, you can trade bricks directly with each other in the Fix-It Bazaar to repair broken promises."*
-- **Action:** Press **▶ Start level**.
+## Step by step
 
-### Phase 2 · Plan & Market Clears (`PLAN` → `CLEARING`)
-- Run planning (`90 s`) and market clearing just like Levels 1–2.
-- **Action:** Press **Continue ▶** to enter the **Fix-It Bazaar**.
+| | Step | Your button | Time |
+|---|---|---|---|
+| 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 2 to 3 min |
+| 2 | [The Night: practice](#practice) | ⏭ Close the gate of the Night | 2 to 3 min |
+| 3 | [Morning, Afternoon, Evening](#clock) | None: the clock does it. You *can* press to go faster | 2 min |
+| 4 | The hunt, only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1 min |
+| 5 | [Results and real life](#results) | Level 4 ▶ | 3 to 4 min |
 
-### Phase 3 · The Fix-It Bazaar (`INTRADAY` — default 60 s)
-- **What is on screen:** A brass stopwatch at center, **offers** laid out on the left, **cracked red bricks** on the right, and coins flying across whenever a trade closes (`SOLD!` stamp).
-- **What to say out loud:**
-  > *"Look at the radar: wind drops to zero this evening! Wind Producers now have cracked red bricks — broken promises. Sellers: put your battery or spare bricks up for sale between €30 and €110. Buyers: compare the offer price with the penalty fee you'll pay later!"*
-- **Coaching tips to announce:**
-  - Tell sellers: *"Price below the unfixed penalty AND below the FlexCo robot's **€110** offer, or nobody will buy yours!"*
-  - Remind the Guardian: *"You can **pre-book reserve** right now for **€100** per brick instead of paying **€150** during the live grid!"*
-- **Controls:** Add **+30 s** if people are still negotiating trades, or press **⏭ Close the Fix-It Bazaar** once everyone taps **✅ Done trading**.
+<a id="practice"></a>
 
-### Phase 4 · Live Grid (`LIVE`)
-- Evening wind holes that were repaired in the Bazaar stay calm (50.00 Hz)!
-- **Surprise moment (`🌅 Morning`):** Morning haze halves solar output! Watch how Producers react and whether the Guardian uses pre-booked reserve (free at activation!) or live €150 reserve.
+### Step 2 · The Night: practice the board
 
-### Phase 5 · Results & Story Card (`RESULTS`)
-- **Debrief questions to ask (with expected answers):**
-  - *"Producers: was it cheaper to buy a €60–€90 brick in the Fix-It Bazaar, or to pay €190 imbalance later?"*
-    - **Expected answer:** Buying in the Fix-It Bazaar (`€60–€90`, or even the **FlexCo robot at €110**) is much cheaper than paying the **`slot price + €100`** imbalance penalty (up to **€190** in the Evening) — saving **€80–€130 per brick**!
-  - *"Households: did you sell your battery in the Bazaar for guaranteed cash, or hold it for the live grid?"*
-    - **Expected answer:** Selling in the Bazaar gives **guaranteed cash** (`€30–€110`) with zero risk; holding the battery is a bet that an unannounced surprise (like the **Morning haze**) will create a shortage in `LIVE` where injecting pays **`price + €100`**, though it earns €0 if the grid stays calm.
-  - *"Guardian: when was pre-booking reserve at €100 worth it compared to €150 live?"*
-    - **Expected answer:** Pre-booking at **€100** saves **€50** per brick whenever you expect unrepaired holes or weather risk (like the Evening wind lull if cracks remained unfixed), but wasted €100 if the slot ended up balanced at **50.00 Hz**.
-- **Debrief & Charts:** Open **📊 Load & Prices**, **⚖️ Price Settlement**, and **👤 Inspect Players** to show which Producers repaired their cracked bricks in the Bazaar vs. paid €190 live, and which Households sold battery bricks early vs. held for the Morning haze.
-- **Action:** Press **▶ Level 4** when ready for the finale — or **↺ Replay level** / **🎭 Pick roles** to replay Level 3!
+![The trading floor on the big screen, with numbers 1 to 7](./img/screen-board.webp)
+
+1. The gate, and how long it is still open. At the small orange line it is too late to start a gas plant.
+2. What is missing in this part of the day, and what is spare.
+3. The cards of the sellers, cheapest first.
+4. The cards of the buyers, highest price first.
+5. The sealed envelope: how many bricks will break down? Only the Guardian can prepare for that.
+6. All deals.
+7. Your button closes the gate.
+
+In the practice round only the Night and the Morning are open, and there is no clock.
+
+**You say:** *"Red bricks are missing, green bricks are spare. Find each other! Everybody makes at least one deal in the Night."*
+
+**You do**
+
+* Read a few deals aloud: who sells, who buys, and for which price?
+* Ask a seller: *"Why €60?"* And a producer who waits: *"What are you waiting for?"*
+* Has everybody tried the board? Then press **⏭ Close the gate of the Night**. The first envelope opens.
+
+<a id="clock"></a>
+
+### Step 3 · Morning, Afternoon and Evening
+
+Now the clock runs: 48 seconds for the Morning, and 38 seconds for each of the other two.
+
+![The trading floor just after a gate closed, with numbers 1 to 4](./img/screen-gate.webp)
+
+1. **The news.** When a gate closes, there is a new forecast for the next part of the day. Suddenly somebody has too much, and somebody else is missing bricks.
+2. A closed part of the day: were all promises kept? And what was in the envelope?
+3. The part that closes next.
+4. The part after that is already open too.
+
+**What you do**
+
+* Read the news aloud. It changes the prices at once.
+* Ask: *"Why did the price of the Evening change?"*
+* Look at the Guardian: *"How many emergency bricks do you buy, and why?"*
+
+<a id="results"></a>
+
+### Step 5 · Results and real life
+
+![Page 1 of the debrief of Level 3](./img/screen-numbers.webp)
+
+Page 1 compares Level 2 and Level 3: what did a missing brick cost at the last minute, and what did it cost in advance? If your class did not play Level 2, you only see the second number.
+
+## What to expect
+
+These numbers come from simulated classes that make normal human mistakes.
+
+| | 6 students | 13 students | 30 students |
+|---|---|---|---|
+| Deals per player | 2 to 3 | 2 to 3 | 2 to 3 |
+| Average price between players | €56 | €55 | €51 |
+| A producer pays for all repairs (alone it would be €640) | €326 | €329 | €462 |
+| A missing brick in advance (at the last minute: €80 to €90) | €77 | €73 | €85 |
+
+* **At the beginning nobody dares to put up a card.** That is normal. Ask everybody to put up one card in the Night.
+* **In the Night and the Afternoon** there is too much power, in the Morning and the Evening too little. A clever home buys in the Afternoon and sells in the Evening.
+* **Shortly before the gate** the price of missing bricks goes up, and the price of spare bricks goes down to €20. Let the class see that.
+* **In a large class** some producers are too late. They pay €200 per brick, and they will tell everybody about it.
+* **The Guardian** buys about eight emergency bricks in total. Six bricks break down on this day (0 + 1 + 2 + 3), so two or three were not needed, and sometimes one is missing at a bad moment. That is not a mistake: that is what safety costs.
+
+## Questions for the class
+
+| Question | A good answer |
+|---|---|
+| Who won in this deal, the buyer or the seller? | Both. The seller got rid of a brick that would be worth nothing, the buyer did not have to pay €200 |
+| Why is a spare brick worth less when the gate comes closer? | After the gate it is worth nothing, and the seller knows that |
+| Did you repair the Evening early or late? Why? | Early is cheap, but the forecast can change. Late is certain, but everybody wants the same bricks |
+| Was Level 3 cheaper than Level 2? Why? | Yes. With more time there are more ways to solve it, and you can compare prices |
+| The Guardian bought bricks that nobody needed. Was that a waste? | No. It is like insurance: you hope that you do not need it |
+| We have enough power now. But what if it cannot get to the right place? | That is the question of Level 4 |
+
+## The debrief: page by page
+
+| Page | What you show | What you can ask |
+|---|---|---|
+| 1 Your numbers | What a missing brick cost in Level 2 and in Level 3 | *"Why is it cheaper to know it earlier?"* |
+| 2 In real life | The intraday market: trading day and night, until shortly before the power flows | *"Who needs this market the most?"* (Owners of wind and solar farms) |
+| 3 The game behind it | Win-win, and the inspection game | *"Was there a deal in which you both won?"* |
+| 4 Cheating in real life | Two companies sold power that did not exist, on three days in 2019, and the German grid was in trouble | *"Why did they do it?"* (The price was higher than the penalty that they expected) |
+
+## If something goes wrong
+
+| What happens | What you do |
+|---|---|
+| Nobody trades | Pause. Ask one producer with spare bricks and one who is missing bricks to stand up, and let them make a deal aloud |
+| "I cannot sell" (home) | Your battery would be empty at that moment. Buy first, or sell in a later part of the day |
+| "My card is gone" | Something changed: a new forecast, or you sold your last brick somewhere else. Cards that you cannot keep disappear |
+| "I pressed, but somebody else got it" | Somebody was faster. You never pay more than the price that you saw |
+| "I cannot start my gas" | In the last 12 seconds before the gate it is too late. The robot shop still sells |
+| A Guardian says: "I do not understand the chance" | Four envelopes: 0, 1, 2, 3. In how many of them are there one or more broken bricks? Three of the four: 75% |
+
+## Less time, or another class
+
+* **Only 8 minutes?** Keep the practice round, because the board is new. Skip page 3 and 4 of the debrief.
+* **Small class:** robots trade too, a bit slower than people. They only take cards that have been on the board for a few seconds.
+* **Large class:** put the producers on one side of the room and the homes on the other side. That makes it easy to find each other.
+* **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Challenge: *"Now nobody pays €200."*

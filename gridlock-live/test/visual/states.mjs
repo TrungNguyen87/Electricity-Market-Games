@@ -91,6 +91,10 @@ function level2(out) {
     if (d().stage === 'own') t.next();
     t.wait(300);
     if (d().stage === 'help') t.all(`L2-${name}-help`);
+    if (i === 2) { // the price went up: now it is more than the price tag of somebody
+      t.wait(2300).do(t.guard(), act('price')).wait(300);
+      t.shot('L2-4evening-good-price-home', t.homes.find((p) => d().tagOf(t.seat(p)) < d().price));
+    }
     t.until(() => d().stage === 'bill', 60000).all(`L2-${name}-bill`);
   });
   t.to('RESULTS').all('L2-results');
@@ -140,6 +144,7 @@ function level4(out) {
   t.do(t.guard(), act('wish', { n: d().need + 1 })).wait(200).shot('L4-1buy-spare-guardian', t.guard());
   t.do(t.guard(), act('shout')).wait(300).all('L4-1lower');
   t.until(() => d().stage === 'buy', 20000).do(t.guard(), act('buy')).wait(200).all('L4-1test');
+  t.shot('L4-1test-chosen-home', t.home(1));
   t.next().wait(3000).all('L4-2offer');
   t.until(() => d().stage === 'buy', 60000).do(t.guard(), act('wish', { n: d().need - 1 })).wait(200).shot('L4-2buy-too-few-guardian', t.guard());
   t.do(t.guard(), act('buy')).wait(200).all('L4-2trip');
@@ -236,7 +241,7 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   };
   const debrief = (level) => {
     shot(`${level}9-results`);
-    shot(`${level}9-results-one-player`, { act: 'reveal:who', data: { id: [...g.players.values()][1].id } });
+    shot(`${level}9-results-one-player`, { act: 'reveal:who', data: { id: [...g.players.values()].slice(0, 2).pop().id } });
     for (let i = 0; i < 4; i++) shot(`${level}9-results-page${i + 1}`, { act: 'reveal:go', data: { i } });
   };
   const hunt = (level) => {

@@ -1,48 +1,263 @@
-# Level 2 Player Guide — The Cloud Surprise
+# Level 2 · The Broken Promise · Player guide
 
-[Host guide](./HOST_GUIDE.md)
+[All guides](../README.md) · [Host guide of this level](./HOST_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 1](../level-1/PLAYER_GUIDE.md) · [Level 3 ▶](../level-3/PLAYER_GUIDE.md)
 
-## Two goals
+> **The story.** Yesterday every producer sold the same number of bricks for every part of today. That is a promise. But today the weather does
+> something else. Now there is too little power, or too much, and it has to be solved *right now*.
 
-Keep the grid safe and earn stars, **and** compete for the best euro result among players with your own role. Your live ranking is provisional; costs may still settle. A slot ending at or beyond **±0.40 Hz** causes a €100 fine for everyone. The exact frequency threshold is scaled with the number of households and CPUs.
+| | In this level |
+|---|---|
+| 🎯 **Your goal** | ⚡ Producer: repair your broken promise in the cheapest way. 🏠 Home: help the country, for a good price. 🛡️ Guardian: get back to 50 Hz with the cheapest help |
+| ⏱️ **Time** | Four parts of the day. The Night is for practice, without a clock. After that every part takes 50 seconds |
+| ⚔️ **Against you** | ⚡ The other producers: if they all wait for help, it gets very expensive. 🏠 The other homes: they can be faster than you. 🛡️ The clock |
+| 🏦 **Money** | Every point is worth €5. The euros on your bills decide how many points you get |
 
-HEMS prepares your day automatically. Then play Night, Morning, Afternoon and Evening. A balanced Morning lasts eight seconds; other slots last at least 30 seconds. Frequency changes when supply or demand changes, not simply as time runs out.
+**Go to your role:** [⚡ Power Producer](#producer) · [🏠 Smart Household](#home) · [🛡️ Grid Guardian](#guardian)
 
-Read each decision card for the payment, resource used, trade-off and predicted frequency if nobody else acts. **Wait / Do Nothing** is a deliberate choice, but leaving the grid in the blackout zone when time ends fines everyone.
+## Five things that everybody needs to know
 
-## Three rounds
+1. What is made and what is used must be **equal, every second**. You can see that on the needle. In balance it stands at **50 Hz**. Too little power: it drops. Too much: it rises. Too far, and the lights go out.
+2. Every part of the day has **three steps**: first the producers choose, then the Guardian asks for help, then the bill comes.
+3. Help has **one price for everybody**: the price of the last helper. Did you help early, for a low price? Then you still get the last price.
+4. **Who made the problem, pays. Who made it smaller, gets money.** The next table shows it.
+5. Is there not enough help? Then the Guardian uses emergency power, for **€200 per brick**. There is only a little of that for the whole day. All gone, and power is still missing? Then the lights go out, and everybody loses €100.
 
-1. **Safe vs. Selfish:** Two shared-cost backup bricks; Night producer penalties and Evening battery savings.
-2. **The Cash Grab:** Adds competing dispatch waves and scarcity pay.
-3. **Blind Poker:** Adds hidden individual battery and gas reserves. Negotiate or bluff, but actions and public totals can still provide clues.
+<a id="bill"></a>
 
-The host can choose custom rules. When escalating, roles stay the same but the new round **replaces** the old Level 2 score.
+### Do I pay, or do I get money?
 
-## 🏠 Smart Household
+| | The country has **too little** power | The country has **too much** power |
+|---|---|---|
+| ⚡ You are **missing** bricks | 🔴 You **pay** the help price for each of them | 🟢 You **get** the help price for each of them |
+| ⚡ You have **extra** bricks | 🟢 You **get** the help price for each of them | 🔴 You **pay** the help price for each of them |
+| ⚡ You kept your promise exactly | You pay nothing | You pay nothing |
+| 🏠 You help | 🟢 You get the help price | 🟢 You get the help price |
 
-- **Goal:** Lead the Household euro ranking while keeping the grid safe.
-- **Tools:** Battery, flexible EV charging and laundry. Only fuse-safe load moves are offered.
-- **Help:** Inject stored battery energy during a shortage; absorb or move a load into a surplus when available. Moving a load also changes its bill and later demand.
-- **Gamble:** Keep energy for Evening, when using a battery brick at home saves that slot's price. Reducing grid demand can create or worsen a surplus.
+So a producer does **not** always get a bill. If your mistake helps the country, you earn money with it.
+
+---
+
+<a id="producer"></a>
 
 ## ⚡ Power Producer
 
-- **Goal:** Lead the Producer euro ranking without missing delivery or blacking out.
-- **Tools:** Curtail your surplus or ramp committed spare gas.
-- **Help:** A gas brick costs €70 fuel; unused committed gas costs €20 standby. Curtailing your own Night surplus avoids its €40-per-brick penalty.
-- **Gamble:** Compete for scarce balancing pay, but an overshooting gas action still burns fuel. Missing delivery costs the slot price plus €100 per brick; blackout fines are additional.
+**Your goal: repair your broken promise in the cheapest way.**
+
+You sold your bricks yesterday for €40 each. That money is yours. But now you make less, or more, than you promised.
+
+<table>
+<tr>
+<td width="350" valign="top"><img src="./img/producer-choose.webp" width="340" alt="The phone of a producer who chooses, with numbers 1 to 6"></td>
+<td valign="top">
+
+### Step 1: repair it yourself, or wait?
+
+1. The four parts of the day, with the help price of the parts that are over.
+2. In which step are we, and how much time is left?
+3. **The whole country**: how many bricks are missing (or too many)?
+4. **You**: what you promised, what you make, and what that means for you.
+5. **Your choice**: how many bricks of gas do you start? The top number is the price that is *certain*. Below it: how many times you pay the help price (**?**), or get it.
+6. **What would help cost?** Every step shows how many homes help for that price. The orange step is where the price ends when *no* producer does anything.
+
+**What you do**
+
+1. Look at 3: how big is the problem?
+2. Look at 6: how expensive will the help be, if nobody starts gas?
+3. Guess: how many bricks will the *other* producers start?
+4. Tap on your choice. You can change it until everybody has chosen. Nobody sees it before that.
+
+**What is expected of you:** always choose something. If you do not choose, nothing is done for you, and you get no points for this part of the day.
+
+</td>
+</tr>
+</table>
+
+### How do you choose?
+
+Own gas in a hurry costs **€90** per brick. That is certain. Waiting costs the **help price**, and nobody knows it yet. So €90 is the border:
+
+* Will the help cost **less than €90**? Then waiting is cheaper.
+* Will the help cost **more than €90**? Then your own gas is cheaper.
+
+An example: you promised 5 bricks, but you make 1. So 4 bricks are missing.
+
+| The help price ends at | You start 0 | You start 1 | You start 2 |
+|---|---|---|---|
+| €60 | **−€240** ⭐ | −€270 | −€300 |
+| €80 | **−€320** ⭐ | −€330 | −€340 |
+| €100 | −€400 | −€390 | **−€380** ⭐ |
+| €120 | −€480 | −€450 | **−€420** ⭐ |
+
+But be careful: *you* change the price too. If all producers start gas, hardly any help is needed, and help is cheap. If all producers wait, help is very expensive. So the best choice depends on what the others do.
+
+Is there **too much** power? Then it works the same, with other numbers. Switching off your own plant costs €50 per brick. The help price is between €20 and €80.
+
+<table>
+<tr>
+<td width="350" valign="top"><img src="./img/producer-bill.webp" width="340" alt="The bill of a producer, with numbers 1 to 3"></td>
+<td valign="top">
+
+### Step 3: your bill
+
+1. **Every line says what you pay for.** Here: you sold 5 bricks yesterday (+€200). You started 1 brick of gas (−€90). One brick was still missing, and the help price was €80 (−€80). Together: **+€30**.
+2. **What if?** This is what every other choice would have brought you.
+3. **Your lesson.** The help was cheap this time, so waiting would have been €10 better.
+
+You cannot change the weather, and you do not lose points for it. All producers get the same four surprises, only in a different order.
+
+The small number at the top, below your money, is your result of this level so far. It starts with everything that you sold yesterday.
+
+</td>
+</tr>
+</table>
+
+**What you get**
+
+| Your choices were, per brick | Stars | Points |
+|---|---|---|
+| €30 more expensive than the best choice | ★ | 40 |
+| €20 more expensive | ★★ | 60 |
+| €10 more expensive | ★★★ | 80 |
+| always the best choice | ★★★ | 100 |
+
+---
+
+<a id="home"></a>
+
+## 🏠 Smart Household
+
+**Your goal: help the country, for a price that is good enough for you.**
+
+You can give one brick back: you charge your car later, or cook later. That is not free. It costs you something, and that is your **price tag**. In every part of the day you get another price tag.
+
+<table>
+<tr>
+<td width="350" valign="top"><img src="./img/home-help.webp" width="340" alt="The phone of a home that can help, with numbers 1 to 5"></td>
+<td valign="top">
+
+### Step 2: help!
+
+1. **The country**: how many bricks are still missing? When this is zero, the call stops.
+2. **What you get** for one brick at this moment.
+3. **The button.** Green means: you win. Red means: at this price you lose money.
+4. **Your price tag**: what one brick costs you now, and why.
+5. **All homes together.** How many homes help for which price? *Your tag* shows where you are.
+
+**What you do**
+
+1. In step 1 you wait. Look at your price tag.
+2. In step 2 the price goes up, step by step.
+3. Is the price **higher than your tag** (or the same)? Then press the button, quickly.
+4. Is it lower? Then wait.
+
+**What is expected of you**
+
+* Help when it is worth it. Do not wait for an even better price: everybody gets the *last* price anyway. If you wait too long, somebody else gets the job.
+* Is there too much power? Then you do the opposite: you *take* a brick, and you get money for it.
+
+</td>
+</tr>
+</table>
+
+**What you get**
+
+| You made the right choice | Stars | Points |
+|---|---|---|
+| 40% of the times | ★ | 40 |
+| 60% of the times | ★★ | 60 |
+| 80% of the times | ★★★ | 80 |
+
+*Right* means: you helped when the price was high enough for you, and you did not help when it was too low. All homes get the same four price tags, only in a different order. So nobody is lucky.
+
+---
+
+<a id="guardian"></a>
 
 ## 🛡️ Grid Guardian
 
-- **Goal:** Keep the grid safe and control reserve spending.
-- **Tools:** Two backup bricks shared by all Guardians for the whole day.
-- **Help:** Use upward backup for a shortage or downward absorption for a surplus. Each costs €150 shared among all players and CPUs; the phone shows your share.
-- **Gamble:** Wait for private players to act, or spend backup early and leave less for later.
+**Your goal: get back to 50 Hz with the cheapest help.**
 
-## Pay and waves
+You do not own a power plant. You can only ask for help, with a price.
 
-In Round 1, downward help pays €40; upward help pays the slot price plus €100. In Rounds 2–3 the balancing component is €40 below ±0.15 Hz, €90 from ±0.15 to below ±0.35 Hz, and €160 from ±0.35 Hz. Upward help also earns the slot price. Pay is calculated as actions settle and can fall as the grid recovers.
+<table>
+<tr>
+<td width="350" valign="top"><img src="./img/guardian-help.webp" width="340" alt="The phone of a Guardian who asks for help, with numbers 1 to 5"></td>
+<td valign="top">
 
-In Rounds 2–3 the first action starts a **2.5-second wave**. You can join once, but cannot see how many others have joined. Actions settle in arrival order; excess balancing actions can overshoot, use the resource and earn no balancing payout. The host can pause the wave.
+### Step 2: call for help
 
-Households and producers earn one star for no blackouts, one for at least one paid live help action, and a bonus for both. The Guardian has separate safety and spending criteria. See the results recap for what actually happened.
+1. **The country**: how many bricks are still missing?
+2. **Your price now**, and how many homes with this price tag did not answer yet.
+3. **The next price.** More homes will help, but *everybody* gets the higher price.
+4. **The homes**: how many of them help for which price?
+5. **Your emergency power** for the whole day. €200 per brick, and gone is gone.
+
+**What you do**
+
+1. In step 1 you prepare: count how many bricks may be left, and at which price you will find them.
+2. In step 2 you give people a moment to answer: **4 to 6 seconds** per price is good.
+3. Still missing, and nobody answers any more? Press **Ask the next helpers**.
+4. Is it a big shortage? Then do not wait too long: you have only 20 seconds.
+
+**What is expected of you**
+
+* Do not go up too fast. That makes the help expensive, and the producers have to pay it.
+* Do not wait too long either. If you do nothing for 10 seconds, the price moves by itself.
+
+</td>
+</tr>
+</table>
+
+**What you get:** you start with 100 points.
+
+| | Points |
+|---|---|
+| Every euro per brick above the cheapest possible help | −2 |
+| Every time the price had to move by itself | −10 |
+| The lights went out | −30 |
+
+Are there more Guardians? Then you take turns. Your phone tells you when it is your turn.
+
+---
+
+<a id="card"></a>
+
+## 🃏 The secret card in this level
+
+You choose your card during the briefing or the practice round. After that you can use it in every part of the day.
+
+| Role | The dirty trick in this level | What it brings |
+|---|---|---|
+| 🏠 Home | 👻 **Ghost help.** You get paid for 2 bricks of help that you never give | 2 × the help price, between €60 and €200 |
+| ⚡ Producer | 👻 **Ghost bricks.** You report 2 bricks more than you made | 2 × the help price, between €60 and €200 |
+| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but sometimes it is in the newspaper |
+
+How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
+
+---
+
+## What is this in real life?
+
+* Keeping the balance is the job of **TenneT**, the national grid operator. It may not own power plants. So it pays others to help: gas plants, factories and batteries.
+* Everybody who trades power is responsible for a correct plan. Such a company is called a **balance responsible party**. Is the plan wrong? Then it pays the **imbalance price**. Was the mistake useful for the country? Then it *gets* that price.
+* Your energy supplier does this for you. That is why you never see this price at home.
+
+**Check yourself**
+
+<details>
+<summary>You are missing 2 bricks. The country has too much power. Do you have to pay?</summary>
+
+No. You get the help price for 2 bricks, because your mistake makes the problem smaller.
+</details>
+
+<details>
+<summary>A big storm: 11 bricks are missing, and there are 8 homes. Do you start your own gas, or do you wait?</summary>
+
+Start your own gas. There are not enough homes for all these bricks. If everybody waits, the Guardian has to use emergency power for €200 per brick.
+</details>
+
+<details>
+<summary>You joined at €60, and the price went up to €100. What do you get?</summary>
+
+€100. Everybody who helps gets the last price.
+</details>

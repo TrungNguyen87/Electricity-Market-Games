@@ -1,53 +1,245 @@
-# Level 1 Player Guide — *The Sunny Bargain*
+# Level 1 · The Sunny Bargain · Player guide
 
-> **Role:** All Players · **Host Version:** [Level 1 Host Guide](./HOST_GUIDE.md)
+[All guides](../README.md) · [Host guide of this level](./HOST_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [Level 2 ▶](../level-2/PLAYER_GUIDE.md)
 
-## ⚡ 10-Second Overview
-1. **Watch** the 4 time tabs (`🌙 Night` · `🌅 Morning` · `☀️ Afternoon` · `🌆 Evening`).
-2. **Tap** to move appliances or gas levers as prices update live.
-3. **Tap** the floating **`✓ I'm done`** pill (bottom-right) when ready.
+> **The story.** The power for tomorrow is sold today. The day has four parts, and every part has one price. You make that price together: when
+> everybody wants the same cheap hour, it is not cheap any more.
+
+| | In this level |
+|---|---|
+| 🎯 **Your goal** | 🏠 Home: pay as little as possible. ⚡ Producer: have exactly enough gas ready. 🛡️ Guardian: keep your flag on the busiest part of the day |
+| ⏱️ **Time** | Two days to plan: 90 seconds and 60 seconds |
+| ⚔️ **Against you** | 🏠 The other homes. ⚡ The other producers. 🛡️ The crowd, that runs away from your flag |
+| 🏦 **Money** | Every point is worth €5. Who has the most money after four levels wins |
+
+**Go to your role:** [🏠 Smart Household](#home) · [⚡ Power Producer](#producer) · [🛡️ Grid Guardian](#guardian)
+
+## Six things that everybody needs to know
+
+1. **One brick** is one portion of power. A day has four parts: 🌙 Night, 🌅 Morning, ☀️ Afternoon and 🌆 Evening.
+2. **Cheap power goes first:** sun (€0), then wind (€10), then gas (€90). Is there not enough gas ready? Then the town imports the rest for €100.
+3. **The last brick sets the price for everybody.** If the town needs only one brick of gas in the Evening, *all* bricks in the Evening cost €90.
+4. So a part of the day is cheap **until it is full**. That is why you see *4 left* or *full* below every price.
+5. **Day 1 is sunny**, and you plan it by hand. **Day 2 is grey and windy.** Then every home gets a **HEMS**: a Home Energy Management System.
+6. In the **last 12 seconds** you cannot make power more expensive any more. All other changes are still possible.
 
 ---
+
+<a id="home"></a>
 
 ## 🏠 Smart Household
-**Goal:** Lowest electricity bill without tripping your fuse.
 
-| Control | Rule | Quick Tip |
+**Your goal: pay as little as possible for your power.**
+
+Your home needs 7 bricks per day: 1 in every part of the day for cooking, light and heating, 2 for the car, and 1 for the laundry.
+Your battery is full in the morning: that is 2 bricks for free.
+
+<table>
+<tr>
+<td width="350" valign="top"><img src="./img/home-plan.webp" width="340" alt="The phone of a home on day 1, with numbers 1 to 6"></td>
+<td valign="top">
+
+### Day 1: by hand
+
+1. **What you pay now**, compared with the old habit (most of your power in the evening). Are you happy with your plan? Press **✓ I'm done**. You can still change your mind.
+2. **The four parts of the day.** The price now, and how much cheap power is left. *Full* means: the next brick is expensive. The three lights are your fuse. The small pictures show what you planned there. 🚩 is the flag of the Guardian: €20 extra per brick.
+3. **The part of the day that you picked**, and what happens if somebody uses one more brick there.
+4. **Your house.** Tap on the **car** or the **washing machine** to move it to this part of the day.
+5. The same with buttons.
+6. **Your battery.** *Use* gives power to your home, *Charge* fills it again.
+
+**What you do**
+
+1. Look for a part of the day that is cheap and **not full**. Tap on it.
+2. Tap on the car, and choose which of the two bricks you move here. The two bricks may go to two different parts of the day.
+3. Tap on the washing machine to do the laundry here.
+4. Go to the most expensive part of the day, and use your battery there.
+5. Keep looking! Other homes move too. A cheap part can be full ten seconds later.
+
+</td>
+</tr>
+<tr>
+<td width="350" valign="top"><img src="./img/home-hems.webp" width="340" alt="The phone of a home on day 2, with numbers 1 to 6"></td>
+<td valign="top">
+
+### Day 2: with your HEMS
+
+1. **Switch your HEMS on or off.**
+2. **What may it do?** *Lowest bill* plans the car, the laundry and the battery. *Battery only* leaves the car and the laundry to you.
+3. **What it did**, and how much that saves you.
+4. **Why it stays away** from a part of the day that looks cheaper. Here the Afternoon costs €0, but it is full: one brick more makes it €90.
+5. The plan that it made.
+6. Your secret card. More about that [below](#card).
+
+**Good to know**
+
+* Your HEMS looks at every possible plan for your home, and takes the cheapest one.
+* The homes move one after the other. So it can take a few seconds, and your HEMS may change the plan again when the neighbours move.
+* Do you change something yourself? Then the HEMS switches off: you are the boss. You can always switch it on again.
+* Yesterday's plan is still in place when day 2 begins. With other weather, that plan is not clever any more.
+
+</td>
+</tr>
+</table>
+
+**What is expected of you**
+
+* Move the car, the laundry and the battery. If you do nothing, you keep the old evening habit, and you get no points.
+* Never use more than **3 bricks at once** from the street. If you do, your fuse trips: it gets dark, and your last change is cancelled. Press **Reset main switch** to go on.
+* Say aloud when you move. If all homes choose the same hour, everybody loses.
+
+**What you get**
+
+| You pay less than with the old habit (both days together) | Stars | Points |
 |---|---|---|
-| 🏠 **Home** | Always `1` brick/slot | Cannot be turned off |
-| 🚗 **EV** | `2` charging bricks/day; both can share a slot if the fuse allows | Tap **🚗 EV** dock button or car to move a charge. EV discharge is not available. |
-| 🧺 **Laundry** | `1` slot/day | Tap **🧺 Laundry** dock button or washer to move to `☀️ Afternoon` |
-| 🔋 **Battery** | Starts full (`2/2`); charge or discharge up to 2 bricks per slot | Discharge to make room before charging; discharging cannot exceed the household load. |
-| ⚡ **Fuse** | Max **`3` grid bricks/slot** | An overload cancels the last change and cuts power. Tap **Reset main switch** to restore the safe plan. |
-| 🤖 **Autopilot** | Optional presets | Try *Price-Reactive*, *Self-Use*, or *Trader* — watch for crowding! |
+| 25% less | ★ | 40 |
+| 55% less | ★★ | 60 |
+| 80% less | ★★★ | 80 |
 
-**Stars:** ⭐ Save `≥10%` · ⭐⭐ `≥30%` · ⭐⭐⭐ `≥60%` vs. old evening habit.
+**Tips**
 
-Afternoon sunshine covers each household's home and laundry, including CPU households. Additional EV or battery charging can push total demand beyond solar, dispatching committed gas or causing imports. Coordinate or spread charging to avoid the price increase. If planning ends with a fuse tripped, the previous safe plan is restored automatically.
-
-The starting schedule already assigns both EV bricks and laundry. You may move them or use **Unassign** in a selected slot; at the deadline or when planning closes, only unassigned loads are placed in safe slots and listed on your results card. HEMS proposes a fuse-safe plan. The planning clock ticks during the final 15 seconds when sound is enabled; with auto-advance off, the host still decides when to close planning.
+* The battery is worth the most in the Evening. Every brick that you use there saves €90 or more.
+* A battery starts full. First use it, then you can charge it again.
+* €0 and *full* is a trap: your brick costs €90 there, and so do all the bricks of your neighbours.
 
 ---
+
+<a id="producer"></a>
 
 ## ⚡ Power Producer
-**Goal:** Prevent **€100 red imports** without paying **€20 standby** on unused gas.
 
-| Brick | Cost | Control |
-|---|---|---|
-| ☀️ Solar | `€0` | Runs automatically |
-| 🌬️ Wind | `€10` | Runs automatically |
-| 🔥 Gas | `€90` market offer / `€70` fuel / `€20` idle | Pull lever up if `⚠ needs +N`, down if `Idle standby`, or tap **Auto-fit gas** |
+**Your goal: have your gas plant ready when the town needs it, and only then.**
 
-**Stars:** ⭐ No imports · ⭐⭐ `≤ 2` idle gas · ⭐⭐⭐ Positive profit!
+Your sun and wind are always sold first. There is nothing to decide. But a gas plant needs a plan: how much gas stands ready in every part of the day?
+
+<table>
+<tr>
+<td width="350" valign="top"><img src="./img/producer-plan.webp" width="340" alt="The phone of a producer, with numbers 1 to 6"></td>
+<td valign="top">
+
+1. **What your gas earns now**: bricks that are sold, and bricks that stand idle.
+2. **The four parts of the day.** Your sun and wind, your gas (2/6 means: 2 of your 6 bricks stand ready), and what the whole town is still missing.
+3. **The part of the day that you picked.** How much gas does the town need, and how much do all producers offer together?
+4. **More or less gas.** *My share* is an equal share for every producer.
+5. **Your equal share in all four parts of the day**, with one tap.
+6. What one brick earns now, and what an idle brick costs.
+
+**What you do**
+
+1. Look for a part of the day with a warning: *4 missing*.
+2. Tap on it, and set your gas.
+3. Look at the other three parts of the day too.
+4. Keep watching. The homes keep changing their plans, and then the town needs more gas, or less.
+5. Happy? Press **✓ I'm done**.
+
+**What is expected of you**
+
+* All producers together: *exactly enough gas*. Too little, and the whole town pays €100 per brick. Too much, and your plant burns money.
+* Do not leave your plant alone. If you never touch it, you get at most 30 points.
+
+</td>
+</tr>
+</table>
+
+| One gas brick | Money |
+|---|---|
+| Sold for €90 | +€20 (the fuel costs €70) |
+| Sold for €100, because the town also had to import | +€30 |
+| Ready, but nobody needs it | −€20 |
+
+**What you get:** points for the gas that you sold, minus the gas that stood idle, compared with an equal share for everybody.
+
+**Tips**
+
+* The equal share is fair. But is somebody else doing too much? Then your bricks stand idle. Is somebody doing nothing? Then you can sell more.
+* On day 2 the homes have a HEMS, and need much less gas. Less is more!
 
 ---
 
-## 🛡️ Grid Guardian *(Observer in Level 1)*
-> 💡 **Want to play actively right away?** In Level 1, Guardian only predicts the peak-price hour. Tap **🏠 Switch to Household** or **⚡ Switch to Producer** on your Level 1 screen — you can switch back to Guardian for Levels 2–4!
+<a id="guardian"></a>
 
-**If staying Guardian in Level 1:**
-1. Watch where Households & Producers move bricks.
-2. Tap the slot you think will finish **most expensive** to plant your flag.
-3. Tap **`🔒 Lock my forecast`**.
+## 🛡️ Grid Guardian
 
-**Stars:** ⭐⭐⭐ Exact peak match · ⭐ Different slot.
+**Your goal: keep your flag on the busiest part of the day.**
+
+You cannot switch anybody off. But where your flag stands, every brick costs **€20 extra**. So people move away, and the power lines get some rest.
+
+<table>
+<tr>
+<td width="350" valign="top"><img src="./img/guardian-plan.webp" width="340" alt="The phone of a Guardian, with numbers 1 to 3"></td>
+<td valign="top">
+
+1. **What happens now.** Did the crowd move? Then it is time to act.
+2. **What the town uses.** The highest column is the busiest part of the day. The dotted line is the old habit.
+3. **Your flag.** Tap on a column to plant it there.
+
+**What you do**
+
+1. Find the highest column. Tap on it.
+2. Watch what the homes do. They run away from your flag, to the next cheap hour.
+3. Is another column higher now? Move your flag.
+
+**What is expected of you**
+
+* Keep looking until the end. A flag that works moves the crowd, so it does not stay in the right place by itself.
+* Tell the homes what you see. *"Everybody is in the Afternoon now!"*
+
+</td>
+</tr>
+</table>
+
+**What you get**
+
+| Your flag was on the busiest part of the day | Stars | Points |
+|---|---|---|
+| 20% of the time | ★ | 40 |
+| 35% of the time | ★★ | 60 |
+| 50% of the time | ★★★ | 80 |
+
+A part that is almost as busy (90%) also counts. The first 9 seconds do not count, so you have time to look.
+Are there more Guardians? Then every Guardian has a day of their own. The others may help to look.
+
+---
+
+<a id="card"></a>
+
+## 🃏 The secret card in this level
+
+Day 1 is a clean day. After day 1 everybody secretly picks a card for day 2: 😇 play fair, 😈 play dirty, or 🛢️ bet on the dark.
+
+| Role | The dirty trick in this level | What it brings |
+|---|---|---|
+| 🏠 Home | 🪛 **Turn back the meter.** Your meter "forgets" 2 bricks | 2 × the highest price of the day, at most €200 |
+| ⚡ Producer | 🔧 **The "broken" plant.** You say that your plant is broken, and secretly sell 2 bricks abroad | 2 × the highest price of the day, at most €200 |
+| 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but sometimes it is in the newspaper |
+
+Too many tricks in one round, and the lights go out. How that works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
+
+---
+
+## What is this in real life?
+
+* This is the **day-ahead market**. Every day at 12:00 there is one auction for the power of tomorrow, for almost all of Europe.
+* The rule is the same as in the game: the last power plant that is needed sets the price for everybody.
+* With a **dynamic contract** your home pays these prices, and they change during the day. In August 2026, 8% of the Dutch households had one.
+* A **HEMS** really exists. It plans your car, your heat pump and your battery.
+
+**Check yourself**
+
+<details>
+<summary>The Afternoon costs €0, but it is <i>full</i>. What do you pay if you charge your car there?</summary>
+
+€90 per brick, because the next brick has to come from gas. And everybody else in the Afternoon pays €90 too.
+</details>
+
+<details>
+<summary>Your HEMS does not choose the cheapest hour on the screen. Is it broken?</summary>
+
+No. That hour is full. The HEMS also counts what your own bricks do to the price.
+</details>
+
+<details>
+<summary>Who decides how much a brick costs in the Evening?</summary>
+
+All of you. The homes decide how many bricks are needed, and the producers decide how much gas is ready. The last brick sets the price.
+</details>

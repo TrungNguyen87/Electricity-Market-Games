@@ -1,56 +1,161 @@
-# Level 2 Host Guide — The Cloud Surprise
+# Level 2 · The Broken Promise · Host guide
 
-[Player guide](./PLAYER_GUIDE.md)
+[All guides](../README.md) · [Player guide of this level](./PLAYER_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 1](../level-1/HOST_GUIDE.md) · [Level 3 ▶](../level-3/HOST_GUIDE.md)
 
-## The challenge
+## This level in one minute
 
-Players compete for the highest **euro result within their own role**, while protecting the grid. Stars are a separate safety and participation score. A shortage lowers frequency; a surplus raises it. If a slot **ends** at or beyond ±0.40 Hz, everybody pays a €100 blackout fine. Frequency is scaled by the number of households and CPUs and responds to supply and demand, not the clock.
+| | Level 2 |
+|---|---|
+| 📖 **The story** | Yesterday every producer sold the same number of bricks for every part of today. Today the weather is different |
+| ❗ **The problem** | There is too little power, or too much, at this very moment. It has to be solved within seconds |
+| 🏛️ **The real market** | Balancing and the imbalance price |
+| 👥 **Who does what** | ⚡ Every producer is *responsible* for its own promise. 🏠 Homes *can help*. 🛡️ The Guardian *keeps the balance* and calls the helpers. The producer who broke the promise *pays* |
+| ⚔️ **The conflict** | Producers: do I solve it myself (certain, €90), or do I wait and hope that the others do it? |
+| ⏱️ **Time** | 12 to 15 minutes, of which 3 minutes are pure play |
 
-Say: “Aim for three stars and first place in euros among players with your role. Helping can pay, but saving a resource or waiting for someone else may benefit you. Push the grid too far and everyone pays.”
+**After this level your students can**
 
-## Choose a round
+1. explain why power that is made and power that is used must be equal every second (50 Hz);
+2. say who is responsible for a wrong plan, who can help, who calls for help, and who pays;
+3. read a bill: *why* does this producer pay, and why does that one get money;
+4. explain why it is dangerous when everybody waits for somebody else.
 
-Select a preset in the lobby or Level 2 briefing. Rules lock when planning begins.
+## Before you start
 
-| Round | Rules | Dilemma |
+* Ask one Guardian to come to the front, or to speak loudly. The whole class follows what the Guardian does.
+* This level is short and fast. The **Night is a practice round without a clock**. Take your time there: everything after it is the same, only faster.
+
+## Step by step
+
+| | Step | Your button | Time |
+|---|---|---|---|
+| 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 2 to 3 min |
+| 2 | [The Night: practice](#practice) | ⏭ Show the choices · ⏭ Stop the call for help · Morning ▶ | 3 min |
+| 3 | [Morning, Afternoon, Evening](#clock) | None: the clock does it. You *can* press to go faster | 2½ min |
+| 4 | The hunt, only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1 min |
+| 5 | [Results and real life](#results) | Level 3 ▶ | 3 to 4 min |
+
+<a id="practice"></a>
+
+### Step 2 · The Night: practice with the whole class
+
+Every part of the day has three steps. Explain each of them in the Night.
+
+**First step: repair it yourself, or wait?**
+
+![The big screen while producers choose, with numbers 1 to 6](./img/screen-choose.webp)
+
+1. The three steps. The first one is only for producers.
+2. The needle and the bricks: how big is the problem of the whole country?
+3. All producers: how many bricks they are missing (or have too many). A ✓ means: this one has chosen. *What* they chose is secret.
+4. The choice of every producer: €90 for sure, or the help price that nobody knows yet.
+5. The four parts of the day.
+6. Your button. In the practice round you decide when the choices are shown.
+
+**You say:** *"Producers, you promised this power. Own gas costs €90, that is certain. Or you wait for help. Look at the bottom of your phone: what would help cost?"*
+
+**Second step: help wanted**
+
+![The big screen during the call for help, with numbers 1 to 5](./img/screen-help.webp)
+
+1. The needle comes back to 50 with every brick of help.
+2. The help price, step by step. Every home has its own price tag.
+3. Who helps.
+4. Everybody who helps gets the last price. And how much emergency power is left for the whole day.
+5. Your button.
+
+**You say:** *"Homes, look at your price tag. Is the price high enough for you? Then press!"* and to the Guardian: *"Give them a moment. Nobody any more? Then ask the next helpers."*
+
+**Third step: the bill**
+
+![The big screen with the bill, with numbers 1 to 5](./img/screen-bill.webp)
+
+1. Back at 50 Hz, and who solved it.
+2. What was cheaper this time: your own gas, or waiting?
+3. What every producer pays or gets.
+4. Which homes helped, and what they earned.
+5. Your button.
+
+**You do:** let one producer read the bill on the phone aloud. Most important are the lines *What if?* and *the best choice*. This is where the students learn that they do **not** always get a bill: [this table](./PLAYER_GUIDE.md#bill) explains when you pay and when you get money.
+
+<a id="clock"></a>
+
+### Step 3 · Morning, Afternoon and Evening
+
+Now the clock runs: 18 seconds to choose, 20 seconds for help, 12 seconds for the bill. In the first game the four parts always look like this:
+
+| Part | Problem | What a clever producer thinks |
 |---|---|---|
-| 1 — Safe vs. Selfish | Two shared-cost reserves; Night penalty and Evening battery | Spend now or save for later? |
-| 2 — The Cash Grab | Round 1 plus overshoot and scarcity pay | Race for the better payment or avoid an overshoot? |
-| 3 — Blind Poker | Round 2 plus hidden reserves | Can you trust what others say they have left? |
+| 🌙 Night | A few bricks missing | Help is cheap, so I can wait |
+| 🌅 Morning | More bricks missing | It depends on the others |
+| ☀️ Afternoon | Too much power | Do I switch off (€50), or do I pay somebody to use it? |
+| 🌆 Evening | A storm: very many bricks missing | Start all the gas you have! |
 
-Round 1 is the default for a new room. **Advanced / Custom** exposes the five individual rules; changing one produces a custom combination.
+**What you do**
 
-## Run the day
+* Read the needle aloud.
+* In the Afternoon: *"Too much power is also a problem. Now you get money when you use it!"*
+* In the Evening: *"Count: how many bricks, and how many homes do we have?"*
+* Too fast for your class? Press **⏸ Pause**, or **+30 s**.
 
-1. **Briefing:** Explain the two goals. Each player gets a role-specific quick start on their phone.
-2. **Planning and clearing:** HEMS prepares fuse-safe household schedules and commits spare gas; players do not edit the Level 2 plan. Review the market, then continue to LIVE. With auto-advance, the planning review lasts up to eight seconds.
-3. **Night:** Unexpected wind creates a surplus. Producers can curtail their own surplus; households can move a future flexible load here or charge a battery if there is room. Each uncurtailed producer surplus brick costs that producer €40 under the Night rule; someone else absorbing the surplus does not cancel that individual penalty.
-   - Say: “Wind gust! Producers, curtail your surplus or pay the Night penalty. Households, will you move load or charge if you have room?”
-4. **Morning:** If initially balanced, the slot runs for **eight seconds**, even when auto-advance is off. An imbalanced Morning gets the normal live-slot duration. Say: “Check your resources and euro rank; Afternoon is next.”
-5. **Afternoon:** The cloud removes solar output, normally causing a shortage. Households can inject battery power or move an eligible load later; producers can ramp committed spare gas. The Guardian can use backup.
-   - Say: “Who will take the payout? Households, will you spend your battery now or keep it for Evening? Guardian, each shared backup costs the whole table.”
-   - If needed, pause for discussion: “Who is stepping up?” Resume to let players act.
-6. **Evening:** A household with battery energy and home load can use a brick at home, saving the actual Evening price. This reduces demand and can create or worsen a surplus. Ask: “Will you reduce your bill even if it pushes the grid long?”
+<a id="results"></a>
 
-Other live slots last at least 30 seconds; a higher live-slot setting gives more time. The host can pause, resume, extend or skip. A skip settles the current frequency and is blocked while a dispatch wave is pending.
+### Step 5 · Results and real life
 
-## Money and dispatch
+Click on a producer in the list, and discuss the four bills together. Then open the curtain. Page 3 belongs to the most important idea of this level:
 
-- **Round 1:** downward balancing pays €40; upward balancing pays the slot price plus €100. Gas uses €70 fuel per brick. Unused committed gas costs €20 standby per brick.
-- **Rounds 2–3:** balancing pay depends on the deviation **when each action settles**: €40 below ±0.15 Hz, €90 from ±0.15 to below ±0.35 Hz, and €160 from ±0.35 Hz. Upward help also earns the slot price. As the grid recovers, the tier can fall; waiting alone does not raise it.
-- The first eligible action opens a **2.5-second dispatch wave**. Players see that someone is acting, but not how many orders are queued. One action per player may join the wave. Actions settle in arrival order; excess balancing actions can cross 50 Hz, use their resource and earn no balancing payout. The slot is extended when necessary to finish the wave. Pausing freezes it.
-- The Guardian has **two reserve bricks for the whole day** in the presets. Each costs €150, split across all participating players, including CPUs; rounding distributes indivisible euros. Co-Guardians share the same pool.
-- Round 3 hides individual battery charge and gas commitments on the LIVE host view. Players can see their own resources; actions and totals can still reveal clues.
-- Missing producer delivery costs the slot price plus €100 per missing brick. A blackout fine **stacks** on top; it does not replace that penalty.
+![The page "The game behind it" of Level 2](./img/screen-chicken.webp)
 
-## Results and next round
+## What to expect
 
-Read **What just happened?** before exploring the charts: it reports recorded Evening use, an overshoot, and shared backup where they occurred. Compare euro rankings within each role; interim standings can change when costs settle.
+These numbers come from simulated classes that make normal human mistakes.
 
-Households and producers receive one star for no blackouts, one for at least one paid live help action, and a bonus for both. The Guardian has separate safety and spending criteria. An unpaid overshoot is not a paid help action.
+| | Night (few missing) | Morning (more missing) | Afternoon (too much) | Evening (storm) |
+|---|---|---|---|---|
+| Help price, 13 students | €60 | €65 | €30 | €110 |
+| Help price, 30 students | €60 | €80 | €40 | €110 |
+| Solved by producers themselves | more than needed | three quarters | three quarters | half |
 
-Use **Next Round / Escalate** on the results screen to start the next preset with the same roles. Each round is a fresh replay: its Level 2 result **replaces**, rather than adds to, the previous Level 2 result. After Round 3, continue to Level 3 or replay.
+* **The first time, producers often start too much gas in the Night.** Then hardly anybody has to help, and own gas was a waste of money. That is a good lesson for the Morning.
+* **In the Evening it gets exciting.** The needle is deep in the red, and there are not enough homes with a low price tag.
+* **Emergency power** is needed when the Guardian is too slow, or when the producers all wait. Once in a game is normal.
+* **A blackout** happens only when almost nobody does anything. The game goes on, and everybody has lost €100. Ask what went wrong.
+* **Points of producers** do not depend on the weather. Everybody gets the same four surprises, in a different order.
+* **Dirty cards.** There are three rounds for tricks. Tricks pay the most in the Evening, when help is expensive: exactly when the country can least use them.
 
-Debrief: “Who benefited from waiting? Who paid for backup? Did anyone's Evening saving or competing action make the grid harder to balance?”
+## Questions for the class
 
-CPU households and producers do not rescue the grid during Level 2 LIVE. A CPU Guardian uses the same reserve pool and conserves its limited reserves for a blackout threat.
+| Question | A good answer |
+|---|---|
+| If the sun does not shine, is that the fault of the producer? And who should pay? | It is not a fault, but it was the producer's promise. If nobody is responsible, nobody looks for better forecasts |
+| If everybody waits, what happens to the price? | It goes up to €120, or even €200 for emergency power. Everybody hoped that somebody else would do it |
+| This producer was missing bricks, and still got money. Why? | The country had too much power at that moment. The mistake helped |
+| Home, why did you help? | Because the price was higher than my price tag. Helping is not charity here, it is a deal |
+| Guardian, what was difficult? | Too fast is expensive, too slow is dangerous |
+| What if you could have repaired it earlier, before it was urgent? | That is the question of Level 3 |
+
+## The debrief: page by page
+
+| Page | What you show | What you can ask |
+|---|---|---|
+| 1 Your numbers | For every part of the day: the problem, who solved it, and the price of help. And what a missing brick cost at the last minute | *"In which part of the day did waiting pay off?"* |
+| 2 In real life | TenneT, balance responsible parties, the imbalance price | *"Why may TenneT not own power plants?"* (Then it could earn money with problems) |
+| 3 The game behind it | The game of chicken, and free riding | *"Where else do you see this?"* (Group work, climate, washing the dishes) |
+| 4 Cheating in real life | A British company lied about its plants on four winter evenings, and had to pay £37.3 million | *"Was the fine high enough?"* (It earned £12.8 million) |
+
+## If something goes wrong
+
+| What happens | What you do |
+|---|---|
+| "I always get a fine!" | Open the bill together. Every line says for what. Then look at *What if?*: there was a better choice. And show [the table](./PLAYER_GUIDE.md#bill) with *pay* and *get* |
+| "I did not choose, and now I have 0 points" | Not choosing is the only choice that is always bad. *0 bricks* is a real choice too: tap on it |
+| "Why do I have €800 before we even start?" | That is what a producer sold yesterday. The repairs are paid from that money |
+| The Guardian does nothing | After 10 seconds the price moves by itself. Ask the class to help: *"What would you do now?"* |
+| A home says: "I was too late" | That is the conflict of this level. Help as soon as the price is as high as your tag. You get the last price anyway |
+| Everything goes too fast | **⏸ Pause** works at any moment. Or choose the speed *Calm* in the lobby |
+
+## Less time, or another class
+
+* **Only 8 minutes?** Explain the three steps in the Night, and skip page 1 and 4 of the debrief.
+* **Small class:** robots play the missing homes and producers. They wait a little, so your students can be faster.
+* **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Now the four problems come in another order. Let the producers talk to each other first. Do they keep their agreement?
