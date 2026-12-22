@@ -346,7 +346,7 @@
       <button type="button" class="btn ${go.calm ? 'is-calm' : 'primary'} big hb-btn hb-go" data-act="${go.act}">${go.text}</button>
       ${go.note ? `<p class="hb-go-note${go.calm ? ' is-warn' : ''}">${go.note}</p>` : ''}
       ${go.skip ? btn('next', go.skip) : ''}
-      ${running ? `<div class="hb-ctl-3">${btn('pause', pub.paused ? '▶ Resume' : '⏸ Pause', `data-v="${pub.paused ? 0 : 1}"`)}${btn('time', '+30 s', `data-sec="30"${pub.deadline ? '' : ' disabled'}`)}${btn('time', '−10 s', `data-sec="-10"${pub.deadline ? '' : ' disabled'}`)}</div>
+      ${running ? `<div class="hb-ctl-3">${btn('pause', pub.paused ? '▶ Resume' : '⏸ Pause', `data-v="${pub.paused ? 0 : 1}"`)}${btn('time', '+30 s', `data-step="+" data-sec="30"${pub.deadline ? '' : ' disabled'}`)}${btn('time', '−10 s', `data-step="−" data-sec="-10"${pub.deadline ? '' : ' disabled'}`)}</div>
       <details class="hb-more"><summary><span>⚙️ More controls</span><i aria-hidden="true">▾</i></summary><div class="hb-more-body">
         <div class="hb-ctl-3">${btn('note', '📣 Announce')}${btn('restart', '↺ Replay')}${btn('replayRoles', '🎭 Roles')}</div>
         <div class="hb-levels" role="group" aria-label="Jump to a level">${[1, 2, 3, 4].map((l) => `<button type="button" class="btn small hb-btn${pub.level === l ? ' is-on' : ''}" data-act="level" data-level="${l}"${pub.level === l ? ' aria-current="true"' : ''}>L${l}</button>`).join('')}</div>

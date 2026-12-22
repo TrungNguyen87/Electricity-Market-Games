@@ -142,13 +142,21 @@ export function tappable(html) {
 }
 const plain = (x) => JSON.parse(JSON.stringify(x)); // without the page that it came from: then deepEqual works
 /** at = [x, y] of a finger. Without it: the Enter key, like in a browser (detail 0). */
-function tapOn(root, { data, tag, cls = '' }, at) {
+function tapOn({ document, $ }, { data, tag, cls = '' }, at) {
   const el = Object.assign(new FakeElement(tag), { dataset: { ...data } });
-  const fits = (what) => what === '[data-act]' || what === `[data-act="${data.act}"]` || (what[0] === '.' && cls.split(' ').includes(what.slice(1)));
+  const fits = (what) => {
+    const [, name, value] = /^\[data-(\w+)(?:="([^"]*)")?\]$/.exec(what) || [];
+    if (name) return name in data && (value === undefined || value === data[name]);
+    return what[0] === '.' ? cls.split(' ').includes(what.slice(1)) : what === tag;
+  };
   el.matches = (what) => what.split(', ').some(fits);
   el.closest = (what) => (el.matches(what) ? el : null);
   const [clientX, clientY] = at || [0, 0];
-  for (const type of ['pointerdown', 'pointerup', 'click']) for (const fn of root.on[type] || []) fn({ type, target: el, currentTarget: root, detail: at ? 1 : 0, clientX, clientY, preventDefault() {}, stopPropagation() {} });
+  for (const type of ['pointerdown', 'pointerup', 'click']) {
+    let stopped = false;
+    const e = { type, target: el, detail: at ? 1 : 0, clientX, clientY, preventDefault() {}, stopPropagation: () => void (stopped = true) };
+    for (const place of [document, $('root')]) if (!stopped) for (const fn of place.on[type] || []) fn(e); // the page itself hears it first
+  }
 }
 
 export class Phone {
@@ -184,7 +192,7 @@ export class Phone {
   tap(button, { at } = {}) {
     this.posted.length = 0;
     this.GL.sent.length = 0;
-    tapOn(this.$('root'), button, at);
+    tapOn(this, button, at);
     return plain(this.line ? this.GL.sent : this.posted.filter((m) => m.glSim === 'act').map((m) => m.msg));
   }
 
@@ -230,7 +238,7 @@ export class BigScreen {
   tap(button, { tired = false, at } = {}) {
     if (!tired) this.GL.hostState.restUntil = 0;
     this.GL.sent.length = 0;
-    tapOn(this.$('root'), button, at);
+    tapOn(this, button, at);
     return plain(this.GL.sent);
   }
 }
@@ -252,5 +260,9 @@ export function problems(html, acts) {
   if (open.length && !out.length) out.push(`never closed: ${open.join(' ')}`);
   for (const m of html.matchAll(/<button\b((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/button>/g)) if (!m[2].replace(/<[^>]*>/g, '').trim() && !/aria-label="[^"]+"/.test(m[1])) out.push(`a button without a text: ${m[0].slice(0, 120)}`);
   if (acts) for (const m of html.matchAll(/data-act="([^"]*)"/g)) if (!acts.has(m[1])) out.push(`nothing happens for data-act="${m[1]}"`);
+  for (const b of tappable(html)) {
+    const number = ['n', 'value', 'd', 'sec'].some((k) => k in b.data);
+    if (number && /^\s*[+−]\s*\d*( s)?\s*$/.test(b.text) && !b.data.step) out.push(`"${b.text.trim()}" (${b.act}) is a stepper without data-step: quick taps would not count`);
+  }
   return out;
 }

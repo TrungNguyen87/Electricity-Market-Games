@@ -61,7 +61,8 @@
       onConfirm(val);
     };
     wrap.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape') { ev.preventDefault(); close(); }
+      if (ev.key === 'Enter' && ev.repeat) ev.preventDefault(); // the key that opened this window is still down: that is not a yes
+      else if (ev.key === 'Escape') { ev.preventDefault(); close(); }
       else if (ev.key === 'Enter' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); ok.click(); }
       else if (ev.key === 'Tab') {
         // keep keyboard focus inside the dialog
@@ -262,7 +263,6 @@
     if (extra(e)) return;
     if (e.target.dataset.act === 'setting') api.send({ t: 'h:setting', key: e.target.dataset.key, value: e.target.checked });
   });
-  const second = GL.doubleTap();
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -270,7 +270,7 @@
       const early = Date.now() < H.restUntil;
       rest(); // also after a press that came too early: a key that is held down is one long press
       if (early) return;
-    } else if (second(e, b)) return;
+    }
     if (extra(e) || b.tagName === 'INPUT') return;
     const d = b.dataset;
     switch (d.act) {

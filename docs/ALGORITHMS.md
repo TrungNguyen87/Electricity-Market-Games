@@ -121,8 +121,9 @@ Small protections:
   step ended by itself does not take a bill away before anybody has seen it.
 * **During a pause nobody can play**, and every clock stands still at the moment of the pause (`pausedAt`). You can only still pick a secret card.
 * **A laptop that slept** closes one gate or ends one step, never several at once.
-* **A finger that was too late** (`GL.doubleTap` in `common.js`, `stray` in `player.js`). A second tap within 0.4 seconds on the same place does not count when another button came under the finger. A switch that moved is another button too, so a double tap on "I'm done" is still done. But the **+** stays the
-  same button, so five quick taps are five steps. In the first 0.4 seconds of a new step, a button that was not there before does not count either.
+* **A double tap is one tap** (the listener under "fingers" in `common.js`). A second tap on the same place within 0.4 seconds after the last tap that counted does nothing. So a double tap on "I'm done" is still done, a double tap on "Sell" sells one brick, and closing a message does not press the button behind
+  it. Only a stepper counts every tap (`data-step`: the **+** and **−**, the battery): five quick taps are five steps.
+* **A finger that was too late** (`tooEarly` in `player.js`). In the first 0.4 seconds of a new step, a button that was not there before does not count.
 * **A price that has just gone** (`late` in `level3.js`). In Level 3 a tap does not count in the first 0.7 seconds after the price on the button got worse, or after the next part of the day came. The phone tells why.
 * **A dead connection** (`GL.connect` in `common.js`). Every 8 seconds a phone asks: are you there? No answer within 5 seconds, or within 2.5 seconds after the phone was unlocked: then it hangs up, connects again, and takes its own seat.
 

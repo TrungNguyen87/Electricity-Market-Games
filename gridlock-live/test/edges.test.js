@@ -92,6 +92,68 @@ await check('a double tap opens the choices of the car, the meter box and the sh
   home.phone.tap(home.phone.find('card:toggle'), HERE);
   assert.equal(home.phone.find('card:toggle').data.on, '0');
 });
+await check('a double tap is one tap for everything that costs or brings money: one brick, one card on the board, one shout', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(3).to('TRADE');
+  const buyer = new Hand(t, t.homes[0]);
+  const { phone } = buyer;
+  const bricks = () => t.day.deals.filter((d) => d.buyerId === t.homes[0].id).length;
+  const twice = (act, data) => {
+    const sent = buyer.tap(act, data);
+    phone.wait(150);
+    const again = phone.find(act, data); // it may be gone, or it may be the same button for the next brick
+    if (again) sent.push(...phone.tap(again, HERE));
+    buyer.look();
+    phone.wait(1000);
+    return sent.length;
+  };
+  assert.equal(twice('l3:take', { side: 'buy' }), 1);
+  assert.equal(bricks(), 1);
+  assert.equal(twice('l3:offer', { side: 'sell' }), 1);
+  assert.equal(twice('l3:cancel'), 1);
+  assert.deepEqual(phone.over('toast'), [], 'and nothing complains');
+  // who goes on tapping means it: only the second half of a double tap does not count
+  const sent = [0, 420, 420].map((ms) => {
+    phone.wait(ms);
+    return phone.tap(phone.find('l3:offer', { side: 'sell' }), HERE).length;
+  });
+  assert.deepEqual(sent, [1, 1, 1]);
+});
+await check('every stepper counts every tap: gas, the battery, the wish of the Guardian, and the + of the lobby and the clock', () => {
+  const quick = (n, hand, act, data) => {
+    hand.phone.wait(1000);
+    let sent = 0;
+    for (let i = 0; i < n; i++) {
+      sent += hand.tap(act, data).length;
+      hand.phone.wait(90);
+    }
+    assert.equal(sent, n, act);
+  };
+  const fourOnTheBigScreen = (act, step) => {
+    big.wait(1000);
+    let sent = 0;
+    for (let i = 0; i < 4; i++) {
+      sent += big.tap(big.buttons().find((b) => b.act === act && b.data.step === step), HERE).length;
+      big.wait(90);
+    }
+    assert.equal(sent, 4, act);
+  };
+  const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 });
+  big.show(t.pub());
+  fourOnTheBigScreen('set', 'cpuHousehold+');
+  fourOnTheBigScreen('cycle', t.homes[0].id);
+  t.start(1).to('PLAN');
+  big.show(t.pub());
+  fourOnTheBigScreen('time', '+');
+  quick(4, new Hand(t, t.plants[0]), 'yard:gas', { step: '3+' }); // one producer has many gas plants, so there is a + and a −
+  assert.equal(t.me(t.plants[0]).gas[3], 4);
+  quick(4, new Hand(t, t.homes[0]), 'house:batCycle');
+  t.to('CABLE', 4);
+  t.next();
+  assert.equal(t.day.stage, 'buy');
+  assert.equal(t.day.need, 3);
+  quick(3, new Hand(t, t.guards[0]), 'l4:wish', { step: '−' });
+  assert.equal(t.pub().day.wish, 0);
+});
 await check('five quick taps on + are five steps, and a tap that closes something does not press what was behind it', () => {
   const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(4).to('CABLE');
   const home = new Hand(t, t.homes[0]);

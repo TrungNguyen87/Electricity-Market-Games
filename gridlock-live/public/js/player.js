@@ -324,14 +324,13 @@
     }
   }
 
-  const second = GL.doubleTap();
-  /** A finger that lands on something it was not meant for. A tap just after a new step was on its way to a button of the step before. */
-  const stray = (e, b) => second(e, b) || (!!e.detail && Date.now() < fresh.until && !fresh.old.has(GL.buttonId(b)));
+  /** A tap just after a new step was on its way to a button of the step before: on a button that was not there yet it does not count. */
+  const tooEarly = (e, b) => !!e.detail && Date.now() < fresh.until && !fresh.old.has(GL.buttonId(b));
 
   function dispatch(e) {
     const b = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b || b.disabled || !root.contains(b)) return;
-    if (e.type === 'click' && stray(e, b)) return;
+    if (e.type === 'click' && tooEarly(e, b)) return;
     const act = b.dataset.act;
     const h = GL.actions[act];
     // A bare function means "a tap": it fires on click, or on input/change when the target is a form control

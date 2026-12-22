@@ -94,7 +94,7 @@
         ctx.send({ t: 'act', kind: 'offer', price });
       } else K.later(ctx, day.stageEnd - 850);
     }
-    const step = (d) => `<button type="button" data-act="l4:price" data-d="${d}" aria-label="${d > 0 ? 'Higher' : 'Lower'}: ${Math.abs(d)} euro"${(d < 0 ? price <= 0 : price >= max) ? ' disabled' : ''}>${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`;
+    const step = (d) => `<button type="button" data-act="l4:price" data-step="${d}" data-d="${d}" aria-label="${d > 0 ? 'Higher' : 'Lower'}: ${Math.abs(d)} euro"${(d < 0 ? price <= 0 : price >= max) ? ' disabled' : ''}>${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`;
     const btn = same
       ? `<button type="button" class="lv-go" data-act="l4:offer" data-key="hand" disabled><b>✓ Handed in: €${me.offer}</b><span>${lower ? 'You can still go lower.' : 'You can change it until the envelopes close.'}</span></button>`
       : `<button type="button" class="lv-go${gain < 0 ? ' is-bad' : ''}" data-act="l4:offer" data-key="hand"><b>${isIn ? 'Change to' : 'Hand in'}: €${price}</b><span>${gain < 0 ? 'Careful: less than your own cost' : 'secret until everybody is ready'}</span></button>`;
@@ -171,9 +171,9 @@
       const now = costOf(day, day.wish);
       const lower = day.stage === 'lower';
       const buy = lower || !me.onDuty ? '' : `<div class="lv-wheel is-pairs" role="group" aria-label="How many pairs">
-          <button type="button" data-act="l4:wish" data-n="${day.wish - 1}" aria-label="One pair less"${day.wish <= 0 ? ' disabled' : ''}>−</button>
+          <button type="button" data-act="l4:wish" data-step="−" data-n="${day.wish - 1}" aria-label="One pair less"${day.wish <= 0 ? ' disabled' : ''}>−</button>
           <output><small>${day.wish < day.need ? 'not enough!' : day.wish > day.need ? `${day.wish - day.need} spare` : 'as forecast'}</small><b data-key="w${day.wish}">${pairs(day.wish)}</b></output>
-          <button type="button" data-act="l4:wish" data-n="${day.wish + 1}" aria-label="One pair more"${day.wish >= day.need + 2 ? ' disabled' : ''}>+</button></div>
+          <button type="button" data-act="l4:wish" data-step="+" data-n="${day.wish + 1}" aria-label="One pair more"${day.wish >= day.need + 2 ? ' disabled' : ''}>+</button></div>
         <button type="button" class="lv-go${day.wish < day.need ? ' is-bad' : ''}" data-act="l4:buy" data-key="buy"><b>Buy ${pairs(day.wish)}: ${eur(now.cost)}</b><span>${day.wish < day.need ? 'The cable will switch off!' : `everybody pays €${Math.round(now.cost / pub.actors.length)}`}</span></button>
         ${day.shoutLeft ? '<button type="button" class="lv-shout" data-act="l4:shout">😤 “Too expensive!” <small>works once in this level</small></button>' : ''}`;
       const who = me.onDuty ? '' : say('👮', `<b>${esc(day.duty.name)}</b> decides this round.${me.shifts.some((r) => r > day.round) ? ' You are next.' : ''}`);

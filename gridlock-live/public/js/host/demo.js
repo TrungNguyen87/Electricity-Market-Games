@@ -72,7 +72,7 @@
       <div class="dm-tabs is-levels" role="group" aria-label="Level">${[1, 2, 3, 4].map((l) => `<button type="button" data-dm="level" data-v="${l}" aria-pressed="${l === D.level}"><i>${l}</i>${esc(GL.LEVELS[l].name)}</button>`).join('')}</div>
       <section class="dm-job"><h3>${esc(job.goal)}</h3><ol>${job.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(job.points)}</p></section>
       <ol class="dm-steps" aria-label="Steps of this level">${pub.phases.map(phase).join('')}</ol>
-      <footer><button type="button" class="btn primary hb-btn" data-dm="next"${last ? ' disabled' : ''}>Next step ▶</button><button type="button" class="btn small hb-btn" data-dm="again">↺ Start this level again</button></footer>`;
+      <footer><button type="button" class="btn primary hb-btn" data-dm="next" data-step="next"${last ? ' disabled' : ''}>Next step ▶</button><button type="button" class="btn small hb-btn" data-dm="again">↺ Start this level again</button></footer>`;
     if (html === D.html) return;
     D.html = html;
     GL.morph(D.box.querySelector('.dm-text'), html);

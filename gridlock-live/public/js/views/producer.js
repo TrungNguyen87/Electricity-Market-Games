@@ -316,7 +316,7 @@
       lv = lv.replace(/class="gl-lv-stop"([^>]*?)aria-label="(\d+)"([^>]*?)data-value="(\d+)"/g, (m, a, v, b, dv) => `class="gl-lv-stop"${a}aria-label="${v === '0' ? 'Gas off' : `Light ${v} gas ${v === '1' ? 'brick' : 'bricks'}${gap != null && +v === gap ? ', your share' : ''}`}"${b}data-value="${dv}"${gap != null && +dv === gap && n !== gap ? ' data-hint="1"' : ''}`);
       return `<div class="yd-lever lv-${max}">${lv}<p class="yd-lv-read"><b>${n}</b> of ${max} ready${gap != null ? ` <span class="yd-lv-gap">· your share: <b>${gap}</b></span>` : ''}</p></div>`;
     }
-    const b = (val, txt, aria, dis, cls) => `<button type="button" class="yd-sb${cls ? ' ' + cls : ''}" data-act="yard:gas" data-slot="${t.s}" data-value="${clamp(val, 0, max)}" aria-label="${esc(aria)}"${dis ? ' disabled' : ''}>${txt}</button>`;
+    const b = (val, txt, aria, dis, cls) => `<button type="button" class="yd-sb${cls ? ' ' + cls : ''}" data-act="yard:gas"${/^[−+]/.test(txt) ? ` data-step="${t.s}${txt}"` : ''} data-slot="${t.s}" data-value="${clamp(val, 0, max)}" aria-label="${esc(aria)}"${dis ? ' disabled' : ''}>${txt}</button>`;
     const chips = [b(0, 'Off', 'Turn gas off', n <= 0)];
     if (gap != null && n !== gap) chips.push(b(gap, `My share (${gap})`, `Your share of what the town needs: ${gap} gas bricks`, false, 'is-gap'));
     if (max >= 10) chips.push(b(n - 5, '−5', 'Five gas bricks less', n <= 0), b(n + 5, '+5', 'Five gas bricks more', n >= max));

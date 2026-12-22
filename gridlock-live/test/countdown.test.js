@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const window = {};
-const context = { window, location: { search: '' }, URLSearchParams, console };
+const context = { window, document: { addEventListener() {} }, location: { search: '' }, URLSearchParams, console };
 vm.runInNewContext(fs.readFileSync(new URL('../public/js/common.js', import.meta.url), 'utf8'), context);
 const GL = window.GL;
 let now = 100000;

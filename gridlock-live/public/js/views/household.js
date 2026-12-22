@@ -576,7 +576,7 @@
     return `<div class="house-dock" role="group" aria-label="Quick appliance controls for ${SLOT_NAME[s]}">
       <button type="button" class="house-dock-btn${evOn ? ' is-on' : ''}" data-act="house:ev"${chooser(m)}><span>🚗 Car</span><small>${evOn ? 'On' : 'Move'}</small></button>
       <button type="button" class="house-dock-btn${washOn ? ' is-on' : ''}" data-act="house:laundry"><span>🧺 Wash</span><small>${washOn ? 'On' : 'Move'}</small></button>
-      <button type="button" class="house-dock-btn${eff !== 0 ? ' is-on' : ''}" data-act="house:batCycle"><span>🔋 Battery</span><small>${batTxt}</small></button>
+      <button type="button" class="house-dock-btn${eff !== 0 ? ' is-on' : ''}" data-act="house:batCycle" data-step="next"><span>🔋 Battery</span><small>${batTxt}</small></button>
       <button type="button" class="house-dock-btn" data-act="house:meter"${meterBox(m)} aria-expanded="${!!m.u.meter}"><span>⚡ Fuse</span><small>${m.grid[s]} of ${m.fuse}</small></button>
     </div>`;
   }

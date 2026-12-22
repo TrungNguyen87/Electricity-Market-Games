@@ -156,28 +156,23 @@
 
   // ── fingers ──
   GL.FINGER_MS = 400; // the two taps of a double tap are not further apart, and nobody stops a finger faster than this
-  /** Which button is this? Its number may change with every tap: data-n and data-value are what the next tap on + or − will send. */
-  GL.buttonId = (b) => {
-    const { n, value, ...rest } = b.dataset;
-    return JSON.stringify(rest);
-  };
+  /** Which button is this? On a stepper (data-step) the numbers change with every tap, so there data-step is the name. */
+  GL.buttonId = ({ dataset }) => (dataset.step ? `${dataset.act} ${dataset.step}` : JSON.stringify(dataset));
   /**
-   * GL.doubleTap() -> (event, button) => is this the second tap of a double tap, while another button came under the finger? Then it does not
-   * count: "I'm done" twice is still done, and closing a sheet does not press what was behind it. A switch is another button after it moved
-   * (data-on, data-v ... = what the next tap does), but five quick taps on + are five.
+   * A double tap is one tap, everywhere on the page: a switch does not jump back, one brick is not two bricks, and closing a message does not press
+   * the button behind it. Only on a stepper every tap counts: five quick taps on + are five. This listener hears a tap before any button does.
    */
-  GL.doubleTap = () => {
-    let last = null;
-    return (e, b) => {
-      if (!e.detail) return false; // the keyboard
-      const tap = { id: GL.buttonId(b), at: Date.now(), x: e.clientX, y: e.clientY };
-      const again = !!last && tap.at - last.at < GL.FINGER_MS && Math.hypot(tap.x - last.x, tap.y - last.y) < 30;
-      const wrong = again && tap.id !== last.id;
-      if (wrong) tap.id = last.id; // then a third tap does not count either
-      last = tap;
-      return wrong;
-    };
-  };
+  let last = null; // the last tap that counted
+  document.addEventListener('click', (e) => {
+    if (!e.detail || !e.target.closest || e.target.closest('input, label, select, textarea')) return; // the keyboard, and what the browser does itself
+    const b = e.target.closest('[data-step]');
+    const tap = { step: b ? GL.buttonId(b) : '', at: Date.now(), x: e.clientX, y: e.clientY };
+    const again = !!last && tap.at - last.at < GL.FINGER_MS && Math.hypot(tap.x - last.x, tap.y - last.y) < 30;
+    if (again && !(tap.step && tap.step === last.step)) {
+      e.stopPropagation();
+      e.preventDefault();
+    } else last = tap;
+  }, true);
 
   GL.now = () => Date.now() + GL.offset;
   GL.secsLeft = (pub) => {
