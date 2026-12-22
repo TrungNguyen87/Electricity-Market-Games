@@ -61,7 +61,11 @@ export class People {
     if (g.phase === 'HUNT' && c.stage === 'point') {
       const list = c.suspects().filter((x) => x.id !== a.id && !c.picks.some((p) => p.id === x.id));
       if (a.role === 'GUARDIAN') return list.length && c.picksLeft(a) && now > Math.max(g.phaseStarted + 7000, g.inspectAt) ? () => g.inspect(a, list[0].id, now) : null;
-      return list.length && !c.points.has(a.id) ? () => g.pointAt(a, rng.pick(list.slice(0, 3)).id) : null;
+      if (!list.length || c.points.has(a.id)) return null;
+      // most people follow the tips, and the crowd when that is a draw; some have their own idea
+      const votes = (id) => [...c.points.values()].filter((x) => x === id).length;
+      const best = list.sort((x, y) => y.tips - x.tips || votes(y.id) - votes(x.id));
+      return () => g.pointAt(a, (rng() < 0.6 ? best[0] : rng.pick(best.slice(0, 5))).id, now);
     }
     const card = c.card.get(a.id);
     const round = g.trickRound();

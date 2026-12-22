@@ -76,18 +76,21 @@ export const CARDS = {
   generator: 75, // rent for one round
   generatorWin: 100, // what it earns when the lights go out in that round (and its owner loses nothing)
   fine: 200, // caught: all trick money of this level back, and this on top
-  reward: 100, // for the Guardian, per cheat that is caught
-  wrong: 50, // an innocent player who gets inspected receives this from the Guardian
+  reward: 50, // for the Guardian, per cheat that is caught
+  wrong: 50, // an innocent player who gets inspected receives this from the Guardian (or from all who pointed there, when the class inspected)
   finder: 25, // for everybody who pointed at a cheat that is caught
   clean: 50, // for everybody, when nobody played a single trick
   hush: 200, // a Guardian with the dirty card asks this for keeping quiet
-  scandal: 300, // ... and loses this when it is in the newspaper
+  scandal: 300, // ... and loses this when it comes out: always when the class inspects the same player, and otherwise by this chance
   scandalChance: 1 / 3,
-  tipNames: [3, 5], // names in one tip, at least one of them did it: about one in five players, between these two numbers
+  tipNames: [4, 5], // names in one tip, at least one of them did it: about one in five players, between these two numbers
   peoplePerPick: 12, // one inspection per level for every so many homes and producers
   afterCollapse: 2, // ... and this many times as many inspections when dirty tricks made the lights go out
+  classShare: 1 / 3, // this share of all homes and producers points at the same player? Then the class inspects that one itself
+  classMin: 2, // ... with at least this many fingers
   huntMs: 40000, // point at somebody, and inspect. The first hunt of a game has no clock: the host ends it
   listenMs: 12000, // before that a Guardian cannot inspect yet: first see who the others point at (earlier when everybody has pointed)
+  classMs: 12000, // after the last inspection of a Guardian everybody has at least this long to point (again)
   darkMs: 5000, // extra time when "LIGHTS OUT!" still fills all screens at the start of the hunt
   verdictMs: 9000,
   robots: { dirty: 0.25, generator: 0.1, play: 0.6, afraid: 0.2, start: 0.5 }, // shares of the robots; chance that a dirty robot plays its trick, also when the last round was close to the limit; chance that a robot starts its generator
@@ -145,7 +148,7 @@ export const GRADES = {
   1: {
     home: { zero: 0, at: [25, 55, 80] }, // % saved over both days compared with the old habit
     producer: { base: 1, passive: 30 }, // your gas bricks (sold minus idle) compared with an equal share for every producer; `base` is added on both sides, so a day without gas is not a disaster. Who never touched the plant gets `passive` at most
-    guardian: { zero: 0, at: [20, 35, 50], near: 0.9, graceMs: 9000 }, // % of the time that the flag was on the busiest part of the day (90% as busy also counts; the first seconds do not count)
+    guardian: { zero: 0, at: [30, 55, 80], near: 0.9, graceMs: 9000 }, // % of the time that the flag was on the busiest part of the day (90% as busy also counts; the first seconds do not count)
   },
   2: {
     producer: { perEuro: 2, noChoice: 50 }, // 100 points minus 2 per euro per brick that the best choice would have saved; not choosing counts as €50

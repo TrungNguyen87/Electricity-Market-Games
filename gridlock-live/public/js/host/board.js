@@ -316,7 +316,8 @@
         const h = pub.cards.hunt;
         if (!h || h.stage === 'verdict') return { text: 'Results ▶', act: 'next', note };
         const busy = h.guards.filter((g) => g.human && g.left);
-        return { text: '⏭ End the hunt', act: 'next', calm: busy.length > 0, note: busy.length ? `⏳ ${busy.map((g) => esc(g.name)).join(' and ')} can still inspect${clock ? '' : '. The game waits for you'}` : note };
+        const wait = clock ? '' : '. The game waits for you';
+        return { text: '⏭ End the hunt', act: 'next', calm: busy.length > 0, note: busy.length ? `⏳ ${busy.map((g) => esc(g.name)).join(' and ')} can still inspect${wait}` : h.pointed < h.people ? `👉 ${h.pointed} of ${h.people} fingers are up${wait}` : note };
       }
       case 'RESULTS': {
         const { state, PAGES } = GL.host.reveal;

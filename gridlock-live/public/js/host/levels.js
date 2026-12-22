@@ -245,7 +245,7 @@
     if (!h) return '';
     const E = c.eur;
     const over = h.stage === 'verdict';
-    const pick = (id) => h.picks.find((p) => p.id === id);
+    const pick = (id) => h.picks.find((p) => p.id === id && p.caught) || h.picks.find((p) => p.id === id);
     const total = sum(c.rounds.map((r) => r.count));
     const caught = h.picks.filter((p) => p.caught);
     const free = total - sum(caught.map((p) => p.tricks));
@@ -253,12 +253,14 @@
     const suspects = h.suspects.slice().sort((a, b) => !!pick(b.id) - !!pick(a.id) || b.tips - a.tips || b.votes - a.votes);
     const card = (s) => {
       const p = pick(s.id);
-      return `<li class="hl-sus${s.tips ? ' is-seen' : ''}${p ? (p.caught ? ' is-caught' : ' is-clear') : ''}" data-key="su-${esc(s.id)}">${meeple(s.role, 'm')}<b>${esc(s.name)}</b><span>${s.tips ? `👀 ${s.tips}` : ''}${s.votes ? ` 👉 ${s.votes}` : ''}</span>${p ? `<em>${p.caught ? 'caught!' : 'nothing found'}</em>` : ''}</li>`;
+      const hot = !over && s.votes >= h.fingers && !(p && p.caught); // enough fingers: the class goes there itself
+      const again = !over && p && !p.caught && s.votes; // the class does not believe it: now the number of fingers is the news, not the stamp
+      return `<li class="hl-sus${s.tips ? ' is-seen' : ''}${p ? (p.caught ? ' is-caught' : ' is-clear') : ''}${hot ? ' is-hot' : ''}" data-key="su-${esc(s.id)}">${meeple(s.role, 'm')}<b>${esc(s.name)}</b><span>${s.tips ? `👀 ${s.tips}` : ''}${s.votes ? ` 👉 ${s.votes}` : ''}${again ? ' 🔎' : ''}</span>${p && !again ? `<em>${p.caught ? 'caught!' : 'nothing found'}</em>` : ''}</li>`;
     };
-    const text = over ? (caught.length ? `<b>${caught.map((p) => `${esc(p.name)} pays ${eur(p.eur)}`).join(', ')}.</b> That money goes to everybody who played fair.` : '<b>Nobody was caught.</b> The cheats keep their money.')
-      : `Somebody got rich with dirty tricks, and all of you paid for it. <b>Point at your suspect on your phone</b>: that is worth €${E.finder} if that player is caught.`;
-    const people = pub.actors.filter((a) => a.human && a.role !== 'GUARDIAN').length;
-    const say = `👉 ${h.pointed} of ${people} pointed at somebody. ${c.inspectAt ? 'The Guardians listen first' : h.left ? `The Guardians can inspect ${many(h.left, 'more player')}` : 'All inspections are used'}`;
+    const wrong = h.picks.find((p) => !p.by && !p.caught); // the class inspected somebody who is innocent
+    const text = over ? `${caught.length ? `<b>${caught.map((p) => `${esc(p.name)} pays ${eur(p.eur)}`).join(', ')}.</b> That money goes to everybody who played fair.` : '<b>Nobody was caught.</b> The cheats keep their money.'}${wrong ? ` And the class was wrong about <b>${esc(wrong.name)}</b>, who gets ${eur(E.wrong)} from everybody who pointed there.` : ''}`
+      : `Somebody got rich with dirty tricks, and all of you paid for it. <b>Point at your suspect on your phone</b>: that is worth €${E.finder} if that player is caught. With <b>${h.fingers} fingers</b> at one player, the class inspects too.`;
+    const say = `👉 ${h.pointed} of ${h.people} pointed at somebody. ${c.inspectAt ? 'The Guardians listen first' : h.left ? `The Guardians can inspect ${many(h.left, 'more player')}` : 'The Guardians are ready. Now the class!'}`;
     return frame(pub, {
       cls: 'hunt', icon: over ? '⚖️' : '🕵️', title: over ? 'The verdict' : 'Who played dirty?', text, bar: over ? '' : P.bar(pub.phaseStarted, pub.deadline, say),
       main: `<section class="hl-clues"><h3>What we know</h3>

@@ -274,7 +274,7 @@ export class Game {
     const out = { demand: [], price: [], stacks: [], gasNeed: [], acc: Object.fromEntries(L.prod.map((p) => [p.id, { solar: zeros(), wind: zeros(), gas: zeros() }])) };
     for (const s of SLOTS4) {
       const demand = this.demandOf(s);
-      const offers = L.prod.flatMap((p) => [
+      const offers = this.turns(s).flatMap((p) => [
         { pid: p.id, tech: 'solar', units: p.fleet.solar[s] },
         { pid: p.id, tech: 'wind', units: p.fleet.wind[s] },
         { pid: p.id, tech: 'gas', units: p.gas[s] },
@@ -449,7 +449,7 @@ export class Game {
       // the secret cards, in every level
       case 'card': return this.chooseCard(a, m.card);
       case 'use': return this.useCard(a, m.on !== false);
-      case 'point': return this.pointAt(a, m.id);
+      case 'point': return this.pointAt(a, m.id, now);
       case 'inspect': return this.inspect(a, m.id, now);
       // Levels 2 to 4: { t: 'act', kind, ... }, see level2.js, level3.js and level4.js
       case 'act': return this.act(a, m, now);
@@ -499,8 +499,11 @@ export class Game {
     return this.trickRound() === null ? 'Not now' : this.L.cards.use(a, !!on);
   }
 
-  pointAt(a, id) {
-    return this.phase === 'HUNT' ? this.L.cards.point(a, String(id)) : 'Not now';
+  pointAt(a, id, now = Date.now()) {
+    if (this.phase !== 'HUNT') return 'Not now';
+    const err = this.L.cards.point(a, String(id));
+    this.afterHunt(now);
+    return err;
   }
 
   /** When may the Guardians inspect? First they see who the others point at. */
@@ -512,13 +515,21 @@ export class Game {
     if (this.phase !== 'HUNT') return 'Not now';
     if (now < this.inspectAt) return 'Wait a moment: first see who the others point at';
     const err = this.L.cards.inspect(g, String(id));
+    if (!err) this.timeForClass(now);
     this.afterHunt(now);
     return err;
   }
 
-  /** The hunt is over: time to look at who was caught. */
+  /** The Guardians are ready. Now the class has a moment to point (again), because it can force one inspection itself. */
+  timeForClass(now) {
+    if (this.deadline && !this.L.cards.left) this.deadline = Math.max(this.deadline, now + CARDS.classMs * this.pace());
+  }
+
+  /** After every finger and every inspection: can anything happen yet? If not, it is time to look at who was caught. */
   afterHunt(now) {
-    if (this.L.cards.stage === 'verdict') this.deadline = this.settings.auto ? now + CARDS.verdictMs * this.pace() : null;
+    const c = this.L.cards;
+    if (c.stage === 'point' && c.settled) c.endHunt();
+    if (c.stage === 'verdict') this.deadline = this.settings.auto ? now + CARDS.verdictMs * this.pace() : null;
   }
 
   huntTick(now) {
@@ -529,13 +540,13 @@ export class Game {
     this.L.mayInspect = mayInspect;
     // robot Guardians take their time, so that people can talk and point at somebody first
     const slow = this.deadline ? CARDS.huntMs * 0.6 : CARDS.huntMs;
-    if (now >= this.phaseStarted + slow * this.pace() || (c.allPointed && now >= this.phaseStarted + CARDS.listenMs * this.pace())) changed = c.robotInspects() || changed;
-    if (c.stage === 'point' && this.deadline && now >= this.deadline) {
-      c.endHunt();
+    if ((now >= this.phaseStarted + slow * this.pace() || (c.allPointed && now >= this.phaseStarted + CARDS.listenMs * this.pace())) && c.robotInspects()) {
+      this.timeForClass(now);
       changed = true;
     }
+    if (this.deadline && now >= this.deadline) c.endHunt();
     this.afterHunt(now);
-    return changed;
+    return changed || c.stage === 'verdict';
   }
 
   // ───────────────────────── Level 1: robots and the HEMS ─────────────────────────
@@ -544,17 +555,9 @@ export class Game {
     return SLOTS4.map((s) => this.demandOf(s) - this.loadOf(h, s));
   }
 
-  /** Robot producers offer gas for the plans of this moment; next to human producers they only take their own share. */
+  /** Robot producers offer their equal share of the gas that the plans of this moment need: not more, and not less. */
   recomputeBotGas() {
-    const L = this.L;
-    const bots = L.prod.filter((p) => !p.human);
-    if (!bots.length) return;
-    const withHumans = bots.length < L.prod.length;
-    for (const s of SLOTS4) {
-      const need = Math.max(0, this.demandOf(s) - this.renewFleet(s));
-      const share = Math.floor(need / L.prod.length);
-      bots.forEach((b, i) => (b.gas[s] = clamp(withHumans ? share : Math.floor(need / bots.length) + (i < need % bots.length ? 1 : 0), 0, b.fleet.gas[s])));
-    }
+    for (const b of this.L.prod.filter((p) => !p.human)) for (const s of SLOTS4) b.gas[s] = this.shareOf(b, s);
   }
 
   /** On the first day robot homes only move the car and the laundry, like most homes. On the second day they have a HEMS too. */
@@ -728,11 +731,22 @@ export class Game {
     return null;
   }
 
-  /** An equal share of the gas that the plans of this moment need (the first producers take the remainder). When everybody does this it is exactly enough. */
+  /**
+   * The producers in the order in which they get a brick that is left over: first who sold the least gas on the days before, and then every
+   * part of the day starts with somebody else. Otherwise the first ones who joined the game always sell more than the last ones.
+   */
+  turns(s) {
+    const { prod, days, dayNo } = this.L;
+    const n = prod.length;
+    const sold = (a) => sum(days.slice(0, dayNo).map((d) => sum(d.market.acc[a.id].gas)));
+    return prod.map((a, i) => ({ a, sold: sold(a), turn: (i - Math.floor((s * n) / 4) + n) % n })).sort((x, y) => x.sold - y.sold || x.turn - y.turn).map((x) => x.a);
+  }
+
+  /** An equal share of the gas that the plans of this moment need; `turns` tells who takes the rest. When everybody does this it is exactly enough. */
   shareOf(a, s) {
     const need = Math.max(0, this.demandOf(s) - this.renewFleet(s));
     const n = this.L.prod.length;
-    return clamp(Math.floor(need / n) + (this.L.prod.indexOf(a) < need % n ? 1 : 0), 0, a.fleet.gas[s]);
+    return clamp(Math.floor(need / n) + (this.turns(s).indexOf(a) < need % n ? 1 : 0), 0, a.fleet.gas[s]);
   }
 
   autoFit(a) {

@@ -20,6 +20,7 @@
   const trickOf = (ctx) => (isGuard(ctx) ? GL.TRICKS.GUARDIAN : GL.TRICKS[ctx.pub.level][ctx.me.role]);
   const face = (id, cls) => `<span class="cd-face is-${id} ${cls || ''}" aria-hidden="true">${GL.CARDS[id].icon}</span>`;
   const nameOf = (pub, id) => (pub.cards.hunt.suspects.find((s) => s.id === id) || {}).name || '';
+  const caught = (pub, id) => pub.cards.hunt.picks.some((p) => p.id === id && p.caught);
 
   /** One place per trick that the grid can take, and what was played in the last round. */
   function meter(count, limit) {
@@ -122,8 +123,9 @@
   const SEEN = (n) => (n ? `<span class="cd-n" title="named in ${n} tips">👀 ${n}<span class="gl-sr"> times in a tip</span></span>` : '');
   const VOTE = (n) => (n ? `<span class="cd-n is-vote">👉 ${n}<span class="gl-sr"> players point here</span></span>` : '');
 
-  function verdict(p) {
-    return `<li class="${p.caught ? 'is-caught' : ''}" data-key="vd-${esc(p.id)}"><i aria-hidden="true">${p.caught ? '🚨' : '🔎'}</i><span><b>${esc(p.name)}</b>${p.caught ? ` is caught! ${tricks(p.tricks)}.` : ': nothing found.'}</span>${p.caught ? `<b class="t-bad">${euro(-p.eur)}</b>` : ''}</li>`;
+  /** One inspection. `by` = the Guardian, or nobody: then the class did it. */
+  function verdict(p, i) {
+    return `<li class="${p.caught ? 'is-caught' : ''}" data-key="vd-${i}"><i aria-hidden="true">${p.caught ? '🚨' : '🔎'}</i><span><b>${esc(p.name)}</b>${p.caught ? ` is caught${p.by ? '' : ' by the class'}! ${tricks(p.tricks)}.` : p.by ? ': nothing found.' : ': the class found nothing.'}</span>${p.caught ? `<b class="t-bad">${euro(-p.eur)}</b>` : ''}</li>`;
   }
 
   /** Your own part in the hunt. Only you can see it. */
@@ -132,12 +134,17 @@
     const m = me.cards;
     const E = pub.cards.eur;
     const over = pub.cards.hunt.stage === 'verdict';
-    const out = m.picks.map((p) => (p.result === 'caught' ? ['good', '🕵️', `You caught ${p.name}: +€${E.reward}.`] : p.result === 'hush' ? ['good', '🤫', `${p.name} is a cheat, and pays you €${E.hush}. Nobody knows.`] : ['bad', '🙈', `${p.name} did nothing wrong: −€${E.wrong}.`]));
+    const out = m.picks.map((p) => ({
+      caught: ['good', '🕵️', `You caught ${p.name}: +€${E.reward}.`],
+      hush: p.news ? ['bad', '📰', `${p.name} paid you €${E.hush}, but it is in the newspaper: −€${E.scandal}.`] : ['good', '🤫', `${p.name} is a cheat, and pays you €${E.hush}. Nobody knows.`],
+      exposed: ['bad', '📰', `The class caught ${p.name}. Now everybody knows about you: no hush money, and −€${E.scandal}.`],
+      innocent: ['bad', '🙈', `${p.name} did nothing wrong: −€${E.wrong}.`],
+    })[p.result]);
     if (m.inspected === 'caught') out.push(['bad', '🚨', 'You are caught. All your trick money is gone, and you pay the fine.']);
     if (m.inspected === 'hush') out.push(['bad', '🤫', `The Guardian found out, and keeps quiet for €${E.hush}. The trick money is yours.`]);
-    if (m.inspected === 'innocent') out.push(['good', '😇', `The Guardian inspected you, and found nothing: +€${E.wrong}.`]);
-    const right = m.pointed && pub.cards.hunt.picks.some((p) => p.id === m.pointed && p.caught);
-    if (right) out.push(['good', '👉', `You pointed at a cheat: +€${E.finder}.`]);
+    if (m.inspected === 'innocent') out.push(['good', '😇', `You were inspected${m.visits > 1 ? ' twice' : ''}, and you are innocent: +€${E.wrong * m.visits}.`]);
+    if (m.pointed && caught(pub, m.pointed)) out.push(['good', '👉', `You pointed at a cheat: +€${E.finder}.`]);
+    if (m.accused) out.push(['bad', '👉', `You pointed at an innocent player: −€${m.accused}.`]);
     if (over && m.tricks.length && !m.inspected) out.push(sum(m.tricks) ? ['good', '😈', `You got away with it: ${euro(sum(m.tricks))}.`] : ['', '😈', 'Nobody caught you, but the lights went out, so your trick earned nothing.']);
     if (over && !out.length) out.push(['', '🏦', m.card === 'fair' ? 'You played fair, and you share the fines.' : 'Nobody looked at you.']);
     return out.map(([tone, icon, text]) => `<p class="cd-say${tone ? ` is-${tone}` : ''}"><i aria-hidden="true">${icon}</i><span>${esc(text)}</span></p>`).join('');
@@ -151,19 +158,23 @@
     const left = me.cards.left;
     const over = h.stage === 'verdict';
     const total = sum(pub.cards.rounds.map((r) => r.count));
-    const done = (id) => h.picks.some((p) => p.id === id);
+    const been = (id) => h.picks.some((p) => p.id === id);
+    const done = (id) => (guard ? been(id) : caught(pub, id)); // where a Guardian found nothing, the others can still point
     const listen = guard && !over && !!pub.cards.inspectAt; // first the others point
-    const right = !guard && h.picks.some((p) => p.id === me.cards.pointed && p.caught);
+    const right = !guard && caught(pub, me.cards.pointed);
+    const cleared = h.picks.filter((p) => !p.caught && p.id !== me.id).pop(); // all fingers that pointed here are free again
     const sel = guard ? (ui.pick && !done(ui.pick) ? ui.pick : null) : me.cards.pointed;
     const role = (r) => GL.art.meeple(GL.ROLE[r].color, { size: 's' });
     const tile = (s) => {
       const off = over || right || s.id === me.id || done(s.id) || (guard && !left);
-      return `<button type="button" class="cd-who${s.id === sel ? ' is-sel' : ''}" data-act="card:point" data-id="${esc(s.id)}" data-key="who-${esc(s.id)}" aria-pressed="${s.id === sel}"${off ? ' disabled' : ''}>${role(s.role)}<span class="cd-who-t">${esc(s.name)}${s.id === me.id ? ' <em>(you)</em>' : ''}</span><span class="cd-ns">${SEEN(s.tips)}${VOTE(s.votes)}</span></button>`;
+      return `<button type="button" class="cd-who${s.id === sel ? ' is-sel' : ''}" data-act="card:point" data-id="${esc(s.id)}" data-key="who-${esc(s.id)}" aria-pressed="${s.id === sel}"${off ? ' disabled' : ''}>${role(s.role)}<span class="cd-who-t">${esc(s.name)}${s.id === me.id ? ' <em>(you)</em>' : ''}</span><span class="cd-ns">${SEEN(s.tips)}${VOTE(s.votes)}${been(s.id) ? `<span class="cd-n">${caught(pub, s.id) ? '🚨 caught' : '🔎 nothing'}</span>` : ''}</span></button>`;
     };
     const tips = pub.cards.tips.length ? `<ul class="cd-tips">${pub.cards.tips.map((t, i) => `<li data-key="tip${i}"><b>👀 ${esc(GL.SLOTS[t.slot])}</b><span>${t.names.map((n) => `<em class="${n === nameOf(pub, sel) ? 'is-sel' : ''}">${esc(n)}</em>`).join(', ')}</span></li>`).join('')}</ul>` : '';
     const how = guard
-      ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. ${listen ? 'First see who the others point at (👉).' : `An innocent player gets €${pub.cards.eur.wrong} from you.`}` : 'No inspections left.'
-      : `Point at somebody. Is that one caught? Then you earn €${pub.cards.eur.finder}. The Guardian decides who is inspected.`;
+      ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. ${listen ? 'First see who the others point at (👉).' : `A cheat: +€${pub.cards.eur.reward}. An innocent player gets €${pub.cards.eur.wrong} from you.`}` : `No inspections left. Now the class: with <b>${h.fingers} fingers</b> at one player it can inspect too.`
+      : right ? 'Your suspect is caught!'
+        : cleared && !me.cards.pointed ? `Nothing found at <b>${esc(cleared.name)}</b>. Point again. You do not believe it? Then point at ${esc(cleared.name)} once more.`
+          : `Point at your suspect. Is that one caught? Then you earn €${pub.cards.eur.finder}. With <b>${h.fingers} fingers</b> at one player, the class inspects too.`;
     return K.screen('cd-hunt', `hunt:${pub.level}`, 'cm-bg-wood', `<div class="lvl">
       ${over ? '' : GL.parts.bar(pub.phaseStarted, pub.deadline, `${listen ? 'First listen' : guard ? 'Time to inspect' : 'Time to point'}${pub.deadline ? '' : ' · the host ends the hunt'}`)}
       ${panel(`<p class="cd-big">${tricks(total)} in this level.</p>${over ? '' : `<p class="cd-lead">${how}</p>`}

@@ -51,7 +51,7 @@
       GUARDIAN: {
         goal: 'Keep your flag on the busiest part of the day.',
         steps: ['You cannot switch anybody off. But where your flag stands, every brick costs €20 extra.', 'Look for the part of the day where the town uses the most power, and plant your flag there.', 'The crowd moves in seconds. Move your flag after it, again and again.'],
-        points: 'Points: how long your flag was in the right place. 20% of the time = 40 points, 35% = 60, 50% = 80.',
+        points: 'Points: how long your flag was in the right place. 30% of the time = 40 points, 55% = 60, 80% = 80.',
       },
     },
     2: {
@@ -159,7 +159,7 @@
       icon: '😈', name: 'Play dirty',
       text: (E, trick) => trick.text,
       plus: (E) => `Caught? All that money back, and a fine of €${E.fine}.`,
-      guard: (E) => `A cheat pays you €${E.hush} for that. One time in three it is in the newspaper: −€${E.scandal}.`,
+      guard: (E) => `A cheat pays you €${E.hush}. It comes out one time in three, or when the class looks there too: −€${E.scandal}.`,
     },
     generator: { icon: '🛢️', name: 'Bet on the dark', text: (E) => `Rent a generator, €${E.rent} per round.`, plus: (E) => `Lights out? You earn €${E.win}, and everybody else loses €${E.loss}.` },
   };
@@ -231,10 +231,10 @@
     HUNT: {
       point: {
         title: 'The hunt',
-        say: ['Somebody played dirty in this level, and all of you paid for it. Read the tips, and point at your suspect on your phone.', 'Guardians: first listen, then inspect. Who is caught pays back all the trick money, and a fine of €200.'],
+        say: ['Somebody played dirty in this level, and all of you paid for it. Read the tips, and point at your suspect on your phone.', 'Guardians: first listen, then inspect. Who is caught pays back all the trick money, and a fine of €200.', 'One in three of you points at the same player? Then the class inspects that one too, also when a Guardian found “nothing”.'],
         ask: 'Who do you trust, and why?',
-        tip: 'Let the suspects defend themselves aloud. They may lie! The hunt ends when all inspections are used, or when the time is up.',
-        free: 'No clock this first time. Let the suspects defend themselves aloud. They may lie! The hunt ends when all inspections are used, or when you press the big button.',
+        tip: 'Let the suspects defend themselves aloud. They may lie! The hunt ends when all inspections are used and all fingers are up, or when the time is up.',
+        free: 'No clock this first time. Let the suspects defend themselves aloud. They may lie! The hunt ends when all inspections are used and all fingers are up, or when you press the big button.',
       },
       verdict: { title: 'The verdict', say: ['Whoever played fair shares the fines.', '“Nothing found” does not always mean innocent: a Guardian can play dirty too, and keep quiet for money.'], ask: 'Was cheating worth it? And what if there were more inspectors?', tip: 'Look at your own phone: it tells you alone what happened to you.' },
     },

@@ -120,32 +120,32 @@ await check('nobody played dirty: €50 for everybody', () => {
 });
 
 console.log('cards: tips');
-await check('a tip has three to five names, all different, and at least one of them did it', () => {
+await check('after every round with tricks there is one tip: four or five names, never everybody, and at least one of them did it', () => {
   for (const n of [6, 12, 20, 30]) for (const seed of range(40)) {
     const g = group(n, 1, { seed });
-    const k = 1 + (seed % g.c.limit);
-    cheat(g, k);
+    cheat(g, 0);
+    assert.equal(g.c.tips.length, 0, 'no trick, no tip');
+    cheat(g, 1 + (seed % (g.c.limit + 1)));
+    cheat(g, 1);
+    assert.equal(g.c.tips.length, 2);
     for (const tip of g.c.tips) {
-      assert.ok(tip.ids.length >= 3 && tip.ids.length <= 5 && new Set(tip.ids).size === tip.ids.length);
+      assert.ok(tip.ids.length >= 4 && tip.ids.length <= 5 && tip.ids.length < n && new Set(tip.ids).size === tip.ids.length);
       assert.ok(tip.ids.some((id) => g.c.tricksOf(id).length));
     }
   }
 });
-await check('the more tricks in one round, the bigger the chance that somebody saw something', () => {
-  const seen = range(5).map((k) => (k ? range(400).filter((seed) => { const g = group(20, 1, { seed }); cheat(g, k); return g.c.tips.length; }).length / 400 : 0));
-  [0, 0.25, 0.5, 0.75, 1].forEach((x, k) => assert.ok(Math.abs(seen[k] - x) < 0.08, `${k} tricks: ${seen[k]}`));
-});
-await check('nobody saw anything the whole level: then the hunt starts with one late tip', () => {
-  for (const seed of range(30)) {
-    const g = group(20, 1, { seed });
-    cheat(g, 1);
-    g.c.startHunt();
-    assert.equal(g.c.tips.length, 1);
+await check('somebody who cheats alone in every round is in every tip: easy to find', () => {
+  for (const seed of range(40)) {
+    const g = group(27, 1, { seed });
+    range(3).forEach(() => cheat(g, 1));
+    const [first, second] = g.c.suspects();
+    assert.deepEqual([first.id, first.tips], ['p0', 3]);
+    assert.ok(second.tips <= 3);
   }
 });
 
 console.log('cards: the hunt');
-await check('caught: all trick money back and €200 on top; the Guardian earns €100, who pointed right €25, and fair players share the fine', () => {
+await check('caught: all trick money back and €200 on top; the Guardian earns €50, who pointed right €25, and fair players share the fine', () => {
   const g = group(9);
   cheat(g, 1, 150);
   g.c.choose(g.players[8], 'generator'); // not fair, so no share
@@ -160,7 +160,8 @@ await check('caught: all trick money back and €200 on top; the Guardian earns 
   assert.equal(line(g.c, g.players[2], 'finder'), 0);
   assert.equal(line(g.c, g.players[3], 'share'), Math.round(350 / 8), 'seven fair players and the Guardian');
   assert.equal(line(g.c, g.players[8], 'share'), 0);
-  assert.equal(g.c.stage, 'verdict', 'no inspection left');
+  assert.match(g.c.point(g.players[1], 'p4'), /caught already. Well done/, 'one finger, one reward');
+  assert.match(g.c.point(g.players[3], 'p0'), /caught already: point at somebody else/, 'that money would be too easy');
 });
 await check('an innocent player gets €50 from the Guardian who inspected it', () => {
   const g = group(9);
@@ -182,8 +183,115 @@ await check('who may do what during the hunt', () => {
   assert.match(g.c.inspect(g.players[1], 'p0'), /Only a Guardian/);
   assert.match(g.c.inspect(g.gs[0], 'g0'), /home or a producer/);
   assert.equal(g.c.inspect(g.gs[0], 'p2'), null);
+  assert.match(g.c.inspect(g.gs[0], 'p0'), /no inspection left/);
+  g.c.endHunt();
   assert.match(g.c.inspect(g.gs[0], 'p0'), /over/);
+  assert.match(g.c.point(g.players[1], 'p0'), /over/);
 });
+await check('nothing found: all fingers at that player are free again, also to point there once more', () => {
+  const g = group(12);
+  cheat(g, 1);
+  g.c.startHunt();
+  range(6).forEach((i) => g.c.point(g.players[i + 1], i < 4 ? 'p7' : 'p8'));
+  g.c.inspect(g.gs[0], 'p7');
+  assert.deepEqual([g.c.points.size, g.c.votesFor('p7'), g.c.votesFor('p8')], [2, 0, 2]);
+  assert.equal(g.c.point(g.players[1], 'p7'), null, 'who does not believe the Guardian');
+  assert.equal(g.c.point(g.players[2], 'p9'), null);
+});
+
+console.log('cards: the class can inspect too');
+/** The first `fingers` innocent players point at `id`, and then the hunt is over. */
+const everybodyAt = (g, id, fingers) => { g.players.filter((p) => p.id !== id && p.id !== 'p0').slice(0, fingers).forEach((p) => assert.equal(g.c.point(p, id), null)); g.c.endHunt(); };
+await check('one third of the homes and producers points at the same player: then the class inspects that one itself', () => {
+  assert.deepEqual([4, 6, 8, 12, 27, 30].map((n) => group(n).c.fingers), [2, 2, 3, 4, 9, 10]);
+  const small = group(12);
+  small.players.forEach((p, i) => { if (i > 4) p.human = false; if (i === 0) p.away = true; });
+  assert.equal(small.c.fingers, 2, 'robots and people who are gone cannot point, and one finger is never enough');
+  for (const [fingers, caught] of [[3, false], [4, true]]) {
+    const g = group(12);
+    cheat(g, 1, 150);
+    g.c.startHunt();
+    everybodyAt(g, 'p0', fingers);
+    assert.equal(g.c.caught('p0'), caught, `${fingers} of 12 fingers`);
+    if (!caught) continue;
+    assert.equal(line(g.c, g.players[0], 'caught'), -150 - CARDS.fine);
+    assert.equal(line(g.c, g.players[1], 'finder'), CARDS.finder);
+    assert.equal(line(g.c, g.gs[0], 'reward'), 0, 'the Guardian looked the other way, and earns nothing');
+    assert.deepEqual(g.c.view().hunt.picks.map((p) => [p.by, p.name, p.caught]), [[null, 'P0', true]]);
+  }
+});
+await check('the class is wrong: the innocent player gets €50, and everybody who pointed there pays that together', () => {
+  const g = group(12);
+  cheat(g, 1);
+  g.c.startHunt();
+  everybodyAt(g, 'p5', 5);
+  assert.equal(line(g.c, g.players[5], 'innocent'), CARDS.wrong);
+  assert.deepEqual(g.players.map((p) => line(g.c, p, 'accused')), [0, -10, -10, -10, -10, 0, -10, 0, 0, 0, 0, 0]);
+  assert.equal(g.c.viewFor(g.players[1]).accused, 10);
+});
+await check('a draw goes to who is in more tips; still a draw: the class does not agree, and inspects nobody', () => {
+  const draw = (tips) => {
+    const g = group(12);
+    cheat(g, 1);
+    g.c.tips = tips;
+    g.c.startHunt();
+    range(8).forEach((i) => g.c.point(g.players[i + 4], i < 4 ? 'p0' : 'p2'));
+    g.c.endHunt();
+    return g.c.picks.map((p) => p.id);
+  };
+  assert.deepEqual(draw([{ slot: 1, ids: ['p0', 'p3'] }]), ['p0']);
+  assert.deepEqual(draw([{ slot: 1, ids: ['p0', 'p2'] }]), []);
+});
+await check('hush money comes out when the class inspects the same player: the cheat is caught, and the Guardian loses €300 and gets nothing', () => {
+  const g = group(12);
+  cheat(g, 1, 100);
+  g.c.choose(g.gs[0], 'dirty');
+  g.c.startHunt();
+  g.c.inspect(g.gs[0], 'p0');
+  assert.equal(line(g.c, g.gs[0], 'hush'), CARDS.hush);
+  everybodyAt(g, 'p0', 6);
+  assert.deepEqual([line(g.c, g.gs[0], 'hush'), line(g.c, g.gs[0], 'scandal'), line(g.c, g.gs[0], 'reward')], [0, -CARDS.scandal, 0]);
+  assert.deepEqual([line(g.c, g.players[0], 'hush'), line(g.c, g.players[0], 'caught')], [0, -100 - CARDS.fine]);
+  assert.equal(g.c.viewFor(g.players[0]).inspected, 'caught');
+  assert.equal(g.c.viewFor(g.gs[0]).picks[0].result, 'exposed');
+  assert.equal(g.c.view().hunt.scandal, true);
+});
+await check('a Guardian who protects a friend does not help him much: the class still finds him', () => {
+  let found = 0;
+  for (const seed of range(60)) {
+    const g = group(12, 1, { seed });
+    range(3).forEach(() => cheat(g, 1));
+    g.c.startHunt();
+    const rng = makeRng(seed + 99);
+    const point = () => g.players.forEach((p) => { // most people believe the tips, some have their own idea
+      if (g.c.points.has(p.id)) return;
+      const list = g.c.suspects().filter((s) => s.id !== p.id);
+      g.c.point(p, (rng() < 0.6 ? list[0] : rng.pick(list.slice(0, 5))).id);
+    });
+    point();
+    g.c.inspect(g.gs[0], g.c.suspects().find((s) => s.id !== 'p0').id); // anybody else
+    point();
+    g.c.endHunt();
+    found += g.c.caught('p0');
+  }
+  assert.ok(found >= 50, `${found} of 60`);
+});
+await check('one inspection by the class per hunt, and the hunt is settled when no inspection is left and all fingers are up', () => {
+  const g = group(9);
+  cheat(g, 2);
+  g.c.startHunt();
+  g.players.forEach((p, i) => g.c.point(p, i < 5 ? 'p7' : 'p0'));
+  assert.equal(g.c.settled, false, 'the Guardian can still inspect');
+  g.c.inspect(g.gs[0], 'p7');
+  assert.equal(g.c.settled, false, 'five fingers are free again');
+  g.players.slice(0, 5).forEach((p) => g.c.point(p, p.id === 'p1' ? 'p0' : 'p1'));
+  assert.equal(g.c.settled, true);
+  g.c.endHunt();
+  g.c.endHunt();
+  assert.deepEqual(g.c.picks.map((p) => [p.by, p.id]), [['g0', 'p7'], ['class', 'p0']]);
+});
+
+console.log('cards: Guardians');
 await check('one inspection per twelve players, shared by the Guardians, and twice as many after a collapse', () => {
   assert.deepEqual([[6, 1], [14, 1], [27, 1], [27, 3], [30, 2]].map(([n, k]) => group(n, k).c.perGuard), [1, 1, 2, 1, 1]);
   const g = group(14);
@@ -211,7 +319,9 @@ await check('a dirty Guardian: the cheat pays €200 to keep it quiet, everybody
     assert.equal(line(g.c, g.players[0], 'tricks'), 100, 'the trick money stays');
     assert.equal(g.c.view().hunt.picks[0].caught, false);
     assert.equal(g.c.viewFor(g.players[0]).inspected, 'hush', 'only the cheat and the Guardian know');
+    g.c.endHunt();
     assert.equal(line(g.c, g.gs[0], 'scandal'), g.c.scandal ? -CARDS.scandal : 0);
+    assert.equal(g.c.caught('p0'), false, 'the newspaper does not know who paid');
     scandals += g.c.scandal;
   }
   assert.ok(Math.abs(scandals / 300 - CARDS.scandalChance) < 0.08, `${scandals} of 300`);
@@ -331,7 +441,32 @@ await check('the first hunt of a game has no clock: the host has to explain it, 
   t.next();
   assert.equal(t.g.phase, 'RESULTS');
 });
-await check('later hunts: 40 seconds, or until all inspections are done; then the verdict waits for the host', () => {
+await check('the hunt is over as soon as nothing can happen any more: no inspection left, and all fingers up', () => {
+  const t = hunt();
+  const all = [...t.homes, ...t.plants];
+  all.forEach((p) => t.say(p, { t: 'point', id: p === t.homes[0] ? t.homes[1].id : t.homes[0].id }));
+  assert.equal(t.pub().cards.hunt.stage, 'point');
+  t.say(t.guards[0], { t: 'inspect', id: t.homes[0].id });
+  assert.equal(t.pub().cards.hunt.stage, 'verdict', 'caught');
+  const wrong = hunt();
+  [...wrong.homes, ...wrong.plants].forEach((p) => wrong.say(p, { t: 'point', id: p === wrong.homes[3] ? wrong.homes[1].id : wrong.homes[3].id }));
+  wrong.say(wrong.guards[0], { t: 'inspect', id: wrong.homes[3].id });
+  assert.equal(wrong.pub().cards.hunt.stage, 'point', 'nothing found: everybody can point again');
+  [...wrong.homes, ...wrong.plants].forEach((p) => wrong.say(p, { t: 'point', id: p === wrong.homes[0] ? wrong.homes[1].id : wrong.homes[0].id }));
+  assert.equal(wrong.pub().cards.hunt.stage, 'verdict');
+  assert.ok(wrong.cards.caught(wrong.homes[0].id), 'by the class');
+});
+await check('a Guardian who inspects in the last second does not take the time of the class away: 12 seconds more', () => {
+  const t = hunt({ hunts: 1 });
+  t.wait(CARDS.huntMs - 900);
+  t.say(t.guards[0], { t: 'inspect', id: t.homes[3].id });
+  assert.equal(t.g.deadline - t.now, CARDS.classMs);
+  t.say(t.homes[1], { t: 'point', id: t.homes[0].id });
+  assert.ok(t.g.deadline - t.now <= CARDS.classMs, 'a finger does not make it longer');
+  t.wait(CARDS.classMs + 300);
+  assert.equal(t.pub().cards.hunt.stage, 'verdict');
+});
+await check('later hunts: 40 seconds, and then the verdict waits for the host', () => {
   const t = hunt({ hunts: 1 });
   assert.equal(t.g.deadline - t.now, CARDS.huntMs);
   t.wait(CARDS.huntMs - 300);
@@ -354,15 +489,6 @@ await check('a Guardian first sees who the others point at: 12 seconds, or until
   late.wait(CARDS.listenMs + 300);
   assert.equal(late.say(late.guards[0], { t: 'inspect', id: late.homes[0].id }), null);
 });
-await check('nobody can point at somebody who is inspected already: that money would be too easy', () => {
-  const t = hunt({ homes: 18, producers: 9, seed: 6 });
-  t.wait(CARDS.listenMs + 300);
-  assert.equal(t.cards.picksLeft(t.cards.guards[0]), 2);
-  assert.equal(t.say(t.guards[0], { t: 'inspect', id: t.homes[0].id }), null);
-  assert.equal(t.pub().cards.hunt.stage, 'point');
-  assert.match(t.say(t.homes[1], { t: 'point', id: t.homes[0].id }), /inspected already/);
-  assert.equal(t.say(t.homes[1], { t: 'point', id: t.homes[2].id }), null);
-});
 await check('robot Guardians wait for the people, and the host can always end the hunt: then they inspect at once', () => {
   const t = hunt({ guardians: 0 });
   t.wait(CARDS.huntMs - 600);
@@ -373,6 +499,7 @@ await check('robot Guardians wait for the people, and the host can always end th
   const slow = hunt({ guardians: 0 });
   slow.wait(CARDS.huntMs + 600);
   assert.equal(slow.cards.picks.length, 1, 'without a clock they do not wait for ever');
+  assert.equal(slow.pub().cards.hunt.stage, 'point', 'but the class can still point, until the host ends it');
 });
 await check('the lights go out in the very last round: the dark screen does not take time from the hunt', () => {
   const t = new Table({ homes: 6, producers: 4, seed: 3 }).start(4);
@@ -415,7 +542,16 @@ function simulate(n, dirty, rounds, price, runs = 250) {
       if (round) g.players.forEach((p, i) => (i < dirty || i >= n - 2) && uses(i, danger) && g.c.use(p, true));
       g.c.endRound({ round, price: price(rng) });
     }
-    if (g.c.trickCount) { g.c.startHunt(); while (g.c.stage === 'point' && g.c.robotInspects()); g.c.endHunt(); }
+    if (g.c.trickCount) {
+      const point = () => g.players.forEach((p) => { // most people follow the tips, some have their own idea, and some do nothing
+        const list = rng.shuffle(g.c.suspects().filter((s) => s.id !== p.id && !g.c.picks.some((x) => x.id === s.id))).sort((x, y) => y.tips - x.tips);
+        if (!g.c.points.has(p.id) && list.length && rng() < 0.85) g.c.point(p, (rng() < 0.65 ? list[0] : rng.pick(list.slice(0, 5))).id);
+      });
+      g.c.startHunt();
+      point();
+      while (g.c.robotInspects()) point();
+      g.c.endHunt();
+    }
     sum.dirty += total(g.players.slice(0, dirty).map((p) => eur(g.c, p))) / dirty / runs;
     sum.fair += total(g.players.slice(dirty, n - 2).map((p) => eur(g.c, p))) / (n - 2 - dirty) / runs;
     sum.always += eur(g.c, g.players[n - 1]) / runs;

@@ -147,11 +147,39 @@ await check('without gas the town has to import, and everybody pays the import p
   assert.ok(mk.stacks[3].import > 0);
 });
 await check('robot producers offer exactly what is needed, also when the homes change their plans', () => {
-  const t = plan(5, { producers: 0 });
-  for (const m of [sched(2, 2, 1), sched(3, 3, 0), sched(1, 0, 2, [0, 0, 0, -1])]) {
-    t.homes.forEach((p) => t.say(p, m));
-    const mk = t.pub().market;
-    assert.ok(mk.stacks.every((x) => x.import === 0 && x.gas.acc === x.gas.off), JSON.stringify(mk.stacks));
+  for (const producers of [0, 1]) { // only robots, and robots next to one person who takes the equal share
+    const t = plan(5, { homes: 13, producers });
+    for (const m of [sched(2, 2, 1), sched(3, 3, 0), sched(1, 0, 2, [0, 0, 0, -1])]) {
+      t.homes.forEach((p) => t.say(p, m));
+      t.plants.forEach((p) => t.say(p, { t: 'autofit' }));
+      const mk = t.pub().market;
+      assert.ok(mk.stacks.every((x) => x.import === 0 && x.gas.acc === x.gas.off), JSON.stringify(mk.stacks));
+    }
+  }
+});
+await check('a brick that is left over does not always go to who joined first: after two days everybody sold about the same', () => {
+  for (const [homes, producers] of [[8, 4], [12, 6], [18, 9]]) {
+    const sold = Array(producers).fill(0);
+    const points = Array(producers).fill(0);
+    for (const seed of [1, 2, 3, 4]) {
+      const t = plan(seed, { homes, producers });
+      for (const day of [0, 1]) {
+        t.homes.forEach((p, i) => t.say(p, sched((seed + i) % 4, (i + 2) % 4, 1))); // every game needs other amounts of gas
+        t.plants.forEach((p) => t.say(p, { t: 'autofit' }));
+        t.next();
+        t.plants.forEach((p, i) => { sold[i] += total(t.g.L.days[day].market.acc[p.id].gas); });
+        if (!day) t.next();
+      }
+      const gas = t.plants.map((p) => total(t.g.L.days.map((d) => total(d.market.acc[p.id].gas))));
+      assert.ok(Math.max(...gas) - Math.min(...gas) <= 3, `one game: ${gas}`);
+      t.to('RESULTS');
+      t.plants.forEach((p, i) => { points[i] += t.g.L.results[p.id].points / 4; });
+    }
+    const half = Math.floor(producers / 2);
+    const early = total(sold.slice(0, half)) / half;
+    const late = total(sold.slice(-half)) / half;
+    assert.ok(Math.abs(early - late) <= 2, `gas in four games, in the order of joining: ${sold}`);
+    assert.ok(Math.min(...points) >= 80, `points, in the order of joining: ${points}`);
   }
 });
 
