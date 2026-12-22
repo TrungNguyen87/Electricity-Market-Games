@@ -39,7 +39,7 @@ function choose(p, { pub, me, ui }) {
   const sheet = !!(ui.cards && ui.cards.open);
   if (ui.dark) return '.cd-dark'; // "lights out": a tap closes it
   if (cards) {
-    if (cards.open && !cards.chosen) return ['CLEARING', 'BRIEF'].includes(pub.phase) || sheet ? on('card:pick', { card: p.card }) : on('card:toggle');
+    if (cards.open && !cards.chosen) return sheet ? on('card:pick', { card: p.card }) : on('card:toggle');
     if (cards.canUse && !cards.armed && cards.card !== 'fair' && !(me.role === 'GUARDIAN')) return sheet ? on('card:use') : on('card:toggle');
     if (sheet) return '.cd-sheet ' + on('card:close');
     const { hunt } = pub.cards;
@@ -71,6 +71,7 @@ function choose(p, { pub, me, ui }) {
   if (!now || !day) return null;
   if (pub.phase === 'LIVE' && now.dir) {
     if (now.stage === 'own' && me.role === 'PRODUCER' && day.n === null) return on('l2:choose', { n: p.name === 'Bram' ? 0 : 1 });
+    if (now.stage === 'own' && day.bet && day.bet.can && day.bet.bet === null) return on('l2:bet', { price: p.name === 'Sanne' ? 0 : now.prices[1] });
     if (now.stage === 'help' && me.role === 'HOUSEHOLD' && !day.helped && now.price >= day.tag) return on('l2:help');
     if (now.stage === 'help' && day.onDuty && now.left > now.helps.length && !now.atLimit && ui.now - now.priceAt > 2600) return on('l2:price');
   }

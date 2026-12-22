@@ -59,9 +59,9 @@ await check('one trick: the cheat earns it, and all other players pay it togethe
 });
 await check('as many tricks as the grid can take is fine; one more and the lights go out: no trick pays, and everybody loses €100', () => {
   const g = group(14);
-  assert.equal(cheat(g, g.c.limit, 120).collapse, false);
+  assert.equal(cheat(g, g.c.limit, 120).dark, null);
   const r = cheat(g, g.c.limit + 1, 120);
-  assert.deepEqual([r.collapse, r.dark, r.worth], [true, true, 0]);
+  assert.deepEqual([r.dark, r.worth], ['tricks', 0]);
   assert.equal(line(g.c, g.players[0], 'tricks'), 120, 'only the first round paid');
   assert.ok(g.all.every((a) => line(g.c, a, 'dark') === -LIGHTS_OUT));
   assert.ok(g.log.some((x) => /LIGHTS OUT/.test(x[2])));
@@ -85,10 +85,32 @@ await check('a blackout that nobody caused with a trick also counts: tricks brin
   g.c.choose(g.players[9], 'generator');
   g.c.endRound({ round: 0, price: 100 });
   g.c.use(g.players[9], true);
-  const r = cheat(g, 1, 100, { dark: true });
-  assert.deepEqual([r.dark, r.collapse, r.worth], [true, false, 0]);
+  const r = cheat(g, 1, 100, { dark: 'power' });
+  assert.deepEqual([r.dark, r.worth, g.c.collapses, g.c.darkCount], ['power', 0, 0, 1]);
   assert.equal(line(g.c, g.players[9], 'runs'), CARDS.generatorWin);
   assert.equal(line(g.c, g.players[1], 'dark'), -LIGHTS_OUT);
+});
+await check('the bill and the screens tell why the lights went out: one line for every reason', () => {
+  const g = group(10);
+  cheat(g, g.c.limit + 1);
+  cheat(g, 0, 100, { dark: 'power', missing: 3 });
+  cheat(g, 0, 100, { dark: 'cable', missing: 1 });
+  cheat(g, g.c.limit + 1, 100, { dark: 'power' });
+  const dark = g.c.lines(g.players[9]).filter((l) => l.k === 'dark');
+  assert.deepEqual(dark.map((l) => [l.text, l.eur]), [
+    ['Lights out: too many tricks (2×)', -2 * LIGHTS_OUT], ['Lights out: not enough power', -LIGHTS_OUT], ['Lights out: the cable switched off', -LIGHTS_OUT],
+  ]);
+  assert.deepEqual(g.c.view().rounds.map((r) => [r.dark, r.missing]), [[null, 0], ['tricks', 0], ['power', 3], ['cable', 1], ['tricks', 0]]);
+});
+await check('what the tricks cost somebody who never played one: the share in every trick, and the nights without light', () => {
+  const g = group(11);
+  cheat(g, 2, 100); // two tricks of €100, paid by the eleven others (everybody but the one who played it)
+  assert.equal(g.c.stats().honest, 18);
+  assert.equal(line(g.c, g.players[10], 'others'), -18);
+  cheat(g, g.c.limit + 1);
+  assert.equal(g.c.stats().honest, 18 + LIGHTS_OUT);
+  cheat(g, 0, 100, { dark: 'power' });
+  assert.equal(g.c.stats().honest, 18 + LIGHTS_OUT, 'a real shortage is nobody’s trick');
 });
 await check('nobody played dirty: €50 for everybody', () => {
   const g = group(8);
@@ -309,7 +331,7 @@ await check('the lights go out in the very last round: the dark screen does not 
   while (t.day.round < 2) t.next();
   people.forEach((p) => assert.equal(t.say(p, { t: 'use', on: true }), null));
   t.to('HUNT');
-  assert.ok(t.cards.rounds[t.cards.rounds.length - 1].collapse);
+  assert.equal(t.cards.rounds[t.cards.rounds.length - 1].dark, 'tricks');
   assert.equal(t.g.deadline - t.now, CARDS.huntMs + CARDS.darkMs);
 });
 await check('with the cards switched off nothing of all this exists', () => {

@@ -205,6 +205,8 @@
   const ribbon = (text, tone) => `<div class="cm-ribbon-wrap"><div class="cm-ribbon cm-ribbon-${tone || 'red'}">${esc(text)}</div></div>`;
   const toyArt = (role, size) => `<span class="cm-toyart ${size || ''}" style="--rc:${rcol(role)}">${svgUse(ROLE_TOY[role] || 'house')}</span>`;
   const meepleOf = (role, size, extra) => art('meeple', rcol(role), Object.assign({ size: size || 'm', shadow: true }, extra || {}));
+  /** Under every bill: what are these euros for? `first` = a sentence in front of it. */
+  const moneyNote = (first = '') => `<p class="cm-moneynote">${first}These euros decide your <b>points</b>. Your bank 🏦 changes when the level is over.</p>`;
   const waiting = (text) => `<p class="cm-sign cm-wait" role="status"><span class="cm-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(text)}</span></p>`;
   const players = (pub) => (pub.players || []).filter((p) => !p.pending);
 
@@ -262,11 +264,8 @@
     const k = me.role;
     const lvl = pub.level || 0;
     const running = lvl > 0 && pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
-    // The big coin is your bank: that is what the game is about. What a level brought so far is small: at the end it becomes points, and the
-    // points become money. Level 1 is about a bill, the screen itself shows it.
+    // The only money up here is your bank: that is what the game is about. The euros of a level become points, and they are on the page itself.
     const bank = Math.round(me.bank == null ? GL.MONEY.start : me.bank);
-    const market = running && lvl > 1 && !me.pending && ['LIVE', 'TRADE', 'CABLE'].includes(pub.phase) && me.net != null;
-    const net = Math.round(me.net || 0);
     const secs = GL.secsLeft(pub);
     const muted = !!(GL.sfx && GL.sfx.muted);
     const reg = lvl === 4 && running && me.day && me.day.side;
@@ -279,7 +278,7 @@
       <span class="cm-av" role="img" aria-label="${esc(me.name)}, ${esc(roleOf(k).name)}" style="--rc:${rcol(k)}"><span class="cm-av-disc">${meepleOf(k, 'm', { shadow: false })}</span>${svgUse(ROLE_TOY[k] || 'house', 'cm-av-toy')}<i class="cm-dot" aria-hidden="true"></i></span>
       <div class="cm-name"><b class="who" title="${esc(me.name)}">${esc(me.name)}</b><span class="cm-role-w">${esc(ROLE_SHORT[k] || '')}</span>${reg ? `<span class="cm-reg cm-reg-${reg === 'E' ? 'e' : 'w'}">${svgUse(reg === 'E' ? 'east' : 'west')}<span class="cm-reg-t">${reg === 'E' ? 'East' : 'West'}</span></span>` : ''}</div>
       <div class="wallet cm-wallet" role="group" aria-label="Your bank: ${esc(GL.eur(bank))}"><span class="cm-net" data-v="${bank}">${art('coin', GL.eur(bank), { kind: bank < 0 ? 'minus' : 'plain', size: 'm' })}</span></div>
-      <div class="cm-row2"><span class="cm-pill" aria-label="${esc(running ? `Level ${lvl}, ${phaseName}` : phaseName)}">${tab}<span class="cm-ph">${esc(phaseName)}</span></span>${tmr}${market ? `<span class="cm-total" role="group" aria-label="In this level ${esc(signed(net))}">${svgUse('coins', 'cm-total-ic')}<b>${esc(net ? signed(net) : '€0')}</b></span>` : ''}</div>
+      <div class="cm-row2"><span class="cm-pill" aria-label="${esc(running ? `Level ${lvl}, ${phaseName}` : phaseName)}">${tab}<span class="cm-ph">${esc(phaseName)}</span></span>${tmr}</div>
       <button type="button" class="cm-help" data-act="tut:open" aria-label="Open the guide of your role">?</button>
       <button class="cm-snd${muted ? ' is-muted' : ''}" data-act="common:sound" aria-label="${muted ? 'Sound is off. Tap to turn it on' : 'Sound is on. Tap to mute'}">${svgUse(muted ? 'sndoff' : 'sndon')}</button>
       <div class="gl-sr" role="status" aria-live="polite">${esc(summaryText(ctx))}</div>
@@ -379,7 +378,6 @@
         ${track(pub.level)}
       </article>
       ${art('panel', mission, { cls: 'cm-mission', title: 'Your mission' })}
-      ${GL.views.cards.choose(ctx)}
       ${art('panel', GL.parts.who(pub.level), { cls: 'cm-extra', title: 'Who does what?' })}
       ${art('panel', GL.parts.when(pub.level), { cls: 'cm-extra', title: 'When in real life?' })}
       ${waiting('Waiting for the host to start the level…')}`
@@ -652,6 +650,6 @@
     setTimeout(ctx.rerender, Math.max(0, at - GL.now()) + 30);
   };
 
-  GL.kit = { screen, ribbon, svgUse, waiting, later, coin, eurCoin, toyArt, meepleOf, ordinal, track };
+  GL.kit = { screen, ribbon, svgUse, waiting, moneyNote, later, coin, eurCoin, toyArt, meepleOf, ordinal, track };
   GL.views.common = Object.assign(GL.views.common || {}, { join, lobby, brief, pending, results, final, header, coach, paused });
 })();

@@ -71,13 +71,14 @@ button.pt-day { touch-action: manipulation; }
 .pt-ladder li.is-next { opacity: .72; }
 .pt-ladder li.is-alone { box-shadow: 0 0 0 2.5px #ff9a6a, inset 0 0 0 1.5px rgba(243, 220, 142, .4); }
 .pt-ladder em { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); padding: 1px 7px; border-radius: 999px; font-style: normal; font-size: .875rem; line-height: 1.25; font-weight: 900; white-space: nowrap; color: #fff; background: #b8232e; box-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
-.pt-ladder li.is-mine { margin-bottom: 8px; }
+.pt-ladder li.is-mine { margin-bottom: 8px; padding-bottom: 15px; }
 .pt-ladder.is-big { gap: 12px; } .pt-ladder.is-big li { min-height: calc(104px + var(--n) * 22px); padding: 12px 6px 10px; gap: 7px; border-radius: 16px 16px 6px 6px; }
 .pt-ladder.is-big b { font-size: 1.8rem; } .pt-ladder.is-big small { font-size: 1.05rem; } .pt-ladder.is-big .pt-pips { max-width: 124px; gap: 4px; } .pt-ladder.is-big .pt-pips i { width: 17px; height: 17px; border-radius: 5px; }
 
 /* ---------- 5. the cable between East and West ------------------------------------------------------------------ */
 .pt-cable { position: relative; overflow: hidden; aspect-ratio: 320 / 128; border-radius: 16px; color: #fff; border: 3px solid transparent; background: linear-gradient(#14203a, #14203a) padding-box, var(--brass-frame) border-box; }
 .pt-cable .pt-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pt-cable.is-night { --sky-w: #14214a; --sky-e: #1a2a58; --sun: none; --moon: inline; } /* read by the drawing in js/parts.js */
 .pt-side { position: absolute; top: 6px; display: flex; flex-direction: column; padding: 3px 9px 4px; border-radius: 9px; line-height: 1.15; background: rgba(8, 12, 28, .72); }
 .pt-side.w { left: 6px; } .pt-side.e { right: 6px; text-align: right; }
 .pt-side b { font-size: .9rem; letter-spacing: .08em; } .pt-side small { font-size: .875rem; font-weight: 700; color: #cfe0ff; }
@@ -129,4 +130,5 @@ button.pt-day { touch-action: manipulation; }
 .pt-weather { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 12px; border-radius: 12px; font-size: .95rem; line-height: 1.25; color: var(--gl-panel-ink); background: var(--gl-panel-face); box-shadow: inset 0 0 0 1.5px var(--gl-panel-line); }
 .pt-weather b { font-weight: 900; } .pt-weather span { font-weight: 700; }
 
+@media (max-width: 380px) { .pt-day { padding-inline: 1px; } .pt-day-n, .pt-day-t, .pt-day-b { letter-spacing: -.035em; } .pt-day-t, .pt-day-b { padding-inline: 3px; } }
 @media (prefers-reduced-motion: reduce) { .pt-load, .pt-place .gl-brick { animation: none !important; } .pt-bar > i { transition: none; } }

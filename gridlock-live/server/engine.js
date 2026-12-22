@@ -660,7 +660,7 @@ export class Game {
     L.cards.endRound({ round: L.dayNo, slot: top, price: CARDS.bricks * mk.price[top] });
     this.log('⚖️', 'Market', `day ${L.dayNo + 1} cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info', { kind: 'clear', slot: top, amount: mk.price[top] });
     const imports = sum(mk.stacks.map((x) => x.import));
-    if (imports) this.log('🚢', 'Market', `${imports} ${imports === 1 ? 'brick' : 'bricks'} had to be imported at €${COST.import}: not enough gas was offered!`, 'warn', { kind: 'clear', slot: mk.stacks.findIndex((x) => x.import > 0), amount: imports });
+    if (imports) this.log('🚢', 'Market', `${imports} ${imports === 1 ? 'brick' : 'bricks'} came from abroad, for €${COST.import} each: not enough gas was offered!`, 'warn', { kind: 'clear', slot: mk.stacks.findIndex((x) => x.import > 0), amount: imports });
   }
 
   /** Grid fee for one home: the Guardian's flag makes every brick in that part of the day more expensive. */
@@ -681,11 +681,11 @@ export class Game {
 
   /**
    * A new plan for one home. The last change always counts: when the battery cannot do everything any more, it does less in another part
-   * of the day. Too much at once trips the fuse and keeps the previous safe plan.
+   * of the day. Too much at once: the fuse switches the power off, and the previous safe plan stays.
    */
   setSched(a, sched) {
     if (this.phase !== 'PLAN' || a.role !== 'HOUSEHOLD') return 'Not now';
-    if (a.fuseTrip) return 'Reset the main switch before changing your plan';
+    if (a.fuseTrip) return 'First switch the power on again';
     if (!sched || typeof sched !== 'object') return 'Not a valid plan';
     const ev = (Array.isArray(sched.ev) ? sched.ev : []).map((x) => (x === null ? null : clamp(int(x, 0), 0, 3)));
     if (ev.length !== 2) return 'The car needs two charging bricks';
@@ -702,9 +702,9 @@ export class Game {
       a.fuseTrip = { slot, attempt: plan.attempt[slot] };
       a.hems.on = false;
       a.fuseTrips = (a.fuseTrips || 0) + 1;
-      this.log('⚡', a.name, `tripped the fuse in the ${SLOT_NAMES[slot]} (${plan.attempt[slot]} of ${FUSE_MAX} bricks); the last change was cancelled`, 'warn', { kind: 'fuse', slot, amount: 1 });
+      this.log('⚡', a.name, `wanted ${plan.attempt[slot]} bricks at once in the ${SLOT_NAMES[slot]}: the fuse switched the power off`, 'warn', { kind: 'fuse', slot, amount: 1 });
       this.recomputeBotGas();
-      return 'Fuse tripped! Your last change was cancelled. Reset the main switch.';
+      return `Too much at once: your fuse can take ${FUSE_MAX} bricks. Your last change was cancelled.`;
     }
     if (!this.changePlan(a, next)) return 'Too late: this would make power more expensive for everybody';
     if (a.autoAllocated) {
@@ -803,11 +803,12 @@ export class Game {
     if (this.level === 2 || this.level === 3) this.repair[this.level] = repairCost(this.level, L); // last minute or in advance: what does the class pay?
     for (const [id, r] of Object.entries(L.results)) {
       const a = L.actors.get(id);
-      const lines = [{ k: 'pay', icon: '💼', text: `Your work: ${r.points} points`, eur: r.points * BANK.perPoint }];
-      if (L.day && L.day.feeTotal) lines.push({ k: 'fee', icon: '🧾', text: 'Grid fee: everybody pays the help together', eur: -L.day.feeTotal });
+      const lines = [{ k: 'pay', icon: '💼', text: `Your work: ${r.points} points × €${BANK.perPoint}`, eur: r.points * BANK.perPoint }];
+      if (L.day && L.day.bankLines) lines.push(...L.day.bankLines(a));
       lines.push(...L.cards.lines(a));
       r.bank = { lines, eur: sum(lines.map((l) => l.eur)) };
-      r.card = { id: L.cards.card.get(id), tricks: L.cards.tricksOf(id).length, caught: L.cards.caught(id) };
+      // open on the podium only: the card, and for a Guardian who kept quiet about somebody: about whom
+      r.card = { id: L.cards.card.get(id), tricks: L.cards.tricksOf(id).length, caught: L.cards.caught(id), hush: L.cards.picks.filter((x) => x.by === id && x.hush).map((x) => L.cards.actor(x.id).name) };
       const p = this.players.get(id);
       if (p) p.scores[this.level] = { ...r, role: L.actors.get(id).role };
     }

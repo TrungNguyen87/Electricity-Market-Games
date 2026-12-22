@@ -5,7 +5,7 @@
 //   offer   everybody writes a secret price for one brick of help
 //   buy     the Guardian buys pairs, cheapest first, or says "Too expensive!" once
 //   lower   (only then) everybody may lower the offer
-//   test    the power flows: enough pairs, or the cable trips
+//   test    the power flows: enough pairs, or the cable switches itself off (a "trip")
 // There is also a big factory with a contract: it always helps with as many pairs as needed, for a fixed (high) price. So nobody can ask
 // whatever they like, also not in a small class, and a cable never trips because there were no offers.
 // Chosen players get exactly what they asked (pay as bid). The bill goes to everybody as a grid fee. In one of the three rounds one brick
@@ -58,7 +58,8 @@ export class CableDay {
     this.startRound(0, now);
   }
 
-  get practice() {
+  /** The first round waits for the host. */
+  get noClock() {
     return this.handheld && this.round === 0;
   }
 
@@ -112,7 +113,7 @@ export class CableDay {
   setStage(stage, now) {
     this.stage = stage;
     this.stageAt = now;
-    this.stageEnd = this.practice && stage !== 'lower' ? null : now + this.ms[stage];
+    this.stageEnd = this.noClock && stage !== 'lower' ? null : now + this.ms[stage];
   }
 
   /** Offers of one direction, cheapest first; at the same price the earliest offer goes first. */
@@ -161,9 +162,14 @@ export class CableDay {
       this.st.get(a.id).rounds.push({ ...this.job(a), offer: o ? o.price : null, won: pairs.some((p) => p.up && (p.up.id === a.id || p.down.id === a.id)), fee, trip });
     }
     this.rounds.push(this.outcome);
-    this.log(trip ? '💥' : '✅', this.onDuty().name, trip ? `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'}, but ${actual} were needed: the cable tripped` : `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'} for €${cost.toLocaleString('en-US')}: the cable holds`, trip ? 'bad' : 'good', { kind: trip ? 'burst' : 'restore', slot, amount: cost });
+    this.log(trip ? '💥' : '✅', this.onDuty().name, trip ? `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'}, but ${actual} were needed: the cable switched itself off` : `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'} for €${cost.toLocaleString('en-US')}: the cable holds`, trip ? 'bad' : 'good', { kind: trip ? 'burst' : 'restore', slot, amount: cost });
     this.setStage('test', now);
-    this.onRound({ round: this.round, slot, price: pairs.length ? cost / pairs.length : 0, dark: trip });
+    this.onRound({ round: this.round, slot, price: pairs.length ? cost / pairs.length : 0, dark: trip ? 'cable' : null, missing: Math.max(0, actual - pairs.length) });
+  }
+
+  /** Extra lines for the bank: the help is paid by all users of the grid together. */
+  bankLines() {
+    return this.feeTotal ? [{ k: 'fee', icon: '🧾', text: 'Grid fee: everybody pays the help together', eur: -this.feeTotal }] : [];
   }
 
   // ───────────── time ─────────────
@@ -299,7 +305,7 @@ export class CableDay {
     const open = this.stage !== 'offer'; // the envelopes stay closed until the Guardian buys
     const show = ({ id, name, role, price }) => ({ id, name, role, price });
     return {
-      kind: 'cable', round: this.round, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, practice: this.practice, slot: r.slot, from: r.from, to: r.from === 'E' ? 'W' : 'E', why: r.why, need: this.need, risk: this.risk(),
+      kind: 'cable', round: this.round, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, noClock: this.noClock, slot: r.slot, from: r.from, to: r.from === 'E' ? 'W' : 'E', why: r.why, need: this.need, risk: this.risk(),
       ready: this.players.filter((a) => this.offers.has(a.id)).map((a) => a.id), sides: this.players.map((a) => ({ id: a.id, name: a.name, role: a.role, human: a.human, side: this.side.get(a.id) })),
       up: open ? this.list('up').map(show) : null, down: open ? this.list('down').map(show) : null, wish: this.buyWish, shoutLeft: this.shoutLeft, shouted: this.shouted, outcome: this.outcome, duty: { id: g.id, name: g.name, human: g.human },
       rounds: this.rounds.map(({ round, slot, from, need, actual, bought, contract, cost, fee, trip, spare }) => ({ round, slot, from, need, actual, bought, contract, cost, fee, trip, spare })), contract: L4.contract, tripCost: L4.trip, trips: this.trips,

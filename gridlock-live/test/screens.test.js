@@ -29,7 +29,7 @@ async function monkeys({ homes, producers, guardians, seed }) {
   t.start(1);
   for (let n = 0; t.g.phase !== 'FINAL'; n++) {
     assert.ok(n < 4000, `stuck in ${t.g.phase}`);
-    if ((['BRIEF', 'RESULTS'].includes(t.g.phase) && rng() < 0.15) || (t.g.L.day && t.g.L.day.practice && rng() < 0.1)) t.next();
+    if ((['BRIEF', 'RESULTS'].includes(t.g.phase) && rng() < 0.15) || (t.g.L.day && t.g.L.day.noClock && rng() < 0.1)) t.next();
     t.wait(900 + rng() * 2100);
     const at = `L${t.g.level} ${t.g.phase}`;
     let pub = t.pub();
@@ -79,11 +79,11 @@ await check('every screen is complete: no "undefined", no broken html, no crash,
   assert.deepEqual([...wrong].slice(0, 8), []);
 });
 await check('a button never asks for something that is not possible: only the rules of the game say no', () => {
-  const rules = /^Fuse tripped|^Too late: this would|^Somebody was faster|^Somebody was there already/;
+  const rules = /^Too much at once: your fuse|^Too late: this would|^Somebody was faster|^Somebody was there already/;
   assert.deepEqual([...refused].filter(([no]) => !rules.test(no)), []);
 });
 await check('every action of the phone has a button somewhere', () => {
-  const rare = new Set(['join', 'house:swipe', 'tut:gas', 'tut:stage', 'l4:shout', 'l2:price', 'tut:flag', 'coachoff', 'unlock']); // too rare for random fingers
+  const rare = new Set(['join', 'house:swipe', 'tut:move', 'tut:gas', 'tut:stage', 'tut:flag', 'l4:shout', 'l2:price', 'coachoff', 'unlock']); // too rare for random fingers (the toys of the guide: see below)
   assert.deepEqual([...acts].filter((a) => !tapped.has(a) && !rare.has(a)), []);
 });
 
@@ -133,6 +133,31 @@ await check('the lobby, a late player, and a pause', () => {
   t.g.pause(true, t.now);
   both(t.homes[0]);
   assert.match(phone.html, /[Pp]aused/);
+});
+await check('the guide on the phone: every tab, and the toy of every role can be solved', () => {
+  const t = new Table({ homes: 1, producers: 1, guardians: 1, seed: 4 }).start(1).to('PLAN');
+  const play = {
+    HOUSEHOLD: [['tut:move', { i: 0 }], ['tut:move', { i: 0 }], ['tut:move', { i: 1 }], ['tut:move', { i: 1 }], ['tut:move', { i: 1 }], ['tut:move', { i: 2 }]], // both car bricks to the Afternoon, the laundry to the Night
+    PRODUCER: [...Array(3).fill(['tut:gas', { d: 1 }]), ['tut:stage', {}], ['tut:gas', { d: -1 }]],
+    GUARDIAN: [['tut:flag', { slot: 0 }], ['tut:flag', { slot: 3 }], ['tut:flag', { slot: 2 }], ['tut:flag', { slot: 0 }]],
+  };
+  for (const p of [t.homes[0], t.plants[0], t.guards[0]]) {
+    const phone = new Phone();
+    phone.show(t.pub(), t.me(p));
+    const tap = (act, data = {}) => {
+      const b = phone.buttons().find((x) => x.act === act && Object.entries(data).every(([k, v]) => x.data[k] === String(v)));
+      assert.ok(b, `${p.role}: no button ${act} ${JSON.stringify(data)}`);
+      phone.errors.length = 0;
+      assert.deepEqual(phone.tap(b), [], 'the guide never sends anything to the game');
+      assert.deepEqual([...phone.errors, ...problems(phone.html, phone.acts)], []);
+    };
+    tap('tut:open');
+    for (const tab of ['money', 'who', 'goal', 'try']) tap('tut:tab', { tab });
+    for (const [act, data] of play[p.role]) tap(act, data);
+    assert.match(phone.html, /tut-say is-good/, `${p.role}: the toy is solved`);
+    tap('tut:close');
+    assert.doesNotMatch(phone.html, /tut-card/);
+  }
 });
 await check('a phone that is not in a room yet shows the join form', () => {
   const phone = new Phone();

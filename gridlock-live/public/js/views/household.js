@@ -25,7 +25,7 @@
     if (p <= 0) return { k: 'solar', color: '#ffd23a', word: 'sun power' };
     if (p <= 10) return { k: 'wind', color: '#2dd4bf', word: 'wind power' };
     if (p < 100) return { k: 'gas', color: '#ff9f1c', word: 'gas power' };
-    return { k: 'import', color: '#ff4d5e', word: 'imported power' };
+    return { k: 'import', color: '#ff4d5e', word: 'power from abroad' };
   }
 
   const sameSched = (a, b) => {
@@ -70,10 +70,9 @@
     const s = m.slot;
     const g = m.grid[s];
     let t = `${SLOT_NAME[s]}: ` + (g === 0 ? 'no bricks from the street' : `${g} ${plural(g, 'brick', 'bricks')} from the street at ${eur(m.price[s])}${m.flag === s ? ` + ${eur(m.fee)} for the flag` : ''}`);
-    if (m.tripped) return 'Fuse tripped: power is off. Reset the main switch to restore your previous plan.';
     if (m.left[s] > 0) return `${t}. Room for ${m.left[s]} more cheap ${plural(m.left[s], 'brick', 'bricks')}.`;
     if (m.left[s] === 0) return `${t}. Full: one more brick makes it ${eur(GL.COST.gas)} for everybody!`;
-    return `${t}. ${m.price[s] > GL.COST.gas ? 'Not enough gas is ready, so power has to be imported.' : 'Sun and wind are used up, so gas sets the price.'}`;
+    return `${t}. ${m.price[s] > GL.COST.gas ? 'Not enough gas is offered yet, so power comes from abroad.' : 'Sun and wind are used up, so gas sets the price.'}`;
   }
 
   // ───────────────────────────── slot tabs ─────────────────────────────
@@ -93,7 +92,7 @@
   /** How many cheap places are left in this part of the day? It is a race: when it is full, the next brick needs gas. */
   function placesLeft(m, s) {
     const n = m.left[s];
-    return n > 0 ? ['free', `${n} left`, `${n} cheap ${plural(n, 'brick', 'bricks')} left`] : n === 0 ? ['full', 'full', `full: one more brick makes it ${eur(GL.COST.gas)}`] : m.price[s] > GL.COST.gas ? ['gas', 'import', 'not enough gas, so power is imported'] : ['gas', 'gas', 'gas sets the price'];
+    return n > 0 ? ['free', `${n} left`, `${n} cheap ${plural(n, 'brick', 'bricks')} left`] : n === 0 ? ['full', 'full', `full: one more brick makes it ${eur(GL.COST.gas)}`] : m.price[s] > GL.COST.gas ? ['gas', 'abroad', 'not enough gas, so power comes from abroad'] : ['gas', 'gas', 'gas sets the price'];
   }
   function tab(m, s) {
     const sel = s === m.slot;
@@ -101,7 +100,7 @@
     const g = m.grid[s];
     const over = m.over[s];
     const [kind, word, long] = placesLeft(m, s);
-    const label = `${SLOT_NAME[s]}, price ${eur(m.price[s])}, ${long}, ${g} of ${m.fuse} bricks${over ? ', fuse tripped' : ''}${m.flag === s ? `, red flag: ${eur(m.fee)} extra per brick` : ''}${m.sun[s] ? ', sun power on the street' : ''}`;
+    const label = `${SLOT_NAME[s]}, price ${eur(m.price[s])}, ${long}, ${g} of ${m.fuse} bricks${over ? ', too much at once' : ''}${m.flag === s ? `, red flag: ${eur(m.fee)} extra per brick` : ''}${m.sun[s] ? ', sun power on the street' : ''}`;
     return `<button type="button" role="tab" id="house-tab-${s}" aria-selected="${sel}" aria-controls="house-panel" tabindex="${sel ? 0 : -1}" class="house-tab sk-${s}${sel ? ' is-sel' : ''}${over ? ' is-over' : ''}" data-key="tab${s}" data-act="house:slot" data-slot="${s}" aria-label="${esc(label)}">
       <svg class="ht-art" viewBox="194 0 66 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gl-sky-${s}" width="300" height="60"/></svg>
       <span class="ht-name"><svg class="ht-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${sk.ic}"/></svg><b>${SLOT_NAME[s]}</b></span>
@@ -271,11 +270,10 @@
       <g class="hs-sparks" fill="#fff6a0"><path d="M240 60l2-6 2 6 6 2-6 2-2 6-2-6-6-2z"/><path d="M286 88l1.6-5 1.6 5 5 1.6-5 1.6-1.6 5-1.6-5-5-1.6z"/><path d="M212 40l1.4-4 1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4z"/><path d="M318 108l1.4-4 1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4z"/></g></g>`;
   }
 
-  function heatPumpHtml(m) {
-    const boost = m.sched.laundry === m.slot;
-    return `<g class="hs-hp${boost ? ' boost' : ''}"><rect x="128" y="72" width="62" height="52" rx="6" fill="#eef1f5" stroke="${OUT}" stroke-width="3"/><rect x="134" y="78" width="50" height="40" rx="4" fill="#cfd6df" stroke="#8a93a0" stroke-width="1.5"/>
+  function heatPumpHtml() {
+    return `<g class="hs-hp"><rect x="128" y="72" width="62" height="52" rx="6" fill="#eef1f5" stroke="${OUT}" stroke-width="3"/><rect x="134" y="78" width="50" height="40" rx="4" fill="#cfd6df" stroke="#8a93a0" stroke-width="1.5"/>
       <circle cx="159" cy="98" r="17" fill="#6d7684" stroke="${OUT}" stroke-width="2"/>
-      <g class="hs-fan ${boost ? 'fast' : 'slow'}"><path d="M159 98L159 82Q166 86 164 94ZM159 98L175 98Q171 105 163 102ZM159 98L159 114Q152 110 154 102ZM159 98L143 98Q147 91 155 94Z" fill="#dfe6ee" stroke="#3a4250" stroke-width="1"/></g><circle cx="159" cy="98" r="3.2" fill="#3a4250"/>
+      <g class="hs-fan"><path d="M159 98L159 82Q166 86 164 94ZM159 98L175 98Q171 105 163 102ZM159 98L159 114Q152 110 154 102ZM159 98L143 98Q147 91 155 94Z" fill="#dfe6ee" stroke="#3a4250" stroke-width="1"/></g><circle cx="159" cy="98" r="3.2" fill="#3a4250"/>
       <rect x="176" y="112" width="8" height="5" rx="1" fill="#4aa8ff"/></g>
       <g class="hs-hum" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"><path d="M198 84q6-4 0-8M204 90q8-6 0-12"/></g>`;
   }
@@ -293,8 +291,8 @@
     return `<svg class="house-svg" viewBox="0 0 390 466" role="img" aria-label="Cutaway of your home. ${esc(summaryText(m))}" focusable="false"
         data-slot="${s}" data-bat="${bat}" data-ev="${chargingEv ? 1 : 0}" data-wash="${washing ? 1 : 0}" data-shed="${m.tripped ? 1 : 0}" style="--wire:${t.color};--spd:${spd}">${DEFS}${BACK}
       <g class="hs-bars"><rect class="hs-bar b2${after >= 2 ? ' on' : ''}" x="209" y="322" width="32" height="10" rx="2.5"/><rect class="hs-bar b1${after >= 1 ? ' on' : ''}" x="209" y="336" width="32" height="10" rx="2.5"/></g>
-      ${heatPumpHtml(m)}
-      ${wire('base', g > 0)}${wire('hp', !m.tripped && washing)}${wire('wash', !m.tripped && washing)}${wire('bat', !m.tripped && bat !== 0, bat < 0 ? 'dis' : '')}${wire('evf', !m.tripped && chargingEv)}${wire('evc', !m.tripped && chargingEv)}${wire('pv', !m.tripped && m.sun[s], 'solar')}
+      ${heatPumpHtml()}
+      ${wire('base', g > 0)}${wire('hp', !m.tripped && g > 0)}${wire('wash', !m.tripped && washing)}${wire('bat', !m.tripped && bat !== 0, bat < 0 ? 'dis' : '')}${wire('evf', !m.tripped && chargingEv)}${wire('evc', !m.tripped && chargingEv)}${wire('pv', !m.tripped && m.sun[s], 'solar')}
       ${pvHtml(m)}
       ${carHtml(m)}
       <g class="hs-trip-dark" aria-hidden="true">
@@ -332,17 +330,17 @@
     const batLabel = `Battery: ${m.soc[s]} of ${SOC_CAP} bricks after the ${slotWord}.`;
     const homeLabel = 'Home: kitchen, lights and heat pump always use 1 brick.';
     const pvLabel = m.sun[s] ? `Roof panels: sun power is on the street in the ${slotWord}.` : `Roof panels: no sun power on the street in the ${slotWord}.`;
-    const hpLabel = washing ? 'Heat pump: running a boost with the laundry.' : 'Heat pump: humming along, no boost.';
+    const hpLabel = 'Heat pump: keeps your home warm, a part of the 1 brick that your home always uses.';
     let h = '';
     h += node('pv', 'house:tip', 268, 83, 70, 52, pvLabel, m.sun[s] ? 'on' : '', '', ' data-tip="pv"');
-    h += node('hp', 'house:tip', 160, 98, 70, 60, hpLabel, washing ? 'on' : '', '', ' data-tip="hp"');
+    h += node('hp', 'house:tip', 160, 98, 70, 60, hpLabel, 'on', '', ' data-tip="hp"');
     h += node('home', 'house:tip', 184, 202, 120, 60, homeLabel, 'on', `<span class="hn-chip">${brick(t.k)}<b>Home 1</b></span>`, ' data-tip="home"');
     h += node('wash', 'house:laundry', 84, 366, 80, 84, lbl, washing ? 'on' : '', `<span class="hn-mark">${washing ? brick(t.k) : ghost}</span>`);
     h += node('bat', 'house:tip', 225, 320, 54, 70, batLabel, '', '', ' data-tip="bat"');
     h += node('ev', 'house:ev', 304, 422, 176, 76, evLabel, evActive ? 'on' : '', `<span class="hn-mark">${evActive ? `${brick(t.k)}${evBricks > 1 ? '<b>×2</b>' : ''}` : ghost}</span>`);
     const gs = m.tripped ? m.me.fuseTrip.attempt : m.grid[s];
     const fz = m.tripped ? 'bad' : gs >= m.fuse ? 'warn' : 'ok';
-    h += node('cable', 'house:meter', 104, 438, 92, 46, `Street cable: ${gs} of ${m.fuse} bricks${m.tripped ? ', fuse tripped' : ''}. Tap to see your Meterkast`, '',
+    h += node('cable', 'house:meter', 104, 438, 92, 46, `Street cable: ${gs} of ${m.fuse} bricks${m.tripped ? ', too much at once' : ''}. Tap to ${m.u.meter ? 'close' : 'open'} your meter box`, '',
       `<span class="hn-fuse ${fz}"><b aria-hidden="true">⚡</b>${gs}/${m.fuse}</span>`);
     return h;
   }
@@ -363,7 +361,7 @@
     const defs = [
       [2, 'Charge 2', '↓', 'Charge the battery by two bricks'],
       [1, 'Charge 1', '↓', 'Charge the battery by one brick'],
-      [0, 'Idle', '–', 'Battery idle'],
+      [0, 'Off', '–', 'Do not use the battery'],
       [-1, 'Use 1', '↑', 'Use one battery brick'],
       [-2, 'Use 2', '↑', 'Use two battery bricks'],
     ];
@@ -372,7 +370,7 @@
       const no = !canBat(m, s, v); // still a button: a tap tells why not
       return `<button type="button" role="radio" aria-checked="${on}"${no ? ' aria-disabled="true"' : ''} class="hr-seg v${v < 0 ? 'n' : v > 0 ? '1' : '0'}${on ? ' is-on' : ''}${no ? ' is-no' : ''}" data-act="house:bat" data-v="${v}" data-key="bat${v}"${dis} aria-label="${esc(aria + (on ? ', selected' : '') + (no ? ', not possible now' : ''))}"><span class="ic" aria-hidden="true">${ic}</span><span>${name}</span></button>`;
     }).join('');
-    const state = now > 0 ? 'Charging' : now < 0 ? 'Powering home' : 'Idle';
+    const state = now > 0 ? 'Charging' : now < 0 ? 'Gives power' : 'Not used here';
     const bricks = [0, 1].map((i) => A().brick(i < after ? 'battery' : 'ghost', { size: 'xs', decorative: true })).join('');
     return `<div class="house-bat-card">
       <div class="hb-top">
@@ -444,47 +442,49 @@
     const g = m.grid[s];
     const t = tier(m.price[s]);
     const bricks = g > 0 ? A().bricks(t.k, g, { size: 'xs', decorative: true }) : A().brick('ghost', { size: 'xs', decorative: true });
-    return `<div class="house-sum${m.tripped ? ' is-bad' : ''}"><span class="hsm-bricks" aria-hidden="true">${bricks}</span><span class="hsm-t" aria-live="polite" aria-atomic="true">${esc(summaryText(m))}${m.sun[s] ? '<span class="gl-sr">. Sun power is on the street</span>' : ''}</span></div>`;
+    return `<div class="house-sum"><span class="hsm-bricks" aria-hidden="true">${bricks}</span><span class="hsm-t" aria-live="polite" aria-atomic="true">${esc(summaryText(m))}${m.sun[s] ? '<span class="gl-sr">. Sun power is on the street</span>' : ''}</span></div>`;
   }
 
-  // ───────────────────────────── Meterkast (art 04) ─────────────────────────────
+  // ───────────────────────────── the meter box (art 04) ─────────────────────────────
   function meterHtml(m) {
     const s = m.slot;
     const off = m.tripped;
     const g = m.grid[s];
     const val = off ? m.me.fuseTrip.attempt : g;
-    const state = off ? 'OVERLOAD' : val >= m.fuse ? 'MAX' : 'SAFE';
+    const state = off ? 'TOO MUCH' : val >= m.fuse ? 'MAX' : 'SAFE';
     const dial = A().dial({
       min: 0, max: 4, value: val,
-      label: off ? 'FUSE TRIPPED!' : 'Grid draw',
+      label: off ? 'You wanted' : 'You use now',
       valueText: `${val}/${m.fuse}`,
-      sublabel: off ? 'OVERLOAD' : state,
+      sublabel: state,
       size: 224,
-      zones: [{ from: 0, to: 2.5, cls: 'ok', label: 'SAFE' }, { from: 2.5, to: 3.5, cls: 'warn', label: 'MAX' }, { from: 3.5, to: 4, cls: 'bad', label: 'OVERLOAD', short: 'OVER' }],
+      zones: [{ from: 0, to: 2.5, cls: 'ok', label: 'SAFE' }, { from: 2.5, to: 3.5, cls: 'warn', label: 'MAX' }, { from: 3.5, to: 4, cls: 'bad', label: 'TOO MUCH', short: 'OVER' }],
       ticks: [0, 1, 2, 3, 4],
     });
     const hasEv = evHere(m, s);
     const wash = m.sched.laundry === s;
     const dis = m.paused;
-    const rk = (o) => A().rocker(Object.assign({ onLabel: 'AAN', offLabel: 'UIT', disabled: dis }, o));
+    const rk = (o) => A().rocker(Object.assign({ onLabel: 'ON', offLabel: 'OFF', disabled: dis }, o));
     const t = tier(m.price[s]);
     const flow = g > 0 ? `${A().bricks(t.k, g, { size: 's', decorative: true })}<span>${g} ${plural(g, 'brick', 'bricks')} at ${eur(m.price[s])}</span>` : `${A().brick('ghost', { size: 's', decorative: true })}<span>No bricks from the street</span>`;
     const inner = `
       <div class="hm-dial">${dial}</div>
       <div class="hm-groups">
-        ${rk({ on: !off, label: 'Hoofd\u00adschakelaar', aria: `Main switch: ${off ? 'tripped, off' : 'on'}`, act: 'house:grp', data: { g: 0 }, cls: 'main' })}
-        ${rk({ on: !off, label: 'Groep 1: Keuken', aria: `Group 1, kitchen: ${off ? 'off' : 'on'}`, act: 'house:grp', data: { g: 1 } })}
-        ${rk({ on: !off && hasEv, label: 'Groep 2: EV Lader', aria: `Group 2, car charger: ${!off && hasEv ? 'on' : 'off'} in the ${SLOT_NAME[s]}`, act: 'house:grp', data: { g: 2 } })}
-        ${rk({ on: !off && wash, label: 'Groep 3: Warmtepomp', aria: `Group 3, heat pump and laundry: ${!off && wash ? 'on' : 'off'} in the ${SLOT_NAME[s]}`, act: 'house:grp', data: { g: 3 } })}
+        ${rk({ on: !off, label: 'Main switch', aria: `Main switch: ${off ? 'off' : 'on'}`, act: 'house:grp', data: { g: 0 }, cls: 'main' })}
+        ${rk({ on: !off, label: 'Group 1: kitchen', aria: `Group 1, kitchen: ${off ? 'off' : 'on'}`, act: 'house:grp', data: { g: 1 } })}
+        ${rk({ on: !off && hasEv, label: 'Group 2: car', aria: `Group 2, car charger: ${!off && hasEv ? 'on' : 'off'} in the ${SLOT_NAME[s]}`, act: 'house:grp', data: { g: 2 } })}
+        ${rk({ on: !off && wash, label: 'Group 3: washing machine', aria: `Group 3, washing machine: ${!off && wash ? 'on' : 'off'} in the ${SLOT_NAME[s]}`, act: 'house:grp', data: { g: 3 } })}
       </div>
-      <div class="hm-cable"><span class="gl-plaque dark s-s">Street cable · Stroomkabel</span><div class="hm-flow"><svg class="hm-wire" viewBox="0 0 120 10" aria-hidden="true" focusable="false"><path class="gl-flow" d="M2 5H118" style="stroke:${t.color};--spd:${Math.max(0.5, g || 0.5)}"/></svg><div class="hm-bricks">${flow}</div></div></div>`;
-    return A().panel(inner, { title: 'Meterkast 3×25 A', cls: `parch house-meter${off ? ' is-tripped' : ''}` });
+      <div class="hm-cable"><span class="gl-plaque dark s-s">Street cable</span><div class="hm-flow"><svg class="hm-wire" viewBox="0 0 120 10" aria-hidden="true" focusable="false"><path class="gl-flow" d="M2 5H118" style="stroke:${t.color};--spd:${Math.max(0.5, g || 0.5)}"/></svg><div class="hm-bricks">${flow}</div></div></div>
+      <button type="button" class="btn hm-close" data-act="house:meter">Close</button>`;
+    return A().panel(inner, { title: 'Your meter box', cls: `parch house-meter${off ? ' is-tripped' : ''}` });
   }
 
-  // fuse tripped: the message stays until the main switch is on again (the one-shot effects fire from the render hook, once)
+  // too much at once: the message stays until the main switch is on again (the one-shot effects fire from the render hook, once)
   function tripHtml(m) {
-    if (m.tripped) return `<div class="house-coach is-bad" role="alert"><span class="hc-ic" aria-hidden="true">⚡</span><div><b>Fuse tripped in the ${esc(SLOT_NAME[m.me.fuseTrip.slot])}!</b> ${m.me.fuseTrip.attempt} bricks at once is too much for your street cable. Your last change is cancelled. <button type="button" class="btn" data-act="house:resetFuse"${m.paused ? ' disabled' : ''}>Reset main switch</button></div></div>`;
-    return '';
+    if (!m.tripped) return '';
+    return `<div class="house-coach is-bad" role="alert"><span class="hc-ic" aria-hidden="true">⚡</span><div><b>Too much at once in the ${esc(SLOT_NAME[m.me.fuseTrip.slot])}!</b> You wanted ${m.me.fuseTrip.attempt} bricks, and your fuse can take ${m.fuse}. So the power in your home went off. Your last change is cancelled.
+      <button type="button" class="btn" data-act="house:resetFuse"${m.paused ? ' disabled' : ''}>Switch the power on again</button></div></div>`;
   }
 
   // ───────────────────────────── HEMS panel (art 04 bottom) ─────────────────────────────
@@ -542,12 +542,16 @@
   function billHtml(m) {
     const { est, habit, saved, badge } = savings(m.me);
     const done = m.locked;
+    const short = [0, 1, 2, 3].filter((s) => m.grid[s] && m.price[s] > GL.COST.gas).map((s) => SLOT_NAME[s]); // not my fault: the producers still have to offer gas
+    const why = m.tripped || !short.length ? '' : `<p class="hb-why">Not enough gas for the ${short.join(' and ')} yet: ${eur(GL.COST.import)} per brick.</p>`;
+    const now = m.tripped ? '<span class="hb-cap">Your fuse is off</span><b class="hb-off">No power</b>'
+      : `<span class="hb-cap">Costs you now <em>· habit ${eur(habit)}</em></span><span class="hb-now">${A().coin(String(est), { size: 'l' })}${badge}</span>`;
     return `<section class="house-bill" aria-label="What your power costs today">
       <div class="hb-row">
-        <div class="hb-main"><span class="hb-cap">Costs you now <em>· habit ${eur(habit)}</em></span><span class="hb-now">${A().coin(String(est), { size: 'l' })}${badge}</span></div>
+        <div class="hb-main">${now}</div>
         <button type="button" class="cm-lock-btn${done ? ' is-done' : ''}" data-act="${done ? 'unlock' : 'lock'}"${m.tripped ? ' disabled' : ''}>${done ? '✅ Done' : '✓ I’m done'}</button>
       </div>
-      <div class="hb-meter" role="img" aria-label="${saved >= 0 ? `${saved} percent cheaper` : `${-saved} percent more expensive`} than the old habit"><i style="width:${Math.max(0, Math.min(100, saved))}%"></i></div>
+      <div class="hb-meter" role="img" aria-label="${saved >= 0 ? `${saved} percent cheaper` : `${-saved} percent more expensive`} than the old habit"><i style="width:${m.tripped ? 0 : Math.max(0, Math.min(100, saved))}%"></i></div>${why}
     </section>`;
   }
 
@@ -564,13 +568,12 @@
     const evOn = evHere(m, s);
     const washOn = m.sched.laundry === s;
     const eff = m.bat[s];
-    const batTxt = eff > 0 ? 'Charging' : eff < 0 ? 'Using' : 'Idle';
-    const gs = m.tripped ? m.me.fuseTrip.attempt : m.grid[s];
+    const batTxt = eff > 0 ? 'Charging' : eff < 0 ? 'Gives' : 'Off';
     return `<div class="house-dock" role="group" aria-label="Quick appliance controls for ${SLOT_NAME[s]}">
-      <button type="button" class="house-dock-btn${evOn ? ' is-on' : ''}" data-act="house:ev"><span>🚗 EV</span><small>${evOn ? 'On' : 'Move'}</small></button>
+      <button type="button" class="house-dock-btn${evOn ? ' is-on' : ''}" data-act="house:ev"><span>🚗 Car</span><small>${evOn ? 'On' : 'Move'}</small></button>
       <button type="button" class="house-dock-btn${washOn ? ' is-on' : ''}" data-act="house:laundry"><span>🧺 Wash</span><small>${washOn ? 'On' : 'Move'}</small></button>
-      <button type="button" class="house-dock-btn${eff !== 0 ? ' is-on' : ''}" data-act="house:batCycle"><span>🔋 Bat</span><small>${batTxt}</small></button>
-      <button type="button" class="house-dock-btn${m.tripped ? ' is-bad' : ''}" data-act="${m.tripped ? 'house:resetFuse' : 'house:meter'}"${m.tripped && m.paused ? ' disabled' : ''}><span>⚡ ${m.tripped ? 'Reset' : 'Fuse'}</span><small>${gs}/${m.fuse}${m.tripped ? '!' : ''}</small></button>
+      <button type="button" class="house-dock-btn${eff !== 0 ? ' is-on' : ''}" data-act="house:batCycle"><span>🔋 Battery</span><small>${batTxt}</small></button>
+      <button type="button" class="house-dock-btn" data-act="house:meter" aria-expanded="${!!m.u.meter}"><span>⚡ Fuse</span><small>${m.grid[s]} of ${m.fuse}</small></button>
     </div>`;
   }
 
@@ -589,18 +592,18 @@
     const auto = m.me.hems.allowed ? hemsHtml(m) : '';
     return `<section class="house" data-slot="${m.slot}" aria-label="Your home">
       ${GL.parts.weather(pub, pub.flag == null ? '' : `<span>🚩 ${esc(SLOTS[pub.flag])} +€${pub.fee} per brick</span>`)}
-      ${pub.quiet ? '<div class="house-quiet" role="status">⏳ Last seconds: only changes that do not make power more expensive for others.</div>' : ''}
+      ${pub.quiet ? '<div class="house-quiet" role="status">⏳ Now you can only make changes that keep the price low.</div>' : ''}
       ${tripHtml(m)}
       ${billHtml(m)}
       ${auto}
       ${loose ? '<div class="house-coach" role="status">Something has no place yet. When the time is up it gets the cheapest safe place.</div>' : me.autoAllocated ? '<div class="house-coach" role="status">Something was placed for you.</div>' : ''}
       ${tabsHtml(m)}
       <div role="tabpanel" id="house-panel" aria-labelledby="house-tab-${m.slot}" class="house-panel">
-        ${summaryHtml(m)}
+        ${m.tripped ? '' : summaryHtml(m)}
         ${stageHtml(m)}
-        ${dockHtml(m)}
+        ${m.tripped ? '' : dockHtml(m)}
+        ${m.u.meter ? meterHtml(m) : ''}
         ${rockerHtml(m)}
-        ${meterHtml(m)}
       </div>
       ${auto ? '' : hemsHtml(m)}
     </section>`;
@@ -624,16 +627,17 @@
       </div>`;
     }).join('');
     const used = -p.bat.filter((x) => x < 0).reduce((a, x) => a + x, 0);
-    const bat = used ? `Your battery gave ${used} ${plural(used, 'brick', 'bricks')} back to your home.` : 'Your battery did nothing. Use it in an expensive part of the day!';
+    const bat = used ? `Your battery gave ${used} ${plural(used, 'brick', 'bricks')} back to your home.` : 'You did not use your battery. It can help in an expensive part of the day!';
     const yesterday = me.past && me.past.length > 1 ? me.past[0] : null;
     const y = yesterday && Math.round(((yesterday.habit - yesterday.bill) / yesterday.habit) * 100);
     const hero = saved > 0 ? ['good', '🎉', `${saved}% cheaper than the old habit!`] : saved < 0 ? ['bad', '🤔', `${-saved}% more expensive than the old habit.`] : ['', '🏠', 'Just as expensive as the old habit.'];
     return `<section class="house house-clear" aria-label="What your power cost">
       ${GL.parts.weather(pub)}
-      <div class="hc-hero ${hero[0]}" role="status"><span class="hc-medal" aria-hidden="true">${hero[1]}</span><div><b>${hero[2]}</b><span>Old habit: ${eur(habit)}${yesterday ? `. Yesterday you were ${y >= 0 ? `${y}% cheaper` : `${-y}% more expensive`}` : ''}</span></div></div>
+      <div class="hc-hero ${hero[0]}" role="status"><span class="hc-medal" aria-hidden="true">${hero[1]}</span><div><b>${hero[2]}</b><span>Old habit: ${eur(habit)}${yesterday ? `. Yesterday, with other weather: ${y >= 0 ? `${y}% cheaper` : `${-y}% more expensive`}` : ''}</span></div></div>
       <div class="hc-card"><div class="hc-head">${A().plaque('Your power today')}</div>
         <div class="hc-rows">${rows}</div>
         <div class="hc-total"><b>Total</b><span class="hc-tot">${A().coin(String(est), { size: 'l' })}</span>${badge}</div>
+        ${GL.kit.moneyNote()}
       </div>
       <div class="hc-bat"><span class="bk">${[0, 1].map((i) => A().brick(i < used ? 'battery' : 'ghost', { size: 's', decorative: true })).join('')}</span><div><b>${esc(bat)}</b>${me.hems.on ? '<span>Your HEMS planned this day.</span>' : ''}</div></div>
       ${GL.kit.waiting(pub.dayNo === 0 ? 'Next: day 2, with other weather…' : 'Next: your result…')}
@@ -668,7 +672,7 @@
 
   const TIPS = {
     pv: (m) => (m.sun[m.slot] ? `Sun power is on the street in the ${SLOT_NAME[m.slot]}. That is why it is cheap.` : `No sun power on the street in the ${SLOT_NAME[m.slot]}.`),
-    hp: () => 'The heat pump hums along. It works harder when the laundry runs.',
+    hp: () => 'The heat pump keeps your home warm. It is a part of the 1 brick that your home always uses.',
     home: () => 'Your home always needs 1 brick: lights, fridge and cooking.',
     bat: (m) => `Your battery holds ${m.soc[m.slot]} of ${SOC_CAP} bricks after the ${SLOT_NAME[m.slot]}. Use the switch below it.`,
   };
@@ -689,10 +693,14 @@
     'house:resetFuse'(d, ctx) {
       if (ctx.pub.phase === 'PLAN' && !ctx.pub.paused && ctx.me.fuseTrip) ctx.send({ t: 'fuse:reset' });
     },
+    // the meter box is a big picture: it opens when you ask for it
     'house:meter'(d, ctx) {
-      const el = document.querySelector('.house-meter');
-      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: GL.fx && GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' });
-      return false;
+      ctx.ui.meter = !ctx.ui.meter;
+      if (GL.sfx) GL.sfx.play('click');
+      if (ctx.ui.meter) setTimeout(() => {
+        const el = document.querySelector('.house-meter');
+        if (el) el.scrollIntoView({ behavior: GL.fx && GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' });
+      }, 60);
     },
     'house:toHems'() {
       const el = document.getElementById('house-hems');
@@ -753,7 +761,7 @@
       const v = Math.max(-2, Math.min(2, Number(d.v) | 0));
       const cur = curSched(ctx);
       if (cur.bat[s] === v) {
-        say(ctx, 'bat', v === 0 ? 'The battery is already resting here.' : v > 0 ? 'Already charging here.' : 'Already powering the house here.', 2600);
+        say(ctx, 'bat', v === 0 ? 'The battery is already off here.' : v > 0 ? 'Already charging here.' : 'Already powering the house here.', 2600);
         return;
       }
       const m = model(ctx);
@@ -777,13 +785,13 @@
       sendSched(ctx, cur, 'bat');
     },
     'house:grp'(d, ctx) {
-      // the Meterkast switches are shortcuts to the same actions
+      // the switches of the meter box are shortcuts to the same actions
       const g = Number(d.g);
       if (g === 0 && ctx.me.fuseTrip) return GL.actions['house:resetFuse'](d, ctx);
       if (g === 2) return GL.actions['house:ev'](d, ctx);
       if (g === 3) return GL.actions['house:laundry'](d, ctx);
       const m = model(ctx);
-      say(ctx, 'meter', g === 1 ? 'Kitchen and home always need 1 brick.' : 'The main switch is on. It trips above 3 bricks.', 3800);
+      say(ctx, 'meter', g === 1 ? 'Kitchen and home always need 1 brick.' : `The main switch is on. With more than ${m.fuse} bricks at once it goes off.`, 3800);
     },
     'house:hemsToggle'(d, ctx) {
       if (!phaseOk(ctx)) return false;
@@ -864,7 +872,7 @@
           if (GL.fx && anchor) GL.fx.coin(anchor, GL.signed(d), d > 0, { sound: true });
         }
       } else if (u.fb && Date.now() - u.fb.at > FEEDBACK_MS) u.fb = null;
-      // the fuse trips: fires once, at that moment
+      // too much at once: fires once, at that moment
       if (S.me.fuseTrip) u.pend = null;
       const trip = S.me.fuseTrip ? S.me.fuseTrip.slot : null;
       const fresh = trip !== null && u.trip === null;
@@ -877,9 +885,9 @@
 
   function tripFx(rootEl, u, slot) {
     if (u.slot !== slot) {
-      u.slot = slot; // show the slot that tripped
+      u.slot = slot; // show the part of the day with too many bricks
       if (GL.player) GL.player.rerender();
-      setTimeout(() => tripFx(rootEl, Object.assign(u, { slot }), slot), 60); // run the effects on the freshly drawn Meterkast
+      setTimeout(() => tripFx(rootEl, Object.assign(u, { slot }), slot), 60); // run the effects on the new drawing
       return;
     }
     const panel = rootEl.querySelector('.house-meter');
@@ -898,7 +906,7 @@
       panel.classList.add('hm-trip-now');
     }
     const first = rootEl.querySelector('.house-coach.is-bad');
-    if (first && first.scrollIntoView && !(GL.fx && GL.fx.reduced())) { /* keep the player where they are: the Meterkast reading is part of the stage */ }
+    if (first) first.scrollIntoView({ behavior: GL.fx && GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' }); // the message has the only button that helps
   }
 
   GL.views.household = { plan, clearing };

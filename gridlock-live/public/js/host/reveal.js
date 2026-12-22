@@ -17,6 +17,7 @@
   const ROLES = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
   const sum = (l) => l.reduce((a, b) => a + b, 0);
   const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+  const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
   const meeple = (role, size) => A.meeple((ROLE[role] || ROLE.HOUSEHOLD).color, { size, shadow: true });
 
   // ───────────── 2. In real life ─────────────
@@ -25,11 +26,11 @@
       name: 'The day-ahead market',
       sub: 'One auction for tomorrow, every day at 12:00',
       text: [
-        'Almost all of Europe trades the power for tomorrow in one auction, on exchanges such as EPEX SPOT and Nord Pool. Every quarter of an hour gets its own price.',
-        'The offers stand in a row from cheap to expensive: the merit order. The last one that is needed sets the price for everybody.',
+        'Almost all of Europe sells the power for tomorrow in one auction, with a price for every quarter of an hour <small>(EPEX SPOT, Nord Pool)</small>.',
+        'Cheap offers go first, and the last one that is needed sets the price for everybody <small>(merit order)</small>.',
         'With a dynamic contract your home pays these prices. In August 2026, 8% of the Dutch households had one.',
       ],
-      diff: 'At home you see tomorrow’s prices first, and plan after that. But if everybody always picks the same cheap hours, they do not stay cheap, as you just saw. And only the price of the power itself moves: tax and grid costs stay.',
+      diff: 'At home you see tomorrow’s prices first, and plan after that. And only the price of the power itself moves: tax and grid costs stay the same.',
       who: [
         ['🏠', 'Homes', 'Homes with a dynamic contract. The supplier buys the power for them.'],
         ['🤖', 'Your HEMS', 'It really exists: a Home Energy Management System plans the car, the heat pump and the battery.'],
@@ -41,11 +42,11 @@
       name: 'Balancing and the imbalance price',
       sub: 'Right now: who helps, and who pays?',
       text: [
-        'Everybody who trades power hands in a plan for every quarter of an hour, and pays when it turns out wrong. Such a company is a balance responsible party (BRP).',
-        'TenneT keeps the balance. It may not own power plants, so it pays others to help: gas plants, factories and batteries.',
-        'The price of that help becomes the imbalance price. Did you make the problem worse? You pay it. Were you wrong in the useful direction? You get it.',
+        'Every company that trades power hands in a plan, and pays when it turns out wrong <small>(balance responsible party, BRP)</small>.',
+        'TenneT keeps the balance, and pays gas plants, factories and batteries to help.',
+        'The price of that help becomes the imbalance price: who made the problem worse pays it, who was wrong in the useful direction gets it.',
       ],
-      diff: 'In reality the list of helpers and prices is ready beforehand, and TenneT only walks up that list. And our country is a small part of one big European grid, so the needle hardly moves when something goes wrong here.',
+      diff: 'The list of helpers and their prices is ready beforehand. And our country is a small part of one big European grid, so the needle hardly moves when something goes wrong here.',
       who: [
         ['⚡', 'Producers', 'The BRP: a power company or a trader.'],
         ['🏠', 'Homes', 'Your supplier makes the promise for you, and pays when it is wrong. Your battery can help together with thousands of others.'],
@@ -57,11 +58,11 @@
       name: 'The intraday market',
       sub: 'Repair your plan before it is urgent',
       text: [
-        'After the auction the trading goes on, day and night. Buyers and sellers from many countries find each other in one list: best price first, and first come, first served.',
-        'Will there be less wind than forecast? Then the owner of the wind farm buys the missing power here.',
+        'After the auction the trading goes on, day and night, with buyers and sellers from many countries in one list.',
+        'Less wind than forecast? Then the owner of the wind farm buys the missing power here.',
         'Shortly before the power flows the gate closes. After that you can only hope that you are right.',
       ],
-      diff: 'In reality the last minute is sometimes cheaper, but it is a gamble with very expensive moments. And bad luck never runs out: a broken plant this morning does not make the evening safer, so TenneT keeps reserve ready all the time.',
+      diff: 'Bad luck never runs out. A broken plant this morning does not make the evening safer, so TenneT keeps reserve ready all the time.',
       who: [
         ['⚡', 'Producers', 'Traders of power companies and wind farms.'],
         ['🏠', 'Homes', 'Companies that trade with batteries: very big ones, or thousands of home batteries together.'],
@@ -74,10 +75,10 @@
       sub: 'There is enough power, but it does not fit',
       text: [
         'More power than the cable can carry: that is grid congestion, in Dutch “netcongestie”.',
-        'Grid operators ask for help on the platform GOPACS. One company in the full area makes less power, or uses more. Another one outside it does the opposite, so the country stays in balance. That swap is called redispatch.',
-        'The grid operators pay for it, and all users pay the grid operators. In the end it is on everybody’s bill.',
+        'Grid operators ask for help on the platform GOPACS: one company in the full area makes less power or uses more, and another one outside it does the opposite <small>(redispatch)</small>.',
+        'The grid operators pay for it. In the end it is on everybody’s bill.',
       ],
-      diff: 'That is why you are asked to avoid 16:00 to 21:00, and why new connections have to wait: a thicker cable takes years.',
+      diff: 'In real life mostly companies help, not homes. And a thicker cable takes years: that is why new connections have to wait, and why you are asked to avoid 16:00 to 21:00.',
       who: [
         ['🛡️', 'The Guardian', 'TenneT. For the cables in your own region, Liander, Enexis, Stedin and others do the same.'],
         ['⚡', 'Producers', 'Solar parks, wind farms and gas plants that can change their plan.'],
@@ -124,7 +125,7 @@
       head: 'A lie about four evenings costs £37 million',
       text: 'In the winter of 2016 a British power company said that its plants would not run in the evening peak. That was not true. The grid operator bought millions of pounds of extra help. The company earned £12.8 million, and had to pay £37.3 million.',
       source: 'Ofgem, the British watchdog, about InterGen',
-      ask: ['How do they find out?', 'Power companies have to publish important news about their plants at once, and suspicious trades have to be reported.'],
+      ask: ['Who found out?', 'Another company on the market saw that something was strange, and warned the watchdog. In Europe power companies also have to publish important news about their plants at once.'],
     },
     3: {
       head: 'Sold: power that did not exist',
@@ -180,7 +181,7 @@
       return `<h2>${x.saved > 0 ? `Your power became ${x.saved}% cheaper` : 'The old habit was just as good'}</h2>
         ${GL.host.market.bars(x.bills.map((b, i) => ({ ...b, title: `Day ${i + 1} ${pub.days[i].weather.icon}: an average home paid`, label: i ? 'with HEMS' : 'planned by hand' })))}
         <div class="rv-tiles">${tile(`${x.gas} instead of ${x.gasHabit}`, less > 0 ? `gas bricks for the town. ${many(less, 'brick')} less, only because you used power at another moment.` : 'gas bricks for the town.', less > 0 ? 'is-good' : '')}
-          ${tile(`${x.hems.on} of ${x.hems.total}`, 'homes let the HEMS plan day 2.')}</div>`;
+          ${tile(`${x.hems.on} of ${x.hems.total}`, 'homes let the HEMS plan day 2. The weather was different, so you cannot simply compare the two days.')}</div>`;
     }
     if (pub.level === 2) {
       const own = 90;
@@ -192,13 +193,18 @@
     if (pub.level === 3) {
       const early = per(x.early);
       const late = per(x.late);
-      const list = [late === null ? null : ['Level 2: at the last minute', late, eur(late), 'is-bad'], early === null ? null : ['Level 3: in advance', early, eur(early), 'is-good'], ['Own gas, in time', 70, '€70', ''], ['The robot shop', 120, '€120', '']].filter(Boolean);
-      return `<h2>${early === null ? 'You made ' + many(x.deals, 'deal') : late !== null && early < late ? `Repairing in advance: ${eur(early)} instead of ${eur(late)}` : `A missing brick cost ${eur(early)} in advance`}</h2>
-        <p class="rv-lead">What did the producers pay on average for one missing brick?</p>${bars(list, Math.max(...list.map((l) => l[1])))}
-        <div class="rv-tiles">${tile(many(x.deals, 'deal'), x.price === null ? 'on the board.' : `between players on the board, for ${eur(x.price)} on average.`)}${tile(`${x.booked} for ${x.broken}`, `bricks bought in advance by the Guardian, for ${many(x.broken, 'brick')} that broke down.${x.needed ? ` ${many(x.needed, 'brick')} of emergency power for €200 each.` : ''}`, x.needed ? 'is-bad' : 'is-good')}</div>`;
+      // the title and the colours follow the numbers: sometimes waiting was not more expensive, and then the page has to say so
+      const both = early !== null && late !== null;
+      const color = (mine, other) => (!both || mine === other ? '' : mine < other ? 'is-good' : 'is-bad');
+      const list = [late === null ? null : ['Level 2: at the last minute', late, eur(late), color(late, early)], early === null ? null : ['Level 3: in advance', early, eur(early), color(early, late)], ['Own gas, in time', 70, '€70', ''], ['The robot shop', 120, '€120', '']].filter(Boolean);
+      const title = early === null ? `You made ${many(x.deals, 'deal')}` : !both ? `A missing brick cost ${eur(early)} in advance` : early < late ? `Repairing in advance: ${eur(early)} instead of ${eur(late)}`
+        : early === late ? `In advance or at the last minute: ${eur(early)}` : `This time the last minute was cheaper: ${eur(late)} instead of ${eur(early)}`;
+      return `<h2>${title}</h2>
+        <p class="rv-lead">What did the producers pay on average for one missing brick?${both && early >= late ? ' Waiting was a gamble, and this time it went well. With too few helpers a brick costs up to €200.' : ''}</p>${bars(list, Math.max(...list.map((l) => l[1])))}
+        <div class="rv-tiles">${tile(many(x.deals, 'deal'), x.price === null ? 'on the board.' : `between players on the board, for ${eur(x.price)} on average.`)}${tile(`${x.booked} bought`, `by the Guardian for safety, and ${many(x.broken, 'brick')} broke down.${x.needed ? ` ${many(x.needed, 'brick')} had to come at the last minute, for €200 each.` : ''}`, x.needed ? 'is-bad' : 'is-good')}</div>`;
     }
-    return `<h2>${x.trips ? `The cable tripped ${x.trips === 1 ? 'once' : `${x.trips} times`}` : 'The cable held, three times'}</h2>
-      <table class="rv-table"><thead><tr><th>Round</th><th>Too much</th><th>Pairs bought</th><th>Result</th><th>Cost</th><th>Per person</th></tr></thead><tbody>${x.rounds.map((r, i) => `<tr><th>${SLOT_ICON[r.slot]} Round ${i + 1}</th><td>${r.actual}${r.actual > r.need ? ' (one more than forecast)' : ''}</td><td>${r.bought}</td><td>${r.trip ? '<b class="is-bad">tripped</b>' : r.spare ? `${r.spare} to spare` : 'exactly enough'}</td><td>${eur(r.cost)}</td><td>${eur(r.fee)}</td></tr>`).join('')}</tbody></table>
+    return `<h2>${x.trips ? `The cable switched off ${times(x.trips)}` : 'The cable held, three times'}</h2>
+      <table class="rv-table"><thead><tr><th>Round</th><th>Too much</th><th>Pairs bought</th><th>Result</th><th>Cost</th><th>Per person</th></tr></thead><tbody>${x.rounds.map((r, i) => `<tr><th>${SLOT_ICON[r.slot]} Round ${i + 1}</th><td>${r.actual}${r.actual > r.need ? ' (one more than forecast)' : ''}</td><td>${r.bought}</td><td>${r.trip ? '<b class="is-bad">switched off</b>' : r.spare ? `${r.spare} to spare` : 'exactly enough'}</td><td>${eur(r.cost)}</td><td>${eur(r.fee)}</td></tr>`).join('')}</tbody></table>
       <div class="rv-tiles">${tile(eur(x.cost), 'for help, because one cable is too thin.')}${tile(eur(x.fee), 'is what every one of you paid for that, with the grid fee.', 'is-bad')}${x.pair === null ? '' : tile(eur(x.pair), `for an average pair. The factory asks ${eur(x.contract)}.`)}</div>`;
   }
 
@@ -214,7 +220,7 @@
     const parts = [];
     if (!s.tricks && !dirty.n) parts.push('Nobody cheated.');
     else if (fair.n && dirty.n) parts.push(dirty.avg > fair.avg ? `This time cheating paid: ${eur(dirty.avg - fair.avg)} more than playing fair. The others paid for it.` : `This time cheating did not pay: ${dirty.avg === fair.avg ? 'just as much as' : `${eur(fair.avg - dirty.avg)} less than`} playing fair.`);
-    if (s.dark) parts.push(`The lights went out ${s.dark === 1 ? 'once' : s.dark === 2 ? 'twice' : `${s.dark} times`}, and that cost everybody ${eur(pub.cards.eur.loss)} each time.`);
+    if (s.honest) parts.push(`The tricks cost every honest player <b>${eur(s.honest)}</b>${s.collapses ? `: the lights went out ${times(s.collapses)}` : ''}.`);
     if (dirty.n) parts.push(s.caught ? `${many(s.caught, 'cheat was', 'cheats were')} caught.` : 'Nobody was caught.');
     return { list, best: best && best.id, verdict: parts.join(' ') };
   }
@@ -279,7 +285,7 @@
     const dense = ROLES.reduce((n, role) => n + Math.max(1, wide(role)), 0) > 4; // a very large class: no stars, or there is no room for the names
     const col = (role) => {
       const l = all.filter((r) => r.role === role);
-      return `<section class="rv-col gl-panel parch${wide(role) > 1 ? ' is-long' : ''}" style="--rc:${ROLE[role].color};--cols:${wide(role)}"><h3><i aria-hidden="true">${ROLE[role].icon}</i> ${ROLE[role].name}</h3>${l[0] ? `<small>${esc(l[0].how)}</small>` : ''}
+      return `<section class="rv-col gl-panel parch${wide(role) > 1 ? ' is-long' : ''}" style="--rc:${ROLE[role].color};--cols:${wide(role)}"><h3><i aria-hidden="true">${ROLE[role].icon}</i> ${ROLE[role].name}</h3>${l[0] ? `<small>${esc(GL.LEVELS[pub.level][role].points)}</small>` : ''}
         <ol>${l.map((r) => `<li data-key="rs-${esc(r.id)}"><button type="button" data-act="reveal:who" data-id="${esc(r.id)}" class="${r.human ? '' : 'is-robot'}">${meeple(r.role, 's')}<b>${esc(r.name)}</b>${stars(r.stars)}<span>${esc(r.score)}</span><strong>${r.points}</strong></button></li>`).join('')}</ol></section>`;
     };
     return `<div class="rv-stage" data-key="rv-list-${V.key}">

@@ -110,5 +110,11 @@ export function lookAtScreen() {
     if (/hidden|auto/.test(css.overflowY) && el.scrollHeight > el.clientHeight + 3 && el.clientHeight > 20) out.push(`${css.overflowY === 'auto' ? 'scrolls' : 'cut'} .${el.className} ${el.scrollHeight} > ${el.clientHeight}`);
     if (text && (r.right > W + 1 || r.bottom > H + 1 || r.left < -1 || r.top < -1)) out.push(`outside the screen ${say}`);
   }
+  for (const kind of ['.hb-tag', '.hb-cover', '.hl-tag', '.hf-award']) { // things in a row that may not lie on top of each other
+    const boxes = [...document.querySelectorAll(kind)].map((el) => ({ el, r: el.getBoundingClientRect() })).filter((x) => x.r.width);
+    boxes.forEach((a, i) => {
+      for (const b of boxes.slice(i + 1)) if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 2 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 2) out.push(`on top of each other ${kind} "${a.el.textContent.trim().slice(0, 20)}" and "${b.el.textContent.trim().slice(0, 20)}"`);
+    });
+  }
   return [...new Set(out)];
 }

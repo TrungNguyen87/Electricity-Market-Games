@@ -101,8 +101,8 @@
 
   // one line per part of the day: gas is missing / gas for nobody / exactly enough
   function statusOf(t, final) {
-    if (t.missing) return { k: 'need', ic: 'warn', text: final ? `${plural(t.missing, 'brick')} had to be imported at €${IMPORT}` : `Still ${plural(t.missing, 'brick')} of gas missing. Then the town imports at €${IMPORT}` };
-    if (t.extra) return { k: 'idle', ic: 'idle', text: final ? `${plural(t.extra, 'gas brick')} stood ready for nobody` : `${plural(t.extra, 'gas brick')} too many. Those stand idle` };
+    if (t.missing) return { k: 'need', ic: 'warn', text: final ? `${plural(t.missing, 'brick')} came from abroad, for €${IMPORT}` : `Still ${plural(t.missing, 'brick')} of gas missing. From abroad it costs €${IMPORT}` };
+    if (t.extra) return { k: 'idle', ic: 'idle', text: final ? `${plural(t.extra, 'gas brick')} stood ready for nobody` : `${plural(t.extra, 'gas brick')} too many. Nobody buys those` };
     return { k: 'ok', ic: 'check', text: t.need ? 'Exactly enough gas' : 'Sun and wind are enough. No gas needed' };
   }
 
@@ -269,7 +269,9 @@
       <div class="yd-st-top"><span class="yd-st-slot">${A().icon(['night', 'morning', 'afternoon', 'evening'][t.s], { size: 22 })}<b>${SLOTS[t.s]}</b></span><span class="yd-st-price"><span class="yd-mut">Brick price</span> ${ui.priceChip(t.price)}</span></div>
       <p class="yd-need"><span>The town needs <b>${t.need}</b> gas</span><span>all producers offer <b>${t.offered}</b></span></p>
       ${townBar(t)}
+      ${controls(M, t)}
       <p class="yd-st-msg">${ico(st.ic, 'yd-st-i')}<span>${esc(st.text)}.</span></p>
+      ${M.tot.gas ? `<button type="button" class="yd-btn" data-act="yard:autofit" data-key="autofit"${M.slots.every((x) => x.gasSrv === x.share) ? ' disabled' : ''}>My share in all four parts</button>` : ''}
       </section>`;
   }
 
@@ -277,7 +279,7 @@
     const done = !!ctx.me.locked;
     const sold = sum(M.slots.map((t) => t.sold.gas));
     const idle = sum(M.slots.map((t) => t.idle));
-    return `<section class="yd-top" aria-label="Your gas today"><div class="yd-top-m"><span class="yd-mut">Your gas now: ${sold} sold, ${idle} idle</span>${money(M.gasEur, 'l')}</div>
+    return `<section class="yd-top" aria-label="Your gas today"><div class="yd-top-m"><span class="yd-mut">Your gas now: ${sold} sold, ${idle} not used</span>${money(M.gasEur, 'l')}</div>
       <button type="button" class="cm-lock-btn${done ? ' is-done' : ''}" data-act="${done ? 'unlock' : 'lock'}">${done ? '✅ Done' : '✓ I’m done'}</button></section>`;
   }
 
@@ -311,12 +313,12 @@
     if (max <= 0) return `<div class="yd-nogas"><b>You have no gas plant</b><span>Other producers offer the gas for the ${SLOTS[t.s]}.</span></div>`;
     if (max <= 4) {
       let lv = A().lever({ value: n, max, act: 'yard:gas', data: { slot: t.s }, label: lab, size: max <= 2 ? 's' : max === 3 ? undefined : 'l' });
-      lv = lv.replace(/class="gl-lv-stop"([^>]*?)aria-label="(\d+)"([^>]*?)data-value="(\d+)"/g, (m, a, v, b, dv) => `class="gl-lv-stop"${a}aria-label="${v === '0' ? 'Gas off' : `Light ${v} gas ${v === '1' ? 'brick' : 'bricks'}${gap != null && +v === gap ? ', your equal share' : ''}`}"${b}data-value="${dv}"${gap != null && +dv === gap && n !== gap ? ' data-hint="1"' : ''}`);
-      return `<div class="yd-lever lv-${max}">${lv}<p class="yd-lv-read"><b>${n}</b> of ${max} ready${gap != null ? ` <span class="yd-lv-gap">· equal share: <b>${gap}</b></span>` : ''}</p></div>`;
+      lv = lv.replace(/class="gl-lv-stop"([^>]*?)aria-label="(\d+)"([^>]*?)data-value="(\d+)"/g, (m, a, v, b, dv) => `class="gl-lv-stop"${a}aria-label="${v === '0' ? 'Gas off' : `Light ${v} gas ${v === '1' ? 'brick' : 'bricks'}${gap != null && +v === gap ? ', your share' : ''}`}"${b}data-value="${dv}"${gap != null && +dv === gap && n !== gap ? ' data-hint="1"' : ''}`);
+      return `<div class="yd-lever lv-${max}">${lv}<p class="yd-lv-read"><b>${n}</b> of ${max} ready${gap != null ? ` <span class="yd-lv-gap">· your share: <b>${gap}</b></span>` : ''}</p></div>`;
     }
     const b = (val, txt, aria, dis, cls) => `<button type="button" class="yd-sb${cls ? ' ' + cls : ''}" data-act="yard:gas" data-slot="${t.s}" data-value="${clamp(val, 0, max)}" aria-label="${esc(aria)}"${dis ? ' disabled' : ''}>${txt}</button>`;
     const chips = [b(0, 'Off', 'Turn gas off', n <= 0)];
-    if (gap != null && n !== gap) chips.push(b(gap, 'My share', `Your equal share: ${gap} gas bricks`, false, 'is-gap'));
+    if (gap != null && n !== gap) chips.push(b(gap, `My share (${gap})`, `Your share of what the town needs: ${gap} gas bricks`, false, 'is-gap'));
     if (max >= 10) chips.push(b(n - 5, '−5', 'Five gas bricks less', n <= 0), b(n + 5, '+5', 'Five gas bricks more', n >= max));
     chips.push(b(max, 'Max', 'All gas bricks on', n >= max));
     return `<div class="yd-stepper" role="group" aria-label="${esc(lab)}">
@@ -329,9 +331,8 @@
     const n = clamp(t.gas, 0, max);
     const bricks = max <= 0 ? `<div class="yd-bricks">${ghosts(2)}<span class="yd-note">Nothing to light</span></div>` : `<div class="yd-bricks">${n > 0 ? run('gas', n, { cap: 4, label: `${n} gas bricks lit`, anim: 'pop' }) : ''}${n < Math.min(max, 4) ? ghosts(Math.min(max, 4) - Math.max(n, 0)) : ''}${max > 4 ? `<span class="yd-note">${n} of ${max}</span>` : ''}</div>`;
     return `<article class="yd-fac yd-gas${n > 0 ? ' is-lit' : ''}${max <= 0 ? ' is-none' : ''}" data-key="fac-gas" aria-label="Gas plant, ${SLOTS[t.s]}: ${n} of ${max} lit">
-      ${controls(M, t)}${M.tot.gas ? `<button type="button" class="yd-btn" data-act="yard:autofit" data-key="autofit"${M.slots.every((x) => x.gasSrv === x.share) ? ' disabled' : ''}>My equal share in all four parts</button>` : ''}
       ${gasScene({ fleet: max, lit: n })}
-      ${facilityPlaque({ name: 'GAS PLANT', cost: `<span>Sold: <b class="c-ok">+€${Math.max(t.price, 90) - GAS_RUN}</b> each</span> <span>Idle: <b class="c-sb">−€${STANDBY}</b> each</span>`, body: bricks, cls: 'wide' })}</article>`;
+      ${facilityPlaque({ name: 'GAS PLANT', cost: `<span>Sold: <b class="c-ok">+€${Math.max(t.price, 90) - GAS_RUN}</b> each</span> <span>Not used: <b class="c-sb">−€${STANDBY}</b> each</span>`, body: bricks, cls: 'wide' })}</article>`;
   }
 
   // ═════════════════════════════════════ PLAN ═════════════════════════════════════
@@ -342,7 +343,7 @@
     const t = M.slots[sel];
     return `<div class="yard yd-plan sk-${sel}" data-slot="${sel}">
       <p class="gl-sr" role="status" aria-live="polite" aria-atomic="true">${esc(`${SLOTS[sel]}: gas ${t.gasSrv} of ${t.fl.gas}. ${statusOf(t, M.final).text}.`)}</p>
-      ${GL.parts.weather(pub, pub.quiet ? '<span>⏳ last seconds</span>' : '')}
+      ${GL.parts.weather(pub, pub.quiet ? '<span>⏳ last seconds: check your gas</span>' : '')}
       ${topStrip(ctx, M)}
       ${tabs(M, sel)}
       <div class="yd-panel" id="yd-panel" role="tabpanel" aria-labelledby="yd-tab-${sel}">
@@ -367,9 +368,9 @@
       const cubes = n ? ['solar', 'wind', 'gas'].map((k) => (a[k] ? run(k, a[k], { cap: 3, size: n > 6 ? 'xs' : 's', label: `${a[k]} ${k} bricks` }) : '')).join('') : '<span class="yd-sold-none">Nothing sold</span>';
       const chips = [];
       if (a.gas) chips.push(`<span class="yd-bp-chip">${tech('flame', 15)}Gas: ${a.gas} × (€${t.price} − €${GAS_RUN} fuel)</span>`);
-      if (t.imp) chips.push(`<span class="yd-bp-chip imp">${A().brick('import', { size: 'xs', decorative: true })}Not enough gas: the town imported ${t.imp} at €${IMPORT}</span>`);
+      if (t.imp) chips.push(`<span class="yd-bp-chip imp">${A().brick('import', { size: 'xs', decorative: true })}Not enough gas: ${plural(t.imp, 'brick')} came from abroad, for €${IMPORT}</span>`);
       if (t.idle) chips.push(`<span class="yd-bp-chip idle">${ico('idle')}Ready but not needed: ${t.idle} × €${STANDBY}</span>`);
-      return `<div class="yd-bp-row" data-key="bp${t.s}" aria-label="${esc(`${SLOTS[t.s]}: ${n} bricks sold at €${t.price}${t.idle ? `, ${t.idle} idle` : ''}`)}">
+      return `<div class="yd-bp-row" data-key="bp${t.s}" aria-label="${esc(`${SLOTS[t.s]}: ${n} bricks sold at €${t.price}${t.idle ? `, ${t.idle} not used` : ''}`)}">
           <span class="yd-bp-sky">${A().sky(t.s, { label: false })}<b>${SLOTS[t.s]}</b></span>
           <span class="yd-bp-cubes">${cubes}</span>
           <span class="yd-bp-x">${n ? `<b>${n}</b> × ` : ''}${ui.priceChip(t.price)}</span>
@@ -387,7 +388,7 @@
           <div class="yd-bp-line"><span>Fuel for gas (€${GAS_RUN}) and wind (€${WIND_RUN})</span>${money(day.eur + idle * STANDBY - sold, 's')}</div>
           ${idle ? `<div class="yd-bp-line"><span>Gas that nobody needed</span>${money(-idle * STANDBY, 's')}</div>` : ''}
           <div class="yd-bp-day"><b>Day ${pub.dayNo + 1}</b>${money(day.eur, 'l')}</div>
-        </div></section>
+        </div>${GL.kit.moneyNote()}</section>
       ${GL.kit.waiting(pub.dayNo === 0 ? 'Next: day 2, with other weather…' : 'Next: your result…')}
     </div>`;
   }

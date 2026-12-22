@@ -133,18 +133,19 @@
     const mg = marginal(st);
     const peak = clearing && landed && p === Math.max(...price) && p > Math.min(...price);
     const short = st.import || gasNeed[s];
+    const fee = pub.flag === s ? pub.fee : 0; // what everybody pays here on top of the price
     // while people plan: how many cheap places are left? The phones use the same words
     const room = st.solar.off + st.wind.off - demand[s];
     const places = final || room < 0 ? '' : room ? `${room} cheap left` : `full: next €${PRICE.gas}`;
-    const cover = !landed ? '&nbsp;' : places ? places : st.import && final ? `🚢 ${st.import}<span class="hb-cov-t"> imported</span>` : short ? `⚠ +${short}<span class="hb-cov-t"> gas needed</span>` : '✔<span class="hb-cov-t"> covered</span>';
+    const cover = !landed ? '&nbsp;' : places ? places : st.import && final ? `🚢 ${st.import}<span class="hb-cov-t"> from abroad</span>` : short ? `⚠ +${short}<span class="hb-cov-t"> gas needed</span>` : '✔<span class="hb-cov-t"> covered</span>';
     return `<div class="hb-col m-${mg}${peak ? ' is-peak' : ''}" ${K('col')}>
       <div class="hb-colhd">${A.icon(['night', 'morning', 'afternoon', 'evening'][s], { size: 28 })}<span>${SLOTS[s]}</span></div>
-      <div class="hb-cylwrap" ${K('wrap')}>${peak ? `<span class="hb-crown" ${K('crown')} role="img" aria-label="Most expensive part of the day">👑</span>` : ''}
-        <div class="gl-cyl hb-cyl" ${K('cyl')} role="img" aria-label="${SLOTS[s]}: the town uses ${P.bricks(demand[s])}. ${st.solar.acc} sun, ${st.wind.acc} wind, ${st.gas.acc} gas${st.import ? `, ${st.import} imported` : ''}. Price ${eur(p)}." style="--cw:${G.cw}px;--ch:${G.ch}px;--hb-bs:${G.bs}px">
+      <div class="hb-cylwrap" ${K('wrap')}>${peak ? `<span class="hb-peak" ${K('peak')}>most expensive</span>` : ''}
+        <div class="gl-cyl hb-cyl" ${K('cyl')} role="img" aria-label="${SLOTS[s]}: the town uses ${P.bricks(demand[s])}. ${st.solar.acc} sun, ${st.wind.acc} wind, ${st.gas.acc} gas${st.import ? `, ${st.import} from abroad` : ''}. Price ${eur(p)}${fee ? `, and ${eur(fee)} for the flag` : ''}." style="--cw:${G.cw}px;--ch:${G.ch}px;--hb-bs:${G.bs}px">
           <div class="hb-stack" ${K('stack')}>${drawn}</div>
           <div class="hb-wl${pour ? ' hb-drops' : ''}" ${K('wl')} style="--wl-y:${line}px;--wl-from:${G.ch - 20}px"><b>${demand[s]}</b></div>
         </div></div>
-      <div class="hb-tag k-${mg}${landed && pour ? ' hb-flip' : ''}" ${K('tag')}><div class="hb-tag-price">${landed ? `<b class="hb-eur">${eur(p)}</b><i class="hb-arrow ${GL.priceClass(p)}" aria-hidden="true">${GL.priceArrow(p)}</i>` : '<b class="hb-eur hb-wait" aria-hidden="true">· · ·</b>'}</div></div>
+      <div class="hb-tag k-${mg}${landed && pour ? ' hb-flip' : ''}" ${K('tag')}><div class="hb-tag-price">${landed ? `<b class="hb-eur">${eur(p)}</b>${fee ? `<em class="hb-fee">+${eur(fee)}</em>` : `<i class="hb-arrow ${GL.priceClass(p)}" aria-hidden="true">${GL.priceArrow(p)}</i>`}` : '<b class="hb-eur hb-wait" aria-hidden="true">· · ·</b>'}</div></div>
       <div class="hb-cover ${!landed ? 'is-wait' : st.import && final ? 'is-bad' : short ? 'is-warn' : places && !room ? 'is-full' : 'is-ok'}" ${K('cover')}>${cover}</div></div>`;
   }
 
@@ -161,7 +162,7 @@
   function bars(rows) {
     const max = Math.max(1, ...rows.flatMap((r) => [r.old, r.now]));
     const bar = (cls, n, label) => `<span class="hb-bar ${cls}"><i style="width:${Math.max(3, (n / max) * 100).toFixed(1)}%"></i><b>€${n}</b><small>${label}</small></span>`;
-    return `<div class="hb-bars">${rows.map((r, i) => `<div data-key="bars${i}"><p><span>${r.title}</span><strong class="${r.saved > 0 ? 'is-good' : 'is-bad'}">${r.saved > 0 ? `${r.saved}% cheaper` : r.saved < 0 ? `${-r.saved}% more expensive` : 'the same'}</strong></p>${bar('is-old', r.old, 'old evening habit')}${bar('is-now', r.now, r.label)}</div>`).join('')}</div>`;
+    return `<div class="hb-bars">${rows.map((r, i) => `<div data-key="bars${i}"><p><span>${r.title}</span><strong class="${r.saved > 0 ? 'is-good' : 'is-bad'}">${r.saved > 0 ? `${r.saved}% cheaper` : r.saved < 0 ? `${-r.saved}% more expensive` : 'the same'}</strong></p>${bar('is-old', r.old, 'old evening habit')}${bar(r.now > r.old ? 'is-now is-over' : 'is-now', r.now, r.label)}</div>`).join('')}</div>`;
   }
 
   function town(pub) {
@@ -175,12 +176,12 @@
     const ready = people.filter((p) => p.locked);
     const fact = (icon, text) => `<li><i aria-hidden="true">${icon}</i><span>${text}</span></li>`;
     return `<section class="hb-town gl-panel parch" data-key="town">
-      ${P.bar(pub.phaseStarted, pub.deadline, pub.quiet ? 'Last seconds: nobody can make power more expensive' : 'Plan your day', pub.deadline && pub.deadline - 12000)}
+      ${P.bar(pub.phaseStarted, pub.deadline, pub.quiet ? 'Now it can only get cheaper' : 'Plan your day', pub.deadline && pub.deadline - 12000)}
       ${bars([{ ...t, title: 'An average home pays', label: 'your plans now' }])}
       <ul class="hb-facts">
         ${fact('📈', `Busiest: <b>${SLOTS[top]}</b>, ${(m.demand[top] / n).toFixed(1)} bricks per home`)}
         ${fact('🚩', pub.flag === null ? 'The Guardian has not planted the flag yet' : `Flag on the <b>${SLOTS[pub.flag]}</b>: €${pub.fee} extra per brick`)}
-        ${fact('🔥', need ? `<b>${P.bricks(need)} of gas</b> still missing. Import costs €${PRICE.import}` : idle ? `<b>${P.bricks(idle)} of gas</b> ready for nobody` : 'Exactly enough gas')}
+        ${fact('🔥', need ? `<b>${P.bricks(need)} of gas</b> still missing. From abroad it costs €${PRICE.import}` : idle ? `<b>${P.bricks(idle)} of gas</b> ready for nobody` : 'Exactly enough gas')}
         ${fact('🏠', pub.hems.allowed ? `<b>${pub.hems.on} of ${homes(n)}</b> let the HEMS plan the day` : 'Tomorrow every home gets a <b>HEMS</b>: a Home Energy Management System')}
       </ul>
       <div class="hb-ready" role="group" aria-label="Who is ready"><b>${ready.length} of ${people.length} ready</b><span>${people.slice(0, 32).map((p) => `<span class="hb-pl${p.locked ? ' is-locked' : ''}" data-key="rd-${esc(p.id)}" title="${esc(p.name)}">${A.meeple(roleColor(p.role), { size: people.length > 15 ? 'xs' : 's', shadow: true })}</span>`).join('')}</span></div>
@@ -196,7 +197,7 @@
     const prod = pub.plans.prod.map((p) => ({ ...p, role: 'PRODUCER', eur: sum(S4.map((s) => (p.acc.solar[s] + p.acc.wind[s] + p.acc.gas[s]) * m.price[s] - p.acc.wind[s] * 10 - p.acc.gas[s] * 70 - (p.gas[s] - p.acc.gas[s]) * 20)) }));
     const best = (title, list, text) => `<div class="hb-best"><h4>${title}</h4><ol>${list.sort((a, b) => b.eur - a.eur).slice(0, 3).map((x) => `<li data-key="be-${esc(x.id)}">${A.meeple(roleColor(x.role), { size: 's', shadow: true })}<b>${esc(x.name)}</b><span>${text(x)}</span></li>`).join('')}</ol></div>`;
     return `<section class="hb-town gl-panel parch" data-key="bill">
-      <h3>What did an average home pay?</h3>${bars(all)}
+      <h3>What did an average home pay?</h3>${bars(all)}${day ? '<p class="hb-note">Other weather, so you cannot simply compare the two days.</p>' : ''}
       <div class="hb-bests">${best('Cheapest homes', hh, (x) => (x.eur ? `€${-x.eur}` : '€0'))}${best('Best producers', prod, (x) => (x.eur ? GL.signed(x.eur) : '€0'))}</div>
     </section>`;
   }
@@ -235,7 +236,7 @@
     return `<div class="hb-stage${clearing ? ' is-clearing' : ''}"><div class="hb-board gl-panel navy">
       ${sky(pub)}
       <div class="hb-main" data-key="main"><div class="hb-left">${towers(pub, G, clearing)}</div>${clearing ? bill(pub) : town(pub)}</div>
-      <div class="hb-strip" data-key="strip"><p class="hb-why"><span aria-hidden="true">💬</span><span>${clearing && !B.landed ? 'From cheap to expensive: sun, wind, gas, import…' : esc(why(pub))}</span></p>
+      <div class="hb-strip" data-key="strip"><p class="hb-why"><span aria-hidden="true">💬</span><span>${clearing && !B.landed ? 'From cheap to expensive: sun, wind, gas, power from abroad…' : esc(why(pub))}</span></p>
         ${clearing ? '<button type="button" class="btn hb-btn" data-act="board:replay">▶ Again</button>' : ''}</div>
       ${GL.host.gridStrip(pub, clearing && !B.landed)}
       ${pub.paused ? '<div class="hb-paused" data-key="paused" role="status"><span aria-hidden="true">⏸</span> Game paused</div>' : ''}
@@ -250,8 +251,9 @@
     if (pub.phase === 'HUNT') return X.HUNT[pub.cards.hunt ? pub.cards.hunt.stage : 'point'];
     const last = pub.cards && pub.cards.rounds[pub.cards.rounds.length - 1];
     const d = pub.day;
-    const round = d ? { live: d.slot, trade: d.open, cable: d.round }[d.kind] : pub.phase === 'CLEARING' ? pub.dayNo + 1 : null;
-    if (last && last.collapse && round === last.round + 1 && (pub.phase !== 'CLEARING' || B.landed)) return X.COLLAPSE; // the round after the lights went out
+    // too many tricks: this comes instead of the normal text, from the bill of that round until the bill of the next one
+    const round = pub.phase === 'RESULTS' ? null : d ? { live: d.slot + (d.stage === 'bill'), trade: d.open, cable: d.round + (d.stage === 'test') }[d.kind] : pub.phase === 'CLEARING' ? pub.dayNo + 1 : null;
+    if (last && last.dark === 'tricks' && round === last.round + 1 && (pub.phase !== 'CLEARING' || B.landed)) return X.COLLAPSE;
     const s = X[pub.level][pub.phase];
     return Array.isArray(s) ? s[pub.dayNo] : s && s.title ? s : s && d && s[d.stage];
   }
@@ -292,7 +294,7 @@
       </div></details>` : ''}</section>`;
     const players = pub.players.slice().sort((a, b) => b.bank - a.bank);
     const even = players.every((p) => p.bank === players[0].bank);
-    const roster = pub.phase === 'LOBBY' || !players.length ? '' : even ? `<section class="hb-roster is-even" aria-label="Players" data-key="roster"><h3><span>🏦 Everybody has</span><b>${eur(players[0].bank)}</b></h3></section>` : `<section class="hb-roster" aria-label="Players" data-key="roster"><h3><span>🏦 Richest players</span></h3>
+    const roster = pub.phase === 'LOBBY' || !players.length ? '' : even ? `<section class="hb-roster is-even" aria-label="Players" data-key="roster"><h3><span>🏦 Everybody has</span><b>${eur(players[0].bank)}</b></h3></section>` : `<section class="hb-roster" aria-label="Players" data-key="roster"><h3><span>🏦 Richest players</span><small>${pub.phase === 'FINAL' ? 'the end' : pub.phase === 'RESULTS' ? 'after this level' : pub.level > 1 ? `after Level ${pub.level - 1}` : ''}</small></h3>
       <ol class="hb-roster-list">${players.map((p) => `<li class="hb-rp${p.connected ? '' : ' is-off'}" data-key="rp-${esc(p.id)}"><span class="hb-rp-r">${p.pending ? '' : GL.rankOf(players, p.id)}</span>${A.meeple(roleColor(p.role), { size: 's' })}<span class="hb-rp-n">${esc(p.name)}${p.pending ? ' <small>(next level)</small>' : p.connected ? '' : ' <small>(away)</small>'}</span><b class="hb-rp-s">${eur(p.bank)}</b></li>`).join('')}</ol></section>`;
     const news = `<section class="hb-cause" aria-label="News" data-key="news"><h3><span>📜 News</span></h3>
       <div class="hb-cause-list">${pub.ticker.map((t) => `<div class="hb-ce sev-${esc(t.sev)}" data-key="ce-${t.id}"><span aria-hidden="true">${esc(t.icon)}</span> <b>${esc(t.actor)}</b> ${esc(t.text)}</div>`).join('') || '<span class="mute">Nothing yet</span>'}</div></section>`;

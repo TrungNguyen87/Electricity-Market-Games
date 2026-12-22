@@ -86,6 +86,7 @@ function level2(out) {
   ['2morning', '3afternoon', '4evening'].forEach((name, i) => {
     while (d().slot < i + 1) t.next();
     t.wait(300).all(`L2-${name}-own`);
+    if (i) t.do(t.home(), act('bet', { price: 60 })).wait(300).shot(`L2-${name}-bet-home`, t.home()); // right in the Afternoon, wrong in the Evening
     t.do(t.plant(), act('choose', { n: Math.min(i + 1, d().max) }));
     if (i === 1) t.do(t.plant(1), act('choose', { n: 1 })).do(t.plant(2), act('choose', { n: 1 }));
     if (d().stage === 'own') t.next();
@@ -294,7 +295,7 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
     run(d.stage === 'bill' ? 1200 : 6500);
     if (!same()) continue;
     shot(`2${d.slot + 2}-${['night', 'morning', 'afternoon', 'evening'][d.slot]}-${d.stage}`);
-    until(() => !same() || (d.practice && t.now - d.stageAt > 30000));
+    until(() => !same() || (d.noClock && t.now - d.stageAt > 30000));
     if (same()) t.next();
   }
   hunt(2);
@@ -311,7 +312,7 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
     run(16000);
     if (!same()) continue;
     shot(`3${open + 1}-${['night', 'morning', 'afternoon', 'evening'][open]}-board`);
-    until(() => !same() || (d.practice && t.now - d.openedAt > 60000));
+    until(() => !same() || (d.noClock && t.now - d.openedAt > 60000));
     if (same()) t.next();
     if (g.phase !== 'TRADE') break;
     run(900);
@@ -331,7 +332,7 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
     run(5000);
     if (!same()) continue;
     shot(`4${d.round + 1}-${['afternoon', 'night', 'evening'][d.round]}-${d.stage}`);
-    until(() => !same() || (d.practice && t.now - d.stageAt > 30000));
+    until(() => !same() || (d.noClock && t.now - d.stageAt > 30000));
     if (same()) t.next();
   }
   hunt(4);

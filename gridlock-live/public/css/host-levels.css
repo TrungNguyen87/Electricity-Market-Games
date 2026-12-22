@@ -118,7 +118,7 @@
 .hl-half .hl-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 7); } .hl-half .hl-tag { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
 .hl-pairs { display: flex; flex-direction: column; gap: calc(var(--u) * 7); }
 .hl-pairs-h, .hl-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4.2em; align-items: center; gap: calc(var(--u) * 14); padding: calc(var(--u) * 6) calc(var(--u) * 14); }
-.hl-pairs.is-many { gap: calc(var(--u) * 5); } .is-many .hl-pair { padding-block: calc(var(--u) * 1); } .is-many .hl-pairs-h { padding-block: 0; }
+.hl-pairs.is-many { gap: calc(var(--u) * 3); } .is-many .hl-pair { padding-block: calc(var(--u) * 1); } .is-many .hl-pairs-h { padding-block: 0; }
 .hl-pairs-h { font-size: max(18px, calc(var(--u) * 21)); font-weight: 800; color: #cfd8f0; } .hl-pairs-h span:last-child, .hl-pair strong { text-align: right; }
 .hl-pair { border-radius: 12px; opacity: .6; background: rgba(8, 14, 32, .5); box-shadow: inset 0 0 0 1.5px rgba(243, 220, 142, .35); animation: gl-pop .35s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 .hl-pair.is-in { opacity: 1; background: rgba(20, 96, 58, .75); box-shadow: inset 0 0 0 2px #5fd693; }
@@ -151,7 +151,8 @@
 .hl-dark div { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 20); padding: calc(var(--u) * 60); animation: hl-pop .5s .35s cubic-bezier(.3, 1.4, .5, 1) backwards; }
 .hl-dark i { font-style: normal; font-size: calc(var(--u) * 170); line-height: 1; }
 .hl-dark b { font-size: calc(var(--u) * 170); line-height: 1; font-weight: 900; letter-spacing: .02em; color: #ff6a5a; }
-.hl-dark p { font-size: max(24px, calc(var(--u) * 46)); line-height: 1.2; font-weight: 700; }
+.hl-dark h2 { margin: 0; font-size: max(30px, calc(var(--u) * 72)); line-height: 1.1; font-weight: 900; color: #fff; }
+.hl-dark p { max-width: 34em; font-size: max(24px, calc(var(--u) * 46)); line-height: 1.2; font-weight: 700; }
 .hl-dark em { padding: calc(var(--u) * 10) calc(var(--u) * 40); border-radius: 999px; font-style: normal; font-size: max(26px, calc(var(--u) * 58)); font-weight: 900; color: #fff; background: #b8101c; }
 @keyframes hl-dark { from { opacity: 0; } } @keyframes hl-pop { from { transform: scale(.6); opacity: 0; } }
 

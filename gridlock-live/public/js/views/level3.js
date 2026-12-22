@@ -11,6 +11,7 @@
   const { esc, eur, signed, SLOTS } = GL;
   const A = GL.art;
   const P = GL.parts;
+  const K = GL.kit;
   const bricks = P.bricks;
   const PRICES = [20, 40, 60, 80, 100];
   const FACE = { HOUSEHOLD: '🏠', PRODUCER: '⚡', GUARDIAN: '👮', SHOP: '🤖' };
@@ -31,7 +32,7 @@
   function gate(ctx, role) {
     const { day } = ctx.pub;
     const s = Math.min(3, day.open);
-    const text = day.practice ? 'Practice round: the host closes the gate' : `🚪 ${SLOTS[s]} closes in`;
+    const text = day.noClock ? 'No clock: the host closes the gate' : `🚪 ${SLOTS[s]} closes in`;
     return `<div class="lv-clock">${P.bar(day.openedAt, day.gateAt, text, role === 'producer' && !day.gasShut ? day.gasAt : null)}</div>`;
   }
 
@@ -61,20 +62,23 @@
     return top || (side === 'buy' ? { role: 'SHOP', name: 'Robot shop', price: day.shop } : null);
   }
 
+  /** o = { title, wait, floor, worth }: worth = what one brick is worth to me, so the button is green or red. */
   function counter(ctx, s, side, o = {}) {
     const my = ctx.me.day.slots[s];
     const buy = side === 'buy';
     const b = best(ctx, s, side);
     const why = buy ? my.whyBuy : my.whySell;
     const whyWait = buy ? my.whyAsk : my.whyOffer;
+    const dear = b && (o.worth == null ? b.role === 'SHOP' : b.price > o.worth);
+    const verdict = o.worth == null || !b ? '' : dear ? ': more than it is worth' : ': less than it is worth';
     const now = b
-      ? `<button type="button" class="lv-go ${b.role === 'SHOP' ? 'is-shop' : ''}" data-act="l3:take" data-slot="${s}" data-side="${side}" data-price="${b.price}" data-key="take-${side}"${why ? ' disabled' : ''}><b>${buy ? 'Buy' : 'Sell'} now: €${b.price}</b><span>${why ? esc(why) : `${buy ? 'from' : 'to'} ${FACE[b.role]} ${esc(b.name)}`}</span></button>`
+      ? `<button type="button" class="lv-go ${dear ? 'is-shop' : ''}" data-act="l3:take" data-slot="${s}" data-side="${side}" data-price="${b.price}" data-key="take-${side}"${why ? ' disabled' : ''}><b>${buy ? 'Buy' : 'Sell'} now: €${b.price}</b><span>${why ? esc(why) : `${buy ? 'from' : 'to'} ${FACE[b.role]} ${esc(b.name)}${verdict}`}</span></button>`
       : `<p class="lv-none">${why ? esc(why) : 'Nobody asks for a brick now.'}</p>`;
     // a price that somebody already accepts would be a deal at once: that is the button above
     const tags = PRICES.filter((p) => (buy ? p < b.price : !b || p > b.price) && (!o.floor || p >= o.floor));
     const list = !tags.length ? '' : `<p class="lv-mute">${b ? o.wait || (buy ? 'Or ask for your own price, and wait:' : 'Or set your own price, and wait:') : 'Set your own price, and wait:'}</p>
       <div class="lv-prices" role="group" aria-label="${buy ? 'Ask for a brick for' : 'Offer a brick for'}">${tags.map((p) => `<button type="button" data-act="l3:offer" data-slot="${s}" data-side="${side}" data-price="${p}" data-key="${side}${p}"${whyWait ? ' disabled' : ''}>€${p}</button>`).join('')}</div>`;
-    return `<div class="lv-counter k-${side}">${now}${list}</div>`;
+    return `<div class="lv-counter k-${side}">${o.title ? `<h3 class="lv-side">${o.title}</h3>` : ''}${now}${list}</div>`;
   }
 
   /** What is on the board for this part of the day. My own cards can be taken away with one tap. */
@@ -119,7 +123,9 @@
       act = `${counter(ctx, sel, 'buy')}${gas}<p class="lv-mute">Still missing when the gate closes: <b>€${day.fee}</b> per brick.</p>`;
     } else if (t.pos > 0) act = `${counter(ctx, sel, 'sell')}<p class="lv-mute">What you do not sell is worth nothing when the gate closes.</p>`;
     else act = `${say('✅', 'Nothing to repair here. Look at the other parts of the day.', 'good')}${t.gasLeft > 0 && !t.whyOffer ? counter(ctx, sel, 'sell', { floor: day.gas, wait: `Or make an extra gas brick (€${day.gas}) and sell it for:` }) : ''}`;
-    return `<div class="lvl lv3">${gate(ctx, 'producer')}${head}${news(ctx, sel)}${card(SLOTS[sel], status + later + act)}${board(ctx, sel)}</div>`;
+    const cost = Math.round(ctx.me.ledger.da - ctx.me.net); // everything except yesterday's sale
+    const note = K.moneyNote(`Your repairs ${cost < 0 ? `brought <b>${eur(-cost)}</b>` : `cost <b>${eur(cost)}</b>`} so far. `);
+    return `<div class="lvl lv3">${gate(ctx, 'producer')}${head}${news(ctx, sel)}${card(SLOTS[sel], status + later + act + note)}${board(ctx, sel)}</div>`;
   }
 
   // ───────────── home: a battery that buys cheap and sells later ─────────────
@@ -132,9 +138,10 @@
     const head = strip(ctx, sel, (s) => ({ bottom: `🔋 ${me.battery[s]}/2`, aria: `${SLOTS[s]}: battery ${me.battery[s]} of 2` }));
     const level = me.battery[sel];
     const status = `<div class="lv-bat">${cells(level)}<p><b>${bricks(level)} in your battery</b><span>after the ${SLOTS[sel]}</span></p>${A.coin(me.eur ? signed(me.eur) : '€0', { kind: me.eur > 0 ? 'plus' : me.eur < 0 ? 'minus' : 'plain', size: 'm' })}</div>`;
-    const tip = me.deals ? '' : say('💡', 'Buy when a brick is cheap. Sell it in a later part of the day for more.');
-    return `<div class="lvl lv3">${gate(ctx, 'household')}${head}${news(ctx, sel)}${card(SLOTS[sel], `${status}${tip}<div class="lv-two">${counter(ctx, sel, 'buy', { wait: 'Or ask and wait:' })}${counter(ctx, sel, 'sell', { wait: 'Or offer and wait:' })}</div>
-      <p class="lv-mute">A brick that is still in your battery at the end of the day is worth €${day.brickLeft}.</p>`)}${board(ctx, sel)}</div>`;
+    const tip = sel === 3 ? (level ? say('🌆', `Last part of the day. Sell for more than €${day.brickLeft}, or keep it for €${day.brickLeft}.`) : '')
+      : me.deals ? '' : say('💡', 'Buy when a brick is cheap. Sell it in a later part of the day for more.');
+    return `<div class="lvl lv3">${gate(ctx, 'household')}${head}${news(ctx, sel)}${card(SLOTS[sel], `${status}${tip}<div class="lv-two">${counter(ctx, sel, 'buy', { title: 'BUY', wait: 'Or ask and wait:' })}${counter(ctx, sel, 'sell', { title: 'SELL', wait: 'Or offer and wait:' })}</div>
+      ${sel === 3 ? '' : `<p class="lv-mute">A brick that is still in your battery at the end of the day is worth €${day.brickLeft}.</p>`}${K.moneyNote()}`)}${board(ctx, sel)}</div>`;
   }
 
   // ───────────── Guardian: emergency bricks against the sealed envelopes ─────────────
@@ -154,10 +161,10 @@
     const envs = `<div class="lv-envs"><span class="lv-env-row" aria-hidden="true">${[0, 1, 2, 3].map((s) => (day.seen[s] ? `<span>${P.sym('pt-envopen', '0 0 48 34')}<b>${day.seen[s].lost}</b></span>` : `<span class="${s === sel ? 'is-sel' : ''}">${P.sym('pt-env', '0 0 48 34')}</span>`)).join('')}</span>
       <p>One envelope for every part of the day: how many bricks fail? Still closed: <b>${day.envelopes.join(', ')}</b>. Nobody knows which is which.</p></div>`;
     const math = nth
-      ? `<div class="lv-math"><span><small>Chance that you need a ${nth} brick</small><b>${pct}%</b></span><i aria-hidden="true">×</i><span><small>Without: last minute</small><b>€${me.emergency}</b></span><i aria-hidden="true">=</i><span class="is-out"><small>So it is worth</small><b>€${worth}</b></span></div>`
+      ? `<div class="lv-math"><span><small>Chance that you need a ${nth} brick</small><b>${pct}%</b></span><i aria-hidden="true">×</i><span><small>Price at the last minute</small><b>€${me.emergency}</b></span><i aria-hidden="true">=</i><span class="is-out"><small>So it is worth</small><b>€${worth}</b></span></div>`
       : say('✅', 'Three is the most that can fail. You are ready for everything.', 'good');
     const who = mineToo ? '' : say('👮', `Another Guardian looks after the ${SLOTS[sel]}. ${me.shifts.length ? `Your parts: ${me.shifts.map((s) => SLOTS[s]).join(' and ')}.` : ''}`);
-    return `<div class="lvl lv3">${gate(ctx, 'guardian')}${head}${news(ctx, sel)}${card(SLOTS[sel], `${who}${envs}${math}${nth && mineToo ? `${counter(ctx, sel, 'buy')}<p class="lv-mute">Pay less than it is worth, then you win on average.</p>` : ''}`)}${board(ctx, sel)}</div>`;
+    return `<div class="lvl lv3">${gate(ctx, 'guardian')}${head}${news(ctx, sel)}${card(SLOTS[sel], `${who}${envs}${math}${nth && mineToo ? `${counter(ctx, sel, 'buy', { worth })}<p class="lv-mute">Pay less than it is worth, then you win on average.</p>` : ''}${K.moneyNote(`You spent <b>${eur(Math.round(-ctx.me.net))}</b> on safety so far. `)}`)}${board(ctx, sel)}</div>`;
   }
 
   // ───────────── actions ─────────────

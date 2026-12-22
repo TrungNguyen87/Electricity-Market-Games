@@ -24,15 +24,15 @@ await check('a new plan changes the use of the town and the bill at once', () =>
   const me = t.me(t.homes[0]);
   assert.equal(me.est, total(me.plan.grid.map((n, s) => n * t.pub().market.price[s])));
 });
-await check('four bricks at once: the fuse trips, the change is cancelled, and nothing works until the main switch is on again', () => {
+await check('four bricks at once: the fuse switches the power off, the change is cancelled, and nothing works until the main switch is on again', () => {
   const t = plan();
   assert.equal(t.say(t.homes[0], sched(2, 0, 1)), null);
-  assert.match(t.say(t.homes[0], sched(2, 2, 2)), /Fuse tripped/);
+  assert.match(t.say(t.homes[0], sched(2, 2, 2)), /Too much at once: your fuse can take 3 bricks/);
   const me = t.me(t.homes[0]);
   assert.deepEqual(me.fuseTrip, { slot: 2, attempt: 4 });
   assert.deepEqual(me.plan.grid, [0, 0, 0, 0], 'the house is dark');
   assert.deepEqual(me.sched, { ...SMART, ev: [2, 0], laundry: 1, bat: [0, 0, 0, 0] }, 'but the safe plan is still there');
-  assert.match(t.say(t.homes[0], sched(0, 1, 2)), /main switch/);
+  assert.match(t.say(t.homes[0], sched(0, 1, 2)), /First switch the power on/);
   assert.equal(t.say(t.homes[0], { t: 'fuse:reset' }), null);
   assert.deepEqual(t.me(t.homes[0]).plan.grid, [2, 2, 2, 1]);
   assert.match(t.say(t.homes[0], { t: 'fuse:reset' }), /already on/);

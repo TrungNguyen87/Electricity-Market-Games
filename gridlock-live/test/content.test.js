@@ -22,14 +22,15 @@ const says = (text, ...parts) => parts.forEach((p) => assert.ok(text.includes(p)
 
 await check('Level 1', () => {
   says(L(1, 'HOUSEHOLD'), `more than ${FUSE_MAX} bricks`, `€${FLAG_FEE} per brick`);
-  says(L(1, 'PRODUCER'), `earns you €${COST.gas - GAS_FUEL} or more`, `nobody needs costs you €${STANDBY}`, `import for €${COST.import}`);
+  says(L(1, 'PRODUCER'), `earns you €${COST.gas - GAS_FUEL} or more`, `nobody needs costs you €${STANDBY}`, `comes from abroad for €${COST.import}`);
   says(L(1, 'GUARDIAN'), `€${FLAG_FEE} extra`);
   assert.deepEqual({ ...GL.COST }, { solar: COST.solar, wind: COST.wind, gas: COST.gas, import: COST.import });
   says(S(1), `last ${QUIET_MS / 1000} seconds`, `one more brick costs everybody €${COST.gas}`);
 });
 await check('Level 2', () => {
   says(L(2, 'PRODUCER'), `€${L2.gas} per brick`, `€${L2.prices.short[0]}, or €${L2.prices.short.at(-1)}`);
-  says(L(2, 'GUARDIAN'), `€${EMERGENCY_PRICE} per brick`, `everybody loses €${LIGHTS_OUT}`, 'minus 2 for every euro per brick', 'minus 30 for a blackout');
+  says(L(2, 'GUARDIAN'), `€${EMERGENCY_PRICE} per brick`, `everybody loses €${LIGHTS_OUT}`, 'minus 2 for every euro per brick', 'minus 30 when the lights go out');
+  says(L(2, 'HOUSEHOLD'), `€${L2.bet}`);
   says(S(2), `€${L2.gas} per brick`);
 });
 await check('Level 3', () => {
@@ -39,7 +40,20 @@ await check('Level 3', () => {
 });
 await check('Level 4', () => {
   for (const role of ROLES) says(L(4, role), `€${L4.contract} per pair`);
-  says(L(4, 'GUARDIAN'), 'minus 50 for every trip', '10 for every pair');
+  says(L(4, 'GUARDIAN'), 'minus 50 when the cable switches off', '10 for every pair');
+});
+await check('how you get points: every sentence has the numbers of the rules', () => {
+  const [a1, a2, a3] = [GRADES[1].home.at, GRADES[1].guardian.at, GRADES[3].home.at];
+  says(L(1, 'HOUSEHOLD'), `${a1[0]}% = 40 points, ${a1[1]}% = 60, ${a1[2]}% = 80`);
+  says(L(1, 'GUARDIAN'), `${a2[0]}% of the time = 40 points, ${a2[1]}% = 60, ${a2[2]}% = 80`);
+  says(L(2, 'PRODUCER'), `100, minus ${GRADES[2].producer.perEuro} for every euro`);
+  says(L(2, 'GUARDIAN'), `minus ${GRADES[2].guardian.perEuro} for every euro`, `minus ${GRADES[2].guardian.slow} when you were too slow`, `minus ${GRADES[2].guardian.blackout} when the lights go out`);
+  says(L(3, 'HOUSEHOLD'), `€${a3[0]} = 40 points, €${a3[1]} = 60, €${a3[2]} = 80`);
+  says(L(3, 'PRODUCER'), 'doing it alone = 40', `${GRADES[3].producer.at[1]}% cheaper = 60, ${GRADES[3].producer.at[2]}% cheaper = 80`);
+  const g3 = GRADES[3].guardian.at;
+  says(L(3, 'GUARDIAN'), `€${g3[0]} = 40 points, €${g3[1]} = 60, €${g3[2]} = 80`);
+  for (const role of ['HOUSEHOLD', 'PRODUCER']) says(L(4, role), 'chosen without a loss = 40', `€${GRADES[4].player.at[1]} profit = 60, €${GRADES[4].player.at[2]} profit = 80`);
+  says(L(4, 'GUARDIAN'), `minus ${GRADES[4].guardian.trip} when the cable switches off`, `${GRADES[4].guardian.spare} for every pair you did not need`, `above €${GRADES[4].guardian.fair} for an average pair`);
 });
 await check('the bank, the cards and the hunt', () => {
   assert.deepEqual({ ...GL.MONEY }, { start: BANK.start, perPoint: BANK.perPoint });
@@ -47,7 +61,7 @@ await check('the bank, the cards and the hunt', () => {
   says(JSON.stringify(GL.SCRIPT.COLLAPSE), `everybody lost €${LIGHTS_OUT}`);
 });
 await check('no other amounts are hidden in the texts', () => {
-  const rules = new Set([0, FLAG_FEE, STANDBY, GAS_FUEL, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS.fine, L2.gas, L2.off, L3.shop, L3.fee, L4.contract, ...Object.values(COST), ...L2.prices.short, ...L2.prices.long]);
+  const rules = new Set([0, FLAG_FEE, STANDBY, GAS_FUEL, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS.fine, L2.gas, L2.off, L2.bet, GRADES[4].guardian.fair, ...GRADES[3].home.at, ...GRADES[3].guardian.at, ...GRADES[4].player.at, L3.shop, L3.fee, L4.contract, ...Object.values(COST), ...L2.prices.short, ...L2.prices.long]);
   const real = new Set([150000, 200000, 175000]); // the true stories in the debrief
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(path.join(dir, f.name)) : path.join(dir, f.name)));
   for (const file of walk(path.join(ROOT, 'public/js')).filter((f) => f.endsWith('.js'))) {

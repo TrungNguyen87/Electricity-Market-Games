@@ -38,7 +38,7 @@ function play([homes, producers, guardians], { seed = 1, auto = false, cards, ha
     }
     const waited = t.now - since;
     const host = ['BRIEF', 'RESULTS'].includes(g.phase) ? waited > readFor[g.phase]
-      : !auto && ((g.phase === 'CLEARING' && waited > readFor.CLEARING) || (g.phase === 'HUNT' && waited > readFor.HUNT) || (d && d.practice && waited > 35000)
+      : !auto && ((g.phase === 'CLEARING' && waited > readFor.CLEARING) || (g.phase === 'HUNT' && waited > readFor.HUNT) || (d && d.noClock && waited > 35000)
         || (g.phase === 'PLAN' && (t.now > g.deadline || g.humanActors().every((a) => a.locked))));
     if (host) t.next();
     people.step(t.now);
@@ -75,12 +75,48 @@ for (const [i, size] of SIZES.entries()) for (const auto of [false, true]) {
   });
 }
 
+/** The sum behind the points, calculated again from the words on the phone. Returns which kind of sentence it was. */
+function recount(how, points) {
+  const n = (x) => Number(String(x).replace('−', '-'));
+  if (/at most/.test(how)) return 'at most';
+  let m = how.match(/^Points: 100((?: − \d+ \([^)]*\))+) = (−?\d+)(?:, so (\d+))?/);
+  if (m) {
+    const left = 100 - total([...m[1].matchAll(/ − (\d+) \(/g)].map((x) => n(x[1])));
+    assert.equal(n(m[2]), left, how);
+    assert.equal(points, Math.max(0, left), how);
+    assert.equal(m[3] === undefined ? null : n(m[3]), left < 0 ? 0 : null, how);
+    return 'minus';
+  }
+  m = how.match(/^Points: \((\d+) sold − (\d+) not used \+ 1\) ÷ \(an equal share of ([\d.]+) \+ 1\) = (\d+)%$/);
+  if (m) {
+    assert.equal(points, Math.min(100, Math.max(0, Math.round((100 * (n(m[1]) - n(m[2]) + 1)) / (n(m[3]) + 1)))), how);
+    assert.equal(n(m[4]), points);
+    return 'share';
+  }
+  m = how.match(/^Points: (\d+) right decisions of (\d+) = (\d+)\./);
+  if (m) {
+    assert.equal(points, Math.round((100 * n(m[1])) / n(m[2])), how);
+    return 'right';
+  }
+  m = how.match(/^Points: .* = 40, .* = 60, .* = 80$/);
+  if (m) return 'scale';
+  if (/nothing went wrong/.test(how)) assert.equal(points, 100, how);
+  return 'words';
+}
+await check('everybody can check the points: the sentence under every result adds up', () => {
+  const kinds = {};
+  for (const { t } of games) for (const p of t.g.players.values()) for (const l of [1, 2, 3, 4]) {
+    const kind = recount(p.scores[l].how, p.scores[l].points);
+    kinds[kind] = (kinds[kind] || 0) + 1;
+  }
+  assert.ok(kinds.minus > 30 && kinds.share > 30 && kinds.right > 30 && kinds.scale > 60, JSON.stringify(kinds));
+});
 await check('it takes 14 to 30 minutes, without what the class says about it', () => {
   for (const x of games) assert.ok(x.minutes > 14 && x.minutes < 30, `${say(x.size)}${x.auto ? ' automatic' : ''}: ${x.minutes.toFixed(1)} minutes`);
 });
 await check('sensible people hardly ever get a "no" from the game, and always for a good reason', () => {
   const no = games.flatMap((x) => x.people.refused);
-  const other = no.filter(([, , why]) => !/Fuse tripped|Too late|faster/.test(why));
+  const other = no.filter(([, , why]) => !/Too much at once|Too late|faster/.test(why));
   assert.deepEqual(other, []);
   assert.ok(no.length < games.length * 12, `${no.length} in ${games.length} games`);
 });

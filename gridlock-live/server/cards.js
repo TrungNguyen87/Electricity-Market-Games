@@ -17,6 +17,8 @@ import { BANK, CARDS, LIGHTS_OUT, SLOT_NAMES } from './rules.js';
 import { clamp, sum } from './market.js';
 
 export const CARD_IDS = ['fair', 'dirty', 'generator'];
+/** Why the lights went out: too many tricks, not enough power (Level 2), or the cable switched itself off (Level 4). */
+const DARK = { tricks: 'too many tricks', power: 'not enough power', cable: 'the cable switched off' };
 /** The amounts that the screens show in their texts. */
 const EUR = { rent: CARDS.generator, win: CARDS.generatorWin, loss: LIGHTS_OUT, fine: CARDS.fine, reward: CARDS.reward, wrong: CARDS.wrong, finder: CARDS.finder, clean: CARDS.clean, hush: CARDS.hush, scandal: CARDS.scandal, perPoint: BANK.perPoint };
 
@@ -35,8 +37,8 @@ export class SecretCards {
     this.chosen = new Set(); // people who made up their mind
     this.armed = new Set(); // who plays the trick, or runs the generator, in this round
     this.tricks = new Map(); // id -> money per trick of this level (0 = the lights went out)
-    this.runs = new Map(); // id -> the rounds in which the generator ran: true = the lights went out
-    this.rounds = []; // { round, slot, count, worth, dark, collapse }
+    this.runs = new Map(); // id -> numbers of the rounds in which the generator ran
+    this.rounds = []; // { round, slot, count, worth, dark, missing }: dark = null (the lights stayed on) or the reason, see DARK
     this.tips = []; // { slot, ids }
     this.points = new Map(); // id -> the suspect somebody points at
     this.picks = []; // { by, id, guilty, caught, eur }
@@ -57,8 +59,15 @@ export class SecretCards {
     return this.tricks.get(id) || [];
   }
 
+  /** The rounds in which this player's generator ran: true = the lights went out, so it earned money. */
   runsOf(id) {
-    return this.runs.get(id) || [];
+    return (this.runs.get(id) || []).map((n) => !!this.rounds.find((r) => r.round === n).dark);
+  }
+
+  /** The reasons of all dark rounds that hurt this player: a running generator protects its owner. */
+  darkFor(id) {
+    const ran = this.runs.get(id) || [];
+    return this.rounds.filter((r) => r.dark && !ran.includes(r.round)).map((r) => r.dark);
   }
 
   caught(id) {
@@ -92,23 +101,23 @@ export class SecretCards {
   }
 
   /**
-   * The end of a round. `price` = what one trick is worth in this round, `dark` = the lights went out anyway (Levels 2 and 4 can do that
-   * without any trick). The first round of a level is clean.
+   * The end of a round. `price` = what one trick is worth in this round, `dark` = the reason why the lights went out without any trick
+   * (Levels 2 and 4 can do that), `missing` = how many bricks nobody could deliver. The first round of a level is clean.
    */
-  endRound({ round, slot = round, price, dark = false }) {
+  endRound({ round, slot = round, price, dark = null, missing = 0 }) {
     const open = this.on && round >= CARDS.fromRound;
     if (open) for (const a of this.players) if (!a.human && this.robotPlays(a)) this.armed.add(a.id);
     const using = open ? [...this.armed] : [];
     const by = using.filter((id) => this.card.get(id) === 'dirty');
     this.armed.clear();
-    const collapse = by.length > this.limit;
-    const worth = dark || collapse ? 0 : worthOf(price);
+    const why = by.length > this.limit ? 'tricks' : dark;
+    const worth = why ? 0 : worthOf(price);
     for (const id of by) this.tricks.set(id, [...this.tricksOf(id), worth]);
-    for (const id of using) if (this.card.get(id) === 'generator') this.runs.set(id, [...this.runsOf(id), dark || collapse]);
-    const r = { round, slot, count: by.length, worth, dark: dark || collapse, collapse };
+    for (const id of using) if (this.card.get(id) === 'generator') this.runs.set(id, [...(this.runs.get(id) || []), round]);
+    const r = { round, slot, count: by.length, worth, dark: why, missing };
     this.rounds.push(r);
     const n = `${by.length} dirty ${by.length === 1 ? 'trick' : 'tricks'}`;
-    if (collapse) this.log('🌑', SLOT_NAMES[slot], `LIGHTS OUT! ${n}, and the grid can take only ${this.limit}`, 'bad', { kind: 'blackout', slot, amount: LIGHTS_OUT });
+    if (why === 'tricks') this.log('🌑', SLOT_NAMES[slot], `LIGHTS OUT! ${n}, and the grid can take only ${this.limit}`, 'bad', { kind: 'blackout', slot, amount: LIGHTS_OUT });
     else if (by.length) this.log('😈', SLOT_NAMES[slot], `${n} in secret. The grid can take ${this.limit}`, 'warn', { kind: 'trick', slot, amount: by.length });
     this.tip(slot, by);
     return r;
@@ -147,7 +156,7 @@ export class SecretCards {
   /** How often one Guardian may inspect. */
   get perGuard() {
     const n = Math.max(1, Math.round(this.players.length / CARDS.peoplePerPick / this.guards.length));
-    return this.rounds.some((r) => r.collapse) ? n * CARDS.afterCollapse : n;
+    return this.collapses ? n * CARDS.afterCollapse : n;
   }
 
   picksLeft(g) {
@@ -216,6 +225,11 @@ export class SecretCards {
     return this.rounds.filter((r) => r.dark).length;
   }
 
+  /** How often dirty tricks made the lights go out. */
+  get collapses() {
+    return this.rounds.filter((r) => r.dark === 'tricks').length;
+  }
+
   /** What the tricks of all others cost somebody: everybody else pays a trick together. */
   costOf(id) {
     const own = sum(this.tricksOf(id));
@@ -239,7 +253,7 @@ export class SecretCards {
     const done = this.picks.filter((p) => p.by === id);
     const runs = this.runsOf(id);
     const saved = runs.filter(Boolean).length;
-    const dark = this.darkCount - saved;
+    const dark = this.darkFor(id);
     const x = (n) => (n > 1 ? ` (${n}×)` : '');
     const out = [];
     const add = (k, icon, text, eur) => eur && out.push({ k, icon, text, eur });
@@ -247,7 +261,10 @@ export class SecretCards {
     add('others', '💸', 'Dirty tricks of others', -this.costOf(id));
     add('rent', '🛢️', `Rent for your generator${x(runs.length)}`, -runs.length * CARDS.generator);
     add('runs', '🛢️', `Lights out, and your generator runs${x(saved)}`, saved * CARDS.generatorWin);
-    add('dark', '🌑', `Lights out${x(dark)}`, -dark * LIGHTS_OUT);
+    for (const why of Object.keys(DARK)) {
+      const n = dark.filter((d) => d === why).length;
+      add('dark', '🌑', `Lights out: ${DARK[why]}${x(n)}`, -n * LIGHTS_OUT);
+    }
     if (mine && mine.caught) add('caught', '🚨', `Caught: trick money back, and a fine of €${CARDS.fine}`, -mine.eur);
     if (mine && mine.hush) add('hush', '🤫', 'Hush money for the Guardian', -CARDS.hush);
     if (mine && !mine.guilty) add('innocent', '😇', 'Inspected, but innocent', CARDS.wrong);
@@ -274,7 +291,7 @@ export class SecretCards {
     const votes = (id) => [...this.points.values()].filter((x) => x === id).length;
     return {
       eur: EUR, limit: this.limit, chosen: humans.filter((a) => this.chosen.has(a.id)).length, people: humans.length,
-      rounds: this.rounds.map(({ round, slot, count, worth, dark, collapse }) => ({ round, slot, count, worth, dark, collapse })),
+      rounds: this.rounds.map(({ round, slot, count, worth, dark, missing }) => ({ round, slot, count, worth, dark, missing })),
       tips: this.tips.map((t) => ({ slot: t.slot, names: t.ids.map(name) })),
       hunt: this.stage && {
         stage: this.stage, suspects: this.suspects().map((s) => ({ ...s, name: name(s.id), role: this.actor(s.id).role, human: this.actor(s.id).human, votes: votes(s.id) })),
@@ -301,6 +318,11 @@ export class SecretCards {
       const eur = list.map((a) => sum(this.lines(a).map((l) => l.eur)));
       return [c, { n: list.length, avg: list.length ? Math.round(sum(eur) / list.length) : null, best: list.length ? Math.max(...eur) : null, worst: list.length ? Math.min(...eur) : null }];
     }));
-    return { by, tricks: this.trickCount, dark: this.darkCount, collapses: this.rounds.filter((r) => r.collapse).length, caught: this.picks.filter((p) => p.caught).length, damage: sum(this.rounds.map((r) => r.count * r.worth)) };
+    const damage = sum(this.rounds.map((r) => r.count * r.worth));
+    return {
+      by, tricks: this.trickCount, dark: this.darkCount, collapses: this.collapses, caught: this.picks.filter((p) => p.caught).length, damage,
+      // what all tricks together cost somebody who never played one: the bill of the tricks, and the lights that went out because of them
+      honest: Math.round(damage / Math.max(1, this.all.length - 1)) + this.collapses * LIGHTS_OUT,
+    };
   }
 }

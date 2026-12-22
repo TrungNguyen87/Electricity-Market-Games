@@ -26,10 +26,10 @@
   function head(day) {
     const names = [0, 1, 2].map((r) => (r < day.round ? SLOTS[day.rounds[r].slot] : r === day.round ? SLOTS[day.slot] : `Round ${r + 1}`));
     const label = {
-      offer: day.practice ? 'Practice round: take your time' : '✉️ Envelopes close in',
-      buy: day.practice ? 'Practice round: no clock' : 'The Guardian buys',
+      offer: day.noClock ? 'No clock now, but it counts' : '✉️ Envelopes close in',
+      buy: day.noClock ? 'No clock now, but it counts' : 'The Guardian buys',
       lower: 'Last chance to go lower',
-      test: day.practice ? 'Practice round: the host goes on' : day.round < 2 ? 'Next round' : 'Next: your result',
+      test: day.noClock ? 'The host goes on' : day.round < 2 ? 'Next round' : 'Next: your result',
     }[day.stage];
     return `<div class="lv-clock">${P.steps(names, day.round)}${P.bar(day.stageAt, day.stageEnd, label)}</div>
       <section class="lv-cable">${P.cable(day)}${day.stage === 'offer' ? `<p>${esc(day.why)}</p>` : ''}</section>`;
@@ -103,7 +103,7 @@
       <div class="lv-wheel" role="group" aria-label="Your price">${step(-20)}${step(-5)}<output><small>Your price</small><b data-key="w${price}">€${price}</b></output>${step(5)}${step(20)}</div>
       ${sums(['Your price', `€${price}`], '−', ['Your own cost', `€${job.cost}`], ['If you are chosen', gain ? signed(gain) : '€0'], gain < 0 ? 'is-loss' : '')}
       ${btn}
-      <p class="lv-mute">${lower ? '' : `<b>${P.bricks(day.need)}</b> too full, so <b>${pairs(day.need)}</b> will be chosen: the cheapest ones. `}The factory does it for €${day.contract} per pair.</p>`);
+      <p class="lv-mute">${lower ? '' : `<b>${P.bricks(day.need)}</b> too full, so <b>${pairs(day.need)}</b> will be chosen: the cheapest ones. `}The factory does it for €${day.contract} per pair, so your half is about €${day.contract / 2}.</p>`);
   }
 
   function chosen(ctx) {
@@ -111,6 +111,18 @@
     const me = ctx.me.day;
     const none = me.offer === null ? say('✉️', 'You did not hand in an envelope this round.') : '';
     return card('The envelopes are open', `${say('👮', `<b>${esc(day.duty.name)}</b> needs at least <b>${pairs(day.need)}</b>, and starts with the cheapest.`)}${none}${table(ctx, day, day.need, ctx.me.id)}`);
+  }
+
+  /** An envelope that was not chosen: which pair was it in, and what was cheaper? */
+  function whyNot(day, dir, id) {
+    const i = day[dir].findIndex((o) => o.id === id);
+    const me = day[dir][i];
+    const other = day[dir === 'up' ? 'down' : 'up'][i];
+    if (!me) return '';
+    if (!other) return `You asked <b>€${me.price}</b>. On the other side of the cable nobody was left to make a pair with you.`;
+    const sum = me.price + other.price;
+    const pair = `You and ${esc(other.name)} asked <b>€${sum}</b> together.`;
+    return sum > day.contract ? `${pair} The factory does it for <b>€${day.contract}</b>.` : `${pair} Only ${pairs(day.outcome.bought)} ${day.outcome.bought === 1 ? 'was' : 'were'} needed, and others were cheaper.`;
   }
 
   function outcome(ctx) {
@@ -122,17 +134,13 @@
     const wonIds = new Set(out.pairs.map((p) => p[dir]).filter(Boolean));
     const last = Math.max(0, ...day[dir].filter((o) => wonIds.has(o.id)).map((o) => o.price));
     const gain = r.won ? r.offer - r.cost : 0;
-    const total = gain - r.fee - (r.trip ? day.tripCost : 0);
-    const rows = [
-      r.won ? row(r.icon, 'You helped, and get your own price', `+€${r.offer}`, 'good') : '',
-      r.won ? row('🔧', 'Your own cost', `−€${r.cost}`, 'bad') : '',
-      row('🧾', 'Everybody pays the help together', `−€${r.fee}`, 'bad'),
-      r.trip ? row('💥', 'The cable tripped', `−€${day.tripCost}`, 'bad') : '',
-      `<li class="is-total"><i aria-hidden="true"></i><span>Together</span>${money(total)}</li>`,
-    ].join('');
+    const profit = !r.won ? '' : `<ul class="lv-rows">${row(r.icon, 'You helped, and get your own price', `+€${r.offer}`, 'good')}${row('🔧', 'Your own cost', `−€${r.cost}`, 'bad')}
+      <li class="is-total"><i aria-hidden="true"></i><span>Your profit</span>${money(gain)}</li></ul>`;
+    // the profit becomes points; the fee and the dark come out of the bank of everybody
+    const all = `<ul class="lv-rows">${row('🧾', 'From every bank: the help together', `−€${r.fee}`, 'bad')}${r.trip ? row('🌑', 'From every bank: the cable switched off', `−€${day.tripCost}`, 'bad') : ''}</ul>`;
     const verdict = r.won ? `<p class="lv-verdict is-good">👍 Chosen! Your profit: ${gain ? signed(gain) : '€0'}</p>` : `<p class="lv-verdict">${r.offer === null ? 'No envelope, no profit.' : 'Not chosen this time.'}</p>`;
-    const learn = last ? `<p class="lv-mute">${r.offer === null ? '' : `You asked <b>€${r.offer}</b>. `}The most expensive helper that was chosen on your side asked <b>€${last}</b>.</p>` : `<p class="lv-mute">Nobody on your side was chosen. The factory did it.</p>`;
-    return card(`After the ${SLOTS[out.slot]}`, `${verdict}${learn}<ul class="lv-rows">${rows}</ul>`) + card('Who was chosen?', table(ctx, day, out.bought, ctx.me.id));
+    const learn = r.offer !== null && !r.won ? whyNot(day, dir, ctx.me.id) : last ? `The most expensive helper that was chosen on your side asked <b>€${last}</b>.` : 'Nobody on your side was chosen. The factory did it.';
+    return card(`After the ${SLOTS[out.slot]}`, `${verdict}<p class="lv-mute">${learn}</p>${profit}${all}<p class="cm-moneynote">Your <b>profit</b> of all rounds decides your points.</p>`) + card('Who was chosen?', table(ctx, day, out.bought, ctx.me.id));
   }
 
   function player(ctx) {
@@ -156,8 +164,8 @@
       const out = day.outcome;
       const spare = costOf(day, out.actual);
       const text = out.trip ? `You needed ${out.actual} and bought ${out.bought}.` : out.spare ? `You needed ${out.actual}, so ${pairs(out.spare)} too many.` : 'Exactly enough!';
-      inner = card(`After the ${SLOTS[out.slot]}`, `<p class="lv-verdict${out.trip ? '' : ' is-good'}">${out.trip ? '💥' : '✅'} ${text}</p>
-        <ul class="lv-rows">${row('🤝', `${pairs(out.bought)} of help`, eur(out.cost))}${row('🧾', `Everybody pays`, `€${out.fee} each`)}${out.trip ? row('💥', 'The trip costs everybody', `€${day.tripCost} each`, 'bad') : ''}
+      inner = card(`After the ${SLOTS[out.slot]}`, `<p class="lv-verdict${out.trip ? '' : ' is-good'}">${out.trip ? '🌑' : '✅'} ${text}</p>
+        <ul class="lv-rows">${row('🤝', `${pairs(out.bought)} of help`, eur(out.cost))}${row('🧾', `Everybody pays`, `€${out.fee} each`)}${out.trip ? row('🌑', 'The cable switched off', `€${day.tripCost} each`, 'bad') : ''}
         ${out.trip ? row('🎯', `${pairs(out.actual)} would have cost`, eur(spare.cost), 'good') : ''}</ul>`) + card('Who was chosen?', table(ctx, day, out.bought));
     } else {
       const now = costOf(day, day.wish);
@@ -166,7 +174,7 @@
           <button type="button" data-act="l4:wish" data-n="${day.wish - 1}" aria-label="One pair less"${day.wish <= 0 ? ' disabled' : ''}>−</button>
           <output><small>${day.wish < day.need ? 'not enough!' : day.wish > day.need ? `${day.wish - day.need} spare` : 'as forecast'}</small><b data-key="w${day.wish}">${pairs(day.wish)}</b></output>
           <button type="button" data-act="l4:wish" data-n="${day.wish + 1}" aria-label="One pair more"${day.wish >= day.need + 2 ? ' disabled' : ''}>+</button></div>
-        <button type="button" class="lv-go${day.wish < day.need ? ' is-bad' : ''}" data-act="l4:buy" data-key="buy"><b>Buy ${pairs(day.wish)}: ${eur(now.cost)}</b><span>${day.wish < day.need ? 'The cable will trip!' : `everybody pays €${Math.round(now.cost / pub.actors.length)}`}</span></button>
+        <button type="button" class="lv-go${day.wish < day.need ? ' is-bad' : ''}" data-act="l4:buy" data-key="buy"><b>Buy ${pairs(day.wish)}: ${eur(now.cost)}</b><span>${day.wish < day.need ? 'The cable will switch off!' : `everybody pays €${Math.round(now.cost / pub.actors.length)}`}</span></button>
         ${day.shoutLeft ? '<button type="button" class="lv-shout" data-act="l4:shout">😤 “Too expensive!” <small>works once in this level</small></button>' : ''}`;
       const who = me.onDuty ? '' : say('👮', `<b>${esc(day.duty.name)}</b> decides this round.${me.shifts.some((r) => r > day.round) ? ' You are next.' : ''}`);
       inner = card(lower ? 'Everybody may go lower' : 'How many pairs do you buy?', `${who}${lower ? say('😤', 'You said it is too expensive. Now wait what happens to the prices.') : ''}${table(ctx, day, day.wish)}${buy}`) + (lower ? '' : card('Is a spare pair worth it?', risk(pub, day)));
@@ -180,7 +188,7 @@
     if (!day.risk) return say('🍀', 'The round with one brick more is behind you. The forecast is right now.', 'good');
     if (day.risk === 1) return say('⚠️', `The brick that was not in the forecast did not come yet, so it comes <b>now</b>. You need <b>${pairs(day.need + 1)}</b>.`, 'bad');
     const extra = day.up ? costOf(day, day.need + 1).cost - costOf(day, day.need).cost : null;
-    return `<p class="lv-mute">In one of the three rounds one brick more comes than forecast. Without a spare pair the cable trips, and that costs everybody €${day.tripCost}.</p>
+    return `<p class="lv-mute">In one of the three rounds one brick more comes than forecast. Without a spare pair the cable switches off, and that costs everybody €${day.tripCost}.</p>
       ${sums(['Chance', `${Math.round(day.risk * 100)}%`], '×', ['Damage together', eur(damage)], ['A spare pair may cost', eur(Math.round(day.risk * damage))])}
       ${extra === null ? '' : `<p class="lv-mute">Now one spare pair costs <b>€${extra}</b>.</p>`}`;
   }

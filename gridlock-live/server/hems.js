@@ -11,21 +11,18 @@ export const STRATEGIES = ['bill', 'battery']; // what players can choose; robot
 /** One number for the two charging moments, in any order; null = the car is not (completely) placed. */
 const carOf = ([a, b]) => (a === null || b === null ? null : 4 * Math.min(a, b) + Math.max(a, b));
 
-// Every safe day of one home (car x car x laundry x battery), reduced to one plan per distinct [car, laundry, load shape].
+// Every safe day of one home: two moments for the car, one for the laundry, and the battery. 1,775 plans, so trying them all is quick.
 const ALL_PLANS = (() => {
-  const best = new Map();
+  const list = [];
   for (const a of SLOTS4) for (let b = a; b < 4; b++) for (const laundry of SLOTS4) {
     for (let i = 0; i < 625; i++) {
       const bat = [i % 5, Math.floor(i / 5) % 5, Math.floor(i / 25) % 5, Math.floor(i / 125)].map((x) => x - 2);
       const plan = householdPlan({ ev: [a, b], laundry, bat });
       if (plan.shed.some(Boolean) || plan.blocked.some(Boolean)) continue;
-      const key = `${a}${b}${laundry}|${plan.grid.join('')}`;
-      const moves = sum(bat.map(Math.abs));
-      const old = best.get(key);
-      if (!old || moves < old.moves) best.set(key, { ev: [a, b], car: carOf([a, b]), laundry, bat, grid: plan.grid, moves });
+      list.push({ ev: [a, b], car: carOf([a, b]), laundry, bat, grid: plan.grid, moves: sum(bat.map(Math.abs)) });
     }
   }
-  return [...best.values()];
+  return list;
 })();
 
 const hasGap = (sched) => sched.ev.some((x) => x === null) || sched.laundry === null;

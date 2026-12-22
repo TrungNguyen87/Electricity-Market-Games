@@ -72,12 +72,14 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
   box-shadow: 0 0 4px 1px #fff, 0 0 12px 3px rgba(255, 74, 60, .9), 0 0 26px 6px rgba(255, 60, 50, .35); pointer-events: none; }
 .hb-wl > b { position: absolute; left: 50%; top: 0; translate: -50% -50%; padding: 0 calc(var(--u) * 14); border-radius: 999px; white-space: nowrap; font-size: max(18px, calc(var(--u) * 24)); line-height: 1.25; font-weight: 900; color: #fff; background: #14203a; border: 2px solid #ff7a6a; box-shadow: 0 2px 6px rgba(0, 0, 0, .55); }
 .hb-wl.hb-drops { animation: hb-wl-drop 1.05s cubic-bezier(.4, 0, .45, 1.12) 3.85s backwards; }
-.hb-crown { position: absolute; left: 50%; top: 0; translate: -50% 0; font-size: max(24px, calc(var(--u) * 38)); line-height: 1; z-index: 6; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); animation: hb-crown .75s cubic-bezier(.3, 1.7, .5, 1) .35s backwards; }
+.hb-peak { position: absolute; left: 50%; top: 0; translate: -50% 0; z-index: 6; padding: 3px 12px 4px; border-radius: 999px; font-size: max(18px, calc(var(--u) * 21)); line-height: 1.15; font-weight: 900; white-space: nowrap; color: #fff; background: #b8232e; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); animation: hb-peak .6s cubic-bezier(.3, 1.7, .5, 1) .35s backwards; }
 .hb-col.is-peak .hb-cyl { box-shadow: inset 0 0 16px rgba(255, 255, 255, .1), inset 0 -46px 46px -34px var(--cg), 0 0 0 3px rgba(255, 90, 80, .9), 0 8px 14px rgba(0, 0, 0, .35); }
 .hb-tag { --tag: #9fb0d8; margin: calc(var(--u) * 20) auto 0; min-width: calc(var(--u) * 150); height: calc(var(--u) * 58); padding: 0 calc(var(--u) * 16); display: grid; place-items: center; border-radius: 12px; background: linear-gradient(180deg, #2a3140, #10162a); box-shadow: inset 0 0 0 3px var(--tag), inset 0 0 0 5px rgba(0, 0, 0, .5), 0 0 16px -2px var(--tag), 0 4px 8px rgba(0, 0, 0, .4); }
 .hb-tag.k-solar { --tag: var(--brick-solar); } .hb-tag.k-wind { --tag: var(--brick-wind); } .hb-tag.k-gas { --tag: var(--brick-gas); } .hb-tag.k-import { --tag: #ff4a5e; }
 .hb-tag-price { display: inline-flex; align-items: center; gap: calc(var(--u) * 10); }
+.hb-tag:has(.hb-fee) { padding-inline: calc(var(--u) * 10); } .hb-tag-price:has(.hb-fee) { gap: calc(var(--u) * 6); }
 .hb-eur { font-size: max(24px, calc(var(--u) * 42)); font-weight: 900; line-height: 1; color: var(--tag); text-shadow: 0 2px 0 rgba(0, 0, 0, .6); }
+.hb-fee { font-style: normal; font-size: max(20px, calc(var(--u) * 28)); font-weight: 900; line-height: 1; color: #ff8a97; white-space: nowrap; }
 .hb-eur.hb-wait { color: #9fb0d8; letter-spacing: .1em; animation: hb-pulse 1s ease-in-out infinite; }
 .hb-arrow { display: inline-grid; place-items: center; min-width: max(24px, calc(var(--u) * 34)); height: max(24px, calc(var(--u) * 34)); border-radius: 8px; font-style: normal; font-weight: 900; font-size: max(18px, calc(var(--u) * 24)); background: #0b1124; box-shadow: inset 0 0 0 2px currentColor; }
 .hb-arrow.p-low { color: var(--green); } .hb-arrow.p-mid { color: var(--amber); } .hb-arrow.p-high { color: #ff6a7c; }
@@ -100,7 +102,8 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
 .hb-bars strong { font-size: max(22px, calc(var(--u) * 36)); line-height: 1.1; font-weight: 900; } .hb-bars strong.is-good { color: #0c6b35; } .hb-bars strong.is-bad { color: #a01c1c; }
 .hb-bar { position: relative; display: flex; align-items: center; gap: 10px; min-height: calc(var(--u) * 42); border-radius: 8px; overflow: hidden; background: rgba(90, 66, 16, .16); padding: 2px calc(var(--u) * 14); }
 .hb-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 8px; transition: width .6s cubic-bezier(.3, 1, .4, 1); }
-.hb-bar.is-old i { background: linear-gradient(180deg, #d9a98a, #c48a66); } .hb-bar.is-now i { background: linear-gradient(180deg, #a9e2b0, #6cc487); }
+.hb-note { font-size: max(18px, calc(var(--u) * 21)); line-height: 1.25; font-weight: 700; color: #5b4a1e; }
+.hb-bar.is-old i { background: linear-gradient(180deg, #d9a98a, #c48a66); } .hb-bar.is-now i { background: linear-gradient(180deg, #a9e2b0, #6cc487); } .hb-bar.is-now.is-over i { background: linear-gradient(180deg, #f0a08e, #dd6a58); }
 .hb-bar b, .hb-bar small { position: relative; font-weight: 900; } .hb-bar small { font-size: max(18px, calc(var(--u) * 21)); font-weight: 700; }
 .hb-facts { display: flex; flex-direction: column; gap: calc(var(--u) * 9); margin: 0; padding: 0; list-style: none; }
 .hb-facts li { display: grid; grid-template-columns: calc(var(--u) * 40 + 4px) minmax(0, 1fr); align-items: baseline; }
@@ -188,7 +191,7 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
 .hb-auto input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .hb-roster, .hb-cause { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, #1d2c50, #121b34); box-shadow: inset 0 0 0 2px rgba(243, 220, 142, .4), 0 6px 14px rgba(0, 0, 0, .35); color: #f2e6c9; }
 .hb-roster h3, .hb-cause h3 { display: flex; align-items: center; gap: 8px; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; color: #f4e3b0; margin-bottom: 6px; }
-.hb-roster h3 b { color: #ffd870; font-size: 20px; }
+.hb-roster h3 b { color: #ffd870; font-size: 20px; } .hb-roster h3 small { margin-left: auto; font-size: 18px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #cfd8f0; }
 .hb-roster { flex-grow: 1.35; } .hb-roster.is-even { flex: none; }
 .hb-roster-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 2px; list-style: none; scrollbar-width: none; }
 .hb-rp { flex: none; display: flex; align-items: center; gap: 8px; padding: 1px 6px; min-height: 32px; border-radius: 8px; font-size: 18px; }
@@ -210,7 +213,7 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
 @keyframes hb-dimin { from { opacity: .2; } }
 @keyframes hb-wl-drop { from { translate: 0 calc(var(--wl-from) * -1); opacity: 0; } 8% { opacity: 1; } }
 @keyframes hb-flip { from { transform: perspective(300px) rotateX(-90deg) scale(.7); opacity: 0; } 55% { opacity: 1; } }
-@keyframes hb-crown { from { transform: translateY(-34px) scale(.2) rotate(-24deg); opacity: 0; } }
+@keyframes hb-peak { from { transform: translateY(-24px) scale(.4); opacity: 0; } }
 @keyframes hb-pulse { 50% { opacity: .45; } }
 @keyframes hb-plant { from { transform: translateY(-40px) rotate(-16deg); opacity: 0; } }
 

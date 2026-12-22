@@ -3,7 +3,7 @@
 //
 //   GL.views.<household|producer|guardian>.<plan|clearing>(ctx)                 -> html   Level 1
 //   GL.views.<level2|level3|level4>.<household|producer|guardian>(ctx)          -> html   phase LIVE, TRADE and CABLE
-//   GL.views.cards.<choose|bar|hunt|money>(ctx)                                 -> html   the secret cards, in every level
+//   GL.views.cards.<bar|hunt|money>(ctx)                                        -> html   the secret cards, in every level
 //   GL.views.common.<join|lobby|brief|pending|results|final|header|coach>(ctx)  -> html   (+ optional paused(ctx))
 //
 //   ctx = { S, pub, me, role:'household'|'producer'|'guardian', ROLE, phase, level, ui, send, toast, store, rerender,
@@ -93,9 +93,8 @@
         sideEffects();
         render();
       } else if (d.glSim === 'resetUi') {
-        S.ui = {};
-        S.coachOff = null;
-        S.lastHtml = '';
+        // another player on this screen: a fresh start, and the difference between the two banks is not money that somebody earned
+        Object.assign(S, { ui: {}, coachOff: null, lastHtml: '', prevNet: null, prevBank: null, prevSlot: null });
       } else if (d.glSim === 'toast' && d.msg) {
         refused(d.msg);
       }
@@ -154,8 +153,8 @@
 
   setTimeout(() => { if (!S.pub) render(); }, 0);
 
-  // money floats up when it changes during play (first what the market brought, then what the secret cards did to your bank), and the phone
-  // buzzes when a new problem starts
+  // money floats up when it changes during play: a deal in Level 3 (the bills of the other levels say it in words), and what the secret cards
+  // did to your bank. And the phone buzzes when a new problem starts
   const PLAY = ['LIVE', 'TRADE', 'CABLE'];
   function sideEffects() {
     const { pub, me } = S;
@@ -163,12 +162,12 @@
     const playing = PLAY.includes(pub.phase);
     if (me.net != null) {
       const d = me.net - S.prevNet;
-      if (S.prevNet != null && playing && Math.abs(d) >= 1) GL.floatText(signed(d), d > 0);
+      if (S.prevNet != null && pub.phase === 'TRADE' && Math.abs(d) >= 1) GL.floatText(signed(d), d > 0);
       S.prevNet = me.net;
     }
     if (me.bank != null) {
       const d = me.bank - S.prevBank;
-      if (S.prevBank != null && playing && Math.abs(d) >= 1) setTimeout(() => GL.floatText(`🏦 ${signed(d)}`, d > 0), 900);
+      if (S.prevBank != null && playing && Math.abs(d) >= 1) setTimeout(() => GL.floatText(`🏦 ${signed(d)}`, d > 0, '.cm-wallet'), 900);
       S.prevBank = me.bank;
     }
     const at = playing && pub.day ? `${pub.phase}:${pub.day.kind === 'cable' ? pub.day.round : pub.day.kind === 'live' ? pub.day.slot : pub.day.open}` : null;
@@ -230,7 +229,6 @@
     else if (['PLAN', 'CLEARING', 'LIVE', 'TRADE', 'CABLE'].includes(pub.phase)) {
       const v = pickView(ctx.role, pub.phase);
       body = v.fn ? run(ctx, v.name, v.fn, v.name + '.' + pub.phase.toLowerCase()) : '<div class="card center mute">…</div>';
-      if (pub.phase === 'CLEARING') body += run(ctx, 'cards', V.cards.choose, 'cards.choose'); // Level 1: a card for tomorrow
     } else if (pub.phase === 'HUNT') body = run(ctx, 'cards', V.cards.hunt, 'cards.hunt');
     else if (pub.phase === 'RESULTS') body = run(ctx, 'common', C.results, 'common.results');
     else body = run(ctx, 'common', C.final, 'common.final');

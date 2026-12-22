@@ -119,12 +119,13 @@ export class People {
 
   /** Level 2. */
   repair(a, how, d, act, now) {
-    if (d.practice === undefined || !d.dir || now - d.stageAt < 2500) return null;
+    if (d.noClock === undefined || !d.dir || now - d.stageAt < 2500) return null;
     if (a.role === 'PRODUCER' && d.stage === 'own' && !d.choice.has(a.id)) {
       const alone = d.fairPrice(d.need);
       const dear = alone === null || d.prices.indexOf(alone) >= 2;
       return act({ kind: 'choose', n: how === 'fair' ? d.max : how === 'clever' && dear ? d.max : 0 });
     }
+    if (d.stage === 'own' && d.canBet(a) && !d.bets.has(a.id)) return act({ kind: 'bet', price: this.rng.pick([0, ...d.prices.slice(0, 3)]) }); // almost never right at the end of the ladder
     if (d.stage !== 'help') return null;
     if (a.role === 'HOUSEHOLD' && !d.helps.some((h) => h.id === a.id)) return d.price - d.tagOf(a) >= (how === 'greedy' ? 20 : 0) ? act({ kind: 'help' }) : null;
     if (a.role === 'GUARDIAN' && d.onDuty() === a && now - d.priceAt > 3500 && !d.atLimit) return act({ kind: 'price' });

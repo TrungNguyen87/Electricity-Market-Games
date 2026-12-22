@@ -32,7 +32,7 @@
     const icons = ['🚗', '🚗', '🧺'];
     return `<p class="tut-lead">Tap a car or the laundry to move it to the next part of the day. Can you get the bill down to <b>${eur(HOME.goal)}</b>?</p>
       <div class="tut-tiles">${SLOTS4.map((s) => tile(s, `${GL.priceArrow(HOME.price[s])} ${eur(HOME.price[s])}`, `<span class="tut-use${load[s] > HOME.fuse ? ' is-over' : ''}">${load[s]} of ${HOME.fuse}</span>${t.home.map((x, i) => (x === s ? `<button type="button" class="tut-chip" data-act="tut:move" data-i="${i}" data-key="c${i}" aria-label="Move the ${i < 2 ? 'car' : 'laundry'}">${icons[i]}</button>` : '')).join('')}`)).join('')}</div>
-      ${over >= 0 ? say('bad', '⚡', `Too much at once: the fuse trips in the ${GL.SLOTS[over]}. At most ${HOME.fuse} bricks!`) : bill <= HOME.goal ? say('good', '🎉', `${eur(bill)}: that is the best plan! In the game the prices move, because everybody wants the cheap hours.`) : say('plain', '🧾', `The bill is <b>${eur(bill)}</b>. Every home also uses 1 brick in every part of the day.`)}`;
+      ${over >= 0 ? say('bad', '⚡', `Too much at once in the ${GL.SLOTS[over]}: the fuse switches your power off. At most ${HOME.fuse} bricks!`) : bill <= HOME.goal ? say('good', '🎉', `${eur(bill)}: that is the best plan! In the game the prices move, because everybody wants the cheap hours.`) : say('plain', '🧾', `The bill is <b>${eur(bill)}</b>. Every home also uses 1 brick in every part of the day.`)}`;
   }
 
   function plantToy(t) {
@@ -46,7 +46,7 @@
     return `<p class="tut-lead">The town needs <b>${p.need} bricks</b>. ${esc(p.why)} How many gas bricks do you start?</p>
       <div class="tut-pile">${row(p.free, 'wind')}${row(sold, 'gas')}${row(missing, 'import')}${idle ? `<em>+</em>${row(idle, 'gas')}` : ''}</div>
       <div class="tut-step"><button type="button" data-act="tut:gas" data-d="-1" aria-label="One gas brick less"${t.gas ? '' : ' disabled'}>−</button><b>${t.gas} gas</b><button type="button" data-act="tut:gas" data-d="1" aria-label="One gas brick more"${t.gas < 6 ? '' : ' disabled'}>+</button></div>
-      ${ok ? say('good', '🎉', `Exactly right: ${sold} sold, +${eur(sold * 20)}.${t.stage ? ' That is your job: keep watching what the town needs.' : ''}`) : missing ? say('bad', '🚢', `${missing} missing: the town has to import for €100 per brick, and you earn less.`) : say('bad', '💤', `${idle} too many: nobody buys them. That costs you ${eur(idle * 20)}.`)}
+      ${ok ? say('good', '🎉', `Exactly right: ${sold} sold, +${eur(sold * 20)}.${t.stage ? ' That is your job: keep watching what the town needs.' : ''}`) : missing ? say('bad', '🚢', `${missing} missing: now power comes from abroad for €100 per brick, and you earn less.`) : say('bad', '💤', `${idle} too many: nobody buys them. That costs you ${eur(idle * 20)}.`)}
       ${ok && !t.stage ? '<button type="button" class="tut-next" data-act="tut:stage">And now the town changes its mind…</button>' : ''}`;
   }
 

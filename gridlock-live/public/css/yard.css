@@ -93,13 +93,11 @@
 .yd-zz { font-style: normal; font-weight: 900; color: #b6a8ff; letter-spacing: .04em; }
 .yd-fac.is-none .yd-plaque { border-style: dashed; }
 
-/* ---------- 5. gas plant: boiler house + brass lever bank (the first thing under the status line: it is the one control) ---------- */
+/* ---------- 5. gas plant: boiler house; the lever or the stepper is in the status plate above it ---------- */
 .yd-gas { position: relative; z-index: 1; min-width: 0; padding: 10px 8px 8px; border-radius: 14px; overflow: hidden; border: 2px solid #8a6a22; box-shadow: 0 4px 0 #3d2d08, 0 8px 12px rgba(0, 0, 0, .35); background: linear-gradient(180deg, #2c3852, #161d2e);
-  display: grid; align-items: center; gap: 8px 10px; grid-template-columns: 116px minmax(0, 1fr); grid-template-areas: "ctl ctl" "all all" "scene plaque"; }
+  display: grid; align-items: center; gap: 8px 10px; grid-template-columns: 116px minmax(0, 1fr); grid-template-areas: "scene plaque"; }
 .yd-gas .yd-scene { grid-area: scene; justify-self: center; width: 100%; max-width: 150px; }
-.yd-gas .yd-lever, .yd-gas .yd-stepper, .yd-gas .yd-nogas { grid-area: ctl; }
-.yd-gas .yd-lever, .yd-gas .yd-nogas { justify-self: center; }
-.yd-gas .yd-btn { grid-area: all; }
+.yd-status > :is(.yd-lever, .yd-stepper, .yd-nogas) { margin-top: 8px; } /* the one control, right under what the town needs */
 .yd-gas .yd-plaque { grid-area: plaque; }
 @media (max-width: 379px) { .yd-park { padding-bottom: 44px; } }
 .yd-lever { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
@@ -162,6 +160,8 @@
 .yd-bp-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 4px; border-radius: 999px; font-size: .875rem; font-weight: 800; line-height: 1.25; color: #fff; background: rgba(6, 18, 42, .75); border: 1px solid rgba(255, 255, 255, .4); }
 .yd-bp-chip.imp { border-color: #ff6a7c; } .yd-bp-chip.idle { border-color: #b6a8ff; color: #e2dcff; }
 .yd-bp-chip .yd-i { width: 18px; height: 18px; color: #b6a8ff; margin-left: 3px; }
+.yd-bp .cm-moneynote { margin-top: 10px; color: #d5e4ff; border-top-color: rgba(213, 228, 255, .35); } .yd-bp .cm-moneynote b { color: #fff; }
+.yd-bp .cm-moneynote { margin-top: 10px; color: #d5e4ff; border-top-color: rgba(213, 228, 255, .35); } .yd-bp .cm-moneynote b { color: #fff; }
 .yd-bp-total { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; padding-top: 8px; border-top: 2px dashed rgba(215, 232, 255, .6); }
 .yd-bp-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .9375rem; font-weight: 700; color: #cfe3ff; }
 .yd-bp-day { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 2px solid #d7e8ff; background: rgba(6, 26, 54, .6); }

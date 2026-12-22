@@ -63,6 +63,7 @@
 
 /* ---------- 6. in real life ---------- */
 .rv-real { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: calc(var(--u) * 34); font-size: max(18px, calc(var(--u) * 26)); } .rv-real section { display: flex; flex-direction: column; gap: calc(var(--u) * 13); }
+.rv-real p small { font-size: max(18px, calc(var(--u) * 21)); font-weight: 700; color: #6a5620; }
 .rv-diff { padding: calc(var(--u) * 12) calc(var(--u) * 18); border-left: 6px solid #b4642f; border-radius: 0 10px 10px 0; background: rgba(180, 100, 47, .13); }
 .rv-who { align-self: center; display: flex; flex-direction: column; gap: calc(var(--u) * 12); margin: 0; padding: 0; list-style: none; }
 .rv-who li { display: grid; grid-template-columns: 2em minmax(0, 1fr); align-items: center; gap: 8px; padding: calc(var(--u) * 12) calc(var(--u) * 16); border-radius: 12px; background: rgba(255, 255, 255, .55); } .rv-who i { font-style: normal; font-size: 1.4em; } .rv-who p { display: flex; flex-direction: column; line-height: 1.25; } .rv-who b { font-weight: 900; color: #3a1f0a; }

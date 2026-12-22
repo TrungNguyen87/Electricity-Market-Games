@@ -97,7 +97,7 @@ await check('when the host leads the game nothing important ends by itself: the 
   t.g.jumpToLevel(2);
   t.to('LIVE').wait(200000);
   assert.equal(t.day.slot, 0);
-  assert.equal(t.day.practice, true);
+  assert.equal(t.day.noClock, true);
 });
 
 console.log('engine: the clock');

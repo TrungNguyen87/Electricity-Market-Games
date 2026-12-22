@@ -31,13 +31,14 @@
     <g id="pt-pv"><path d="M0 8L5-1L19-1L14 8Z" fill="#2a66c8" stroke="#cfe6ff" stroke-width=".8"/><path d="M7.5 3.5H12M10-1V8" stroke="#8fbaf0" stroke-width=".5" fill="none"/></g>
   </defs>
   <symbol id="pt-scene" viewBox="0 0 320 110" preserveAspectRatio="xMidYMid slice">
-    <rect width="160" height="110" fill="url(#pt-sky-w)"/>
+    <rect width="160" height="110" style="fill: var(--sky-w, url(#pt-sky-w))"/>
     <path d="M0 62H64V110H0Z" fill="url(#pt-sea)"/><path d="M4 74q6-4 12 0t12 0M22 90q6-4 12 0t12 0" stroke="#bfe0ff" stroke-width="1.6" fill="none" opacity=".7"/>
     <use href="#pt-turb" transform="translate(16 38) scale(.9)"/><use href="#pt-turb" transform="translate(40 44) scale(.75)"/><use href="#pt-turb" transform="translate(58 36) scale(.6)"/>
     <g fill="#24386a"><rect x="66" y="62" width="17" height="48"/><rect x="85" y="42" width="15" height="68"/><rect x="102" y="70" width="17" height="40"/><rect x="121" y="30" width="16" height="80"/><rect x="139" y="58" width="21" height="52"/></g>
     ${win(66, 62, 17, 48)}${win(85, 42, 15, 68)}${win(102, 70, 17, 40)}${win(121, 30, 16, 80)}${win(139, 58, 21, 52)}
-    <rect x="160" width="160" height="110" fill="url(#pt-sky-e)"/>
-    <circle cx="286" cy="24" r="11" fill="#ffe45a"/><path d="M286 5V9M286 39V43M267 24H271M301 24H305M272.5 10.500L275 13M297 35L299.5 37.500M299.5 10.500L297 13M275 35L272.5 37.5" stroke="#ffd43a" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="160" width="160" height="110" style="fill: var(--sky-e, url(#pt-sky-e))"/>
+    <g fill="#fff8d8" style="display: var(--moon, none)"><path d="M292 13a12 12 0 1 0 8 20a10 10 0 0 1-8-20Z"/><circle cx="176" cy="14" r="1.3"/><circle cx="204" cy="30" r="1.1"/><circle cx="238" cy="12" r="1.4"/><circle cx="262" cy="34" r="1.1"/><circle cx="92" cy="14" r="1.3"/><circle cx="150" cy="22" r="1.2"/><circle cx="28" cy="10" r="1.2"/></g>
+    <g style="display: var(--sun)"><circle cx="286" cy="24" r="11" fill="#ffe45a"/><path d="M286 5V9M286 39V43M267 24H271M301 24H305M272.5 10.500L275 13M297 35L299.5 37.500M299.5 10.500L297 13M275 35L272.5 37.5" stroke="#ffd43a" stroke-width="2.2" stroke-linecap="round"/></g>
     <path d="M160 72C186 58 218 68 248 60S298 58 320 62V110H160Z" fill="#8bd45e"/><path d="M160 88C186 78 216 86 244 80S300 76 320 82V110H160Z" fill="#5db443"/>
     <use href="#pt-pv" transform="translate(176 92)"/><use href="#pt-pv" transform="translate(200 90)"/><use href="#pt-pv" transform="translate(224 94)"/><use href="#pt-pv" transform="translate(248 91)"/><use href="#pt-pv" transform="translate(272 95)"/>
     <path d="M196 74V60l12-9 12 9V74Z" fill="#d8644a" stroke="#5a2414" stroke-width="1.4"/><path d="M260 70V52H282V70M266 52V42H270V52" fill="#8a93a6" stroke="#3a4250" stroke-width="1.4"/>
@@ -142,9 +143,10 @@
     const over = out ? out.actual - out.bought : day.need;
     const state = out ? (out.trip ? 'trip' : 'ok') : 'over';
     const dir = day.from === 'E' ? 'from-e' : 'from-w';
-    const label = state === 'trip' ? '💥 Tripped: too much for the cable' : state === 'ok' ? '✓ The cable holds' : `▲ ${bricks(over)} too full`;
+    const label = state === 'trip' ? '🌑 Too full: the cable switched off' : state === 'ok' ? '✓ The cable holds' : `▲ ${bricks(over)} too full`;
     const load = Array.from({ length: Math.min(10, 3 + (out ? Math.max(0, over) : day.need)) }, (_, i) => `<i class="${i < 3 ? 'fits' : 'over'}"></i>`).join('');
-    return `<div class="pt-cable is-${state} ${dir} ${o.cls || ''}" role="img" aria-label="${esc(`Cable from ${day.from === 'E' ? 'East to West' : 'West to East'}: ${label}`)}">
+    const night = day.slot === 0 || day.slot === 3; // no sun in the Evening and the Night
+    return `<div class="pt-cable is-${state} ${dir}${night ? ' is-night' : ''} ${o.cls || ''}" role="img" aria-label="${esc(`Cable from ${day.from === 'E' ? 'East to West' : 'West to East'}: ${label}`)}">
       ${sym('pt-scene', '0 0 320 110', 'pt-scene')}
       <span class="pt-side w${day.from === 'W' ? ' is-full' : ''}"><b>WEST</b><small>${day.from === 'W' ? 'too much power' : 'needs power'}</small></span>
       <span class="pt-side e${day.from === 'E' ? ' is-full' : ''}"><b>EAST</b><small>${day.from === 'E' ? 'too much power' : 'needs power'}</small></span>

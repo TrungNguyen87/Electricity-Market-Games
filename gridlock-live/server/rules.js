@@ -94,9 +94,11 @@ export const CARDS = {
 
 // ── Level 2: live balance ──
 export const L2 = {
-  ownMs: 18000, // step 1: every producer chooses (ends as soon as everybody has chosen)
+  ownMs: 25000, // step 1: every producer chooses, the others bet on the help price (ends as soon as everybody is ready)
+  betMs: 10000, // ... but when all producers have chosen, the others still get this long for their bet
   helpMs: 20000, // step 2: help wanted
-  billMs: 12000, // step 3: the bill
+  billMs: 15000, // step 3: the bill
+  bet: 25, // for a good bet, straight into the bank
   // The help ladder: what a helper gets per brick, step by step. Every home has one of these as its own price tag. With too much power
   // homes TAKE a brick and get money for it: on the real market that is a price below zero.
   prices: { short: [60, 80, 100, 120], long: [20, 40, 60, 80] },

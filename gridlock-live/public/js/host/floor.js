@@ -179,7 +179,8 @@
     const honest = all.filter((p) => cards.some((x) => x.p === p) && cards.filter((x) => x.p === p).every((x) => x.card.id === 'fair'))[0];
     const free = all.map((p) => ({ p, n: sum(cards.filter((x) => x.p === p && !x.card.caught).map((x) => x.card.tricks)) }));
     const crook = best(free.filter((x) => x.n), (x) => x.n);
-    const awards = [...ofRole, honest ? award('😇', 'Richest honest player', honest, `always fair, ${eur(honest.bank)}`) : '', crook ? award('😈', 'Never got caught', crook.p, `${plural(crook.n, 'dirty trick')}. Really!`) : ''].join('');
+    const quiet = played.find((x) => x.card && x.card.hush && x.card.hush.length); // a Guardian with the dirty card: nobody could know this until now
+    const awards = [...ofRole, quiet ? award('🤫', 'The secret of the hunt', quiet.p, `found ${esc(quiet.card.hush[0])} in Level ${quiet.level}, and kept quiet for money`) : '', honest ? award('😇', 'Richest honest player', honest, `always fair, ${eur(honest.bank)}`) : '', crook ? award('😈', 'Never got caught', crook.p, `${plural(crook.n, 'dirty trick')}. Really!`) : ''].join('');
 
     const kinds = Object.keys(GL.CARDS).map((id) => ({ id, list: cards.filter((x) => x.card.id === id) })).filter((x) => x.list.length);
     const paid = kinds.length > 1 ? `<section class="hf-paid" aria-label="What did every card pay?"><h2>What paid best?</h2>${kinds.map((x) => `<p><i aria-hidden="true">${GL.CARDS[x.id].icon}</i><span>${GL.CARDS[x.id].name}<small>${plural(x.list.length, 'time')}</small></span><b>${eur(Math.round(sum(x.list.map((y) => y.eur)) / x.list.length))}</b></p>`).join('')}<small>on average, per level</small></section>` : '';

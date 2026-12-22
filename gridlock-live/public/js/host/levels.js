@@ -1,7 +1,7 @@
 // The big screen for Levels 2 to 4, for the hunt, and for what the secret cards do to the grid. Styles: css/host-levels.css (all .hl-*).
 //
 //   GL.host.stages.LIVE     50 Hz: who repairs the missing bricks, and for what price?
-//   GL.host.stages.TRADE    the trading floor, one column per part of the day
+//   GL.host.stages.TRADE    the trading board, one column per part of the day
 //   GL.host.stages.CABLE    the cable between East and West, and the pairs that take bricks off it
 //   GL.host.stages.HUNT     who played dirty?
 //   GL.host.gridStrip(pub)  "how much can the grid take?", on every screen where cards are played
@@ -21,13 +21,15 @@
   const tricks = (n) => many(n, 'dirty trick');
   const meeple = (role, size = 's') => A.meeple((ROLE[role] || ROLE.HOUSEHOLD).color, { size, shadow: true });
   const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0] || '');
+  /** The time bar of a step. The first round of a level has no clock: it waits for the host. */
+  const barOf = (d, label) => P.bar(d.stageAt, d.stageEnd, d.stageEnd ? label : `${label} · no clock now, but it counts`);
   /** The first `max` items of a list, and how many more there are. */
   const cut = (items, max, html) => items.slice(0, max).map(html).join('') + (items.length > max ? `<li class="hl-more">+ ${items.length - max} more</li>` : '');
 
   /** Every stage: what is this, what happens now, which step, how long; then the picture, and at the bottom how the grid is doing. */
   function frame(pub, o) {
     return `<div class="hl-stage is-${o.cls}"><div class="hl-board gl-panel navy">
-      <header class="hl-head"><h2><i aria-hidden="true">${o.icon}</i><span>${esc(o.title)}</span>${o.pill ? `<em>${esc(o.pill)}</em>` : ''}</h2>${o.steps || ''}</header>
+      <header class="hl-head"><h2><i aria-hidden="true">${o.icon}</i><span>${esc(o.title)}</span></h2>${o.steps || ''}</header>
       <p class="hl-now" aria-live="polite"><span>${o.text}</span></p>
       ${o.bar}
       <div class="hl-main">${o.main}</div>
@@ -51,9 +53,9 @@
     const last = hold ? null : playedRounds(pub).pop();
     const tip = hold ? null : c.tips[c.tips.length - 1];
     const say = !last ? `The grid can take <b>${tricks(c.limit)}</b> per round. One more, and the lights go out.`
-      : last.collapse ? `<b>Lights out!</b> ${tricks(last.count)} in the last round, and the grid can take ${c.limit}.`
-      : `Last round: <b>${tricks(last.count)}</b>. The grid can take ${c.limit}.`;
-    return `<section class="hl-grid${last && last.collapse ? ' is-dark' : ''}" aria-label="Secret cards and the grid">
+      : last.dark === 'tricks' ? `<b>Lights out!</b> ${tricks(last.count)} in the last round, and the grid can take ${c.limit}.`
+      : `${last.dark ? `🌑 <b>${GL.DARK[last.dark].title}.</b> ` : ''}Last round: <b>${tricks(last.count)}</b>. The grid can take ${c.limit}.`;
+    return `<section class="hl-grid${last && last.dark ? ' is-dark' : ''}" aria-label="Secret cards and the grid">
       ${meter(last ? last.count : 0, c.limit)}<p>${say}</p>
       ${tip ? `<p class="hl-tip"><i aria-hidden="true">👀</i> At least one of them did it: <b>${esc(list(tip.names))}</b></p>` : ''}
       ${c.open ? `<p class="hl-chosen"><i aria-hidden="true">🃏</i> <b>${c.chosen} of ${c.people}</b> chose a secret card</p>` : ''}
@@ -62,14 +64,16 @@
 
   // ───────────── Level 2: 50 Hz ─────────────
   const LIVE_STEPS = ['Repair or wait', 'Help wanted', 'The bill'];
+  /** With too much power nobody can bring "emergency power": then it is switched off by force. */
+  const force = (d) => (d.dir < 0 ? 'emergency power' : 'switched off by force');
 
   function liveText(d) {
     const short = d.dir < 0;
     if (!d.dir) return 'The surprises cancel each other out. Nobody has to do anything.';
-    if (d.stage === 'own') return `<b>${bricks(d.need)} ${short ? 'missing' : 'too many'}!</b> Every producer chooses in secret: ${short ? 'start gas in a hurry' : 'switch something off'} for €${d.unit} per brick, or wait for help?`;
-    if (d.stage === 'help') return `The producers solved ${d.started} of ${d.need}. <b>Now the Guardian asks:</b> ${short ? `who gives a brick for €${d.price}?` : `who uses a brick right now, and gets €${d.price} for it?`}`;
+    if (d.stage === 'own') return `<b>${bricks(d.need)} ${short ? 'missing' : 'too many'}!</b> Every producer chooses in secret: ${short ? 'start gas in a hurry' : 'switch something off'} for €${d.unit} per brick, or wait for help? The others bet where the help price will end.`;
+    if (d.stage === 'help') return `The producers solved ${d.started} of the ${bricks(d.need)}. <b>Now the Guardian asks:</b> ${short ? `who gives a brick for €${d.price}?` : `who uses a brick right now, and gets €${d.price} for it?`}`;
     const b = d.bill;
-    if (b.dark) return '<b>Not enough help, and no emergency power left.</b> The lights went out.';
+    if (b.dark) return `<b>Lights out.</b> ${bricks(b.dark)} still missing: too few homes helped, and the emergency power was used up.`;
     if (!b.left) return '<b>Back at 50 Hz.</b> The producers solved everything themselves, so nobody had to help.';
     return `<b>Back at 50 Hz.</b> Who helped gets €${b.price}. Who waited pays €${b.pay} for every brick.`;
   }
@@ -77,10 +81,11 @@
   function ownStep(d) {
     const short = d.dir < 0;
     const chosen = d.producers.filter((p) => p.chosen).length;
-    const wait = d.alone ? `If nobody does it, help will cost <b>€${d.alone} per brick</b>.` : `If nobody does it, there is not enough help. Emergency power costs <b>€${d.emergencyPrice} per brick</b>.`;
+    const wait = d.alone ? `If nobody does it, help will cost <b>€${d.alone} per brick</b>.` : `If nobody does it, there are too few helpers: <b>€${d.emergencyPrice} per brick</b>.`;
     return `<h3>${chosen} of ${d.producers.length} producers have chosen</h3>
       <ul class="hl-list is-wide${d.producers.length > 6 ? ' is-many' : ''}">${cut(d.producers, 12, (p) => `<li class="hl-tag${p.chosen ? ' is-ok' : ''}" data-key="ow-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span class="${p.delta ? (p.delta < 0 ? 't-bad' : 't-warn') : 't-good'}">${p.delta < 0 ? `${-p.delta} missing` : p.delta > 0 ? `${p.delta} too many` : 'exact'}</span><i aria-label="${p.chosen ? 'has chosen' : 'is thinking'}">${p.chosen ? '✓' : '…'}</i></li>`)}</ul>
-      <div class="hl-duel"><p><b>€${d.unit}</b><span>${short ? 'Own gas' : 'Switch off'}: that is certain</span></p><i>or</i><p class="is-risk"><b>€?</b><span>${wait}</span></p></div>`;
+      <div class="hl-duel"><p><b>€${d.unit}</b><span>${short ? 'Own gas' : 'Switch off'}: that is certain</span></p><i>or</i><p class="is-risk"><b>€?</b><span>${wait}</span></p></div>
+      <p class="hl-note">🎯 <b>${many(d.bets, 'bet')}</b> on the help price. A good bet brings €${d.bet}.</p>`;
   }
 
   function helpStep(d) {
@@ -88,7 +93,7 @@
     return `<h3>${d.gap ? `${bricks(d.gap)} to go, at €${d.price} per brick` : 'Everything is solved!'}</h3>
       ${P.ladder(d, { cls: 'is-big' })}
       <ul class="hl-list is-pop">${cut(d.helps.slice().reverse(), 10, (h) => `<li class="hl-tag is-ok" data-key="hp-${esc(h.id)}">${meeple('HOUSEHOLD')}<b>${esc(h.name)}</b></li>`) || `<li class="hl-more">${short ? 'Homes with a brick to spare: look at your phone!' : 'Homes that can use a brick now: look at your phone!'}</li>`}</ul>
-      <p class="hl-note">Everybody who helps gets the last price. 🚨 Emergency power: <b>${d.emergencyLeft} of ${d.emergencyMax}</b> bricks left, €${d.emergencyPrice} each.</p>`;
+      <p class="hl-note">Everybody who helps gets the last price. ${short ? `🚨 Emergency power: <b>${d.emergencyLeft} of ${d.emergencyMax}</b> bricks left, €${d.emergencyPrice} each.` : `✂️ Still too much at the end? Then it is switched off by force, for €${d.emergencyPrice} per brick.`}</p>`;
   }
 
   function billStep(d) {
@@ -96,24 +101,27 @@
     const short = b.dir < 0;
     if (!b.dir) return '<h3>Nobody has to pay</h3><p class="hl-note">What was too much at one producer was missing at another one.</p>';
     const own = d.unit;
-    const tile = (cls, eur, text, best) => `<p class="${cls}${best ? ' is-best' : ''}"><b>€${eur}</b><span>${text}</span>${best ? '<em>cheapest</em>' : ''}</p>`;
+    const crowd = b.producers.length > 5; // a long list: fewer words around it
+    const tile = (cls, eur, text, best) => `<p class="${cls}${best ? ' is-best' : ''}"><b>€${eur}</b><span>${text}${crowd ? '' : ', per brick'}</span>${best ? '<em>cheapest</em>' : ''}</p>`;
     const duel = b.left ? `<div class="hl-duel">${tile('', own, short ? 'Own gas' : 'Switched off', own < b.pay)}<i>or</i>${tile('is-risk', b.pay, 'Waited', b.pay < own)}</div>` : '';
-    const what = (p) => [p.n ? `${p.n} ${short ? 'own gas' : 'switched off'}` : '', p.pos * b.dir > 0 ? `${Math.abs(p.pos)} waited` : p.pos * b.dir < 0 ? `${Math.abs(p.pos)} helped` : ''].filter(Boolean).join(', ') || 'kept the promise';
-    const few = b.producers.length > 6 ? 0 : 6; // names of helpers: a long list of producers leaves no room for them
-    return `${duel}<ul class="hl-list is-rows${b.producers.length > 6 ? ' is-many' : ''}">${cut(b.producers.slice().sort((x, y) => y.total - x.total), b.producers.length > 9 ? 8 : 9, (p) => `<li class="hl-tag" data-key="bl-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span>${what(p)}</span><strong class="${tone(p.total)}">${money(p.total)}</strong></li>`)}</ul>
-      ${b.helps.length ? `<p class="hl-note">🏠 ${many(b.helps.length, 'home')} helped, and got €${b.price} each${few ? `: ${esc(b.helps.slice(0, few).map((h) => h.name).join(', '))}${b.helps.length > few ? ` and ${b.helps.length - few} more` : ''}` : ''}.</p>` : ''}`;
+    const what = (p) => [p.n ? `${p.n} ${short ? 'own gas' : 'switched off'}` : '', p.pos * b.dir > 0 ? `${Math.abs(p.pos)} waited` : p.pos * b.dir < 0 ? `${Math.abs(p.pos)} extra` : ''].filter(Boolean).join(', ') || 'kept the promise';
+    const few = b.producers.length > 3 ? 0 : 6; // names of helpers: a long list of producers leaves no room for them
+    const notes = [b.helps.length ? `🏠 ${many(b.helps.length, 'home')} helped for €${b.price} each${few ? `: ${esc(b.helps.slice(0, few).map((h) => h.name).join(', '))}${b.helps.length > few ? ` and ${b.helps.length - few} more` : ''}` : ''}.` : '',
+      b.bets ? `🎯 <b>${b.winners} of ${many(b.bets, 'bet')}</b> ${b.winners === 1 ? 'was' : 'were'} right${crowd ? '' : `: ${b.end ? `the price ended at €${b.end}` : 'nobody had to help'}`}.` : ''].filter(Boolean);
+    return `${duel}<ul class="hl-list is-rows${crowd ? ' is-many' : ''}">${cut(b.producers.slice().sort((x, y) => y.total - x.total), b.producers.length > 9 ? 8 : 9, (p) => `<li class="hl-tag" data-key="bl-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span>${what(p)}</span><strong class="${tone(p.total)}">${money(p.total)}</strong></li>`)}</ul>
+      ${notes.length ? `<p class="hl-note">${notes.join(' ')}</p>` : ''}`;
   }
 
   function live(pub) {
     const d = pub.day;
     if (!d) return '';
     const at = { own: 0, help: 1, bill: 2 }[d.stage];
-    const solved = [[d.started, '⚡', 'producers'], [d.helps.length, '🏠', 'homes'], [d.emergency, '🚨', d.dir < 0 ? 'emergency power' : 'by force']].filter(([n]) => n);
+    const solved = [[d.started, '⚡', d.dir < 0 ? 'gas' : 'switched off by producers'], [d.helps.length, '🏠', 'from homes'], [d.emergency, d.dir < 0 ? '🚨' : '✂️', force(d)]].filter(([n]) => n);
     return frame(pub, {
-      cls: 'live', icon: SLOT_ICON[d.slot], title: SLOTS[d.slot], pill: d.practice ? 'Practice round' : '', text: liveText(d),
-      steps: P.steps(LIVE_STEPS, at, 'is-big'), bar: P.bar(d.stageAt, d.stageEnd, LIVE_STEPS[at]),
+      cls: 'live', icon: SLOT_ICON[d.slot], title: SLOTS[d.slot], text: liveText(d),
+      steps: P.steps(LIVE_STEPS, at, 'is-big'), bar: barOf(d, LIVE_STEPS[at]),
       main: `<section class="hl-dial">${P.hzDial(d, 'l')}${P.tray(d, 'm', 48)}
-          <p class="hl-note">${solved.length ? `Solved by ${solved.map(([n, i, t]) => `${i} <b>${n}</b> ${t}`).join(' · ')}` : d.dir ? 'One open place = one brick to solve.' : ''}</p></section>
+          <p class="hl-note">${solved.length ? `Bricks: ${solved.map(([n, i, t]) => `${i} <b>${n}</b> ${t}`).join(' · ')}` : d.dir ? 'One open place = one brick to solve.' : ''}</p></section>
         <section class="hl-side" data-key="st-${d.stage}">${[ownStep, helpStep, billStep][at](d)}</section>`,
       foot: P.days((s) => {
         const x = d.days[s];
@@ -123,7 +131,7 @@
     });
   }
 
-  // ───────────── Level 3: the trading floor ─────────────
+  // ───────────── Level 3: the trading board ─────────────
   const average = (l) => (l.length ? Math.round(sum(l) / l.length) : null);
 
   /** One part of the day: what is missing and spare, who asks what, and the envelope with the surprise of the Guardian. */
@@ -154,12 +162,12 @@
     const d = pub.day;
     if (!d) return '';
     const s = Math.min(3, d.open);
-    const news = d.news && d.news.lines.length ? `<b>📰 New forecast for the ${SLOTS[d.news.slot]}:</b> ${esc(d.news.lines.slice(0, 2).map((l) => `${l.name} ${l.change < 0 ? `loses ${bricks(-l.change)}` : `gets ${bricks(l.change)} extra`}`).join(', '))}${d.news.lines.length > 2 ? ` and ${d.news.lines.length - 2} more` : ''}. ` : '';
+    const news = d.news && d.news.lines.length ? `<b>📰 New forecast for the ${SLOTS[d.news.slot]}:</b> ${esc(d.news.lines.slice(0, 2).map((l) => `${l.name} ${l.change < 0 ? `loses ${bricks(-l.change)}` : `gets ${bricks(l.change)} extra`}`).join(', '))}${d.news.lines.length > 2 ? `, and ${many(d.news.lines.length - 2, 'other producer has', 'other producers have')} news too` : ''}. ` : '';
     const gas = d.gasShut ? `Too late for own gas: only the board and the robot shop (€${d.shop}) are left.` : `Missing a brick at the gate costs €${d.fee}. Own gas costs €${d.gas}, and the robot shop asks €${d.shop}.`;
     const deals = d.deals.length ? cut(d.deals, 7, (x) => `<li data-key="dl-${x.id}"><b>€${x.price}</b><i aria-label="${SLOTS[x.slot]}">${SLOT_ICON[x.slot]}</i><span>${esc(x.seller)} ▸ ${esc(x.buyer)}</span></li>`) : '<li class="hl-more">Waiting for the first deal</li>';
     return frame(pub, {
-      cls: 'trade', icon: '🤝', title: 'The trading floor', pill: d.practice ? 'Practice round' : '', text: `${news}${gas}`,
-      bar: P.bar(d.openedAt, d.gateAt, d.practice ? `The gate of the ${SLOTS[s]} closes when the host says so` : `The gate of the ${SLOTS[s]} closes in`, d.gasShut ? null : d.gasAt),
+      cls: 'trade', icon: '🤝', title: 'The trading board', text: `${news}${gas}`,
+      bar: P.bar(d.openedAt, d.gateAt, d.noClock ? `The gate of the ${SLOTS[s]} closes when the host says so · no clock now, but it counts` : `The gate of the ${SLOTS[s]} closes in`, d.gasShut ? null : d.gasAt),
       main: `${[0, 1, 2, 3].map((x) => column(d, x)).join('')}<aside class="hl-deals"><h3>Deals <b>${d.dealCount}</b></h3><ol class="is-pop">${deals}</ol></aside>`,
     });
   }
@@ -173,7 +181,7 @@
     if (d.stage === 'offer') return `${esc(d.why)} <b>That is ${bricks(d.need)} too much for the cable.</b>`;
     if (d.stage === 'buy') return `<b>${esc(d.duty.name)} buys help.</b> Always one helper in the West and one in the East, the cheapest first. ${d.risk ? 'Is one spare pair a good idea?' : 'The surprise is behind us.'}`;
     if (d.stage === 'lower') return '<b>“Too expensive!”</b> Everybody may lower the price once. Who does?';
-    return o.trip ? `<b>The cable tripped.</b> ${bricks(o.actual)} too much, and only ${many(o.bought, 'pair')} of help.` : `<b>The cable holds.</b> ${bricks(o.actual)} too much, and ${many(o.bought, 'pair')} of help${o.spare ? `: ${o.spare} more than needed` : ''}.`;
+    return o.trip ? `<b>The cable switched off.</b> ${bricks(o.actual)} too much, and only ${many(o.bought, 'pair')} of help.` : `<b>The cable holds.</b> ${bricks(o.actual)} too much, and ${many(o.bought, 'pair')} of help${o.spare ? `: ${o.spare} more than needed` : ''}.`;
   }
 
   /** Who has put a price in the envelope? On the side with too much power people use more or make less, on the other side the other way round. */
@@ -199,7 +207,8 @@
     const show = pairs.slice(0, Math.max(6, Math.min(8, want + 1)));
     const cell = (x) => `<span class="hl-off">${meeple(x.role)}<b>${esc(x.name)}</b><em>€${x.price}</em></span>`;
     const extra = Math.max(0, want - pairs.length);
-    return `<h3>${o ? `${many(o.bought, 'pair')} for ${eur(o.cost)}` : `${many(want, 'pair')} needed${d.risk && !d.wish ? ', perhaps one more' : ''}`}</h3>
+    const plan = want > d.need ? `${many(want, 'pair')}: ${d.need} + ${want - d.need} spare` : want < d.need ? `only ${want} of the ${many(d.need, 'pair')} needed` : many(want, 'pair');
+    return `<h3>${o ? `${many(o.bought, 'pair')} for ${eur(o.cost)}` : d.stage === 'lower' ? `${many(d.need, 'pair')} needed` : `${esc(d.duty.name)} wants ${plan}`}</h3>
       <div class="hl-pairs${show.length > 5 ? ' is-many' : ''}"><div class="hl-pairs-h"><span>West</span><span>East</span><span>Pair</span></div>
       ${show.map((r, i) => `<div class="hl-pair${i < want ? ' is-in' : ''}" data-key="pr-${esc(r.w.id)}-${esc(r.e.id)}">${cell(r.w)}${cell(r.e)}<strong>€${r.price}</strong></div>`).join('')}
       ${pairs.length > show.length ? `<p class="hl-more">+ ${many(pairs.length - show.length, 'more pair', 'more pairs')}</p>` : ''}
@@ -214,14 +223,14 @@
     const at = { offer: 0, buy: 1, lower: 1, test: 2 }[d.stage];
     const fact = (big, text) => `<p><b>${big}</b><span>${text}</span></p>`;
     return frame(pub, {
-      cls: 'cable', icon: SLOT_ICON[d.slot], title: `${SLOTS[d.slot]}: ${SIDE[d.from]} ▸ ${SIDE[d.to]}`, pill: d.practice ? 'Practice round' : `Round ${d.round + 1} of 3`, text: cableText(d),
-      steps: P.steps(CABLE_STEPS, at, 'is-big'), bar: P.bar(d.stageAt, d.stageEnd, d.stage === 'lower' ? 'Lower your price' : CABLE_STEPS[at]),
+      cls: 'cable', icon: SLOT_ICON[d.slot], title: `${SLOTS[d.slot]}: ${SIDE[d.from]} ▸ ${SIDE[d.to]}`, text: cableText(d),
+      steps: P.steps(CABLE_STEPS, at, 'is-big'), bar: barOf(d, d.stage === 'lower' ? 'Lower your price' : CABLE_STEPS[at]),
       main: `<section class="hl-map">${P.cable(d, { cls: 'is-big' })}
-          <div class="hl-facts">${fact(d.need, `${d.need === 1 ? 'brick' : 'bricks'} too much in the forecast`)}${d.outcome ? fact(d.outcome.actual, d.outcome.actual > d.need ? 'came in the end: one more!' : 'came, exactly as forecast') : fact(d.risk ? `1 in ${Math.round(1 / d.risk)}` : 'No', d.risk ? 'chance that one more comes' : 'surprise can come any more')}${fact(`€${d.tripCost}`, 'for everybody when the cable trips')}</div></section>
+          <div class="hl-facts">${fact(d.need, `${d.need === 1 ? 'brick' : 'bricks'} too much in the forecast`)}${d.outcome ? fact(d.outcome.actual, d.outcome.actual > d.need ? 'came in the end: one more!' : 'came, exactly as forecast') : fact(d.risk ? `1 in ${Math.round(1 / d.risk)}` : 'No', d.risk ? 'chance that one more comes' : 'surprise can come any more')}${fact(`€${d.tripCost}`, 'lost by everybody when the cable switches off')}</div></section>
         <section class="hl-side" data-key="st-${d.stage}-${d.round}">${d.up ? market(d) : offers(d)}</section>`,
       foot: `<ol class="hl-rounds">${[0, 1, 2].map((i) => {
         const r = d.rounds[i];
-        return `<li class="${i === d.round ? 'is-now' : ''}${r ? (r.trip ? ' is-bad' : ' is-ok') : ''}"><b>Round ${i + 1}</b><span>${r ? `${SLOT_ICON[r.slot]} ${r.bought} bought, ${r.actual} needed ${r.trip ? '💥' : '✓'}` : i === d.round ? 'now' : 'later'}</span>${r ? `<em>${eur(r.cost)}</em>` : ''}</li>`;
+        return `<li class="${i === d.round ? 'is-now' : ''}${r ? (r.trip ? ' is-bad' : ' is-ok') : ''}"><b>Round ${i + 1}</b><span>${r ? `${SLOT_ICON[r.slot]} ${r.bought} bought, ${r.actual} needed ${r.trip ? '🌑' : '✓'}` : i === d.round ? 'now' : 'later'}</span>${r ? `<em>${eur(r.cost)}</em>` : ''}</li>`;
       }).join('')}</ol>`,
     });
   }
@@ -248,7 +257,7 @@
     return frame(pub, {
       cls: 'hunt', icon: over ? '⚖️' : '🕵️', title: over ? 'The verdict' : 'Who played dirty?', text, bar: over ? '' : P.bar(pub.phaseStarted, pub.deadline, `${h.pointed} pointed at somebody. The Guardians can inspect ${many(h.left, 'more player')}`),
       main: `<section class="hl-clues"><h3>What we know</h3>
-          <ul>${playedRounds(pub).map((r) => `<li data-key="cl-${r.round}"><i aria-hidden="true">${SLOT_ICON[r.slot]}</i><span><b>${tricks(r.count)}</b>${r.collapse ? ', and the lights went out' : r.count ? `, €${r.worth} each` : ''}</span></li>`).join('')}</ul>
+          <ul>${playedRounds(pub).map((r) => `<li data-key="cl-${r.round}"><i aria-hidden="true">${SLOT_ICON[r.slot]}</i><span><b>${tricks(r.count)}</b>${r.dark === 'tricks' ? ': lights out!' : r.dark ? `. Lights out: ${GL.DARK[r.dark].title.toLowerCase()}` : r.count ? `, €${r.worth} each` : ''}</span></li>`).join('')}</ul>
           ${c.tips.map((t, i) => `<p class="hl-clue" data-key="ti-${i}"><b>👀 ${SLOT_ICON[t.slot]}</b> At least one of: ${esc(list(t.names))}</p>`).join('')}
           ${over ? `<p class="hl-clue is-end">${free ? `<b>${tricks(free)}</b> never found out.` : '<b>All tricks were found out.</b>'}${h.scandal ? ` <b>📰 And the Guardian took hush money!</b> That costs €${E.scandal}.` : ''}</p>` : ''}</section>
         <ul class="hl-board-s">${cut(suspects, 24, card)}</ul>`,
@@ -256,15 +265,15 @@
   }
 
   // ───────────── lights out ─────────────
-  function dark(pub, reason) {
-    if (document.querySelector('.hl-dark')) return; // dirty tricks and a real blackout in the same round: one is enough
+  /** The overlay always tells the reason. `round` = { dark, count, missing }, from the cards or (when nobody plays with cards) from the level. */
+  function dark(pub, round) {
+    if (document.querySelector('.hl-dark')) return; // one is enough
     const c = pub.cards;
-    const last = c && c.rounds[c.rounds.length - 1];
-    const why = last && last.collapse ? `${tricks(last.count)} in one round. The grid can take ${c.limit}.` : reason;
+    const D = GL.DARK[round.dark];
     const el = document.createElement('div');
     el.className = 'hl-dark';
     el.setAttribute('role', 'alert');
-    el.innerHTML = `<div><i aria-hidden="true">🌑</i><b>LIGHTS OUT!</b><p>${esc(why)}</p><em>Everybody loses €${c ? c.eur.loss : 100}</em>${c ? `<p>${last && last.collapse ? 'No dirty trick pays this round. ' : ''}Who bet on the dark earns €${c.eur.win}.</p>` : ''}</div>`;
+    el.innerHTML = `<div><i aria-hidden="true">🌑</i><b>LIGHTS OUT!</b><h2>${esc(D.title)}</h2><p>${esc(D.text(round, c && c.limit))}</p><em>Everybody loses €${c ? c.eur.loss : 100}</em>${c ? `<p>${round.count ? 'No dirty trick pays this round. ' : ''}Who bet on the dark earns €${c.eur.win}.</p>` : ''}</div>`;
     el.addEventListener('click', () => el.remove());
     document.body.appendChild(el);
     GL.sfx.play('alarm');
@@ -276,11 +285,16 @@
   GL.host.events.on('ticker', (e) => {
     const pub = GL.hostState && GL.hostState.pub;
     if (!pub) return;
-    if (e.kind === 'blackout') {
+    if (e.kind === 'blackout' || e.kind === 'burst') {
       const wait = pub.phase === 'CLEARING' ? GL.host.pourMs() : 0; // Level 1: first the prices, then the dark
-      setTimeout(() => dark(GL.hostState.pub, 'Not enough help, and no emergency power left.'), wait);
-    } else if (e.kind === 'burst') dark(pub, 'The cable was too full, and tripped.');
-    else if (SOUND[e.kind] && pub.level > 1) GL.sfx.play(SOUND[e.kind], { vol: 0.6 });
+      setTimeout(() => {
+        const now = GL.hostState.pub;
+        const last = now.cards && now.cards.rounds[now.cards.rounds.length - 1];
+        const d = now.day;
+        const own = e.kind === 'burst' ? { dark: 'cable', missing: d.outcome ? Math.max(1, d.outcome.actual - d.outcome.bought) : 1 } : { dark: 'power', missing: (d && d.dark) || 1 };
+        dark(now, last && last.dark ? last : own);
+      }, wait);
+    } else if (SOUND[e.kind] && pub.level > 1) GL.sfx.play(SOUND[e.kind], { vol: 0.6 });
   });
 
   Object.assign(GL.host.stages, { LIVE: live, TRADE: trade, CABLE: cable, HUNT: hunt });

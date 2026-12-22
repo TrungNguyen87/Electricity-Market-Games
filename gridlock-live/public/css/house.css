@@ -33,12 +33,13 @@
 .house-tab .lb.bat b { font-size: .75em; margin-left: -1px; color: #d9b8ff; }
 .house-tab .lb.none { opacity: .45; }
 .house-tab .ht-warn { position: absolute; bottom: 4px; right: 4px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #e0344a; color: #fff; font-style: normal; font-weight: 900; font-size: .875rem; line-height: 1; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
-.house-tab .ht-flag { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); padding: 1px 6px; border-radius: 7px; font-style: normal; font-size: .82rem; line-height: 1.25; font-weight: 900; white-space: nowrap; color: #fff; background: #c8232e; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.house-tab .ht-flag { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); padding: 1px 6px; border-radius: 7px; font-style: normal; font-size: .875rem; line-height: 1.25; font-weight: 900; white-space: nowrap; color: #fff; background: #c8232e; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .house-tab:has(.ht-flag) { padding-bottom: 24px; }
 .house-tab.is-sel { border-color: #ffe27a; transform: translateY(-2px); box-shadow: 0 0 0 2px rgba(255, 226, 122, .55), inset 0 -14px 20px rgba(0, 0, 0, .18), 0 6px 12px rgba(0, 0, 0, .35); }
 .house-tab.is-sel::after { content: ""; position: absolute; left: 50%; bottom: -1px; width: 16px; height: 8px; margin-left: -8px; background: #ffe27a; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
 .house-tab.is-over { border-color: #ff6a6a; }
 .house-tab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 380px) { .house-tab { padding-inline: 1px; } .house-tab .ht-name { letter-spacing: -.035em; } }
 @media (max-width: 359px) { .house-tab .ht-ic { display: block; } .house-tab .ht-name b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .house-tab .ht-ic { width: 26px; height: 26px; } }
 
 /* ---------- 2. summary strip (aria-live) ---------------------------------------------------------------------- */
@@ -77,9 +78,8 @@
 .house-svg .hs-lampglow { animation: hs-pulse 3.4s ease-in-out infinite; }
 .house-svg .hs-steam { animation: hs-steam 2.4s ease-in-out infinite; }
 .house-svg .hs-oven { animation: hs-pulse 2.8s ease-in-out infinite; }
-.house-svg .hs-fan { transform-box: fill-box; transform-origin: 50% 50%; }
-.house-svg .hs-fan.slow { animation: gl-spin 5s linear infinite; } .house-svg .hs-fan.fast { animation: gl-spin .7s linear infinite; }
-.house-svg .hs-hum { opacity: .35; } .house-svg .hs-hp.boost + .hs-hum { opacity: .95; animation: hs-pulse 1.1s ease-in-out infinite; }
+.house-svg .hs-fan { transform-box: fill-box; transform-origin: 50% 50%; animation: gl-spin 5s linear infinite; }
+.house-svg .hs-hum { opacity: .35; }
 .house-svg .hs-drum { transform-box: view-box; transform-origin: 84px 372px; }
 .house-svg[data-wash="1"] .hs-drum { animation: gl-spin 1.1s linear infinite; }
 .house-svg[data-wash="1"] .hs-bubs { opacity: 1; animation: hs-bubble 1.8s ease-in infinite; }
@@ -180,6 +180,7 @@
 .house .house-meter .gl-rk-lab { font-size: .875rem; line-height: 1.15; max-width: none; text-align: left; word-break: normal; hyphens: auto; -webkit-hyphens: auto; color: #2b1d05; flex: 1; min-width: 0; }
 .house .house-meter .gl-rk-frame { width: 54px; height: 58px; flex: none; }
 .house .house-meter .gl-rk-cap { font-size: .875rem; }
+.house .hm-close { display: block; width: 100%; margin-top: 10px; }
 .house .house-meter .gl-rocker:disabled { opacity: .6; }
 .house .hm-cable { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 10px; padding: 8px 8px 9px; border-radius: 12px; background: linear-gradient(180deg, #17304f, #0f2038); box-shadow: inset 0 0 0 2px rgba(80, 170, 255, .45); }
 .house .hm-cable .gl-plaque { font-size: .875rem; letter-spacing: .05em; }
@@ -232,7 +233,9 @@
 }
 
 /* ---------- 8. what your power costs + "I'm done" ------------------------------------------------------------------- */
-.house .house-bill { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px 10px 9px 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 7px; }
+.house .house-bill { position: sticky; top: 68px; z-index: 12; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px 10px 9px 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 7px; } /* always in view: every tap changes it */
+@media (max-height: 560px) { .house .house-bill { position: static; } }
+.house .hb-why { margin: 0; font-size: .875rem; line-height: 1.2; font-weight: 700; } .house .hb-off { font-size: 1.5rem; line-height: 1.3; font-weight: 900; }
 .house .hb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 .house .hb-cap em { font-style: normal; opacity: .85; } .house .hb-now { display: flex; align-items: center; gap: 8px; }
 .house .hb-row > div { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }

@@ -3,7 +3,7 @@
 // Every producer promised the same number of bricks for every part of the day. Reality is different. Three steps, four times:
 //   own   All producers choose at the same time, in secret: how many gas bricks do I start (too little power), or how many bricks do I
 //         switch off (too much power)? That has a sure price. Everything that is still wrong after that gets the help price, and nobody
-//         knows yet how high that will be.
+//         knows yet how high that will be. Meanwhile everybody else can bet on where that price will end.
 //   help  The Guardian calls for help and moves the price, step by step. Every home has its own price tag for one brick and joins when the
 //         price is good enough.
 //   bill  One price: what the last helper got. Who made the problem pays it, who helped (or had luck) receives it. The bill of a producer
@@ -12,7 +12,7 @@
 // There is one price, and it always means the same: what a helper gets per brick, and what a producer on the wrong side pays per brick. With
 // too much power helpers take a brick AND get money: on the real market that is a price below zero.
 //
-// The first part of the day is a practice round: no clock, the host (or everybody being ready) moves it on.
+// The first part of the day has no clock when the host leads: the host (or everybody being ready) moves it on. It counts like the others.
 // The class knows nothing about rooms, phones or the web. Time comes in as `now` (milliseconds), money goes out through actor.ledger.
 import { L2, EMERGENCY_PRICE, LIGHTS_OUT, CARDS, SLOT_NAMES } from './rules.js';
 import { clamp, int, sum, SLOTS4, dealSurprises } from './market.js';
@@ -104,7 +104,7 @@ export class PromiseDay {
   /** homes / producers / guards: actor objects (id, name, role, human, away, ledger); log(icon, actor, text, sev, meta) */
   constructor({ homes, producers, guards, scale, variant = 0, rng, log = () => {}, onRound = () => {}, now, pace = 1, handheld = false }) {
     Object.assign(this, { homes, producers, guards, scale, rng, log, onRound, handheld });
-    this.ms = { own: L2.ownMs * pace, help: L2.helpMs * pace, bill: L2.billMs * pace, step: L2.stepMs * pace, slow: L2.slowMs * pace };
+    this.ms = { own: L2.ownMs * pace, bet: L2.betMs * pace, help: L2.helpMs * pace, bill: L2.billMs * pace, step: L2.stepMs * pace, slow: L2.slowMs * pace };
     const day = surprises(producers.length, scale, variant, rng);
     const tags = dealTags(homes.length, rng);
     this.dayName = day.name;
@@ -118,6 +118,7 @@ export class PromiseDay {
     this.blackouts = 0;
     this.slow = 0; // how often the price had to move by itself, because the human Guardian did nothing
     this.moves = 0; // how often a Guardian moved the price
+    this.wins = new Map(); // player -> number of good bets
     this.done = false;
     this.startSlot(0, now);
   }
@@ -137,7 +138,8 @@ export class PromiseDay {
     return this.stage === 'own' ? null : CARDS.bricks * this.price;
   }
 
-  get practice() {
+  /** The first part of the day waits for the host. */
+  get noClock() {
     return this.handheld && this.slot === 0;
   }
 
@@ -150,7 +152,7 @@ export class PromiseDay {
   setStage(stage, now, ms) {
     this.stage = stage;
     this.stageAt = now;
-    this.stageEnd = this.practice ? null : now + ms;
+    this.stageEnd = this.noClock ? null : now + ms;
   }
 
   startSlot(slot, now) {
@@ -161,6 +163,7 @@ export class PromiseDay {
     this.need = Math.abs(net); // what is wrong at the start
     this.left = this.need; // what is still wrong after step 1
     this.choice = new Map(); // producer -> bricks started or switched off; secret until everybody has chosen
+    this.bets = new Map(); // player -> the price where the help will end; 0 = nobody has to help
     this.started = null;
     this.helps = []; // { id, name, price }
     this.emergency = 0;
@@ -267,10 +270,19 @@ export class PromiseDay {
       a.ledger.help += price;
       a.ledger.work -= tag;
     }
-    this.bill = { slot, dir, need: this.need, started: this.started || 0, left: this.left, price, pay, fair: this.fairPrice(this.left), helps: this.helps.slice(), emergency: this.emergency, dark: this.dark, producers, duty: this.onDuty().name };
+    this.end = dir ? (this.left ? price : 0) : null;
+    const winners = [...this.bets].filter(([, x]) => x === this.end).map(([id]) => id);
+    for (const id of winners) this.wins.set(id, (this.wins.get(id) || 0) + 1);
+    this.bill = { slot, dir, need: this.need, started: this.started || 0, left: this.left, price, pay, fair: this.fairPrice(this.left), helps: this.helps.slice(), emergency: this.emergency, dark: this.dark, producers, duty: this.onDuty().name, end: this.end, bets: this.bets.size, winners: winners.length };
     this.days.push(this.bill);
     this.setStage('bill', now, this.ms.bill);
-    this.onRound({ round: slot, slot, price: CARDS.bricks * price, dark: this.dark });
+    this.onRound({ round: slot, slot, price: CARDS.bricks * price, dark: this.dark ? 'power' : null, missing: this.dark });
+  }
+
+  /** Extra lines for the bank of one player. */
+  bankLines(a) {
+    const n = this.wins.get(a.id) || 0;
+    return n ? [{ k: 'bet', icon: '🎯', text: `Good bet on the help price${n > 1 ? ` (${n}×)` : ''}`, eur: n * L2.bet }] : [];
   }
 
   // ───────────── the help ladder ─────────────
@@ -300,7 +312,7 @@ export class PromiseDay {
 
   // ───────────── time ─────────────
   stamp() {
-    return `${this.slot}${this.stage}${this.price}|${this.helps.length}|${this.choice.size}`;
+    return `${this.slot}${this.stage}${this.price}|${this.helps.length}|${this.choice.size}|${this.bets.size}`;
   }
 
   tick(now) {
@@ -323,7 +335,7 @@ export class PromiseDay {
   move(now) {
     const over = this.stageEnd !== null && now >= this.stageEnd;
     if (this.stage === 'own') {
-      if (over || (this.dir !== 0 && !this.undecided().length)) this.reveal(now);
+      if (over || (this.dir !== 0 && !this.undecided().length && this.betsIn(now))) this.reveal(now);
     } else if (this.stage === 'help') {
       const everybody = this.helps.length >= this.homes.length;
       const stuck = this.atLimit && now - this.priceAt >= this.ms.slow;
@@ -365,12 +377,23 @@ export class PromiseDay {
     return this.producers.filter((a) => !this.choice.has(a.id));
   }
 
+  /** Everybody who only watches step 1: all homes, and the Guardians who are not on duty. The one on duty moves the price, so no bet. */
+  canBet(a) {
+    return a.role === 'HOUSEHOLD' || (a.role === 'GUARDIAN' && a !== this.onDuty());
+  }
+
+  /** Quick producers do not end step 1 at once: the others get a moment for their bet. */
+  betsIn(now) {
+    return now - this.stageAt >= this.ms.bet || ![...this.homes, ...this.guards].some((a) => !this.robotic(a) && this.canBet(a) && !this.bets.has(a.id));
+  }
+
   // ───────────── what players can do ─────────────
   /** Returns null when it worked, or a short friendly reason why not. */
   act(a, m, now) {
     if (this.done || this.stage === 'bill') return 'This part of the day is settled';
     if (this.dir === 0) return 'The grid is in balance';
     if (a.role === 'PRODUCER' && m.kind === 'choose') return this.choose(a, m.n, now);
+    if (m.kind === 'bet') return this.bet(a, m.price, now);
     if (a.role === 'HOUSEHOLD' && m.kind === 'help') return this.help(a, now);
     if (a.role === 'GUARDIAN' && m.kind === 'price') {
       const g = this.onDuty();
@@ -390,6 +413,17 @@ export class PromiseDay {
     if (this.stage !== 'own') return 'Too late: a power plant needs time to start';
     if (!Number.isFinite(Number(n))) return 'Pick a number';
     this.choice.set(a.id, clamp(int(n), 0, this.max));
+    this.move(now);
+    return null;
+  }
+
+  /** Where will the help price end? 0 = the producers solve it themselves. Can be changed until the choices are shown. */
+  bet(a, price, now) {
+    if (!this.canBet(a)) return 'You have work to do: the others bet';
+    if (this.stage !== 'own') return 'Too late to bet: the choices are on the table';
+    price = Number(price);
+    if (price !== 0 && !this.prices.includes(price)) return 'Pick one of the prices';
+    this.bets.set(a.id, price);
     this.move(now);
     return null;
   }
@@ -439,18 +473,24 @@ export class PromiseDay {
     const g = this.onDuty();
     const open = this.stage !== 'own'; // choices stay secret until everybody has chosen
     return {
-      kind: 'live', name: this.dayName, slot: this.slot, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, practice: this.practice,
+      kind: 'live', name: this.dayName, slot: this.slot, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, noClock: this.noClock,
       dir: this.dir, need: this.need, started: open ? this.started : null, left: this.left, gap: this.gap(), hz: this.hz(), dark: this.dark,
       price: this.price, prices: this.dir ? this.prices : [], atLimit: this.stage === 'help' && this.atLimit, priceAt: this.priceAt || null, nextMs: this.robotic(g) ? this.ms.step : this.ms.slow,
       ladder: this.ladder(), alone: this.dir ? this.fairPrice(this.need) : null, promise: this.promise, unit: unitOf(this.dir), max: this.max,
-      emergency: this.emergency, emergencyLeft: this.emergencyLeft, emergencyMax: this.emergencyMax, emergencyPrice: EMERGENCY_PRICE, blackouts: this.blackouts, slow: this.slow, duty: { id: g.id, name: g.name, human: g.human },
+      emergency: this.emergency, emergencyLeft: this.emergencyLeft, emergencyMax: this.emergencyMax, emergencyPrice: EMERGENCY_PRICE, bet: L2.bet, bets: this.bets.size, blackouts: this.blackouts, slow: this.slow, duty: { id: g.id, name: g.name, human: g.human },
       producers: this.producers.map((a) => {
         const delta = this.pr.get(a.id).delta[this.slot];
         return { id: a.id, name: a.name, human: a.human, delta, chosen: this.choice.has(a.id), n: open ? this.choice.get(a.id) || 0 : null, news: newsFor(this.slot, delta) };
       }),
       helps: this.helps, bill: this.bill,
-      days: this.days.map(({ slot, dir, need, started, left, price, pay, fair, helps, emergency, dark }) => ({ slot, dir, need, started, left, price, pay, fair, helps: helps.length, emergency, dark })),
+      days: this.days.map(({ slot, dir, need, started, left, price, pay, fair, helps, emergency, dark, end }) => ({ slot, dir, need, started, left, price, pay, fair, helps: helps.length, emergency, dark, end })),
     };
+  }
+
+  /** The bet of one player in this part of the day, and the result once the price is known. */
+  betOf(a) {
+    const mine = this.bets.has(a.id) ? this.bets.get(a.id) : null;
+    return { can: this.canBet(a), bet: mine, won: mine !== null && this.stage === 'bill' ? mine === this.end : null, wins: this.wins.get(a.id) || 0 };
   }
 
   viewFor(a) {
@@ -462,8 +502,8 @@ export class PromiseDay {
     if (a.role === 'HOUSEHOLD') {
       const st = this.hm.get(a.id);
       const [icon, why] = this.dir ? JOBS[this.dir < 0 ? 'short' : 'long'][st.tags[this.slot]] : ['🏠', ''];
-      return { tag: this.tagOf(a), icon, why, helped: this.helps.some((h) => h.id === a.id), bills: st.bills };
+      return { tag: this.tagOf(a), icon, why, helped: this.helps.some((h) => h.id === a.id), bills: st.bills, bet: this.betOf(a) };
     }
-    return { onDuty: a === this.onDuty(), shifts: SLOTS4.filter((s) => this.onDuty(s) === a), raiseMs: L2.raiseMs };
+    return { onDuty: a === this.onDuty(), shifts: SLOTS4.filter((s) => this.onDuty(s) === a), raiseMs: L2.raiseMs, bet: this.betOf(a) };
   }
 }

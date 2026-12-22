@@ -1,6 +1,6 @@
 // Level 3, "The Fix-It Shop": non-stop trading until the gate closes.
 //
-// The four parts of the day close one after the other. The Night is a practice round on its own; after that there are always two parts
+// The four parts of the day close one after the other. The Night comes first, on its own; after that there are always two parts
 // open: the one that closes next, and the one after it. Everybody can put up offers ("I sell one brick for ...") and requests ("I pay ...
 // for one brick"), or take what is on the board. An offer and a request that fit together become a deal at the price that was on the board
 // first. Best price first, and at the same price: first come, first served.
@@ -58,11 +58,12 @@ export class TradingDay {
     this.gasShut = false; // too late for own gas in the part of the day that closes next
     this.done = false;
     this.openedAt = now;
-    this.gateAt = this.practice ? null : now + this.ms.first;
+    this.gateAt = this.noClock ? null : now + this.ms.first;
     this.bots = new Map([...homes, ...producers, ...guards].map((a) => [a.id, { at: now + rng.int(5000, 11000), buy: rng.pick([20, 20, 40]), sell: rng.pick([60, 60, 80]) }]));
   }
 
-  get practice() {
+  /** The gate of the Night waits for the host. */
+  get noClock() {
     return this.handheld && this.open === 0;
   }
 
@@ -92,7 +93,7 @@ export class TradingDay {
   }
 
   // ───────────── positions ─────────────
-  /** How long one part of the day stays open, in ms (a large number while the host leads the practice round). */
+  /** How long one part of the day stays open, in ms (a large number while the gate waits for the host). */
   left(slot, now) {
     return this.gateAt === null ? 45000 : this.gateAt - now + (slot - this.open) * this.ms.gate;
   }
@@ -471,7 +472,7 @@ export class TradingDay {
     const g = this.onDuty(Math.min(3, this.open));
     const traded = this.deals.filter((d) => d.sellerId !== SHOP.id); // between players: the robot shop always asks the same
     return {
-      kind: 'trade', open: this.open, last: this.last, practice: this.practice, openedAt: this.openedAt, gateAt: this.gateAt, gasAt: this.gateAt === null ? null : this.gateAt - this.ms.gas, gasShut: this.gasShut, promise: this.promise, gas: GAS_FUEL, brickLeft: BATTERY_VALUE, shop: L3.shop, fee: L3.fee, tags: L3.prices,
+      kind: 'trade', open: this.open, last: this.last, noClock: this.noClock, openedAt: this.openedAt, gateAt: this.gateAt, gasAt: this.gateAt === null ? null : this.gateAt - this.ms.gas, gasShut: this.gasShut, promise: this.promise, gas: GAS_FUEL, brickLeft: BATTERY_VALUE, shop: L3.shop, fee: L3.fee, tags: L3.prices,
       orders: this.orders.map(({ id, slot, side, pid, name, role, price }) => ({ id, slot, side, pid, name, role, price })),
       deals: this.deals.slice(-14).reverse().map(({ id, slot, price, buyer, seller, buyerRole, sellerRole }) => ({ id, slot, price, buyer, seller, buyerRole, sellerRole })),
       prices: SLOTS4.map((s) => traded.filter((d) => d.slot === s).slice(-24).map((d) => d.price)),

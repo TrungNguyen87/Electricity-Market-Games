@@ -8,11 +8,16 @@ import { makeRng } from '../server/random.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 const live = (size = {}) => new Table({ homes: 8, producers: 4, guardians: 1, settings: { auto: true }, ...size }).start(2).to('LIVE');
+/** Everybody who only watches step 1 bets on the help price. Then step 1 is over as soon as all producers have chosen. */
+const betAll = (t, price = 0) => {
+  for (const p of [...t.homes, ...t.guards]) if (t.day.canBet(t.seat(p))) assert.equal(t.say(p, act('bet', { price })), null);
+};
 /** Play the whole day: choose(producer seat, day, table) = bricks (null = do not choose), and the homes help when their price tag is reached. */
 function playDay(t, { choose = () => 0, help = (price, tag) => price >= tag, price = true } = {}) {
   const d = t.day;
   while (!d.done) {
     if (d.dir && d.stage === 'own') {
+      if (!d.bets.size) betAll(t);
       for (const p of t.plants) {
         const n = choose(t.seat(p), d, t);
         if (n !== null && d.stage === 'own') assert.equal(t.say(p, act('choose', { n })), null);
@@ -55,6 +60,7 @@ await check('choices stay secret until everybody has chosen, and can be changed 
   assert.equal(seen.chosen, true);
   assert.equal(seen.n, null, 'the others see that it chose, but not what');
   assert.equal(t.pub().day.started, null);
+  betAll(t);
   t.plants.slice(1).forEach((p) => t.say(p, act('choose', { n: 0 })));
   assert.equal(t.day.stage, 'help');
   assert.equal(t.pub().day.producers.find((p) => p.id === t.plants[0].id).n, 1);
@@ -173,9 +179,75 @@ await check('yesterday’s sale and the bills are all the money of a producer', 
   }
 });
 
+console.log('Level 2: the bets');
+await check('homes, and Guardians who are not on duty, can bet on the help price. It stays a secret, and they can change it until the choices are shown', () => {
+  const t = live({ guardians: 2, seed: 3 });
+  const [home, other] = t.homes;
+  const { prices } = t.day;
+  assert.deepEqual(t.me(home).day.bet, { can: true, bet: null, won: null, wins: 0 });
+  assert.match(t.say(t.plants[0], act('bet', { price: 0 })), /work to do/);
+  assert.match(t.say(t.guards[0], act('bet', { price: 0 })), /work to do/, 'the Guardian on duty moves the price itself');
+  assert.equal(t.say(t.guards[1], act('bet', { price: 0 })), null);
+  for (const x of [1, -60, 1000, 'a', null, undefined, NaN].filter((y) => Number(y) !== 0)) assert.match(t.say(home, act('bet', { price: x })), /one of the prices/);
+  assert.equal(t.say(home, act('bet', { price: prices[1] })), null);
+  assert.equal(t.say(home, act('bet', { price: prices[2] })), null);
+  assert.equal(t.me(home).day.bet.bet, prices[2]);
+  assert.equal(t.me(other).day.bet.bet, null);
+  assert.equal(t.pub().day.bets, 2, 'the big screen knows how many, and nothing else');
+  t.wait(L2.ownMs + 300);
+  assert.equal(t.day.stage, 'help');
+  assert.match(t.say(home, act('bet', { price: 0 })), /Too late/);
+});
+await check('quick producers wait ten seconds for the bets, not longer; and for nobody when all bets are in', () => {
+  const t = live({ seed: 3 });
+  t.plants.forEach((p) => t.say(p, act('choose', { n: 0 })));
+  t.wait(L2.betMs - 1000);
+  assert.equal(t.day.stage, 'own');
+  t.wait(1500);
+  assert.equal(t.day.stage, 'help');
+  const q = live({ seed: 3 });
+  q.plants.forEach((p) => q.say(p, act('choose', { n: 0 })));
+  betAll(q);
+  assert.equal(q.day.stage, 'help');
+});
+await check('a good bet brings €25 in the bank and no points; a wrong one costs nothing', () => {
+  let good = 0;
+  for (const seed of range(6)) {
+    const t = live({ seed });
+    const d = t.day;
+    const guess = new Map();
+    const wins = new Map(t.homes.map((p) => [p.id, 0]));
+    while (!d.done) {
+      if (d.dir && d.stage === 'own' && !d.bets.size) {
+        const options = [0, ...d.prices];
+        t.homes.forEach((p, i) => { guess.set(p.id, options[(i + d.slot) % options.length]); t.say(p, act('bet', { price: guess.get(p.id) })); });
+        t.plants.forEach((p, i) => t.say(p, act('choose', { n: (i + seed) % 2 ? d.max : 0 })));
+      }
+      const before = d.days.length;
+      if (d.stage === 'help') t.homes.forEach((p) => { if (d.stage === 'help' && d.price >= d.tagOf(t.seat(p))) t.say(p, act('help')); });
+      t.wait(300);
+      if (d.days.length > before && d.days.at(-1).dir) {
+        const b = d.days.at(-1);
+        const end = b.left ? b.price : 0;
+        for (const p of t.homes) if (guess.get(p.id) === end) wins.set(p.id, wins.get(p.id) + 1);
+        assert.equal(b.end, end);
+        assert.equal(b.winners, t.homes.filter((p) => guess.get(p.id) === end).length);
+      }
+    }
+    t.until(() => ['HUNT', 'RESULTS'].includes(t.g.phase)).to('RESULTS');
+    for (const p of t.homes) {
+      const line = t.g.L.results[p.id].bank.lines.find((l) => l.k === 'bet');
+      assert.equal(line ? line.eur : 0, wins.get(p.id) * L2.bet);
+      good += wins.get(p.id);
+    }
+  }
+  assert.ok(good > 15, `${good} good bets in six games`);
+});
+
 console.log('Level 2: the Guardian');
 await check('the price goes up step by step, never faster than two seconds, and stops at the end of the ladder', () => {
   const t = live({ homes: 4, producers: 2, seed: 3 });
+  betAll(t);
   t.plants.forEach((p) => t.say(p, act('choose', { n: 0 })));
   const g = t.guards[0];
   assert.equal(t.day.stage, 'help');
@@ -224,6 +296,7 @@ await check('too expensive is measured per brick against the cheapest possible h
 });
 await check('several Guardians: one part of the day each', () => {
   const t = live({ guardians: 2, seed: 6 });
+  betAll(t);
   t.plants.forEach((p) => t.say(p, act('choose', { n: 0 })));
   t.wait(2500);
   assert.match(t.say(t.guards[1], act('price')), /on duty/);
@@ -231,7 +304,7 @@ await check('several Guardians: one part of the day each', () => {
 });
 
 console.log('Level 2: the first round and the clock');
-await check('the first round is practice when the host leads: no clock until the big button', () => {
+await check('when the host leads, the first round has no clock: it waits for the big button', () => {
   const t = new Table({ homes: 4, producers: 2 }).start(2).to('LIVE');
   assert.equal(t.pub().deadline, null);
   t.wait(100000);
