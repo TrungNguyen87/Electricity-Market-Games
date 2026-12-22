@@ -28,7 +28,7 @@
       const busy = top.includes(s);
       const tag = o.act ? 'button' : 'div';
       const aria = `${SLOTS[s]}: ${o.demand[s]} bricks${busy ? ', the busiest' : ''}, from habit ${o.habit[s]}, price €${o.price[s]}${on ? ', your flag is here' : ''}`;
-      return `<${tag}${o.act ? ` type="button" data-act="desk:flag" data-slot="${s}" aria-pressed="${on}"${o.disabled ? ' disabled' : ''}` : ''} class="ds-col sk-${s}${on ? ' is-on' : ''}${busy ? ' is-busy' : ''}" data-key="col${s}" aria-label="${esc(aria)}">
+      return `<${tag}${o.act ? ` type="button" data-act="desk:flag" data-slot="${s}" data-on="${on ? 0 : 1}" aria-pressed="${on}"${o.disabled ? ' disabled' : ''}` : ''} class="ds-col sk-${s}${on ? ' is-on' : ''}${busy ? ' is-busy' : ''}" data-key="col${s}" aria-label="${esc(aria)}">
         <span class="ds-col-plot"><i class="ds-col-habit" style="--h:${(o.habit[s] / max).toFixed(3)}"></i><i class="ds-col-bar" style="--h:${(o.demand[s] / max).toFixed(3)}"></i>
           <span class="ds-col-top" style="--h:${(o.demand[s] / max).toFixed(3)}">${on ? `<span class="ds-flag" data-key="flag${s}">${FLAG()}</span>` : ''}<b>${o.demand[s]}</b></span></span>
         <b class="ds-col-n">${SLOTS[s]}</b>
@@ -83,7 +83,7 @@
 
   GL.actions = GL.actions || {};
   GL.actions['desk:flag'] = (d, ctx) => {
-    ctx.send({ t: 'flag', slot: Number(d.slot) });
+    ctx.send({ t: 'flag', slot: Number(d.slot), on: d.on === '1' });
     ctx.S.coachOff = `${ctx.pub.phase}:${ctx.pub.level}:${ctx.pub.dayNo}`; // the first tip has done its job
     ctx.sfx.play('clack');
     ctx.fx.haptic('clack');

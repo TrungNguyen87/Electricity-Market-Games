@@ -23,7 +23,9 @@
 
   const IS_SIM = GL.params.get('sim') === '1';
 
-  const S = { pub: null, me: null, id: null, code: null, coachOff: null, lastHtml: '', prevNet: null, prevBank: null, prevSlot: null, error: null, joined: false, ui: {} };
+  // What belongs to one player at one table. A new table, or another player on this screen, starts with a clean page.
+  const CLEAN = () => ({ ui: {}, coachOff: null, lastHtml: '', prevNet: null, prevBank: null, prevSlot: null, lastNews: null });
+  const S = { pub: null, me: null, id: null, code: null, name: '', error: null, joined: false, asked: false, ...CLEAN() };
   let api;
 
   // With ?slot=p1 the store lives in sessionStorage and 'gl.name' becomes 'gl.p1.name', so several phones can play in ONE browser
@@ -64,12 +66,15 @@
   const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', l2: 'level2', l3: 'level3', l4: 'level4', card: 'cards', common: 'common', tut: 'tutorial' };
   const uiFor = (name) => S.ui[name] || (S.ui[name] = {});
 
-  function join(name, code, role) {
+  /** Take a seat. Is there no line yet? Then the phone asks again as soon as there is one (`asked`). */
+  function join(name, code) {
     S.code = code.toUpperCase();
+    S.name = name;
+    S.asked = true;
     store.set('gl.code', S.code);
     store.set('gl.name', name);
     const token = store.get('gl.token.' + S.code);
-    api.send({ t: 'join', code: S.code, name, token, role });
+    api.send({ t: 'join', code: S.code, name, token });
   }
 
   if (IS_SIM) {
@@ -93,8 +98,7 @@
         sideEffects();
         render();
       } else if (d.glSim === 'resetUi') {
-        // another player on this screen: a fresh start, and the difference between the two banks is not money that somebody earned
-        Object.assign(S, { ui: {}, coachOff: null, lastHtml: '', prevNet: null, prevBank: null, prevSlot: null });
+        Object.assign(S, CLEAN()); // another player on this screen: the difference between the two banks is not money that somebody earned
       } else if (d.glSim === 'toast' && d.msg) {
         refused(d.msg);
       }
@@ -105,17 +109,18 @@
       onOpen: () => {
         // auto-rejoin after reconnect / reload
         const token = S.code && store.get('gl.token.' + S.code);
-        if (token || S.joined) join(store.get('gl.name') || 'Player', S.code);
+        if (S.asked || S.joined || token) join(S.name || store.get('gl.name') || 'Player', S.code);
         else render();
       },
       onMessage: (m) => {
         if (m.t === 'welcome') {
           S.id = m.id;
           S.joined = true;
+          S.asked = false;
           store.set('gl.token.' + m.code, m.token);
           store.set('gl.code', m.code);
           S.code = m.code;
-          try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
+          GL.stayAwake();
         } else if (m.t === 'state') {
           S.pub = m.pub;
           S.me = m.me;
@@ -123,9 +128,8 @@
           sideEffects();
           render();
         } else if (m.t === 'err') {
-          if (m.fatal) {
-            S.error = m.msg;
-            S.joined = false;
+          if (m.fatal) { // no seat at this table (any more): back to the form, which says why. The old game may not stay on the screen.
+            Object.assign(S, { pub: null, me: null, id: null, joined: false, asked: false, error: m.msg, ...CLEAN() });
             if (m.gone) store.del('gl.token.' + S.code);
             render();
           } else refused(m.msg);
@@ -153,12 +157,33 @@
 
   setTimeout(() => { if (!S.pub) render(); }, 0);
 
+  /** What the host announces comes up on every phone. From before this phone sat down: old news. */
+  function news(pub) {
+    const [last] = (pub.ticker || []).filter((t) => t.kind === 'host'); // the newest one is in front
+    const id = last ? last.id : 0;
+    if (S.lastNews !== null && id > S.lastNews) announce(last.text);
+    S.lastNews = Math.max(id, S.lastNews || 0);
+  }
+  function announce(text) {
+    document.querySelectorAll('.ph-news').forEach((x) => x.remove());
+    const el = document.createElement('div');
+    el.className = 'ph-news';
+    el.setAttribute('role', 'alert');
+    el.innerHTML = `<span aria-hidden="true">📣</span><p><b>Message from the host</b>${GL.esc(text)}</p><button type="button" aria-label="Close">✕</button>`;
+    el.addEventListener('click', () => el.remove());
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 20000);
+    if (GL.sfx) GL.sfx.play('bell');
+    if (GL.fx && GL.fx.haptic) GL.fx.haptic('alarm');
+  }
+
   // money floats up when it changes during play: a deal in Level 3 (the bills of the other levels say it in words), and what the secret cards
   // did to your bank. And the phone buzzes when a new problem starts
   const PLAY = ['LIVE', 'TRADE', 'CABLE'];
   function sideEffects() {
     const { pub, me } = S;
     if (!pub || !me) return;
+    news(pub);
     const playing = PLAY.includes(pub.phase);
     if (me.net != null) {
       const d = me.net - S.prevNet;
@@ -249,13 +274,16 @@
     return `${pub.level}:${pub.step}:${pub.phase}:${d && d.kind === 'live' ? `${d.slot}${d.stage}` : d && d.kind === 'cable' ? `${d.round}${d.stage}` : ''}`;
   };
   let lastScreen = '';
+  let fresh = { until: 0, old: new Set() }; // a new step just came on the screen; old = the buttons that were there before
   function render() {
     const ctx = makeCtx('common');
     const html = build(ctx);
     if (html === S.lastHtml) return;
+    const screen = screenKey();
+    if (screen !== lastScreen) fresh = { until: Date.now() + GL.FINGER_MS, old: new Set([...root.querySelectorAll('[data-act]')].map(GL.buttonId)) };
     GL.morph(root, html); // in place: keeps focus, scroll, running animations and an input that is being dragged
     S.lastHtml = html;
-    const screen = screenKey();
+    document.body.classList.toggle('has-dock', html.includes('class="cd-dock"')); // the bar of the secret card needs room at the bottom
     if (screen !== lastScreen) window.scrollTo(0, 0);
     lastScreen = screen;
     ctx.ui = uiFor('common');
@@ -286,6 +314,7 @@
         if (!name) return toast('Please enter your name');
         S.error = null;
         join(name, code);
+        rerender(); // the button says that it is busy
         break;
       }
       case 'role': send({ t: 'role', role: d.role }); break;
@@ -295,9 +324,14 @@
     }
   }
 
+  const second = GL.doubleTap();
+  /** A finger that lands on something it was not meant for. A tap just after a new step was on its way to a button of the step before. */
+  const stray = (e, b) => second(e, b) || (!!e.detail && Date.now() < fresh.until && !fresh.old.has(GL.buttonId(b)));
+
   function dispatch(e) {
     const b = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b || b.disabled || !root.contains(b)) return;
+    if (e.type === 'click' && stray(e, b)) return;
     const act = b.dataset.act;
     const h = GL.actions[act];
     // A bare function means "a tap": it fires on click, or on input/change when the target is a form control

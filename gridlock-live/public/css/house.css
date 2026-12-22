@@ -50,8 +50,9 @@
 
 /* ---------- 3. the stage: sky + SVG house + overlays ---------------------------------------------------------- */
 .house-stage { position: relative; width: 100%; aspect-ratio: 390 / 466; border-radius: 18px; overflow: hidden; border: 3px solid #3a2320; background: #1d2350; touch-action: pan-y; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow); }
+@supports not (aspect-ratio: 1) { .house-stage::before { content: ""; display: block; padding-top: 119.5%; } }
 .house-stage.is-tripped { border-color: #ff4d4d; box-shadow: 0 0 0 3px rgba(255, 77, 77, .45), var(--shadow); }
-.house-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.house-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
 .house-svg * { vector-effect: none; }
 
 /* sky layers cross-fade (opacity only) */

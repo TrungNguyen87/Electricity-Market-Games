@@ -62,7 +62,7 @@ export class Game {
     this.level = 0;
     this.deadline = null;
     this.paused = false;
-    this.pausedLeft = 0;
+    this.pausedLeft = null;
     this.settings = { ...DEFAULTS };
     this.replayLevel = null;
     this.hunts = 0; // hunts in this game so far: the first one has no clock
@@ -465,7 +465,7 @@ export class Game {
       case 'hems': return this.setHems(a, m.on !== false, m.strategy);
       case 'gas': return this.setGas(a, m.slot, m.n);
       case 'autofit': return this.autoFit(a);
-      case 'flag': return this.setFlag(a, m.slot);
+      case 'flag': return this.setFlag(a, m.slot, m.on);
       case 'lock': return this.setLock(a, m.v !== false);
       // the secret cards, in every level
       case 'card': return this.chooseCard(a, m.card);
@@ -783,15 +783,17 @@ export class Game {
     return null;
   }
 
-  /** The Guardian's flag: a grid fee for the part of the day that gets too busy. Tap the same part again to take it away. */
-  setFlag(a, slot) {
+  /** The Guardian's flag: a grid fee for the part of the day that gets too busy. on = plant it there, or take it away. Not said: the other way round. */
+  setFlag(a, slot, on) {
     if (this.phase !== 'PLAN' || a.role !== 'GUARDIAN') return 'Not now';
     const duty = this.onDuty();
     if (duty !== a && !duty.away) return `${duty.name} is on duty today`;
     if (this.L.quiet) return 'Too late: people need time to react';
     slot = clamp(int(slot), 0, 3);
-    this.L.flag = this.L.flag === slot ? null : slot;
-    if (this.L.flag !== null) this.log('🚩', a.name, `plants the flag: €${FLAG_FEE} extra per brick in the ${SLOT_NAMES[slot]}`, 'warn', { kind: 'flag', slot, amount: FLAG_FEE });
+    const here = this.L.flag === slot;
+    if (typeof on === 'boolean' && on === here) return null; // the second tap of a double tap
+    this.L.flag = here ? null : slot;
+    if (!here) this.log('🚩', a.name, `plants the flag: €${FLAG_FEE} extra per brick in the ${SLOT_NAMES[slot]}`, 'warn', { kind: 'flag', slot, amount: FLAG_FEE });
     return null;
   }
 
@@ -907,7 +909,7 @@ export class Game {
     this.paused = !!v;
     if (v) {
       this.pausedAt = now;
-      this.pausedLeft = this.deadline ? Math.max(0, this.deadline - now) : 0;
+      this.pausedLeft = this.deadline ? Math.max(0, this.deadline - now) : null; // null: this step has no clock
     } else {
       const gone = now - this.pausedAt;
       this.phaseStarted += gone;
@@ -941,7 +943,7 @@ export class Game {
     const podium = this.phase === 'FINAL'; // who had which card, and what it brought, stays a secret until the podium
     const v = {
       code: this.code, phase: this.phase, step: this.step, phases: this.phasesForLevel(), level: this.level, levelName: LEVEL_NAMES[this.level] || '', replayLevel: this.replayLevel,
-      deadline: this.paused ? null : this.deadline, pausedLeft: this.paused ? this.pausedLeft : null, paused: this.paused, serverNow: now, phaseStarted: this.phaseStarted,
+      deadline: this.deadline, paused: this.paused, pausedAt: this.paused ? this.pausedAt : null, pausedLeft: this.paused ? this.pausedLeft : null, serverNow: now, phaseStarted: this.phaseStarted,
       settings: this.settings, stepKey: this.stepKey, todo: this.todo || null,
       masked: !podium && Object.keys(this.cardPay).length > 0, // `bank` below is without the money of the secret cards
       players: [...this.players.values()].map((p) => {

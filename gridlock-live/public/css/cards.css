@@ -46,7 +46,8 @@
 .cd-swap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; } .cd-swap button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 5px 3px 7px; font: inherit; font-size: .925rem; line-height: 1.15; font-weight: 800; color: var(--gl-panel-ink); background: var(--cm-soft); border: 2px solid var(--cm-soft-line); border-radius: 12px; cursor: pointer; touch-action: manipulation; } .cd-swap i { font-style: normal; font-size: 1.35rem; line-height: 1; } .cd-swap .is-sel { border-color: #ffd23a; background: rgba(255, 210, 58, .2); }
 /* the bar needs room below the page, and the lock button moves up */
 @media (max-width: 359px) { .cd-bar { grid-template-columns: 27px minmax(0, 1fr) auto 16px; gap: 7px; padding-inline: 7px 9px; } .cd-bar-t b { font-size: .97rem; letter-spacing: -.01em; } .cd-bar-t small { letter-spacing: -.02em; } }
-body:has(.cd-dock) { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); } body:has(.cd-dock) .cm-lock-bar { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+/* .has-dock comes from js/player.js */
+body.has-dock { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); } .has-dock .cm-lock-bar { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); } .has-dock .toast { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
 
 /* ---------- 3. the hunt --------------------------------------------------------------------------------------------- */
 .cd-big { margin: 0; font-size: 1.25rem; line-height: 1.25; font-weight: 900; text-align: center; }

@@ -291,20 +291,29 @@
     setTimeout(() => el.remove(), 5200);
   }
 
+  // Level 1: first the bricks fall and the prices come up, then the lights go out. Does the host go on before that? Then at once.
+  let waiting = null;
+  function darkAfter(ms, show) {
+    waiting = { step: GL.hostState.pub.stepKey, show: () => { clearTimeout(timer); waiting = null; show(); } };
+    const timer = setTimeout(waiting.show, ms);
+  }
+  GL.onHostRender((_stage, pub) => {
+    if (waiting && waiting.step !== pub.stepKey) waiting.show();
+  });
+
   // Sounds and overlays follow the news, which arrives exactly once.
   const SOUND = { trade: 'coin', 'assist-up': 'coin', 'assist-down': 'coin', restore: 'ding', caught: 'bell', trick: 'whoosh', tip: 'whoosh', weather: 'whoosh' };
   GL.host.events.on('ticker', (e) => {
     const pub = GL.hostState && GL.hostState.pub;
     if (!pub) return;
     if (e.kind === 'blackout' || e.kind === 'burst') {
-      const wait = pub.phase === 'CLEARING' ? GL.host.pourMs() : 0; // Level 1: first the prices, then the dark
-      setTimeout(() => {
+      darkAfter(pub.phase === 'CLEARING' ? GL.host.pourMs() : 0, () => {
         const now = GL.hostState.pub;
         const last = now.cards && now.cards.rounds[now.cards.rounds.length - 1];
         const d = now.day;
         const own = e.kind === 'burst' ? { dark: 'cable', missing: d.outcome ? Math.max(1, d.outcome.actual - d.outcome.bought) : 1 } : { dark: 'power', missing: (d && d.dark) || 1 };
         dark(now, last && last.dark ? last : own);
-      }, wait);
+      });
     } else if (SOUND[e.kind] && pub.level > 1) GL.sfx.play(SOUND[e.kind], { vol: 0.6 });
   });
 

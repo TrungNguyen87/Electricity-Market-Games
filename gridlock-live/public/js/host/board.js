@@ -174,7 +174,7 @@
     const top = m.demand.indexOf(Math.max(...m.demand));
     const idle = sum(m.stacks.map((x) => x.gas.off - x.gas.acc));
     const need = sum(m.gasNeed);
-    const people = pub.players.filter((p) => !p.pending);
+    const people = pub.players.filter((p) => !p.pending && p.role !== 'GUARDIAN'); // a Guardian is never done: the crowd keeps moving
     const ready = people.filter((p) => p.locked);
     const fact = (icon, text) => `<li><i aria-hidden="true">${icon}</i><span>${text}</span></li>`;
     return `<section class="hb-town gl-panel parch" data-key="town">
@@ -272,7 +272,7 @@
     return d.dir === 0 ? s.calm : d.dir > 0 && d.stage === 'own' ? s.many : s[d.stage];
   }
 
-  const clockOf = (pub) => !!(pub.deadline || (pub.paused && pub.pausedLeft));
+  const clockOf = (pub) => !!pub.deadline;
   /** Somebody played dirty in this level, so there will be a hunt. */
   const tricked = (pub) => !!pub.cards && pub.cards.rounds.some((r) => r.count);
   /** After this step the level is over. */

@@ -3,6 +3,8 @@
 //   GL.views.level3 = { household, producer, guardian }
 //   GL.actions['l3:slot' {slot} | 'l3:take' {slot, side, price} | 'l3:offer' {slot, side, price} | 'l3:cancel' {id} | 'l3:gas' {slot}]
 //   ctx.ui.sel = the part of the day that is on the counter (default: the one that closes next)
+//   ctx.ui.jumped = when the next part came on the counter by itself, ctx.ui.now = { buy, sell }: the last price on the big buttons and when it
+//                   got worse. A tap that was on its way to the old price does not count (see `late`)
 //
 // pub.day = the board that everybody sees, me.day = my own bricks. Whether something is allowed always comes from the server:
 // me.day.slots[s].whyBuy / whySell (take a price now) and whyAsk / whyOffer (put up a price and wait), null = allowed.
@@ -23,7 +25,9 @@
   function selected(ctx) {
     const { day } = ctx.pub;
     const s = ctx.ui.sel;
-    return (ctx.ui.sel = s >= day.open && s <= day.last ? s : Math.min(3, day.open));
+    if (s >= day.open && s <= day.last) return s;
+    if (s < day.open) ctx.ui.jumped = Date.now();
+    return (ctx.ui.sel = Math.min(3, day.open));
   }
   // the first forecast of the Afternoon and the Evening can still change until the part before them has closed
   const unsure = (day, s) => s > 1 && s > day.open;
@@ -62,11 +66,21 @@
     return top || (side === 'buy' ? { role: 'SHOP', name: 'Robot shop', price: day.shop } : null);
   }
 
+  /** Remember when the price on a big button got worse for me: somebody was faster, or took the card back. */
+  function watch(ui, s, side, price) {
+    const all = ui.now || (ui.now = {});
+    const was = all[side];
+    if (was && was.slot === s && was.price === price) return;
+    const worse = !!was && was.slot === s && (side === 'buy' ? price > was.price : price < was.price);
+    all[side] = { slot: s, price, at: worse ? Date.now() : 0 };
+  }
+
   /** o = { title, wait, floor, worth }: worth = what one brick is worth to me, so the button is green or red. */
   function counter(ctx, s, side, o = {}) {
     const my = ctx.me.day.slots[s];
     const buy = side === 'buy';
     const b = best(ctx, s, side);
+    watch(ctx.ui, s, side, b ? b.price : 0);
     const why = buy ? my.whyBuy : my.whySell;
     const whyWait = buy ? my.whyAsk : my.whyOffer;
     const dear = b && (o.worth == null ? b.role === 'SHOP' : b.price > o.worth);
@@ -169,6 +183,15 @@
 
   // ───────────── actions ─────────────
   const act = (GL.actions = GL.actions || {});
+  const LOOK_MS = 700; // so long somebody needs to see that a button changed, and to stop a finger that is on its way
+  /** Is this tap meant for a price, or a part of the day, that has just gone? Then it does not count, and the phone tells why. */
+  function late(ctx, side) {
+    const { jumped, now } = ctx.ui;
+    const at = side && now && now[side] ? now[side].at : 0;
+    const why = Date.now() - jumped < LOOK_MS ? 'The next part of the day is here. Look again.' : Date.now() - at < LOOK_MS ? 'The price just changed. Look again.' : '';
+    if (why) ctx.toast(why);
+    return !!why;
+  }
   const send = (ctx, m, sound, buzz) => {
     ctx.send({ t: 'act', ...m });
     ctx.sfx.play(sound);
@@ -179,10 +202,10 @@
     ctx.ui.sel = Number(d.slot);
     ctx.sfx.play('click');
   };
-  act['l3:take'] = (d, ctx) => send(ctx, { kind: 'take', slot: Number(d.slot), side: d.side, price: Number(d.price) }, 'coin', 'coin');
-  act['l3:offer'] = (d, ctx) => send(ctx, { kind: 'offer', slot: Number(d.slot), side: d.side, price: Number(d.price) }, 'clack', 'tap');
+  act['l3:take'] = (d, ctx) => !late(ctx, d.side) && send(ctx, { kind: 'take', slot: Number(d.slot), side: d.side, price: Number(d.price) }, 'coin', 'coin');
+  act['l3:offer'] = (d, ctx) => !late(ctx) && send(ctx, { kind: 'offer', slot: Number(d.slot), side: d.side, price: Number(d.price) }, 'clack', 'tap');
   act['l3:cancel'] = (d, ctx) => send(ctx, { kind: 'cancel', id: Number(d.id) }, 'click', 'tap');
-  act['l3:gas'] = (d, ctx) => send(ctx, { kind: 'gas', slot: Number(d.slot) }, 'zap', 'clack');
+  act['l3:gas'] = (d, ctx) => !late(ctx) && send(ctx, { kind: 'gas', slot: Number(d.slot) }, 'zap', 'clack');
 
   GL.views.level3 = { household, producer, guardian };
 })();

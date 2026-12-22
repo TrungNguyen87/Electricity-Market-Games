@@ -70,7 +70,7 @@
     const E = pub.cards.eur;
     const c = GL.CARDS[m.card];
     const t = trickOf(ctx);
-    const btn = (cls, text, small, attrs = 'data-act="card:use"') => `<button type="button" class="cd-use ${cls}" ${attrs}><b>${text}</b><small>${small}</small></button>`;
+    const btn = (cls, text, small, attrs = `data-act="card:use" data-on="${m.armed ? 0 : 1}"`) => `<button type="button" class="cd-use ${cls}" ${attrs}><b>${text}</b><small>${small}</small></button>`;
     const busy = `data-act="card:busy"`;
     const wait = `<p class="cd-lead"><b>${pub.level === 1 ? 'You can use it on day 2.' : 'The first round is clean.'}</b> ${pub.level === 1 ? 'Then open' : 'After that: open'} this bar and press the button${pub.level === 1 ? '' : ', in every round'}.</p>`;
     if (m.card === 'dirty' && isGuard(ctx)) return `<p class="cd-lead">${esc(t.text)} You use this card in the hunt, when the level is over.</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
@@ -99,7 +99,11 @@
   function bar(ctx) {
     const { pub, me, ui } = ctx;
     const m = me.cards;
-    if (!m || !(m.open || ['LIVE', 'TRADE', 'CABLE'].includes(pub.phase))) return '';
+    if (pub.phase !== 'HUNT') ui.pick = null; // the suspect of the last hunt
+    if (!m || !(m.open || ['LIVE', 'TRADE', 'CABLE'].includes(pub.phase))) {
+      ui.open = false; // it does not come back by itself in the next level
+      return '';
+    }
     const must = m.open && !m.chosen;
     const fresh = must || (m.canUse && ui.seen !== roundKey(pub)); // the same light for everybody
     const last = lastRound(pub);
@@ -116,7 +120,7 @@
         ${m.open ? `<div class="cd-change">${must ? options(ctx) + danger(pub) : swap(m)}<p class="cd-foot">${must ? 'Your card is secret until the podium, at the end of the game. No choice? Then you play fair.' : `✓ Chosen. You can change it ${until}.`}</p></div>` : ''}
       </section>` : '';
     return `<div class="cd-dock" data-key="cd-dock">${sheet}
-      <button type="button" class="cd-bar${must ? ' is-must' : ''}${fresh ? ' is-fresh' : ''}" data-act="card:toggle" aria-expanded="${!!ui.open}"><span class="cd-back" aria-hidden="true">${K.svgUse('spark')}</span><span class="cd-bar-t"><b>${must ? 'Pick your secret card' : 'Your secret card'}</b><small>${esc(small)}</small></span>${fresh ? '<span class="cd-dot"><span class="gl-sr">You can use it now</span></span>' : ''}<span class="cd-chev" aria-hidden="true">${ui.open ? '▾' : '▴'}</span></button></div>`;
+      <button type="button" class="cd-bar${must ? ' is-must' : ''}${fresh ? ' is-fresh' : ''}" data-act="card:toggle" data-on="${ui.open ? 0 : 1}" aria-expanded="${!!ui.open}"><span class="cd-back" aria-hidden="true">${K.svgUse('spark')}</span><span class="cd-bar-t"><b>${must ? 'Pick your secret card' : 'Your secret card'}</b><small>${esc(small)}</small></span>${fresh ? '<span class="cd-dot"><span class="gl-sr">You can use it now</span></span>' : ''}<span class="cd-chev" aria-hidden="true">${ui.open ? '▾' : '▴'}</span></button></div>`;
   }
 
   // ───────────── the hunt ─────────────
@@ -215,7 +219,7 @@
     },
     'card:use'(d, ctx) {
       seen(ctx);
-      ctx.send({ t: 'use', on: !ctx.me.cards.armed });
+      ctx.send({ t: 'use', on: d.on === '1' });
       ctx.fx.haptic('clack');
       ctx.sfx.play('click');
     },
@@ -226,7 +230,7 @@
       ctx.sfx.play('click');
     },
     'card:toggle'(d, ctx) {
-      ctx.ui.open = !ctx.ui.open;
+      ctx.ui.open = d.on === '1';
       if (ctx.me.cards.canUse) seen(ctx);
       ctx.fx.haptic('tap');
     },
@@ -248,9 +252,11 @@
 
   // ───────────── lights out, and what the tricks of others cost: once per round ─────────────
   let shown = '';
+  let waiting = null;
   GL.onRender((root, ctx) => {
     const { pub, me } = ctx;
     if (!pub || !me || !pub.cards || me.pending) return;
+    if (waiting && waiting.step !== pub.stepKey) waiting.show(); // the host already went on
     const r = pub.cards.rounds[pub.cards.rounds.length - 1];
     const key = r ? `${pub.level}:${r.round}` : `${pub.level}:-`;
     if (shown === key) return;
@@ -265,14 +271,17 @@
     el.setAttribute('role', 'alert');
     el.innerHTML = `<div><i aria-hidden="true">${run ? '🛢️' : '🌑'}</i><b>LIGHTS OUT!</b><strong>${esc(why.title)}</strong><span>${esc(why.text(r, pub.cards.limit))}</span><em>${run ? `Your generator runs: +€${E.win}` : `You lose €${E.loss}`}</em></div>`;
     el.addEventListener('click', () => el.remove());
-    // In Level 1 the big screen first pours all the bricks (js/host/board.js): the lights go out in the room and on the phones together.
-    setTimeout(() => {
-      if (!ctx.S.pub || ctx.S.pub.phase !== pub.phase) return; // the host already went on
+    const show = () => {
+      clearTimeout(timer);
+      waiting = null;
       document.body.appendChild(el);
       setTimeout(() => el.remove(), 4200);
       ctx.fx.haptic('trip');
       ctx.sfx.play('buzz');
-    }, pub.phase === 'CLEARING' ? 5000 : 0);
+    };
+    // In Level 1 the big screen first pours all the bricks (js/host/board.js): the lights go out in the room and on the phones together.
+    waiting = { step: pub.stepKey, show };
+    const timer = setTimeout(show, pub.phase === 'CLEARING' ? 5000 : 0);
   });
 
   GL.views.cards = { bar, hunt, money };

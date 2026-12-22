@@ -1,0 +1,124 @@
+// The line between a phone and the server (GL.connect in public/js/common.js), with a clock and a network that this test controls: phones that
+// are locked, walk to another Wi-Fi point or lose the server must never keep showing an old game.
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { check, assert } from './kit.js';
+
+const CODE = fs.readFileSync(new URL('../public/js/common.js', import.meta.url), 'utf8');
+
+/** A page with one line to a server. net = { up: the server answers, reach: new lines work }. */
+function page() {
+  const w = { now: 1e6, timers: new Map(), lines: [], net: { up: true, reach: true }, log: [], on: {} };
+  let id = 0;
+  const later = (fn, ms, every) => { w.timers.set(++id, { at: w.now + Math.max(1, ms || 0), fn, every }); return id; };
+  class Line {
+    constructor() {
+      Object.assign(this, { readyState: 0, dead: false, sent: [] });
+      w.lines.push(this);
+      if (w.net.reach) later(() => { if (this.readyState === 0) { this.readyState = 1; this.onopen(); } }, 20);
+    }
+
+    send(text) {
+      this.sent.push(JSON.parse(text));
+      if (w.net.up && !this.dead) later(() => this.say({ t: 'pong', now: w.now }), 30);
+    }
+
+    say(m) { this.onmessage({ data: JSON.stringify(m) }); }
+
+    close() { this.readyState = 3; }
+  }
+  const document = { hidden: false, body: null, addEventListener: (type, fn) => (w.on[type] = w.on[type] || []).push(fn) };
+  const window = { addEventListener: document.addEventListener };
+  const sandbox = {
+    window, document, location: { search: '', protocol: 'http:', host: 'x' }, navigator: {}, URLSearchParams, WebSocket: Line, console,
+    Date: { now: () => w.now }, setTimeout: (fn, ms) => later(fn, ms), clearTimeout: (t) => void w.timers.delete(t), setInterval: (fn, ms) => later(fn, ms, ms), clearInterval: (t) => void w.timers.delete(t),
+  };
+  vm.runInContext(CODE, vm.createContext(sandbox));
+  w.api = window.GL.connect({ onStatus: (s) => w.log.push(s), onOpen: () => w.log.push('hello'), onMessage: (m) => w.log.push(m.t) });
+  /** Time goes by. */
+  w.wait = (ms) => {
+    const end = w.now + ms;
+    for (let n = 0; n < 1e5; n++) {
+      const next = [...w.timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!next) break;
+      const [key, t] = next;
+      w.now = Math.max(w.now, t.at);
+      if (t.every) t.at += t.every;
+      else w.timers.delete(key);
+      t.fn();
+    }
+    w.now = end;
+    return w;
+  };
+  /** The page stands still, like the page of a locked phone, and then everything that was due happens at once. */
+  w.sleep = (ms) => { w.now += ms; return w; };
+  w.fire = (type) => { for (const fn of w.on[type] || []) fn(); return w; };
+  Object.defineProperty(w, 'open', { get: () => w.lines.filter((l) => l.readyState < 2).length });
+  Object.defineProperty(w, 'line', { get: () => w.lines[w.lines.length - 1] });
+  w.wait(100);
+  return w;
+}
+
+console.log('the line between a phone and the server');
+await check('a good line stays as it is for an hour', () => {
+  const w = page().wait(3600000);
+  assert.equal(w.lines.length, 1);
+  assert.equal(w.log.filter((x) => x === 'offline').length, 0);
+});
+await check('a line that dies without a goodbye: a new one within a quarter of a minute, and the phone says that it is reconnecting', () => {
+  const w = page().wait(3000);
+  w.line.dead = true;
+  w.wait(15000);
+  assert.equal(w.lines.length, 2);
+  assert.deepEqual(w.log.filter((x) => x !== 'pong'), ['online', 'hello', 'offline', 'online', 'hello']);
+  assert.equal(w.open, 1, 'the old line is hung up');
+});
+await check('a phone that was locked finds out within three seconds after somebody unlocks it, or when the network is back', () => {
+  for (const type of ['visibilitychange', 'online', 'pageshow']) {
+    const w = page().wait(1000);
+    w.line.dead = true;
+    w.fire(type).wait(3200);
+    assert.equal(w.lines.length, 2, type);
+    assert.equal(w.log.pop(), 'hello', type);
+  }
+});
+await check('waking up with a good line changes nothing, also when the page itself stood still for ten minutes', () => {
+  const w = page().wait(8000); // a question is on its way
+  w.sleep(600000).fire('visibilitychange').wait(20000);
+  assert.equal(w.lines.length, 1);
+  assert.ok(!w.log.includes('offline'));
+});
+await check('a line that the phone closed while it was locked: the new one does not wait', () => {
+  const w = page().wait(1000);
+  w.net.reach = false;
+  w.line.readyState = 3;
+  w.line.onclose();
+  w.wait(60000); // trying again and again, with more and more time in between
+  const before = w.lines.length;
+  assert.ok(before > 5 && before < 14, `${before} lines in a minute`);
+  assert.equal(w.open <= 1, true, 'never two at the same time');
+  w.net.reach = true;
+  w.line.readyState = 3;
+  w.fire('visibilitychange').wait(50);
+  assert.equal(w.log.pop(), 'hello');
+});
+await check('what an old line still says does not count, and it never opens a second line', () => {
+  const w = page().wait(1000);
+  const old = w.line;
+  old.dead = true;
+  w.fire('online').wait(3200);
+  const { length } = w.log;
+  old.say({ t: 'state' });
+  old.onopen();
+  old.onclose();
+  w.wait(5000);
+  assert.deepEqual(w.log.slice(length).filter((x) => x !== 'pong'), []);
+  assert.equal(w.open, 1);
+});
+await check('after close() nothing opens any more', () => {
+  const w = page();
+  w.api.close();
+  w.fire('visibilitychange').fire('online').wait(60000);
+  assert.equal(w.lines.length, 1);
+  assert.equal(w.open, 0);
+});

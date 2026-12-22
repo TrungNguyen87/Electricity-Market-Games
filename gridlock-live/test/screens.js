@@ -5,6 +5,8 @@
 //   const big = await BigScreen.open();   big.show(pub)  -> { top, stage, side }
 //   problems(html, screen.acts)  -> list of texts: "undefined" on the screen, tags that do not fit, buttons that do nothing ...
 //   phone.buttons()  -> what a player can tap now     phone.tap(button)  -> the messages that go to the server
+//   phone.tap(button, { at: [x, y] })  -> the same with a finger on that place: only fingers make double taps and stray taps
+//   phone.wait(ms)  -> time in the page moves on (else it stands still)     phone.over('toast')  -> what lies on top of the page
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { BUNDLES } from '../server/bundles.js';
@@ -21,9 +23,25 @@ class FakeElement {
 
   get innerHTML() { return this.html; }
 
-  querySelector() { return null; }
+  querySelector(what) { return this.querySelectorAll(what)[0] || null; }
 
-  querySelectorAll() { return []; }
+  /** Only what the screens need: the buttons in what was drawn, and what was laid on top of the page by hand. */
+  querySelectorAll(what) {
+    if (what === '[data-act]') return tappable(this.html).map((b) => ({ dataset: b.data }));
+    return this.children.filter((c) => what[0] === '.' && c.className.split(' ').includes(what.slice(1)));
+  }
+
+  appendChild(el) {
+    el.remove();
+    el.parent = this;
+    this.children.push(el);
+    return el;
+  }
+
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
+    this.parent = null;
+  }
 
   getBoundingClientRect() { return { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 }; }
 
@@ -39,18 +57,37 @@ class FakeElement {
 
   addEventListener(type, fn) { (this.on[type] = this.on[type] || []).push(fn); }
 }
-for (const name of ['removeEventListener', 'dispatchEvent', 'appendChild', 'append', 'prepend', 'insertBefore', 'insertAdjacentHTML', 'insertAdjacentElement', 'remove', 'setAttribute', 'removeAttribute', 'focus', 'blur', 'click', 'scrollIntoView', 'scrollTo']) FakeElement.prototype[name] = function () {};
+for (const name of ['removeEventListener', 'dispatchEvent', 'append', 'prepend', 'insertBefore', 'insertAdjacentHTML', 'insertAdjacentElement', 'setAttribute', 'removeAttribute', 'focus', 'blur', 'click', 'scrollIntoView', 'scrollTo']) FakeElement.prototype[name] = function () {};
 
 function openPage(bundle, search = '', skip = []) {
   const byId = new Map();
   const $ = (id) => byId.get(id) || byId.set(id, new FakeElement('div', id)).get(id);
   const listeners = {};
   const errors = [];
+  // Time inside the page stands still, until wait(ms)
+  const time = { now: Date.now(), timers: new Map(), id: 0 };
+  const PageDate = class extends Date {
+    constructor(...a) { super(...(a.length ? a : [time.now])); }
+
+    static now() { return time.now; }
+  };
+  const wait = (ms) => {
+    const end = time.now + ms;
+    for (;;) {
+      const [next] = [...time.timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at);
+      if (!next) break;
+      time.now = Math.max(time.now, next[1].at);
+      time.timers.delete(next[0]);
+      next[1].fn();
+    }
+    time.now = end;
+  };
   const storage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
   const document = Object.assign(new FakeElement('#document'), {
     body: new FakeElement('body'), documentElement: new FakeElement('html'), head: new FakeElement('head'), activeElement: null, hidden: false, fonts: { ready: Promise.resolve() },
-    getElementById: (id) => (['root', 'conn', 'top', 'stage', 'side'].includes(id) ? $(id) : null), createElement: (tag) => new FakeElement(tag), createElementNS: (_, tag) => new FakeElement(tag),
+    getElementById: (id) => (['root', 'conn', 'top', 'stage', 'side'].includes(id) || byId.has(id) ? $(id) : null), createElement: (tag) => new FakeElement(tag), createElementNS: (_, tag) => new FakeElement(tag),
   });
+  document.querySelectorAll = (what) => document.body.querySelectorAll(what);
   const window = {
     innerWidth: 1920, innerHeight: 1080, scrollX: 0, scrollY: 0, scrollTo() {}, devicePixelRatio: 1,
     addEventListener: (type, fn) => (listeners[type] = listeners[type] || []).push(fn), removeEventListener() {}, dispatchEvent() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
@@ -61,7 +98,7 @@ function openPage(bundle, search = '', skip = []) {
   const sandbox = {
     window, document, location: { search, pathname: '/', hostname: 'localhost', origin: 'http://localhost', protocol: 'http:', host: 'localhost' }, history: { replaceState() {} }, navigator: {}, localStorage: storage(), sessionStorage: storage(),
     URLSearchParams, URL, CustomEvent: class {}, WebSocket: class {}, fetch: async () => ({ json: async () => ({ lan: ['http://192.168.1.20:3000'], needsKey: false, publicUrl: '' }) }), getComputedStyle: () => ({ getPropertyValue: () => '' }),
-    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, performance,
+    Date: PageDate, setTimeout: (fn, ms = 0) => { time.timers.set(++time.id, { fn, at: time.now + ms }); return time.id; }, clearTimeout: (id) => void time.timers.delete(id), setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, performance,
     console: { ...console, error: (...a) => errors.push(a.map((x) => (x && x.stack) || String(x)).join(' ')) },
   };
   vm.createContext(sandbox);
@@ -73,12 +110,20 @@ function openPage(bundle, search = '', skip = []) {
     // the real morph patches a page; here the new drawing simply replaces the old one
     if (window.GL && !window.GL.morph) window.GL.morph = (el, html) => void (el.html = html);
     if (window.GL && window.GL.connect && !window.GL.connect.fake) {
-      window.GL.connect = (handlers) => { window.GL.wire = handlers; return { send: (m) => window.GL.sent.push(m), close() {} }; };
+      window.GL.connect = (handlers) => {
+        window.GL.wire = { ...handlers, onMessage(m) {
+          if (m.t === 'state') window.GL.offset = m.pub.serverNow - time.now; // like the real one
+          handlers.onMessage(m);
+        } };
+        return { send: (m) => window.GL.sent.push(m), close() {} };
+      };
       window.GL.connect.fake = true;
       window.GL.sent = [];
     }
   }
-  return { GL: window.GL, $, listeners, errors, posted, window };
+  /** What lies on top of the page: the texts of the elements with this class. */
+  const over = (cls) => document.querySelectorAll(`.${cls}`).map((el) => el.textContent || el.html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+  return { GL: window.GL, $, listeners, errors, posted, window, document, wait, over };
 }
 
 /** The buttons in a piece of html that are not grey: [{ act, data, tag, cls, text }]. */
@@ -95,35 +140,52 @@ export function tappable(html) {
   }
   return out;
 }
-function tapOn(root, { data, tag, cls = '' }) {
+const plain = (x) => JSON.parse(JSON.stringify(x)); // without the page that it came from: then deepEqual works
+/** at = [x, y] of a finger. Without it: the Enter key, like in a browser (detail 0). */
+function tapOn(root, { data, tag, cls = '' }, at) {
   const el = Object.assign(new FakeElement(tag), { dataset: { ...data } });
   const fits = (what) => what === '[data-act]' || what === `[data-act="${data.act}"]` || (what[0] === '.' && cls.split(' ').includes(what.slice(1)));
-  el.closest = (what) => (what.split(', ').some(fits) ? el : null);
-  for (const type of ['pointerdown', 'pointerup', 'click']) for (const fn of root.on[type] || []) fn({ type, target: el, currentTarget: root, clientX: 0, clientY: 0, preventDefault() {}, stopPropagation() {} });
+  el.matches = (what) => what.split(', ').some(fits);
+  el.closest = (what) => (el.matches(what) ? el : null);
+  const [clientX, clientY] = at || [0, 0];
+  for (const type of ['pointerdown', 'pointerup', 'click']) for (const fn of root.on[type] || []) fn({ type, target: el, currentTarget: root, detail: at ? 1 : 0, clientX, clientY, preventDefault() {}, stopPropagation() {} });
 }
 
 export class Phone {
-  constructor() {
-    Object.assign(this, openPage('/bundle/player.js', '?sim=1&embed=1', ['js/morph.js']));
+  /** line = a phone with a line to a server: then this.GL.wire has the ends of that line, see `server`. Else the phone of "Show a phone". */
+  constructor({ line = false } = {}) {
+    Object.assign(this, openPage('/bundle/player.js', line ? '?room=TEST' : '?sim=1&embed=1', ['js/morph.js']), { line });
     this.acts = new Set([...Object.keys(this.GL.actions), 'join', 'role', 'lock', 'unlock', 'coachoff']);
   }
 
   /** What this player sees now. */
   show(pub, me) {
     this.errors.length = 0;
-    for (const fn of this.listeners.message) fn({ data: { glSim: 'state', pub, me } });
+    if (this.line) this.server({ t: 'state', pub, me });
+    else for (const fn of this.listeners.message) fn({ data: { glSim: 'state', pub, me } });
     return this.$('root').html;
+  }
+
+  /** The server says something. */
+  server(message) {
+    this.GL.wire.onMessage(message);
   }
 
   buttons() {
     return tappable(this.$('root').html);
   }
 
+  /** The button with this action (and this data), when it can be tapped now. */
+  find(act, data = {}) {
+    return this.buttons().find((x) => x.act === act && Object.entries(data).every(([k, v]) => x.data[k] === String(v)));
+  }
+
   /** Tap a button: the messages that the phone sends. */
-  tap(button) {
+  tap(button, { at } = {}) {
     this.posted.length = 0;
-    tapOn(this.$('root'), button);
-    return this.posted.filter((m) => m.glSim === 'act').map((m) => m.msg);
+    this.GL.sent.length = 0;
+    tapOn(this.$('root'), button, at);
+    return plain(this.line ? this.GL.sent : this.posted.filter((m) => m.glSim === 'act').map((m) => m.msg));
   }
 
   /** What is on the screen now. */
@@ -165,11 +227,11 @@ export class BigScreen {
    * Click on a button. The ones that ask "Are you sure?" do that in a window that does not exist here, so they are only good for looking.
    * After every press and every new step the big button rests for a moment. `tired` = click without waiting for that, like a double click.
    */
-  tap(button, { tired = false } = {}) {
+  tap(button, { tired = false, at } = {}) {
     if (!tired) this.GL.hostState.restUntil = 0;
     this.GL.sent.length = 0;
-    tapOn(this.$('root'), button);
-    return [...this.GL.sent];
+    tapOn(this.$('root'), button, at);
+    return plain(this.GL.sent);
   }
 }
 

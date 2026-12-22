@@ -37,7 +37,7 @@
   /** An address that only works inside one network: then the phones have to be on that network too. */
   const isLocal = (host) => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[|[\w-]+(:\d+)?$|[\w.-]+\.local\b)/i.test(host);
 
-  const knob = (key, v, sign, label, off) => `<button type="button" class="hf-knob" data-act="set" data-key="${key}" data-v="${v}" aria-label="${label}"${off ? ' disabled' : ''}>${sign}</button>`;
+  const knob = (key, v, sign, label, off) => `<button type="button" class="hf-knob" data-act="set" data-key="${key}" data-value="${v}" aria-label="${label}"${off ? ' disabled' : ''}>${sign}</button>`;
   /** A setting with two round buttons. */
   const stepper = (key, v, [lo, hi, step], label) => `<span class="hf-step2">${knob(key, Math.max(lo, v - step), '−', `${label}: less`, v <= lo)}<output>${v}</output>${knob(key, Math.min(hi, v + step), '+', `${label}: more`, v >= hi)}</span>`;
   const check = (st, key, title, text) => `<label class="hf-check"><input type="checkbox" data-act="setting" data-key="${key}"${st[key] ? ' checked' : ''}><span><b>${title}</b><small>${text}</small></span></label>`;
@@ -69,7 +69,7 @@
     const seats = players.map((p) => `<li class="hf-seat${p.connected ? '' : ' is-off'}" data-key="seat-${esc(p.id)}" style="--rc:${color(p.role)}">${meeple(p.role, 's')}<b title="${esc(p.name)}">${esc(p.name)}</b>
         <button type="button" class="hf-chip" data-act="cycle" data-id="${esc(p.id)}" data-role="${esc(p.role)}" aria-label="${esc(p.name)} is a ${esc(ROLE[p.role].name)}. Click for another role">${ROLE[p.role].icon}</button>
         <button type="button" class="hf-x" data-act="kick" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></li>`).join('');
-    const pace = [[1.5, 'Calm'], [1, 'Normal'], [0.7, 'Fast']].map(([v, name]) => `<button type="button" data-act="set" data-key="pace" data-v="${v}" aria-pressed="${st.pace === v}" class="${st.pace === v ? 'is-on' : ''}">${name}</button>`).join('');
+    const pace = [[1.5, 'Calm'], [1, 'Normal'], [0.7, 'Fast']].map(([v, name]) => `<button type="button" data-act="set" data-key="pace" data-value="${v}" aria-pressed="${st.pace === v}" class="${st.pace === v ? 'is-on' : ''}">${name}</button>`).join('');
     const plate = `<aside class="hf-plate" aria-label="Settings"><h2>Settings</h2>
       <div class="hf-row"><span><b>Speed</b><small>Normal: about 50 minutes with talking</small></span><span class="hf-seg">${pace}</span></div>
       ${check(st, 'cards', '🃏 Secret cards', 'Play fair, play dirty, or bet on the dark')}

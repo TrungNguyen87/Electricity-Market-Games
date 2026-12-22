@@ -76,7 +76,7 @@
   function tickBars() {
     const S = GL.player ? GL.player.S : GL.hostState;
     const pub = S && S.pub;
-    const now = pub && pub.paused ? pub.serverNow : GL.now();
+    const now = pub && pub.paused ? pub.pausedAt : GL.now();
     document.querySelectorAll('.pt-bar[data-to]').forEach((el) => {
       const to = Number(el.dataset.to);
       const total = Math.max(1, to - Number(el.dataset.from));

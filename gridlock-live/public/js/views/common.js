@@ -234,7 +234,7 @@
           <p id="cm-code-hint" class="cm-hint">The 4 letters are on the big screen.</p>
           <label class="cm-lab" for="name"><span class="gl-plaque cm-plq">Your name</span></label>
           <input id="name" class="cm-name-in" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" value="${esc(saved)}" placeholder="e.g. Sanne">
-          <button class="cm-btn cm-btn-go" data-act="join"><span>Join game →</span></button>
+          <button class="cm-btn cm-btn-go" data-act="join"><span>${S.asked ? 'One moment…' : 'Join game →'}</span></button>
         </div>
         ${GL.embed ? '' : `<nav class="cm-fac gl-panel" aria-label="Facilitator shortcuts">
           <p class="cm-hint">Facilitator, or testing on one screen?</p>
@@ -249,7 +249,7 @@
     const ph = GL.PHASE[pub.phase] || pub.phase;
     if (pub.paused) return 'The game is paused by the host.';
     if (pub.phase === 'LOBBY') return 'You are in the lobby. Pick your role.';
-    if (me.pending) return 'You are at the table. You will join at the start of the next level.';
+    if (me.pending) return pub.todo ? 'You are at the table. You will join at the start of the next level.' : 'You are at the table. This game is almost over.';
     if (pub.phase === 'BRIEF') return `Level ${pub.level}: ${pub.levelName}. Briefing.`;
     if (pub.phase === 'RESULTS') {
       const r = pub.results && pub.results[me.id];
@@ -386,7 +386,7 @@
 
   // ───────────────────────────── 7. PENDING (late joiner) ─────────────────────────────
   function pending(ctx) {
-    const { me } = ctx;
+    const { pub, me } = ctx;
     const k = me.role;
     return screen(
       'cm-pending',
@@ -396,7 +396,7 @@
         ${ribbon('You are in!', 'teal')}
         <div class="cm-pend-scene" aria-hidden="true"><span class="cm-pend-stool"></span><span class="cm-pend-pawn">${meepleOf(k, 'l')}</span><span class="cm-pend-glass">${svgUse('glass')}</span></div>
         <h2 class="cm-pend-t">Pull up a chair</h2>
-        <p class="cm-pend-p">The game is already running. You will join as the <b>${esc(roleOf(k).name)}</b> at the start of the next level.</p>
+        <p class="cm-pend-p">${pub.todo ? `The game is already running. You will join as the <b>${esc(roleOf(k).name)}</b> at the start of the next level.` : `You came in at the end of the game. Does the class play on after this? Then you join as the <b>${esc(roleOf(k).name)}</b>.`}</p>
         <p class="cm-pend-p cm-pend-s">Watch the big screen meanwhile.</p>
       </article>`
     );
@@ -642,12 +642,15 @@
   }
 
   // helpers for the other views
-  /** Draw this phone again at time `at` (server clock), once: for buttons that open by themselves. */
+  /** Draw this phone again at time `at` (server clock): for buttons that open by themselves. Too early? Then the new drawing asks for it again. */
   let laterAt = 0;
   const later = (ctx, at) => {
     if (at === laterAt) return;
     laterAt = at;
-    setTimeout(ctx.rerender, Math.max(0, at - GL.now()) + 30);
+    setTimeout(() => {
+      if (laterAt === at) laterAt = 0;
+      ctx.rerender();
+    }, Math.max(0, at - GL.now()) + 30);
   };
 
   GL.kit = { screen, ribbon, svgUse, waiting, moneyNote, later, coin, eurCoin, toyArt, meepleOf, ordinal, track };

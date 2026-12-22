@@ -239,6 +239,14 @@ body:has(#conn:not(.hide)) .cm-dot { background: #ff5a5f; box-shadow: 0 0 0 2px 
 .coach.cm-coach .cm-coach-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; padding: 0; border-radius: 50%; background: transparent; color: var(--cm-sign-ink); touch-action: manipulation; }
 .coach.cm-coach .cm-coach-x svg { width: 28px; height: 28px; padding: 6px; border-radius: 50%; background: var(--cm-sign); box-shadow: inset 0 0 0 1.5px var(--cm-sign-line), 0 2px 5px rgba(0, 0, 0, .4); }
 
+/* ---------- 4b. MESSAGE FROM THE HOST: under the header, a tap takes it away (js/player.js) --------------------------------- */
+.ph-news { position: fixed; top: calc(70px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; z-index: 70; display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; align-items: center; gap: 10px; max-width: 504px; margin: 0 auto; padding: 8px 4px 8px 14px; border-radius: 14px; color: #2b1d05; background: #ffe9a8; box-shadow: inset 0 0 0 2px var(--brass-lo), 0 4px 0 var(--brass-lo), 0 12px 26px rgba(0, 0, 0, .5); cursor: pointer; animation: ph-news .3s ease-out; }
+.ph-news > span { font-size: 1.7rem; line-height: 1; }
+.ph-news p { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.ph-news b { display: block; font-size: .875rem; font-weight: 800; color: #6b4a08; }
+.ph-news button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; font: 900 1.1rem/1 inherit; color: inherit; background: transparent; }
+@keyframes ph-news { from { opacity: 0; transform: translateY(-14px); } }
+
 /* ---------- 5. PAUSED banner ----------------------------------------------------------------------------- */
 .cm-paused { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 14px 16px 14px 18px; border-radius: 14px; overflow: hidden; color: #fff1d0; background: linear-gradient(180deg, #2a3140, #181d28);
   box-shadow: inset 0 0 0 2px var(--brass), 0 4px 0 var(--brass-lo), 0 8px 16px rgba(0, 0, 0, .4); }

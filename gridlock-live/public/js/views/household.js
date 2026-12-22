@@ -310,6 +310,9 @@
   // overlay boxes are centre-anchored (translate -50%/-50%) so a min 44 px hit area grows around the node, not away from it
   const at = (x, y) => `left:${((x / W) * 100).toFixed(2)}%;top:${((y / Hh) * 100).toFixed(2)}%`;
   const pos = (x, y, w, h) => `${at(x, y)};width:${((w / W) * 100).toFixed(2)}%;height:${((h / Hh) * 100).toFixed(2)}%`;
+  // data-on = what the next tap does: open (1) or close (0)
+  const chooser = (m) => ` data-on="${m.u.bubble && m.u.bubble.chips ? 0 : 1}"`; // which charge of the car do you move?
+  const meterBox = (m) => ` data-on="${m.u.meter ? 0 : 1}"`;
   const node = (key, act, x, y, w, h, label, extra, inner, data) =>
     `<button type="button" class="hn hn-${key}${extra ? ' ' + extra : ''}" data-key="n-${key}" data-node="${key}" data-act="${act}"${data || ''} style="${pos(x, y, w, h)}" aria-label="${esc(label)}">${inner || ''}</button>`;
 
@@ -337,11 +340,11 @@
     h += node('home', 'house:tip', 184, 202, 120, 60, homeLabel, 'on', `<span class="hn-chip">${brick(t.k)}<b>Home 1</b></span>`, ' data-tip="home"');
     h += node('wash', 'house:laundry', 84, 366, 80, 84, lbl, washing ? 'on' : '', `<span class="hn-mark">${washing ? brick(t.k) : ghost}</span>`);
     h += node('bat', 'house:tip', 225, 320, 54, 70, batLabel, '', '', ' data-tip="bat"');
-    h += node('ev', 'house:ev', 304, 422, 176, 76, evLabel, evActive ? 'on' : '', `<span class="hn-mark">${evActive ? `${brick(t.k)}${evBricks > 1 ? '<b>×2</b>' : ''}` : ghost}</span>`);
+    h += node('ev', 'house:ev', 304, 422, 176, 76, evLabel, evActive ? 'on' : '', `<span class="hn-mark">${evActive ? `${brick(t.k)}${evBricks > 1 ? '<b>×2</b>' : ''}` : ghost}</span>`, chooser(m));
     const gs = m.tripped ? m.me.fuseTrip.attempt : m.grid[s];
     const fz = m.tripped ? 'bad' : gs >= m.fuse ? 'warn' : 'ok';
     h += node('cable', 'house:meter', 104, 438, 92, 46, `Street cable: ${gs} of ${m.fuse} bricks${m.tripped ? ', too much at once' : ''}. Tap to ${m.u.meter ? 'close' : 'open'} your meter box`, '',
-      `<span class="hn-fuse ${fz}"><b aria-hidden="true">⚡</b>${gs}/${m.fuse}</span>`);
+      `<span class="hn-fuse ${fz}"><b aria-hidden="true">⚡</b>${gs}/${m.fuse}</span>`, meterBox(m));
     return h;
   }
 
@@ -474,7 +477,7 @@
         ${rk({ on: !off && wash, label: 'Group 3: washing machine', aria: `Group 3, washing machine: ${!off && wash ? 'on' : 'off'} in the ${SLOT_NAME[s]}`, act: 'house:grp', data: { g: 3 } })}
       </div>
       <div class="hm-cable"><span class="gl-plaque dark s-s">Street cable</span><div class="hm-flow"><svg class="hm-wire" viewBox="0 0 120 10" aria-hidden="true" focusable="false"><path class="gl-flow" d="M2 5H118" style="stroke:${t.color};--spd:${Math.max(0.5, g || 0.5)}"/></svg><div class="hm-bricks">${flow}</div></div></div>
-      <button type="button" class="btn hm-close" data-act="house:meter">Close</button>`;
+      <button type="button" class="btn hm-close" data-act="house:meter" data-on="0">Close</button>`;
     return A().panel(inner, { title: 'Your meter box', cls: `parch house-meter${off ? ' is-tripped' : ''}` });
   }
 
@@ -527,7 +530,7 @@
     return `<section class="house-hems" id="house-hems" aria-label="HEMS, your Home Energy Management System">
       <div class="hh-head"><span class="hh-bot">${robot('rb-l')}</span>
         <div class="hh-ttl"><b>HEMS</b><span>Home Energy Management System</span></div>
-        ${A().rocker({ on, style: 'pill', label: '', aria: on ? 'HEMS: on. Tap to switch it off and keep this plan' : 'HEMS: off. Tap to switch it on', act: 'house:hemsToggle', disabled: dis, cls: 'hh-rk' })}</div>
+        ${A().rocker({ on, style: 'pill', label: '', aria: on ? 'HEMS: on. Tap to switch it off and keep this plan' : 'HEMS: off. Tap to switch it on', act: 'house:hemsToggle', data: { on: on ? 0 : 1 }, disabled: dis, cls: 'hh-rk' })}</div>
       <div class="hh-chips" role="group" aria-label="What should your HEMS do?">${chips}</div>
       <p class="hh-status" aria-live="polite">${status}</p>
       ${herdHtml(m)}</section>`;
@@ -571,10 +574,10 @@
     const eff = m.bat[s];
     const batTxt = eff > 0 ? 'Charging' : eff < 0 ? 'Gives' : 'Off';
     return `<div class="house-dock" role="group" aria-label="Quick appliance controls for ${SLOT_NAME[s]}">
-      <button type="button" class="house-dock-btn${evOn ? ' is-on' : ''}" data-act="house:ev"><span>🚗 Car</span><small>${evOn ? 'On' : 'Move'}</small></button>
+      <button type="button" class="house-dock-btn${evOn ? ' is-on' : ''}" data-act="house:ev"${chooser(m)}><span>🚗 Car</span><small>${evOn ? 'On' : 'Move'}</small></button>
       <button type="button" class="house-dock-btn${washOn ? ' is-on' : ''}" data-act="house:laundry"><span>🧺 Wash</span><small>${washOn ? 'On' : 'Move'}</small></button>
       <button type="button" class="house-dock-btn${eff !== 0 ? ' is-on' : ''}" data-act="house:batCycle"><span>🔋 Battery</span><small>${batTxt}</small></button>
-      <button type="button" class="house-dock-btn" data-act="house:meter" aria-expanded="${!!m.u.meter}"><span>⚡ Fuse</span><small>${m.grid[s]} of ${m.fuse}</small></button>
+      <button type="button" class="house-dock-btn" data-act="house:meter"${meterBox(m)} aria-expanded="${!!m.u.meter}"><span>⚡ Fuse</span><small>${m.grid[s]} of ${m.fuse}</small></button>
     </div>`;
   }
 
@@ -694,7 +697,7 @@
     },
     // the meter box is a big picture: it opens when you ask for it
     'house:meter'(d, ctx) {
-      ctx.ui.meter = !ctx.ui.meter;
+      ctx.ui.meter = d.on === '1';
       if (GL.sfx) GL.sfx.play('click');
       if (ctx.ui.meter) setTimeout(() => {
         const el = document.querySelector('.house-meter');
@@ -782,7 +785,7 @@
     },
     'house:hemsToggle'(d, ctx) {
       if (!phaseOk(ctx)) return false;
-      setHems(ctx, !ctx.me.hems.on, ctx.me.hems.strategy);
+      setHems(ctx, d.on === '1', ctx.me.hems.strategy);
     },
     'house:hems'(d, ctx) {
       if (!phaseOk(ctx)) return false;
@@ -837,8 +840,8 @@
       if (!u) return;
       // keyboard: roving tabindex + arrow keys on the slot tabs (installed once)
       const tabs = rootEl.querySelector('.house-tabs');
-      if (tabs && !tabs.dataset.kb) {
-        tabs.dataset.kb = '1';
+      if (tabs && !tabs.arrows) {
+        tabs.arrows = true; // not an attribute: the next drawing would take that away
         tabs.addEventListener('keydown', (e) => {
           const keys = { ArrowRight: 1, ArrowLeft: -1, Home: 'h', End: 'e' };
           if (!(e.key in keys)) return;

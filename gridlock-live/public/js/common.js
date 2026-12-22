@@ -48,10 +48,14 @@
 
   // ── connection with automatic reconnect + server clock offset ──
   GL.offset = 0;
+  // In ms. every = how often the page asks "are you there?", answer = how long it waits for an answer, awake = the same when the phone just woke
+  // up, open = how long a new line may take.
+  const LINE = { every: 8000, answer: 5000, awake: 2500, open: 8000 };
   GL.connect = function ({ onOpen, onMessage, onStatus }) {
-    let ws;
+    let ws = null;
     let retry = 0;
-    let pinger;
+    let heard = 0; // when the server last said something
+    let pinger, waiter, again;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const api = {
       send: (o) => {
@@ -59,19 +63,26 @@
       },
       close: () => {
         api.closed = true;
+        lost();
         if (ws) ws.close();
       },
     };
     function open() {
-      ws = new WebSocket(`${proto}//${location.host}/ws`);
-      ws.onopen = () => {
+      clearTimeout(again);
+      const line = (ws = new WebSocket(`${proto}//${location.host}/ws`));
+      waiter = setTimeout(hangUp, LINE.open);
+      line.onopen = () => {
+        if (line !== ws) return;
+        clearTimeout(waiter);
         retry = 0;
         onStatus && onStatus('online');
         onOpen && onOpen(api);
         clearInterval(pinger);
-        pinger = setInterval(() => api.send({ t: 'ping' }), 8000);
+        pinger = setInterval(() => ask(LINE.answer), LINE.every);
       };
-      ws.onmessage = (e) => {
+      line.onmessage = (e) => {
+        if (line !== ws) return; // an old line that wakes up again
+        heard = Date.now();
         let m;
         try {
           m = JSON.parse(e.data);
@@ -82,16 +93,90 @@
         if (m.t === 'pong') GL.offset = m.now - Date.now();
         onMessage && onMessage(m, api);
       };
-      ws.onclose = () => {
-        clearInterval(pinger);
-        if (api.closed) return;
-        onStatus && onStatus('offline');
-        retry = Math.min(retry + 1, 6);
-        setTimeout(open, 500 * retry);
+      line.onclose = () => {
+        if (line === ws) lost();
       };
     }
+    /** The line is gone: say so, and try again after a moment. */
+    function lost() {
+      clearInterval(pinger);
+      clearTimeout(waiter);
+      clearTimeout(again);
+      if (api.closed) return;
+      onStatus && onStatus('offline');
+      retry = Math.min(retry + 1, 6);
+      again = setTimeout(open, 500 * retry);
+    }
+    function hangUp() {
+      const old = ws;
+      ws = null; // whatever the old line still says does not count any more
+      old.close();
+      lost();
+    }
+    /**
+     * Is the server still there? A line can die without a goodbye: a phone that was locked, or that walked to another Wi-Fi point. The browser
+     * says nothing about that for minutes, and the phone shows an old game. So ask, and when nobody answers: a new line.
+     */
+    function ask(ms) {
+      const asked = Date.now();
+      api.send({ t: 'ping' });
+      clearTimeout(waiter);
+      waiter = setTimeout(() => {
+        if (heard >= asked) return;
+        if (Date.now() - asked > ms + 1500) ask(LINE.awake); // this page was asleep itself: maybe the answer is still on its way
+        else hangUp();
+      }, ms);
+    }
+    /** Awake again, or a network again: find out now, not at the next question. */
+    function wake() {
+      if (document.hidden || api.closed) return;
+      if (ws && ws.readyState === 1) ask(LINE.awake);
+      else if (!ws || ws.readyState > 1) {
+        clearTimeout(waiter);
+        open();
+      }
+    }
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+    window.addEventListener('pageshow', wake);
     open();
     return api;
+  };
+
+  /** Keep this screen on. Browsers allow that only on https and on the computer of the server, and they stop it when the page is hidden: ask again. */
+  let awake = false;
+  GL.stayAwake = () => {
+    const please = () => {
+      if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+    };
+    please();
+    if (!awake) document.addEventListener('visibilitychange', please);
+    awake = true;
+  };
+
+  // ── fingers ──
+  GL.FINGER_MS = 400; // the two taps of a double tap are not further apart, and nobody stops a finger faster than this
+  /** Which button is this? Its number may change with every tap: data-n and data-value are what the next tap on + or − will send. */
+  GL.buttonId = (b) => {
+    const { n, value, ...rest } = b.dataset;
+    return JSON.stringify(rest);
+  };
+  /**
+   * GL.doubleTap() -> (event, button) => is this the second tap of a double tap, while another button came under the finger? Then it does not
+   * count: "I'm done" twice is still done, and closing a sheet does not press what was behind it. A switch is another button after it moved
+   * (data-on, data-v ... = what the next tap does), but five quick taps on + are five.
+   */
+  GL.doubleTap = () => {
+    let last = null;
+    return (e, b) => {
+      if (!e.detail) return false; // the keyboard
+      const tap = { id: GL.buttonId(b), at: Date.now(), x: e.clientX, y: e.clientY };
+      const again = !!last && tap.at - last.at < GL.FINGER_MS && Math.hypot(tap.x - last.x, tap.y - last.y) < 30;
+      const wrong = again && tap.id !== last.id;
+      if (wrong) tap.id = last.id; // then a third tap does not count either
+      last = tap;
+      return wrong;
+    };
   };
 
   GL.now = () => Date.now() + GL.offset;

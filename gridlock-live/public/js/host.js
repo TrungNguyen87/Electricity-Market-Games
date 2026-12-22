@@ -128,6 +128,7 @@
       onMessage: (m) => {
         if (m.t === 'host:ok') {
           H.code = m.code;
+          GL.stayAwake();
           store.set('gl.host', JSON.stringify({ code: m.code, token: m.hostToken }));
           if (GL.embed && window.parent !== window) {
             window.parent.postMessage({ type: 'gl:room', code: m.code }, '*');
@@ -261,14 +262,16 @@
     if (extra(e)) return;
     if (e.target.dataset.act === 'setting') api.send({ t: 'h:setting', key: e.target.dataset.key, value: e.target.checked });
   });
+  const second = GL.doubleTap();
   root.addEventListener('click', (e) => {
-    if (e.target.closest('.hb-go, [data-act="next"]')) {
-      if (Date.now() < H.restUntil) return;
-      rest();
-    }
-    if (extra(e)) return;
     const b = e.target.closest('[data-act]');
-    if (!b || b.tagName === 'INPUT') return;
+    if (!b) return;
+    if (b.matches('.hb-go, [data-act="next"]')) {
+      const early = Date.now() < H.restUntil;
+      rest(); // also after a press that came too early: a key that is held down is one long press
+      if (early) return;
+    } else if (second(e, b)) return;
+    if (extra(e) || b.tagName === 'INPUT') return;
     const d = b.dataset;
     switch (d.act) {
       case 'next': api.send({ t: 'h:next', seen: H.pub && H.pub.stepKey }); break;
@@ -291,7 +294,7 @@
           onConfirm: () => api.send({ t: 'h:replayRoles', level: d.level ? Number(d.level) : undefined }),
         });
         break;
-      case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.v) }); break;
+      case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.value) }); break;
       case 'kick':
         hostDialog({ title: 'Remove player?', message: 'Remove this player from the room? A robot takes over the seat.', confirmLabel: 'Remove', onConfirm: () => api.send({ t: 'h:kick', id: d.id }) });
         break;

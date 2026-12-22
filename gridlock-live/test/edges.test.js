@@ -1,0 +1,382 @@
+// The edges of the screens: fingers that tap twice or too late, a seat that is gone, a line that comes and goes, messages of the host, a pause.
+// Drawn by the real client code in a fake page, with a clock that stands still until the test says so (see screens.js).
+import fs from 'node:fs';
+import { check, assert, Table } from './kit.js';
+import { Phone, BigScreen } from './screens.js';
+import { BUNDLES } from '../server/bundles.js';
+
+const HERE = { at: [120, 300] }; // a finger, always on the same place
+const big = await BigScreen.open();
+
+/** A player with a phone in the hand: every tap goes to the table, and then the phone shows the answer. */
+class Hand {
+  constructor(t, player, options) {
+    Object.assign(this, { t, player, phone: new Phone(options) });
+    this.look();
+    this.phone.wait(1000); // the finger has seen this screen
+  }
+
+  look() {
+    this.phone.show(this.t.pub(), this.t.me(this.player));
+    assert.deepEqual(this.phone.errors, []);
+    return this.phone.html;
+  }
+
+  /** Tap on the button with this action that is there now. Returns the messages that went to the server. */
+  tap(act, data) {
+    const b = this.phone.find(act, data);
+    assert.ok(b, `no button ${act} ${JSON.stringify(data || {})}`);
+    const sent = this.phone.tap(b, HERE);
+    for (const m of sent) assert.equal(this.t.say(this.player, m), null, JSON.stringify(m));
+    this.look();
+    return sent;
+  }
+
+  /** A double tap: the second one lands on whatever the same button does now. */
+  twice(act, data, ms = 180, then = act) {
+    const first = this.tap(act, data);
+    this.phone.wait(ms);
+    return [...first, ...this.tap(then, data)];
+  }
+}
+
+console.log('fingers');
+await check('a double tap on a switch is one tap: done stays done, the flag stays, the HEMS and the trick stay on', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(1);
+  while (!(t.g.phase === 'PLAN' && t.g.L.dayNo === 1)) t.next();
+  const home = new Hand(t, t.homes[0]);
+  const guard = new Hand(t, t.guards[0]);
+  for (const ms of [0, 120, 250, 390]) {
+    assert.deepEqual(home.twice('lock', undefined, ms, 'unlock'), [{ t: 'lock', v: true }], `${ms} ms`);
+    home.phone.wait(500);
+    assert.deepEqual(home.tap('unlock'), [{ t: 'lock', v: false }], 'a moment later the same place opens the plan again');
+    home.phone.wait(500);
+  }
+  assert.equal(guard.twice('desk:flag', { slot: 3 }).length, 1);
+  assert.equal(t.pub().flag, 3);
+  assert.equal(home.twice('house:hemsToggle').length, 1);
+  assert.equal(t.me(t.homes[0]).hems.on, true);
+
+  t.g.jumpToLevel(2);
+  t.say(t.homes[0], { t: 'card', card: 'dirty' });
+  t.until(() => t.me(t.homes[0]).cards.canUse || !t.next(), 400000);
+  home.look();
+  home.phone.wait(500);
+  home.tap('card:toggle');
+  home.phone.wait(500);
+  assert.deepEqual(home.twice('card:use'), [{ t: 'use', on: true }]);
+  assert.equal(t.me(t.homes[0]).cards.armed, true);
+});
+await check('a double tap opens the choices of the car, the meter box and the sheet of the card, and does not close them again', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(1).to('PLAN');
+  const home = new Hand(t, t.homes[0]);
+  home.twice('house:meter');
+  assert.match(home.phone.html, /data-act="house:meter" data-on="0">Close/);
+  home.phone.wait(500);
+  home.tap('house:meter');
+  assert.doesNotMatch(home.phone.html, /data-act="house:meter" data-on="0">Close/);
+  const evening = home.phone.find('house:slot', { slot: 3 }); // the car comes home in the Evening
+  home.phone.tap(evening, HERE);
+  home.look();
+  home.phone.wait(500);
+  home.phone.tap(home.phone.find('house:ev'), HERE);
+  assert.equal(home.phone.find('house:ev').data.on, '0', 'the choices are open');
+  home.phone.wait(200);
+  home.phone.tap(home.phone.find('house:ev'), HERE);
+  assert.equal(home.phone.find('house:ev').data.on, '0', 'and they stay open');
+  t.g.jumpToLevel(2);
+  home.look();
+  home.phone.wait(500);
+  home.phone.tap(home.phone.find('card:toggle'), HERE);
+  home.phone.wait(200);
+  home.phone.tap(home.phone.find('card:toggle'), HERE);
+  assert.equal(home.phone.find('card:toggle').data.on, '0');
+});
+await check('five quick taps on + are five steps, and a tap that closes something does not press what was behind it', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(4).to('CABLE');
+  const home = new Hand(t, t.homes[0]);
+  const price = () => Number(/data-key="w(\d+)"/.exec(home.phone.html)[1]);
+  const start = price();
+  for (let i = 0; i < 5; i++) {
+    home.tap('l4:price', { d: 5 });
+    home.phone.wait(90);
+  }
+  assert.equal(price(), start + 25);
+  home.phone.wait(500);
+  home.phone.tap(home.phone.find('card:toggle'), HERE);
+  home.phone.wait(500);
+  home.phone.tap(home.phone.find('card:close'), HERE);
+  home.phone.wait(150);
+  assert.deepEqual(home.phone.tap(home.phone.find('l4:offer'), HERE), [], 'the second tap lands on "Hand in"');
+  home.phone.wait(150);
+  assert.deepEqual(home.phone.tap(home.phone.find('l4:offer'), HERE), [], 'and so does the third');
+  assert.equal(home.phone.tap(home.phone.find('l4:offer'), { at: [120, 400] }).length, 1, 'a tap on another place is another tap');
+});
+await check('a tap that was on its way when a new step came does not press a new button', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(4).to('CABLE');
+  const guard = new Hand(t, t.guards[0]);
+  t.next();
+  assert.equal(t.day.stage, 'buy');
+  guard.look();
+  const buttons = guard.phone.buttons().filter((b) => /^l4:/.test(b.act));
+  assert.ok(buttons.length >= 2);
+  for (const b of buttons) assert.deepEqual(guard.phone.tap(b, HERE), [], b.act);
+  guard.phone.wait(450);
+  assert.equal(guard.phone.tap(guard.phone.find('l4:shout'), HERE).length, 1);
+  assert.equal(guard.phone.tap(guard.phone.find('l4:shout')).length, 1, 'and a keyboard never taps by accident');
+});
+await check('Level 3: a tap on a price that has just gone does not buy for the new price, and the phone tells why', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(3).to('TRADE');
+  const [seller, fast, slow] = t.homes;
+  const hand = new Hand(t, slow);
+  const button = () => hand.phone.find('l3:take', { side: 'buy' });
+  const { slot } = button().data;
+  assert.equal(t.say(seller, { t: 'act', kind: 'offer', slot: Number(slot), side: 'sell', price: 20 }), null);
+  hand.look();
+  assert.match(button().text, /€20/);
+  hand.phone.wait(3000);
+  assert.equal(t.say(fast, { t: 'act', kind: 'take', slot: Number(slot), side: 'buy', price: 20 }), null, 'somebody else was faster');
+  hand.look();
+  assert.doesNotMatch(button().text, /€20/);
+  hand.phone.wait(300);
+  assert.deepEqual(hand.phone.tap(button(), HERE), []);
+  assert.deepEqual(hand.phone.over('toast'), ['The price just changed. Look again.']);
+  hand.phone.wait(800);
+  assert.equal(hand.phone.tap(button(), HERE).length, 1, 'after a look it works');
+  // a better price never stops a finger
+  assert.equal(t.say(t.homes[3], { t: 'act', kind: 'offer', slot: Number(slot), side: 'sell', price: 20 }), null);
+  hand.look();
+  hand.phone.wait(450);
+  assert.equal(hand.phone.tap(button(), HERE).length, 1);
+});
+await check('Level 3: when a gate closes, a tap that was meant for the old part of the day does nothing in the next one', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(3).to('TRADE');
+  const hand = new Hand(t, t.homes[0]);
+  const before = hand.phone.find('l3:take').data.slot;
+  t.next();
+  hand.look();
+  const b = hand.phone.find('l3:take');
+  assert.notEqual(b.data.slot, before);
+  hand.phone.wait(450);
+  assert.deepEqual(hand.phone.tap(b, HERE), []);
+  assert.deepEqual(hand.phone.over('toast'), ['The next part of the day is here. Look again.']);
+  hand.phone.wait(400);
+  assert.equal(hand.phone.tap(hand.phone.find('l3:take'), HERE).length, 1);
+  // choosing another part of the day yourself is not a surprise
+  const later = hand.phone.buttons().filter((x) => x.act === 'l3:slot').pop();
+  hand.phone.wait(1000);
+  hand.phone.tap(later, { at: [30, 80] });
+  assert.equal(hand.phone.tap(hand.phone.find('l3:take'), HERE).length, 1);
+});
+await check('the big button: a key that is held down is one press', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1);
+  const go = () => big.buttons().find((x) => /hb-go/.test(x.cls));
+  big.show(t.pub());
+  let sent = big.tap(go()).length;
+  for (let i = 0; i < 60; i++) { // three seconds, with a new step every time that it worked
+    big.wait(50);
+    const n = big.tap(go(), { tired: true }).length;
+    sent += n;
+    if (n) t.next();
+    big.show(t.pub());
+  }
+  assert.equal(sent, 1);
+  big.wait(700);
+  assert.equal(big.tap(go(), { tired: true }).length, 1, 'let go, and press again');
+});
+await check('a double click on Pause pauses the game, and does not start it again', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+  const button = () => big.buttons().find((x) => x.act === 'pause');
+  big.wait(1000);
+  big.show(t.pub());
+  assert.deepEqual(big.tap(button(), HERE), [{ t: 'h:pause', v: true }]);
+  t.g.pause(true, t.now);
+  big.wait(200);
+  big.show(t.pub());
+  assert.equal(button().data.v, '0');
+  assert.deepEqual(big.tap(button(), HERE), []);
+  big.wait(600);
+  assert.deepEqual(big.tap(button(), HERE), [{ t: 'h:pause', v: false }]);
+});
+
+console.log('a seat and a line');
+await check('a phone without a seat (removed, or the room is gone) shows the join form and the reason, and never the old game', () => {
+  for (const [msg, gone] of [['The host removed you from the room', true], ['No room "TEST". Check the code on the big screen.', false]]) {
+    const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+    const { phone } = new Hand(t, t.homes[0], { line: true });
+    assert.match(phone.html, /house-stage/);
+    phone.tap(phone.find('house:meter'), HERE); // something of the old game is open
+    phone.server({ t: 'err', msg, fatal: true, gone });
+    assert.match(phone.html, /data-act="join"/);
+    assert.ok(phone.html.includes(msg.replace(/"/g, '&quot;')) || phone.html.includes(msg), msg);
+    assert.doesNotMatch(phone.html, /house-stage|ph-top/);
+    const { S } = phone.GL.player;
+    assert.deepEqual([S.pub, S.me, S.joined, Object.keys(S.ui).filter((k) => k === 'household').length], [null, null, false, 0]);
+  }
+});
+await check('"Join game" before the line is there: the phone is busy, and takes the seat as soon as it can. A new line takes the same seat', () => {
+  const phone = new Phone({ line: true });
+  phone.wait(10);
+  const { wire } = phone.GL;
+  assert.match(phone.find('join').text, /Join game/);
+  phone.$('code').value = 'test';
+  phone.$('name').value = 'Ann';
+  phone.tap(phone.find('join'), HERE); // there is no line yet: this goes nowhere
+  assert.match(phone.find('join').text, /One moment/);
+  phone.GL.sent.length = 0;
+  wire.onOpen();
+  assert.deepEqual(phone.GL.sent.map((m) => [m.t, m.code, m.name]), [['join', 'TEST', 'Ann']]);
+  phone.server({ t: 'welcome', id: 'p1', code: 'TEST', token: 'secret' });
+  phone.GL.sent.length = 0;
+  wire.onOpen();
+  assert.deepEqual(phone.GL.sent.map((m) => [m.t, m.code, m.name, m.token]), [['join', 'TEST', 'Ann', 'secret']]);
+  // no room with this code: the form is ready for another try
+  const other = new Phone({ line: true });
+  other.wait(10);
+  other.$('code').value = 'ABCD';
+  other.$('name').value = 'Bob';
+  other.tap(other.find('join'), HERE);
+  other.server({ t: 'err', msg: 'No room "ABCD". Check the code on the big screen.', fatal: true });
+  assert.match(other.find('join').text, /Join game/);
+});
+await check('a message of the host comes up on every phone once, also after a new line, but not when it is older than your seat', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+  const say = (text) => t.g.log('📣', 'Host', text, 'info', { kind: 'host' });
+  say('Old news');
+  const hand = new Hand(t, t.homes[0], { line: true });
+  const { phone } = hand;
+  assert.deepEqual(phone.over('ph-news'), []);
+  say('Phones down, <b>eyes up</b>');
+  hand.look();
+  assert.equal(phone.over('ph-news').length, 1);
+  assert.match(phone.over('ph-news')[0], /Message from the host Phones down, &lt;b&gt;eyes up/);
+  phone.document.querySelectorAll('.ph-news')[0].on.click[0](); // tap it away
+  hand.look();
+  t.wait(3000);
+  hand.look();
+  assert.deepEqual(phone.over('ph-news'), [], 'once');
+  phone.GL.wire.onStatus('offline');
+  say('First');
+  say('Second');
+  phone.GL.wire.onStatus('online');
+  phone.GL.wire.onOpen();
+  hand.look();
+  assert.equal(phone.over('ph-news').length, 1, 'one at a time: the newest');
+  assert.match(phone.over('ph-news')[0], /Second/);
+  phone.wait(21000);
+  assert.deepEqual(phone.over('ph-news'), [], 'and it goes away by itself');
+});
+await check('somebody who comes in during the last level is not promised a next one', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+  const early = new Hand(t, t.g.addPlayer('Early', 'PRODUCER'));
+  assert.match(early.phone.html, /at the start of the next level/);
+  t.to('CABLE', 4);
+  const late = new Hand(t, t.g.addPlayer('Late', 'PRODUCER'));
+  assert.doesNotMatch(late.phone.html, /next level/);
+  assert.match(late.phone.html, /You came in at the end of the game/);
+  t.to('FINAL');
+  assert.match(late.look(), /You came in at the end of the game/);
+});
+await check('old browsers: nothing in the phone needs one from after 2019', () => {
+  for (const file of BUNDLES['/bundle/player.js']) {
+    const code = fs.readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8');
+    const line = code.split('\n').find((l) => /\?\?|\?\.(?!\d)|\|\|=|&&=|\.at\(|\.replaceAll\(|Object\.hasOwn|structuredClone/.test(l));
+    assert.equal(line, undefined, `${file}: ${line}`);
+  }
+});
+
+console.log('what stays, and what goes');
+await check('the sheet of the card and your suspect do not come back in the next level', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start(2);
+  const cheat = () => {
+    t.say(t.homes[1], { t: 'card', card: 'dirty' });
+    while (t.g.phase !== 'HUNT') {
+      t.say(t.homes[1], { t: 'use', on: true });
+      t.next();
+    }
+  };
+  const hand = new Hand(t, t.guards[0]);
+  const { phone } = hand;
+  const look = () => { // when the others have pointed
+    t.wait(13000);
+    hand.look();
+    phone.wait(500);
+  };
+  phone.tap(phone.find('card:toggle'), HERE);
+  assert.equal(phone.find('card:toggle').data.on, '0', 'the sheet is open');
+  cheat();
+  look();
+  assert.equal(phone.find('card:inspect'), undefined, 'nobody is chosen yet');
+  phone.tap(phone.find('card:point', { id: t.homes[2].id }), HERE);
+  assert.ok(phone.find('card:inspect'));
+  t.to('BRIEF', 3);
+  hand.look();
+  phone.wait(500);
+  assert.equal(phone.find('card:toggle').data.on, '1', 'the sheet is closed');
+  cheat();
+  look();
+  assert.ok(phone.find('card:point'), 'the hunt of Level 3');
+  assert.equal(phone.find('card:inspect'), undefined, 'nobody is chosen yet');
+});
+await check('Level 4: the price on the wheel goes in by itself when the time is up, once, but not during a pause', () => {
+  for (const [paused, slower] of [[false, 0], [false, 200], [true, 0]]) {
+    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(4).to('CABLE');
+    t.until(() => (t.day.round === 1 && t.day.stage === 'offer') || !t.next(), 9e5);
+    const hand = new Hand(t, t.homes[0]);
+    const { phone } = hand;
+    phone.tap(phone.find('l4:price', { d: 5 }), HERE);
+    if (paused) t.g.pause(true, t.now);
+    // one message is slower than the others: the clock of the phone is a little behind after that
+    phone.show({ ...t.pub(), serverNow: t.now - slower }, t.me(t.homes[0]));
+    phone.posted.length = 0;
+    phone.wait(t.day.stageEnd - t.now + 2000);
+    const sent = phone.posted.filter((m) => m.glSim === 'act').map((m) => m.msg.kind);
+    assert.deepEqual(sent, paused ? [] : ['offer'], JSON.stringify({ paused, slower }));
+  }
+});
+await check('a button that opens by itself opens, also when one message was slower than the others', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(2).to('LIVE');
+  t.until(() => (t.day.stage === 'help' && t.day.dir < 0) || !t.next(), 9e5);
+  const guard = t.guards[0];
+  const phone = new Phone();
+  for (const slower of [0, 60, 200]) phone.show({ ...t.pub(), serverNow: t.now - slower }, t.me(guard));
+  assert.equal(phone.find('l2:price'), undefined, 'give people a moment');
+  phone.wait(6000);
+  assert.ok(phone.find('l2:price'));
+});
+await check('"x of y are ready" counts only the people who have something to finish', () => {
+  const t = new Table({ homes: 2, producers: 1, guardians: 1 }).start(1).to('PLAN');
+  for (const p of [...t.homes, ...t.plants]) t.say(p, { t: 'lock', v: true });
+  assert.match(big.show(t.pub()).stage, /3 of 3 ready/);
+});
+await check('Level 1: the lights go out after the bricks have landed. Does the host go on earlier? Then at once, and never over the hunt', () => {
+  for (const hurry of [false, true]) {
+    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(1);
+    while (!(t.g.phase === 'PLAN' && t.g.L.dayNo === 1)) t.next();
+    const hand = new Hand(t, t.homes[0]);
+    big.show(t.pub());
+    for (const p of [...t.homes, ...t.plants]) {
+      t.say(p, { t: 'card', card: 'dirty' });
+      t.say(p, { t: 'use', on: true });
+    }
+    t.next();
+    assert.equal(t.g.phase, 'CLEARING');
+    big.show(t.pub());
+    hand.look();
+    big.wait(1000);
+    hand.phone.wait(1000);
+    assert.deepEqual([big.over('hl-dark').length, hand.phone.over('cd-dark').length], [0, 0], 'the bricks are still falling');
+    if (hurry) {
+      t.next();
+      big.show(t.pub());
+      hand.look();
+      assert.deepEqual([big.over('hl-dark').length, hand.phone.over('cd-dark').length], [1, 1], 'at once');
+    }
+    big.wait(8000);
+    hand.phone.wait(4500);
+    if (!hurry) assert.deepEqual([big.over('hl-dark').length, hand.phone.over('cd-dark').length], [1, 1], 'after the bricks');
+    big.wait(20000);
+    hand.phone.wait(20000);
+    assert.deepEqual([big.over('hl-dark').length, hand.phone.over('cd-dark').length], [0, 0], 'once');
+  }
+});

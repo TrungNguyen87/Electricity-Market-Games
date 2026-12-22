@@ -75,7 +75,7 @@
     const { ui } = ctx;
     if (ui.round !== day.round || ui.stage !== day.stage) Object.assign(ui, { round: day.round, stage: day.stage, price: null });
     const max = day.stage === 'lower' && me.offer !== null ? me.offer : me.maxOffer;
-    return { max, price: Math.min(max, ui.price ?? me.offer ?? me.job.cost) };
+    return { max, price: Math.min(max, ui.price !== null ? ui.price : me.offer !== null ? me.offer : me.job.cost) };
   }
 
   function envelope(ctx) {
@@ -88,7 +88,7 @@
     const same = isIn && me.offer === price;
     const gain = price - job.cost;
     // time is up: what is on the wheel goes in by itself
-    if (day.stageEnd && ctx.ui.price !== null && !same) {
+    if (day.stageEnd && ctx.ui.price !== null && !same && !ctx.pub.paused) {
       if (GL.now() > day.stageEnd - 900 && ctx.ui.auto !== day.stageEnd) {
         ctx.ui.auto = day.stageEnd;
         ctx.send({ t: 'act', kind: 'offer', price });

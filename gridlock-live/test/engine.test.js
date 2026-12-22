@@ -168,13 +168,14 @@ await check('a pause stops everything, and afterwards exactly the same time is l
     const t = new Table({ settings: { auto: true } }).start(level).to(LEVEL_PHASES[level][1]).wait(3000);
     const left = t.g.deadline - t.now;
     const before = JSON.stringify({ ...t.pub(), serverNow: 0, deadline: 0 });
-    t.g.pause(true, t.now);
+    const at = t.now;
+    t.g.pause(true, at);
     assert.equal(t.pub().pausedLeft, left);
-    assert.equal(t.pub().deadline, null);
     t.wait(500000);
+    assert.equal(t.pub().pausedAt, at, 'the bars on the screens stand still at this moment');
     assert.equal(t.g.phase, LEVEL_PHASES[level][1], `Level ${level} waits`);
     const now = t.pub();
-    assert.equal(JSON.stringify({ ...now, serverNow: 0, deadline: 0, paused: false, pausedLeft: null }), before, `Level ${level}: nothing has changed`);
+    assert.equal(JSON.stringify({ ...now, serverNow: 0, deadline: 0, paused: false, pausedAt: null, pausedLeft: null }), before, `Level ${level}: nothing has changed`);
     t.g.pause(false, t.now);
     assert.equal(t.g.deadline - t.now, left);
   }
