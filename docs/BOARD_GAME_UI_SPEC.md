@@ -1,4 +1,8 @@
 # 🎲 GridLock Live: The Board Game Design & Tactile UI Specification
+> **History.** This document is about the version of the game before the redesign of December 2026. Levels 2, 3 and 4, the points and the HEMS
+> work differently now, and the secret cards did not exist yet. How the game is today: [the whole game on one page](./GAMEPLAY_TUTORIAL.md),
+> [all algorithms](./ALGORITHMS.md), and [why it was changed](./GAME_REVIEW_AND_REDESIGN.md).
+
 **Design Philosophy:** *"Play like Catan, Scheme like Monopoly, Discover the Dutch Electricity Market by Accident."*
 
 ---
@@ -129,10 +133,10 @@ Between the **Rooftop**, the **Appliances**, the **Battery**, and the **Street C
 * **Direction** of particles = Importing from street (`⬆ into house`) vs. Exporting to street (`⬇ out of house`).
 * **Color** of particles = Current slot price (`Green` = cheap €0–€10 renewable power; `Orange/Red` = expensive €90–€100 gas/import power; `Gold` = free rooftop solar; `Purple` = battery discharge).
 
-#### E. Manual Mode vs. Smart HEMS (Home Energy Management System) Autopilot
-In the Meterkast panel, the Household player has a toggle switch: **🤖 Smart HEMS Autopilot (`OFF` / `ON`)**.
+#### E. Manual Mode vs. Smart HEMS (Home Energy Management System)
+In the Meterkast panel, the Household player has a toggle switch: **🤖 Smart HEMS (`OFF` / `ON`)**.
 * **Manual Mode (`OFF`):** The player taps/drags their EV, Washing Machine, and Battery switches across the 4 time slots themselves.
-* **HEMS Autopilot Mode (`ON`):** The player selects a strategy chip and watches the HEMS robot automatically arrange their appliances across the 4 slots:
+* **HEMS Mode (`ON`):** The player selects a strategy chip and watches the HEMS robot automatically arrange their appliances across the 4 slots:
   1. **💶 "Lowest Bill" (Price-Reactive):** HEMS reads the weather forecast and shifts EV charging, Laundry, and Battery charging into the sunniest/windiest `€0–€10` slots, and discharges the battery in the `€90` 🌆 Evening slot.
   2. **🏡 "Max Self-Consumption" ( Fuse-Safe):** Prioritizes soaking up rooftop solar locally and keeps the $3\times25\text{ A}$ Meterkast below 2 Bricks.
   3. **📈 "Grid Trader" (Intraday/Live Ready):** Charges the battery during cheap hours and holds 2 full bricks in reserve so the player can sell them for `€90–€150` during Level 2–4 Intraday/Live shortages!
@@ -265,7 +269,7 @@ Just like modern cooperative board games (*Pandemic Legacy*, *The Crew*), player
 * **Active Phases:** `BRIEF` $\rightarrow$ `PLAN` $\rightarrow$ `CLEARING` $\rightarrow$ `RESULTS`
 * **What's on the Table:**
   * Weather is 100% predictable (no surprises).
-  * **Households** explore their cutaway house: they schedule 2 EV charges, 1 Washing Machine cycle, and their 2-brick Home Battery across 🌙, 🌅, ☀️, 🌆 while watching their **$3\times25\text{ A}$ Meterkast fuse** (max 3 bricks/slot) and testing the **HEMS Autopilot** switch.
+  * **Households** explore their cutaway house: they schedule 2 EV charges, 1 Washing Machine cycle, and their 2-brick Home Battery across 🌙, 🌅, ☀️, 🌆 while watching their **$3\times25\text{ A}$ Meterkast fuse** (max 3 bricks/slot) and testing the **HEMS** switch.
   * **Producers** see how much free Solar (`€0`) and cheap Wind (`€10`) they have, and decide how many `€90` Gas levers (`-€20` standby) to pull for the dark 🌙 Night and 🌆 Evening slots.
   * **Guardians** study the town's habits and place their Peak Price Forecast markers.
 * **The "Aha!" Moment at Clearing:**
@@ -332,7 +336,7 @@ To bring this board-game visual layer into your existing repository (`gridlock-l
     * `0–2 Bricks`: `🟢 Safe (≤16A / 25A)`
     * `3 Bricks`: `🟡 Max Rated Load (25A / 25A)`
     * `4 Bricks` (if baseline + EV + laundry + battery charge all stack in one slot without local solar offset): `🔴 3×25A FUSE TRIPPED! (32A / 25A)` — shakes the Meterkast widget, plays a breaker trip animation, and either prevents locking in the schedule or auto-sheds the battery charge with a visual tooltip explaining the $3\times25\text{ A}$ limit.
-* **Smart HEMS Autopilot Bar:**
+* **Smart HEMS Bar:**
   * A sleek toggle bar in the Meterkast offering three 1-tap presets (`Off / Manual`, `🤖 Price Optimizer`, `🤖 Self-Consumption`, `🤖 Flex Trader`) that populate `ev[]`, `laundrySlot`, and `bat[]` client-side with an animated sequential switch-flipping effect before sending `{ type: 'plan', ... }` over WebSocket.
 
 ### 5.2 Producer Generation Yard & Cracked-Brick Radar (`public/js/player.js`)

@@ -141,7 +141,7 @@ These numbers come from simulated classes that make normal human mistakes.
 
 ## Less time, or another class
 
-* **Only 6 minutes?** Take your time for the Night, because the board is new. Show only page 1 of the debrief, *Your numbers*, and then press **Skip to Level 4**.
+* **Only 6 minutes?** Take your time for the Night, because the board is new. Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 4**.
 * **Small class:** robots trade too, a bit slower than people. They only take cards that have been on the board for a few seconds.
 * **Large class:** put the producers on one side of the room and the homes on the other side. That makes it easy to find each other.
 * **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Challenge: *"Now nobody pays €200."*

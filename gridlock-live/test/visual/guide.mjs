@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Makes the pictures of the tutorials (docs/tutorials): real situations of the game, with numbers next to the things that the text explains.
+// And the pictures of the two README files (docs/screenshots), without numbers.
 //
-//   npm run guide                       all pictures
-//   npm run guide -- --only level-2     only the pictures with this in their name
+//   npm run guide                         all pictures
+//   npm run guide -- --only level-2       only the pictures with this in their name
+//   npm run guide -- --only screenshots   only the pictures of the README files
+//   npm run guide -- --list               the names of all pictures, and makes nothing
 //
 // Run it again after a change of a screen. A mark that is no longer on the screen is an error, so a picture can never point at nothing.
 import fs from 'node:fs';
@@ -14,11 +17,17 @@ import { phones, bigScreen } from './states.mjs';
 import { openPhone, openScreen } from './draw.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.resolve(HERE, '../../../docs/tutorials');
+const DOCS = path.resolve(HERE, '../../../docs');
 const args = process.argv.slice(2);
-const only = new RegExp(args.includes('--only') ? args[args.indexOf('--only') + 1] : '.');
+const list = args.includes('--list');
+const at = args.indexOf('--only');
+const only = new RegExp((at >= 0 && args[at + 1]) || '.');
+if (args.some((a, i) => a !== '--list' && a !== '--only' && (at < 0 || i !== at + 1)) || (at >= 0 && !args[at + 1])) {
+  console.log('npm run guide -- [--only NAME] [--list]     NAME = a part of the name of the picture, for example level-2 or screenshots');
+  process.exit(args.includes('--help') ? 0 : 1);
+}
 
-// to     the file: level-1/home-plan becomes docs/tutorials/level-1/img/home-plan.webp
+// to     the file: level-1/home-plan becomes docs/tutorials/level-1/img/home-plan.webp, and screenshots/x becomes docs/screenshots/x.webp
 // of     a situation of states.mjs
 // marks  what gets a number, in the order of the text. On a phone picture the number stands in the margin next to it. { on } = the number stands on it.
 // until  the phone picture ends below this
@@ -53,6 +62,11 @@ const PHONE = [
   { to: 'cards-hunt-home', of: 'C6-hunt-home', until: LAST_CARD, marks: ['.cd-lead', '.cd-tips', '.cd-whos'] },
   { to: 'cards-hunt-guardian', of: 'C6-pick-guardian', until: '.cd-go-wrap', marks: ['.cd-lead', '.cd-tips', '.cd-whos', '.cd-go-wrap'] },
   { to: 'cards-verdict', of: 'C7-verdict-home', until: LAST_CARD, marks: [] },
+
+  { to: 'screenshots/phone-home', of: 'L1-day1-busy-home', hide: [COACH], marks: [] },
+  { to: 'screenshots/phone-producer', of: 'L1-day1-busy-producer', hide: [COACH], marks: [] },
+  { to: 'screenshots/phone-guardian', of: 'L2-2morning-help-guardian', hide: [COACH], marks: [] },
+  { to: 'screenshots/phone-secret-card', of: 'C4-must-choose', hide: [COACH], marks: [] },
 ];
 const SCREEN = [
   { to: 'screen-lobby', of: '01-lobby', marks: ['.hf-hero-join', '.hf-qrcard', '.hf-roles', '.hf-roster', '.hf-plate', '.hb-gm', '.hb-go', '[data-act="demo:open"]'] },
@@ -77,6 +91,14 @@ const SCREEN = [
   { to: 'level-4/screen-offers', of: '41-afternoon-offer', marks: ['.pt-steps', '.pt-cable', '.hl-facts', '.hl-halves', '.hl-rounds', '.hb-go'] },
   { to: 'level-4/screen-buy', of: '41-afternoon-buy', marks: ['.hl-pairs', '.hl-pair.is-factory', '.hl-facts', '.hb-go'] },
   { to: 'level-4/screen-test', of: '41-afternoon-test', marks: ['.pt-cable', '.hl-pairs', '.hl-side .hl-note', '.hl-rounds'] },
+
+  { to: 'screenshots/screen-lobby', of: '01-lobby', marks: [] },
+  { to: 'screenshots/screen-level-1', of: '11-day1-busy', marks: [] },
+  { to: 'screenshots/screen-level-2', of: '25-evening-help', marks: [] },
+  { to: 'screenshots/screen-level-3', of: '32-morning-board', marks: [] },
+  { to: 'screenshots/screen-level-4', of: '41-afternoon-buy', marks: [] },
+  { to: 'screenshots/screen-real-life', of: '19-results-page2', marks: [] },
+  { to: 'screenshots/screen-podium', of: '50-final', marks: [] },
 ];
 
 // ───────────── the pages ─────────────
@@ -158,6 +180,10 @@ const toWebp = async (page, png, quality) => Buffer.from(await page.evaluate(asy
 }, { data: png.toString('base64'), q: quality }), 'base64');
 
 // ───────────── go ─────────────
+if (list) {
+  for (const j of [...PHONE, ...SCREEN]) if (only.test(j.to)) console.log(`${j.to.padEnd(32)} ${j.of}`);
+  process.exit(0);
+}
 const server = await startServer({ PUBLIC_URL: 'http://192.168.1.20:3000' }); // the address on the big screen looks like the one in a classroom
 const browser = await launchBrowser();
 const problems = [];
@@ -183,7 +209,7 @@ async function run(list, states, phone) {
     await desk.setContent(compose(shot, phone));
     await desk.waitForFunction(() => document.images[0].complete);
     const png = await desk.locator('body').screenshot();
-    const file = path.join(OUT, path.dirname(job.to), 'img', `${path.basename(job.to)}.webp`);
+    const file = path.join(DOCS, job.to.startsWith('screenshots/') ? '' : 'tutorials', path.dirname(job.to), job.to.startsWith('screenshots/') ? '' : 'img', `${path.basename(job.to)}.webp`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, await toWebp(desk, png, 0.86));
     made++;
@@ -200,5 +226,5 @@ try {
   server.stop();
 }
 for (const p of problems) console.log(`  ✗ ${p}`);
-console.log(`${made} pictures in ${path.relative(process.cwd(), OUT)}`);
+console.log(`${made} pictures in ${path.relative(process.cwd(), DOCS)}`);
 process.exit(problems.length ? 1 : 0);

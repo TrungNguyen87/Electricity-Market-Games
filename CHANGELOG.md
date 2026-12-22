@@ -2,6 +2,54 @@
 
 ## Unreleased
 
+### The redesign of December 2026
+
+Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.md).
+
+**New game**
+
+- **No more repetition between the levels.** Every level is one market with its own way of trading: an auction (Level 1), a call for help (Level 2), a
+  trading board (Level 3) and secret offers in pairs (Level 4). Before, Level 4 played Levels 1, 2 and 3 again first.
+- **Level 1:** two days instead of one. Day 1 is sunny and everybody plans by hand. Day 2 is windy, and the HEMS arrives. The Guardian has a flag that really
+  moves the crowd.
+- **Level 2 is new: The Broken Promise.** One rule for the producers: who makes the problem bigger pays the help price, who makes it smaller gets it. There is
+  always a better and a worse choice, and the bill shows what every other choice would have cost. Who has nothing to repair can bet on the help price.
+- **Level 3 is new: The Fix-It Shop** for everybody. Producers repair their promise, homes trade with their battery, the Guardian buys emergency bricks.
+- **Level 4 is new: The Full Cable** with secret offers, pairs, a factory with a contract, and a grid fee that everybody pays.
+- **Secret cards** in all levels: play fair, play dirty, or bet that the lights go out. Too many tricks, and the grid collapses for everybody. Then comes the
+  hunt.
+- **The richest player wins.** Everybody starts with €1,000, and good work in your own role pays up to €500 per level.
+- **After every level a debrief** in four pages: your numbers, the real market and who does what, the game theory, and a true case of cheating with its source.
+
+**Repaired**
+
+- **The HEMS** calculates the price *with* its own bricks and always finds the cheapest plan. Homes move one at a time. Before, a town could go from €290 to
+  €450 and back for ever.
+- **The producer in Level 2** no longer gets a fine whatever they do. Every producer has the same surprises, in another order.
+- Many smaller things: the yardstick for the bill, the price of an empty evening, robots that made prices jump, and luck of the seat.
+
+**For the host**
+
+- The big screen tells in every step what to say, ask and press. The clock runs while players choose, and every result waits for the host.
+- `↺ Replay`, `🎭 Roles` (back to the lobby to change roles and to let new players in) and jumping to a level.
+- At the end everybody sees which cards the others played. A click on a name in the results shows what that player did.
+- `🎭 Show a phone` runs the real phone with the real rules.
+
+**Documents**
+
+- A guide for the host and a guide for the players, for every level, with pictures: [docs/tutorials](docs/tutorials/README.md).
+- [All algorithms](docs/ALGORITHMS.md), and [how the real Dutch market works](docs/DUTCH_MARKET_RESEARCH.md) with sources.
+
+**Under the hood**
+
+- The rules are split into one file per level, and every number is in `server/rules.js`.
+- 18 test files, a script that plays a complete game in real browsers (`npm run play`), one that checks every screen (`npm run shoot`) and one that makes the
+  pictures of the guides (`npm run guide`).
+
+### Before the redesign
+
+These versions of Level 2 were replaced by the redesign.
+
 - Expanded Level 2 with configurable rounds, scarcity-based balancing pay, queued dispatch waves, shared Guardian reserves, hidden reserves, and Evening battery use.
 - Added role-specific euro rankings, planning countdown feedback, and safer automatic household allocation.
 - Updated the live game interface, gameplay and hosting guides, and automated coverage for the new mechanics.

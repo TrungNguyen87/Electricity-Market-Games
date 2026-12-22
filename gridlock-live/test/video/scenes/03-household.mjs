@@ -1,4 +1,4 @@
-// 03 - The Household board (phone big, host small): tabs, car, washer, Meterkast, fuse trip, battery, HEMS autopilot, bill.
+// 03 - The Household board (phone big, host small): tabs, car, washer, Meterkast, fuse trip, battery, HEMS, bill.
 import { host, phone } from '../layouts.mjs';
 import { quickJoin, addBots, rosterIs, lock, autofit, hostSend, freezeTimers, sleep } from '../kit.mjs';
 import { sendHems } from '../bots.mjs';
@@ -97,7 +97,7 @@ export default {
 
     // ───────── HEMS ─────────
     await d.scrollTo('p1', '#house-hems', 'center');
-    await d.caption('**HEMS Autopilot** can plan the whole day for you. Pick one of three presets.', { narration: 'If you do not want to plan by hand, the HEMS autopilot can do it for you. There are three presets.' });
+    await d.caption('The **HEMS** can plan the whole day for you. Pick one of three presets.', { narration: 'If you do not want to plan by hand, the HEMS, your Home Energy Management System, can do it for you. There are three presets.' });
     await d.spotArea('p1', '.hh-chips', { ms: 2600, pad: 6 });
     await d.tap('p1', '[data-act="house:hems"][data-strategy="price"]', { caption: '**Price-Reactive** moves the car and the laundry to the cheapest hours.', narration: 'Price-Reactive moves your car and your laundry to the cheapest hours. Watch the switches flip one by one.', pre: 900 });
     await d.beat(3.4);

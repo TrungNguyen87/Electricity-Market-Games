@@ -172,7 +172,7 @@ Teachers should know these, because sharp students will ask. The most important 
 **The secret cards**
 
 15. **The lights do not go out because of a few cheats.** The real grid has many layers of protection. The game makes the limit small, so that a class can feel what a shared limit is.
-16. **Justice is slow.** The hunt takes 25 seconds. Real investigations take years, and a company can go to court.
+16. **Justice is slow.** The hunt takes a minute. Real investigations take years, and a company can go to court. And in real life the class does not vote: only the ACM investigates.
 
 ---
 

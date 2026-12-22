@@ -1,125 +1,150 @@
 # ⚡ GridLock Live
 
-**A real-time multiplayer board game that teaches how the Dutch electricity market works — without a single lecture.**
+**A multiplayer board game that teaches how the Dutch electricity market works, without a lecture.**
 
-Players join on their **phones**. The Game Master runs a shared **host screen** on a projector. Everybody plays a role in the same
-electricity system: a smart **Household**, a **Power Producer**, or the **Grid Guardian**. Energy is a glowing **brick**, a day has four
-slots (🌙 Night · 🌅 Morning · ☀️ Afternoon · 🌆 Evening), and the price of every brick is set by the **last brick the town needs** — you
-feel the market before anyone names it. After each level a *curtain-pull card* reveals what you just discovered and what the real
-market calls it.
+Players join on their **phones**. The host runs the **big screen** on a projector. Everybody plays a role in the same electricity system: a **Smart
+Household**, a **Power Producer** or the **Grid Guardian**. Energy is a glowing **brick**, and a day has four parts (🌙 Night · 🌅 Morning ·
+☀️ Afternoon · 🌆 Evening). The richest player wins, and you may cheat, until the lights go out. After every level the curtain opens: what is the real
+name of the market that you just played, and who does what?
 
-> *Play like Catan, scheme like Monopoly, discover the Dutch electricity market by accident.*
-
-<p align="center">
-  <img src="../docs/screenshots/host-clearing-towers.jpg" alt="Host screen: four glass towers of coloured bricks, a demand waterline and a brass scale" width="100%">
-</p>
-
-| | |
-|---|---|
-| <img src="../docs/screenshots/phone-household.jpg" alt="Household phone: cutaway house, Meterkast fuse, HEMS autopilot" width="260"> | <img src="../docs/screenshots/phone-producer.jpg" alt="Producer phone: power park with brass gas lever and substation meter" width="260"> |
-| **Household** – cutaway home, 3×25 A Meterkast fuse, battery, HEMS autopilot | **Producer** – solar, wind and a brass gas lever; the substation meter shows cracked bricks |
-
-## Features
-
-- **4 levels, one new market each:** the sunny-day bargain → the cloud surprise → the fix-it shop → master of the grid. Level by level the game gets harder.
-- **Three roles with real decisions:** shift your car and laundry to cheap hours (and don't blow the fuse), commit exactly enough gas, keep 50 Hz steady.
-- **Tactile toys, not spreadsheets:** translucent energy bricks, glass towers with a demand waterline, a brass frequency seesaw, a cracked-brick repair bazaar, an east–west cable.
-- **A host screen built for a room:** staged market-clearing animation, live seesaw with flying player badges, news tape, facilitator script, pause / +30 s / replay.
-- **Almost no jargon until the reveal:** the real names (day-ahead auction, merit order, imbalance, intraday market, congestion) are explained on the post-level cards; only two small labels, "(Intraday)" and "(GOPACS bounty)", show up earlier on the Level 3–4 screens.
-- **Classroom-proof:** 1–30 players, robots fill empty roles, phones reconnect automatically, late joiners wait for the next level, light and dark themes, reduced-motion and colour-blind-safe (shapes + icons, never colour alone).
-- **Server-authoritative:** all rules run once on the server; phones only send intents. No build step, no database, two dependencies (`ws`, `qrcode`).
+> *Trade like Catan, get rich like Monopoly, and discover the Dutch electricity market by accident.*
 
 <p align="center">
-  <img src="../docs/screenshots/host-curtain-pull-reveal.jpg" alt="Curtain-pull card revealing the real name of what players just discovered" width="49%">
-  <img src="../docs/screenshots/host-fixit-bazaar.jpg" alt="Fix-It Bazaar floor with offers and cracked bricks" width="49%">
+  <img src="../docs/screenshots/screen-level-1.webp" alt="The big screen of Level 1: four glass towers with bricks, the price of every part of the day, and the card of the game master" width="100%">
 </p>
+
+| 🏠 Smart Household | ⚡ Power Producer | 🛡️ Grid Guardian | 🃏 The secret cards |
+|---|---|---|---|
+| <img src="../docs/screenshots/phone-home.webp" alt="Phone of a home: the bill, the four parts of the day and the house" width="200"> | <img src="../docs/screenshots/phone-producer.webp" alt="Phone of a producer: how much gas does the town need?" width="200"> | <img src="../docs/screenshots/phone-guardian.webp" alt="Phone of a Guardian who asks for help with a price" width="200"> | <img src="../docs/screenshots/phone-secret-card.webp" alt="Phone with the three secret cards: play fair, play dirty, bet on the dark" width="200"> |
 
 ## Quick start
 
 ```bash
 cd gridlock-live
 npm install
-npm start            # host screen: http://localhost:3000/host
+npm start            # big screen: http://localhost:3000/host
 ```
 
-Open **http://localhost:3000/host** on the laptop that feeds the projector, then let players scan the QR code (or open the printed
-address and type the 4-letter code). Press **START GAME**. Full walkthrough with troubleshooting:
-**[docs/HOW_TO_START.md](../docs/HOW_TO_START.md)**.
+Open **http://localhost:3000/host** on the laptop with the projector, and let the players scan the QR code. Press **▶ Start the game**. Step by step, with
+solutions for school networks: **[docs/HOW_TO_START.md](../docs/HOW_TO_START.md)**.
 
-Needs **Node.js ≥ 18**. Phones and laptop must share a network (a phone hotspot works well).
+Needs **Node.js ≥ 18**. The phones and the laptop have to be on the same network (the hotspot of a phone works well).
 
-**Try it alone on one screen:** open **http://localhost:3000/demo** — the host screen and two phones side by side in a single browser tab
-(each phone keeps its own identity via `?slot=p1` / `?slot=p2`; `?embed=1` hides the facilitator links, `?name=Ann` pre-fills the name).
+**Try it alone:** open **http://localhost:3000/demo**. You see the big screen and two phones in one window.
 
-## How a session works
+## How the game works
 
-| Level | Name | New toy | Phases | Who feels the pressure |
-|---|---|---|---|---|
-| 1 | **The Sunny Bargain** | the daily price auction: cheap sun vs. expensive gas | Plan → Market clears → Day over | Households (when to charge), Producers (how much gas) |
-| 2 | **The Cloud Surprise** | the live 50 Hz seesaw | + **Live grid** | everyone; the Guardian holds the backup |
-| 3 | **The Fix-It Shop** | the Fix-It Bazaar + weather radar | + **Fix-It Bazaar** | Producers with cracked bricks; Households sell battery |
-| 4 | **Master of the Grid** | the east–west cable and its bounty | + **Cable crunch** | the Guardian (bounty), East vs. West players |
-
-| Role | Job | Wins by… | Stars |
+| Level | The problem | The conflict between the players | The real market |
 |---|---|---|---|
-| 🏠 **Household** | schedule 2 EV charges, 1 wash and the battery across the 4 slots | the lowest bill, no tripped fuse | 10 / 30 / 60 % saved vs. the "old habit" |
-| ⚡ **Producer** | commit gas for each slot; later repair broken promises and help balance | profit without imports, idle gas or fees | no imports · ≤ 2 idle gas · profit (L1) / fees ≤ 5 % of revenue (L2–4) |
-| 🛡️ **Guardian** | L1 predict the peak price; later hold 50 Hz and set bounties | no blackout, steady frequency, a modest budget | no blackout · ±0.15 Hz · no cable trip & ≤ €450 |
+| 1 · **The Sunny Bargain** | Everybody plans the next day. The last brick that is needed sets the price for all | All homes want the same cheap hours, all producers want to sell the same bricks | Day-ahead market, dynamic prices |
+| 2 · **The Broken Promise** | The weather is different from what the producers promised. It has to be solved now | Repair it yourself for a fixed price, or wait and hope that the others do it? | Balancing, imbalance price |
+| 3 · **The Fix-It Shop** | You see the problem coming. You can trade until the gate closes | Buyers want a low price, sellers a high one, and the best card on the board is gone in a second | Intraday market |
+| 4 · **The Full Cable** | There is enough power, but the cable between East and West is full | Everybody offers help with a secret price. The cheapest win, and get what they asked | Congestion, GOPACS |
 
-The complete guide for the Game Master and every role — what you can do, what to expect, and what changes as the difficulty rises —
-is **[docs/GAMEPLAY_TUTORIAL.md](../docs/GAMEPLAY_TUTORIAL.md)**. Short captioned videos: **[docs/VIDEO_GUIDE.md](../docs/VIDEO_GUIDE.md)**.
+| Role | What this player learns |
+|---|---|
+| 🏠 **Smart Household** | To use power at the right moment, by hand and with a **HEMS** (Home Energy Management System); to sell help; to trade with a battery |
+| ⚡ **Power Producer** | To be responsible for a promise: what does it cost to repair it early, late, or not at all? |
+| 🛡️ **Grid Guardian** | To keep the system safe without a power plant of your own: only with prices, and with calculating a risk |
 
-## Scripts
+- **Money:** everybody starts with €1,000. Every level gives 0 to 100 points, and a point is worth €5. Points only depend on your own choices, not on the weather.
+- **Secret cards:** play fair, play dirty, or bet that the lights go out. One cheat gets rich. One cheat too many, and everybody loses €100. After that comes the hunt.
+- **Host:** the big screen tells the host in every step what to say, what to ask and what to press. The clock runs while players choose, and every result waits for the host.
+- **For a class:** 1 to 30 players. Robots take the empty seats. Phones come back by themselves, and who comes late plays from the next level.
+- **No difficult words during the game.** The real names come after every level.
+- **Readable for everybody:** icons and shapes, never only a colour. Light and dark theme, and less movement when the phone asks for that.
+
+All guides, for the host and for the players of every level: **[docs/tutorials/README.md](../docs/tutorials/README.md)**.
+
+<p align="center">
+  <img src="../docs/screenshots/screen-level-3.webp" alt="Level 3: the trading board with four parts of the day" width="49%">
+  <img src="../docs/screenshots/screen-real-life.webp" alt="The page In real life after Level 1: the day-ahead market" width="49%">
+</p>
+
+## Commands
 
 | Command | What it does |
 |---|---|
-| `npm start` | run the server (host screen at `/host`, players at `/` or `/join/ABCD`) |
-| `npm run dev` | same, restarting on file changes |
-| `npm test` | 47 engine tests, HEMS / reveal / hostile-wire tests, a jargon lint and a complete simulated 4-level game with 7 phones (≈ 1 min) |
-| `npm run shoot -- --level 3 --phase INTRADAY` | screenshot any screen in any state (Playwright) — see [`test/visual/README.md`](test/visual/README.md) |
-| `npm run record` | re-record the tutorial videos — see [`test/video/README.md`](test/video/README.md) |
-| open `/lab.html` | the art style guide: every brick, coin, dial, lever and switch in both themes |
+| `npm start` | runs the server (big screen at `/host`, players at `/` or `/join/ABCD`) |
+| `npm run start:public` | the same, with a public address (Cloudflare tunnel) |
+| `npm run dev` | the same as `npm start`, and starts again when a file changes |
+| `npm test` | all tests, 18 files, about half a minute. `npm test -- level2` runs only the files with this in their name |
+| `npm run play` | plays a complete game in real browsers: a big screen and six phones, every action is a real tap (2 minutes) |
+| `npm run shoot` | a picture of every screen, and a list of what does not fit |
+| `npm run guide` | makes the pictures of the guides and of this page again |
+| open `/lab.html` | the style guide: every brick, coin, dial and switch, in both themes |
 
-## Configuration
+More about the last three: [`test/visual/README.md`](test/visual/README.md).
+
+## Settings
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PORT` | `3000` | HTTP + WebSocket port |
-| `PUBLIC_URL` | – | address printed in the QR code (set it behind a tunnel or proxy); `APP_URL` is accepted as an alias |
-| `HOST_KEY` | – | secret needed to open `/host` and create rooms (set on any public server) |
+| `PORT` | `3000` | port for HTTP and WebSocket |
+| `PUBLIC_URL` | – | the address in the QR code (needed behind a tunnel or proxy); `APP_URL` works too |
+| `HOST_KEY` | – | secret to open `/host` and make rooms (always set it on a public server) |
 | `MAX_ROOMS` / `MAX_PLAYERS` | `60` / `30` | limits |
-| `ROOM_TTL_HOURS` | `8` | idle empty rooms are deleted after this |
+| `ROOM_TTL_HOURS` | `8` | empty rooms are deleted after this |
 
-Deployment (LAN, tunnel, Docker + Caddy, Render, Fly.io): **[docs/HOSTING_GUIDE.md](../docs/HOSTING_GUIDE.md)**.
+Local network, tunnel, Docker + Caddy, Render, Fly.io: **[docs/HOSTING_GUIDE.md](../docs/HOSTING_GUIDE.md)**.
 
 ## Project layout
 
+All rules run on the server. Phones only send what a player wants to do, and get back what this player may see. There is no build step and no database, and
+there are two dependencies (`ws` and `qrcode`).
+
 ```
-server/engine.js        all rules, pure and unit-tested (clearing, household plan + fuse, live balance, bazaar, cable, scoring)
-server/server.js        HTTP + WebSocket server, rooms, host/player message handling, QR endpoint
-public/index.html       phone app            public/host.html   host screen            public/lab.html   art style guide
-public/js/              common · content · morph (DOM patcher) · art (bricks, dials, levers…) · fx · sfx · hems (autopilot)
-public/js/views/        one file per phone surface: household · producer · guardian · bazaar · common
-public/js/host/         one file per host surface: board (towers, seesaw, top bar) · floor (lobby, bazaar, map, podium) · reveal (curtain pull)
-public/css/             style + art + one stylesheet per surface         public/assets/art/   three backdrop images
-test/                   engine · wire (hostile payloads) · hems · reveal · jargon · simulate (full e2e game) · visual/ (screenshots) · video/
+server/
+  rules.js      every number of the game: prices, clocks, cards, points. Change the balance here
+  engine.js     one game: players, roles, robots, phases, clock, bank, and what every screen may see
+  market.js     Level 1: the auction (sun, wind, gas, abroad), and the surprises of Levels 2 and 3
+  hems.js       Level 1: the HEMS, which looks for the cheapest plan of one home
+  level2.js     Level 2: promises, own gas or help, the call for help, the bill
+  level3.js     Level 3: the trading board, forecasts, gates, envelopes
+  level4.js     Level 4: secret offers, pairs, the cable
+  cards.js      the secret cards: tricks, lights out, tips, the hunt, hush money
+  results.js    points, stars and the explanation for every player
+  server.js     HTTP, WebSocket and rooms; bundles.js: which files every page loads
+
+public/js/
+  content.js    all texts of the game, for the phones and for the host
+  views/        the phone: household, producer and guardian (Level 1), level2, level3, level4,
+                cards, tutorial (the "?") and common
+  host/         the big screen: board (Level 1, controls), levels (2 to 4, hunt),
+                floor (lobby, briefing, podium), reveal (results, real life), demo, fit
+  art · parts   bricks, dials, switches, and the pieces that phone and big screen share
+  morph         changes only what is new on a screen; fx and sfx: movement and sound
+public/css/     one style file per screen
+
+test/           *.test.js, and three helpers: kit.js (a game on a fake clock),
+                people.js (simulated players), screens.js (draws every screen without a browser)
+test/visual/    real browsers: play, shoot, guide
+test/video/     the old recording tool
 ```
+
+**Good to know when you change something**
+
+- A number? Only in `server/rules.js`. `test/content.test.js` checks that every amount in the texts still fits.
+- A text? Only in `public/js/content.js` (and `host/reveal.js` for real life). `test/jargon.test.js` stops real market names during the game.
+- A screen? Add the situation to `test/visual/states.mjs`. Then `npm run shoot` checks it on every size.
+- What every rule does, and why: **[docs/ALGORITHMS.md](../docs/ALGORITHMS.md)**.
 
 ## Documentation
 
 | Read this | When |
 |---|---|
-| [docs/HOW_TO_START.md](../docs/HOW_TO_START.md) | you want to run a session **today** |
-| [docs/GAMEPLAY_TUTORIAL.md](../docs/GAMEPLAY_TUTORIAL.md) | you are the Game Master, or you want to know what each role does at each level |
-| [docs/VIDEO_GUIDE.md](../docs/VIDEO_GUIDE.md) | tutorial videos, narration scripts, how to re-record |
-| [docs/HOSTING_GUIDE.md](../docs/HOSTING_GUIDE.md) | online hosting, HTTPS, scaling notes, facilitation checklist |
-| [docs/BOARD_GAME_UI_SPEC.md](../docs/BOARD_GAME_UI_SPEC.md) | the design philosophy and per-role UI spec |
-| [docs/BOARD_GAME_UI_IMPLEMENTATION.md](../docs/BOARD_GAME_UI_IMPLEMENTATION.md) | what was built, deliberate deviations, how it was verified |
-| [docs/UI_V2_ARCHITECTURE.md](../docs/UI_V2_ARCHITECTURE.md) | contributor guide: registries, wire protocol, file ownership |
-| [docs/GAME_DESIGN_REVIEW.md](../docs/GAME_DESIGN_REVIEW.md) | the rule fixes and multiplayer design decisions |
+| [The whole game on one page](../docs/GAMEPLAY_TUTORIAL.md) | you want to know what it is, with a list of the real market words (also in Dutch) |
+| [How to start](../docs/HOW_TO_START.md) | you want to play **today** |
+| [All guides](../docs/tutorials/README.md) | you are the host, or a player: one guide per level for each of you |
+| [Show it, do not explain it](../docs/VIDEO_GUIDE.md) | you want to show a phone on the big screen |
+| [Hosting](../docs/HOSTING_GUIDE.md) | you want to play over the internet |
+| [How the Dutch electricity market works](../docs/DUTCH_MARKET_RESEARCH.md) | you want the facts and the sources, and what the game makes easier than it is |
+| [All algorithms](../docs/ALGORITHMS.md) | you want to know how the game calculates |
+| [Review and redesign](../docs/GAME_REVIEW_AND_REDESIGN.md) | you want to know what was wrong before December 2026, and why it is different now |
+| [UI spec](../docs/BOARD_GAME_UI_SPEC.md) · [UI implementation](../docs/BOARD_GAME_UI_IMPLEMENTATION.md) · [UI architecture](../docs/UI_V2_ARCHITECTURE.md) · [First design review](../docs/GAME_DESIGN_REVIEW.md) | history: the design documents of the version before the redesign |
 
 ## Known limits
 
-Rooms live in the server's memory (a restart ends running games). Tested in Chromium; Safari, Firefox and real-phone audio/vibration are
-untested. With the current fleet sizing a herd of Households can raise a price one tier but not to the gas price — the reveal cards only state
-what actually happened in your session. Details: [docs/BOARD_GAME_UI_IMPLEMENTATION.md](../docs/BOARD_GAME_UI_IMPLEMENTATION.md).
+- Rooms live in the memory of the server. When it stops, all running games are gone.
+- Tested in Chromium. Safari, Firefox, and sound and vibration on real phones are not tested.
+- The numbers in the guides come from simulated classes. No real class has played the redesigned game yet.

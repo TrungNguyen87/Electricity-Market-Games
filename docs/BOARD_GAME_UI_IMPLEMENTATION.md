@@ -1,5 +1,9 @@
 # GridLock Live — Board-Game UI v2: what was built
 
+> **History.** This document is about the version of the game before the redesign of December 2026. Levels 2, 3 and 4, the points and the HEMS
+> work differently now, and the secret cards did not exist yet. How the game is today: [the whole game on one page](./GAMEPLAY_TUTORIAL.md),
+> [all algorithms](./ALGORITHMS.md), and [why it was changed](./GAME_REVIEW_AND_REDESIGN.md).
+
 Implements [`BOARD_GAME_UI_SPEC.md`](./BOARD_GAME_UI_SPEC.md) against the reference art in [`art/`](./art).
 How it is structured (registries, wire protocol, file ownership): [`UI_V2_ARCHITECTURE.md`](./UI_V2_ARCHITECTURE.md).
 
@@ -13,7 +17,7 @@ How it is structured (registries, wire protocol, file ownership): [`UI_V2_ARCHIT
 
 | Surface | Implementation | Spec / art |
 |---|---|---|
-| **Household phone** | Cutaway Dutch row-house SVG (roof PV, attic heat pump, kitchen, washer, garage battery with a 3-position rocker, EV with two windscreen charge segments), 4 sky-tile slot tabs with live ▼◆▲ prices, animated particle wires coloured by the slot's price tier, **Meterkast 3×25 A** (SAFE / MAX / OVERLOAD arc ammeter, Dutch group switches Keuken / EV Lader / Warmtepomp with AAN/UIT rockers), **HEMS Autopilot** with the three presets *Price-Reactive / Max Self-Consumption / Grid Trader* animated switch-by-switch, a coin bill card, "Smart Herd" nudge. A tripped fuse slams the needle to 4/3, shakes, sparks, **CLACK**s and snaps the battery back to Idle. | §3.1, art 03 + 04 |
+| **Household phone** | Cutaway Dutch row-house SVG (roof PV, attic heat pump, kitchen, washer, garage battery with a 3-position rocker, EV with two windscreen charge segments), 4 sky-tile slot tabs with live ▼◆▲ prices, animated particle wires coloured by the slot's price tier, **Meterkast 3×25 A** (SAFE / MAX / OVERLOAD arc ammeter, Dutch group switches Keuken / EV Lader / Warmtepomp with AAN/UIT rockers), **HEMS** with the three presets *Price-Reactive / Max Self-Consumption / Grid Trader* animated switch-by-switch, a coin bill card, "Smart Herd" nudge. A tripped fuse slams the needle to 4/3, shakes, sparks, **CLACK**s and snaps the battery back to Idle. | §3.1, art 03 + 04 |
 | **Producer phone** | Isometric power-park diorama: satellite forecast strip, solar park (€0), wind farm with turbines that spin by wind strength (€10), gas plant with **brass ignition lever** (run €90 / standby €20), high-voltage **substation meter** (Committed vs Actual, **cracked-brick deficit**), exported as `GL.widgets.substation`. | §3.2, art 05 |
 | **Guardian phone** | Steampunk **control desk**: brass SYSTEM FREQUENCY dial (Safe / Warning / Blackout, 49.60–50.40 Hz), seesaw with supply/demand plates, **Spinning Reserve Vault** (pre-book €100 vs live €150, upward/downward buttons), east–west **cable** with load n/cap (166 %!), **cable-bounty slider**, level-1 peak-price forecaster. | §3.3, art 06 |
 | **Fix-It Bazaar** (phone) | Wooden trading table: Offer (+€) vs Needs Repair (−€), brass "GATES CLOSING" stopwatch, red **cracked** cubes for holes, tap-to-buy stalls (FlexCo shown as the pricey robot), battery shelf for households, coin fly on success. Also the **cable crunch** and **live assist** screens for households/producers. | §3.2 B.4, §4 L3–4, art 08 |

@@ -1,4 +1,4 @@
-// Example hook: let every household run a HEMS autopilot preset (needs GL.hems from js/hems.js; skipped while that is a stub).
+// Example hook: let every household run a HEMS preset (needs GL.hems from js/hems.js; skipped while that is a stub).
 //   HEMS=trader node test/visual/shoot.mjs --level 3 --phase PLAN --hook test/visual/hooks/hems-preset.mjs
 // Presets: price | self | trader   (contract section 3.4)
 export async function onPhase({ phase, byRole, log }) {

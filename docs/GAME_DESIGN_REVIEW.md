@@ -1,5 +1,8 @@
 # GridLock NL – Design Review & Multiplayer Redesign
 
+> **History.** This is the first review, of the paper design and the React prototype. The game was reviewed and redesigned again in December
+> 2026: see [Review and redesign](./GAME_REVIEW_AND_REDESIGN.md). How the game is today: [the whole game on one page](./GAMEPLAY_TUTORIAL.md).
+
 Scope: `visual_step_by_step_gameplay_design.md` (the "4 levels, 1–3 players" design) and the existing app in this repo.
 Result: a new server‑authoritative implementation, **GridLock Live** (`gridlock-live/`), that fixes the problems below.
 

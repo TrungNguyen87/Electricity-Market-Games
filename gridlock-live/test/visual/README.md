@@ -1,6 +1,6 @@
 # Look at the game, and play it in a real browser
 
-Two tools. Both start their own server on a free port and stop it at the end. They need Playwright with Chromium; the game itself does not.
+Three tools. They start their own server on a free port and stop it at the end. They need Playwright with Chromium; the game itself does not.
 
 | You want to | Command | Time |
 |---|---|---|
@@ -9,8 +9,9 @@ Two tools. Both start their own server on a free port and stop it at the end. Th
 | a picture of every screen, and a list of what does not fit | `npm run shoot` | about half a minute |
 | the phone screens of one role in one level | `npm run shoot -- phones --only "L3.*home"` | seconds |
 | the big screen with a class of 30 | `npm run shoot -- screen --class 18+9+3` | seconds |
+| the pictures of the guides and the README files again | `npm run guide` | about a minute |
 
-Pictures are written to `test/visual/out/` (not in git), or to `--out DIR`.
+Pictures are written to `test/visual/out/` (not in git), or to `--out DIR`. Only `npm run guide` writes into `docs/`.
 
 ## `npm run play`: does it really work?
 
@@ -26,8 +27,8 @@ Options: `--level N` (only this level), `--pictures no`, `--out DIR`.
 `shoot.mjs` draws about 250 situations without waiting for a clock, and looks at every one of them: text that is cut off, text or buttons that
 are too small, things outside the screen, a page that is wider than the phone, errors in the page.
 
-- `states.mjs` plays the situations with the rules of the server: `phones()` gives what a phone knows in 176 situations, `bigScreen()` gives
-  71 moments of one complete game.
+- `states.mjs` plays the situations with the rules of the server: `phones()` gives what a phone knows in about 180 situations, `bigScreen()`
+  gives about 75 moments of one complete game.
 - `draw.mjs` shows such a situation in the real page, and holds the checks (`lookAtPhone`, `lookAtScreen`).
 
 ```

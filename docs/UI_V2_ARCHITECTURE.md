@@ -1,5 +1,9 @@
 # GridLock Live — Board-Game UI v2: architecture & contract
 
+> **History.** This document is about the version of the game before the redesign of December 2026. Levels 2, 3 and 4, the points and the HEMS
+> work differently now, and the secret cards did not exist yet. How the game is today: [the whole game on one page](./GAMEPLAY_TUTORIAL.md),
+> [all algorithms](./ALGORITHMS.md), and [why it was changed](./GAME_REVIEW_AND_REDESIGN.md).
+
 Source of truth for *what* to build: [`BOARD_GAME_UI_SPEC.md`](./BOARD_GAME_UI_SPEC.md) (the design spec) and the
 reference art in [`art/`](./art) (read the images — they define the look).
 This file defines *how* it is built, so many people/agents can work in parallel without colliding.
@@ -53,7 +57,7 @@ This file defines *how* it is built, so many people/agents can work in parallel 
 | `01-host-tabletop-hero.jpg` | Warm wooden table, brass seesaw/gauge, glass cylinders of luminous cubes, brick-red Dutch houses, meeples, euro coins, concept cards (EPEX Spot / GOPACS). Mood board for host lobby + overall vibe. | host-floor |
 | `02-brick-set.jpg` | **The brick set** — canonical cube look: Solar (golden-green, engraved sun), Wind (sky-blue, engraved turbine), Industrial Gas (amber, fire sparks inside), Hazard/Emergency-Import (crimson, white diagonal hazard stripes), **Cracked** (dark red, glowing lava cracks). Euro coins. | art |
 | `03-household-cutaway-house.jpg` | Phone Household board: cartoon-outline cutaway Dutch brick house, roof PV, attic heat pump, kitchen, laundry, battery with bars, EV on driveway, glowing particle wires, Meterkast at the bottom, HEMS pill top-right. | house |
-| `04-household-meterkast-hems.jpg` | Meterkast close-up: SAFE / MAX / OVERLOAD arc ammeter (0–2 / 3 / 4+ "FUSE TRIPPED!"), main switch, Dutch group switches (Groep 1 Keuken, Groep 2 EV Lader, Groep 3 Warmtepomp, AAN/UIT), street cable, **HEMS Autopilot ON/OFF** + presets *Price-Reactive / Max Self-Consumption / Grid Trader*. | house |
+| `04-household-meterkast-hems.jpg` | Meterkast close-up: SAFE / MAX / OVERLOAD arc ammeter (0–2 / 3 / 4+ "FUSE TRIPPED!"), main switch, Dutch group switches (Groep 1 Keuken, Groep 2 EV Lader, Groep 3 Warmtepomp, AAN/UIT), street cable, **HEMS ON/OFF** + presets *Price-Reactive / Max Self-Consumption / Grid Trader*. | house |
 | `05-producer-generation-yard.jpg` | Phone Producer board: satellite weather strip, isometric solar park / wind farm / gas plant with **brass lever 0-1-2-3**, high-voltage substation meter (Committed / Actual, **cracked brick deficit**), "Open Fix-It Bazaar" button. | yard |
 | `06-guardian-control-desk.jpg` | Phone Guardian console: steampunk brass frequency gauge (Safe / Warning / Blackout, 49.60–50.40 Hz) with seesaw, Supply/Demand plates, **Spinning Reserve Vault** (Upward/Downward buttons, pre-book €100 vs live €150), East–West cable tube with load 5/3 (166 %), **bounty slider**. | desk |
 | `07-host-board-towers-seesaw.jpg` | Host board: 4 sky tiles (Night/Morning/Afternoon/Evening), 4 glass towers (solar→wind→gas cubes) with **demand waterline** label ("12 Bricks"), price rails on the left, brass balance-scale + dial (±0.40 Hz blackout zones) on the right, **news & events tape** at the bottom. | host-board |
@@ -82,7 +86,7 @@ All money = whole euros per brick. `SLOTS = [Night, Morning, Afternoon, Evening]
 sched = { ev:[a,b], laundry:s, bat:[b0,b1,b2,b3], hems: null|'price'|'self'|'trader' }
   ev      two DISTINCT slots (unchanged)          laundry one slot (unchanged)
   bat[s]  requested battery action in slot s: +1 charge from street, 0 idle, −1 discharge into the house   (optional, default zeros)
-  hems    which HEMS autopilot preset produced this plan; null = manual                                    (optional, default null)
+  hems    which HEMS preset produced this plan          ; null = manual                                    (optional, default null)
 WS message (phone → server): { t:'sched', ev0, ev1, laundry, bat:[…4], hems }   // bat/hems optional ⇒ old clients keep working
 ```
 Constants (exported from `engine.js`): `FUSE_MAX = 3` (bricks per slot through the Meterkast, 3×25 A), `SOC_CAP = 2`, `BAT_START = SOC_CAP`

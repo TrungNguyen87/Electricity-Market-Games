@@ -20,8 +20,8 @@ notices it, and the clock stands still while it is open.
 | Role | Show this in Level 1 | What the class sees |
 |---|---|---|
 | 🏠 Home | Tap **Afternoon**, then the **car** and the **washing machine** | The price per part of the day, "3 left" or "full", and your own bill going down |
-| 🏠 Home | Put too much in one part of the day | The fuse trips, the lights go out at home, and you reset the main switch |
-| 🏭 Producer | Pull the **gas lever** too high, then too low | Gas that nobody needs costs money; too little gas means expensive import |
+| 🏠 Home | Put too much in one part of the day | The fuse trips, it gets dark at home, and you switch the power on again |
+| ⚡ Producer | Tap **+** until there is too much gas, then **−** until there is too little | Gas that nobody uses costs money. Too little gas means expensive power from abroad |
 | 🛡️ Guardian | Plant the **flag** on the busiest part | That part gets €20 more expensive per brick, and homes start to move |
 
 Every student also has help on the phone itself: the **?** at the top shows the goal, a small exercise to try, the money rules, and who does what.
@@ -33,7 +33,7 @@ Keep it under 45 seconds, one action and one result per clip, and readable witho
 | Clip | Length | Show | Words on the screen |
 |---|---|---|---|
 | Home | 35 s | Afternoon → car and laundry → "full" → battery in the evening | `Cheap, until it is full` · `Never more than 3 bricks` |
-| Producer | 30 s | The town needs gas → lever up → sold; one too many → idle | `Sold +€20` · `Idle −€20` |
+| Producer | 30 s | The town needs gas → more gas ready → sold; one too many → not used | `Sold +€20` · `Not used −€20` |
 | Guardian | 30 s | Busiest part → flag → the crowd moves → flag moves too | `Follow the crowd` |
 | Secret card | 40 s | Choose "Play dirty" → use the trick → the hunt → caught | `One cheat gets rich` · `Too many: lights out` |
 
