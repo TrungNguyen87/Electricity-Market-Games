@@ -241,7 +241,7 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 
 | What | Result |
 |---|---|
-| Automatic tests, 18 files | All pass |
+| Automatic tests, 20 files | All pass |
 | Complete game in seven real browsers (one big screen, six phones), played by a script | Works, without errors |
 | About 180 phone screens and 75 big-screen pages, drawn for classes from 1 to 40 players | No text is cut off or too small |
 | 47,000 random taps on every screen | No crash |
@@ -277,7 +277,27 @@ Also tried, and no problem: price agreements in Level 4 (even a complete side of
 
 **Left as it is, on purpose:** a group of friends that cheats exactly at the limit gets rich, as long as nobody else cheats. That is the lesson of the cards. One more cheat, and the whole group loses.
 
-## 4.4 What still has to be tried
+## 4.4 Read by two code reviewers
+
+Two more readers went through the whole program: one through the rules on the server, the other through everything that runs on the phones and the big screen.
+They were only allowed to report a mistake that they could show in a running game. They found 17 and 21. None of them could stop a game, and all of them are
+repaired. These are the ones that a class would have noticed:
+
+| What was found | Now |
+|---|---|
+| A double click on the big button skipped a step, so nobody saw that bill | One press is one step, also with a key that is held down |
+| *Go on by itself* did nothing when the host switched it on during a level | It works at any moment |
+| A pause did not stop Level 1 and the hunt | During a pause nobody can play, and every clock stands still |
+| In the Night of Level 2 a hidden clock was running | No clock on the screen means no clock |
+| Playing a level again wiped the results of the later levels | They stay, and the game goes on with the first level that is still open |
+| Two taps on *Join* made two players | One phone is one player |
+| Two quick taps on a switch put it back: the flag, the HEMS, a dirty trick | A double tap is one tap. Five quick taps on **+** are still five |
+| In Level 3 a price could change under your finger: you tapped on €20, and paid €120 | Such a tap does not count, and the phone says why |
+| A phone that had lost its connection without noticing kept showing an old game, and no tap arrived | It notices that within 15 seconds, or within 3 seconds after you unlock it, and takes its own seat again |
+| A player who was removed kept a frozen game on the phone | The phone shows the form to join, with the reason |
+| A message of the host never reached the phones | It comes up on every phone |
+
+## 4.5 What still has to be tried
 
 **Not tested yet: a real class.** Simulated players do not laugh, do not whisper and do not get bored. Things to watch in the first real lesson:
 

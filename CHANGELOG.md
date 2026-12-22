@@ -27,12 +27,19 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
 - **The HEMS** calculates the price *with* its own bricks and always finds the cheapest plan. Homes move one at a time. Before, a town could go from €290 to
   €450 and back for ever.
 - **The producer in Level 2** no longer gets a fine whatever they do. Every producer has the same surprises, in another order.
+- **Fingers.** A double tap is one tap, so a switch does not jump back. A price that changes under your finger does not buy for the new price. A double click
+  on the big button is one step, and two taps on *Join* are one player.
+- **Phones that lose their connection** notice it themselves, also after they were locked, and take their own seat again. Before, a phone could show an old
+  game for minutes.
+- **A pause** stops everything, in every level and in the hunt.
+- **A message of the host** (📣 Announce) now really comes up on every phone.
 - Many smaller things: the yardstick for the bill, the price of an empty evening, robots that made prices jump, and luck of the seat.
 
 **For the host**
 
 - The big screen tells in every step what to say, ask and press. The clock runs while players choose, and every result waits for the host.
-- `↺ Replay`, `🎭 Roles` (back to the lobby to change roles and to let new players in) and jumping to a level.
+- `↺ Replay`, `🎭 Roles` (back to the lobby to change roles and to let new players in) and jumping to a level. The results of the other levels stay.
+- *Go on by itself* can be switched on and off at any moment.
 - At the end everybody sees which cards the others played. A click on a name in the results shows what that player did.
 - `🎭 Show a phone` runs the real phone with the real rules.
 
@@ -44,7 +51,7 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
 **Under the hood**
 
 - The rules are split into one file per level, and every number is in `server/rules.js`.
-- 18 test files, a script that plays a complete game in real browsers (`npm run play`), one that checks every screen (`npm run shoot`) and one that makes the
+- 20 test files, a script that plays a complete game in real browsers (`npm run play`), one that checks every screen (`npm run shoot`) and one that makes the
   pictures of the guides (`npm run guide`).
 
 ### Before the redesign

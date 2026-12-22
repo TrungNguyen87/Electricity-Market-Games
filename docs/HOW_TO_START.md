@@ -140,6 +140,18 @@ The big screen and all phones now show Level 1. From here you follow the **[host
 **The one rule you have to know:** *the clock runs while the players choose, and every result waits for you.* Under the big button you can always read who goes on:
 "⏱ Goes on by itself when the time is up", or "🖐 The game waits for you".
 
+The other buttons, for when you need them:
+
+| Button | What it does |
+|---|---|
+| **⏸ Pause** | Everything stands still, and nobody can play. Press **▶ Resume** to go on. |
+| **+30 s**, **−10 s** | More or less time for this step. |
+| **⚙️ More controls → 📣 Announce** | Your message comes up on every phone: *"Phones down, look at the big screen"*. |
+| **⚙️ More controls → ↺ Replay** | This level again, from the start. |
+| **⚙️ More controls → 🎭 Roles** | Back to the lobby, to change roles or to let more people in. Then this level starts again. |
+| **⚙️ More controls → L1 … L4** | Go to another level. What everybody earned in the other levels stays. |
+| **⚙️ More controls → Go on by itself** | The same setting as in step 6. You can switch it on and off at any moment. |
+
 ---
 
 ## Five minutes before the lesson

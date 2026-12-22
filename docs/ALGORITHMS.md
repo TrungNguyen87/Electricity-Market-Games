@@ -115,12 +115,16 @@ length of the pause. The host can press the big button at any moment to finish t
 
 *Speed* multiplies all times: *Calm* × 1.5, *Fast* × 0.7. With *Go on by itself* every step has a clock, and only the briefing and the results wait for the host. This setting can be switched at any moment: the step that is running gets a new clock, or waits for the host from then on.
 
-Three small protections:
+Small protections:
 
-* **One press, one step.** The big button sends along which step was on the screen (`stepKey`), and the server ignores a press for a step that is over. After every press and every new step the button also rests for 0.6 seconds. So a double click, or a press just after a step ended by itself, does not
-  take a bill away before anybody has seen it.
-* **During a pause nobody can play.** You can only still pick a secret card.
+* **One press, one step.** The big button sends along which step was on the screen (`stepKey`), and the server ignores a press for a step that is over. After every press and every new step the button also rests for 0.6 seconds. So a double click, a key that is held down, or a press just after a
+  step ended by itself does not take a bill away before anybody has seen it.
+* **During a pause nobody can play**, and every clock stands still at the moment of the pause (`pausedAt`). You can only still pick a secret card.
 * **A laptop that slept** closes one gate or ends one step, never several at once.
+* **A finger that was too late** (`GL.doubleTap` in `common.js`, `stray` in `player.js`). A second tap within 0.4 seconds on the same place does not count when another button came under the finger. A switch that moved is another button too, so a double tap on "I'm done" is still done. But the **+** stays the
+  same button, so five quick taps are five steps. In the first 0.4 seconds of a new step, a button that was not there before does not count either.
+* **A price that has just gone** (`late` in `level3.js`). In Level 3 a tap does not count in the first 0.7 seconds after the price on the button got worse, or after the next part of the day came. The phone tells why.
+* **A dead connection** (`GL.connect` in `common.js`). Every 8 seconds a phone asks: are you there? No answer within 5 seconds, or within 2.5 seconds after the phone was unlocked: then it hangs up, connects again, and takes its own seat.
 
 ---
 
@@ -877,6 +881,8 @@ cd gridlock-live && npm install && npm test
 | `game.test.js` | Complete games with a scripted class: how long they take, that sensible people hardly ever hear "no", that no role gets rich or poor by itself |
 | `reveal.test.js`, `ranking.test.js`, `countdown.test.js` | The numbers of the debrief counted again by hand, the podium, and the clocks on the screens |
 | `screens.test.js` | Phone and big screen, drawn during complete games: no errors, no empty texts, no button that does nothing |
+| `edges.test.js` | Fingers that tap twice or too late, a key that is held down, a player who was removed, joining before the connection is there, messages of the host, a pause in the last second |
+| `connect.test.js` | The connection of a phone, with a clock and a network that the test controls: a line that dies without a word, a phone that was locked, a server that is gone |
 | `wire.test.js`, `simulate.js` | A real server with real connections: a complete game with a host and 7 phones, a lost connection, a page that is reloaded, a double click, two taps on *Join*, cheating attempts, a flood of messages |
 | `content.test.js`, `jargon.test.js` | The texts match the rules, the name HEMS is used everywhere, and no market jargon appears before the explanation |
 

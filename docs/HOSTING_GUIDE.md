@@ -42,7 +42,7 @@ Chromium).
 2. On the laptop: `npm start`. Note the `Players (LAN)` address.
 3. Allow inbound connections to port 3000 if the OS asks (Windows Defender Firewall → "Allow access"; Linux: `sudo ufw allow 3000/tcp`).
 4. Open `http://localhost:3000/host`. The QR code uses the LAN address by itself. Is it the wrong network? Click **🔧 Other address**: it lists all addresses of the laptop. Or start with `PUBLIC_URL=http://192.168.1.20:3000 npm start`.
-5. Plain `http` on a local network means that the page cannot keep the phone awake. Ask players to switch **Auto-lock** off during the game. A phone that fell asleep comes back by itself and keeps its seat.
+5. Plain `http` on a local network means that the page cannot keep the phone awake. Ask players to switch **Auto-lock** off during the game. A phone that fell asleep comes back by itself, about three seconds after you unlock it, and keeps its seat.
 
 ### Option B – Tunnel from your laptop
 
@@ -139,7 +139,8 @@ Open a room on **one** big screen only. Reloading that page is fine: it comes ba
 | `No room "ABCD"` on a phone | A wrong code, or the server was started again (rooms live in memory). Open `/host` for a new room and scan again. |
 | The QR code shows `localhost` or a wrong address | Start with `PUBLIC_URL=…`, or use **🔧 Other address** in the lobby. |
 | Phones cannot reach the laptop | The network keeps devices apart: use a hotspot or option B. Or a firewall blocks port 3000. |
-| "Reconnecting…" on a phone | A weak network. The phone keeps trying and keeps its seat. |
+| "Reconnecting…" on a phone | A weak network, or the server is gone. The phone keeps trying and keeps its seat. It notices a dead connection by itself: every 8 seconds it asks the server for an answer. Is it on every phone? Then look at the laptop and its Wi‑Fi. |
+| A phone suddenly shows the form to join, with "The host removed you from the room" | Somebody clicked on ✕ at that name in the lobby. Tap **Join game** again: that is a new player. |
 | It works on the laptop, but the phones never get past the first page on the public site | The proxy does not let WebSockets through (see the nginx example). Cloudflare, Caddy, Render and Fly do. |
 | The game is gone in the middle of a lesson | The process was started again, or a free server fell asleep. Use a plan that is always on. |
 | `/host` asks for a key | `HOST_KEY` is set. Open `/host?key=<your key>`. |

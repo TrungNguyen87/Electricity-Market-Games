@@ -68,7 +68,7 @@ All guides, for the host and for the players of every level: **[docs/tutorials/R
 | `npm start` | runs the server (big screen at `/host`, players at `/` or `/join/ABCD`) |
 | `npm run start:public` | the same, with a public address (Cloudflare tunnel) |
 | `npm run dev` | the same as `npm start`, and starts again when a file changes |
-| `npm test` | all tests, 18 files, about half a minute. `npm test -- level2` runs only the files with this in their name |
+| `npm test` | all tests, 20 files, about half a minute. `npm test -- level2` runs only the files with this in their name |
 | `npm run play` | plays a complete game in real browsers: a big screen and six phones, every action is a real tap (2 minutes) |
 | `npm run shoot` | a picture of every screen, and a list of what does not fit |
 | `npm run guide` | makes the pictures of the guides and of this page again |
