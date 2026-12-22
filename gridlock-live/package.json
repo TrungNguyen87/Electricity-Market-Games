@@ -12,6 +12,7 @@
     "start:public": "node start-public.mjs",
     "dev": "node --watch server/server.js",
     "test": "node test/run-all.js",
+    "play": "node test/visual/play.mjs",
     "shoot": "node test/visual/shoot.mjs",
     "record": "node test/video/record.mjs"
   },

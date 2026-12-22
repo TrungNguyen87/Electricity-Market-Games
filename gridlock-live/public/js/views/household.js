@@ -56,6 +56,7 @@
       soc: plan.soc,
       over: [0, 1, 2, 3].map((s) => !!me.fuseTrip && me.fuseTrip.slot === s), // too much at once in this part of the day: the fuse tripped
       sun: stacks.map((st) => !!(st && st.solar && st.solar.acc > 0)),
+      left: pub.market.renew.map((n, s) => n - pub.market.demand[s]), // sun and wind that nobody uses yet: 0 = full, the next brick needs gas
       paused: !!pub.paused,
       locked: !!me.locked,
       tripped: !!me.fuseTrip,
@@ -70,7 +71,9 @@
     const g = m.grid[s];
     let t = `${SLOT_NAME[s]}: ` + (g === 0 ? 'no bricks from the street' : `${g} ${plural(g, 'brick', 'bricks')} from the street at ${eur(m.price[s])}${m.flag === s ? ` + ${eur(m.fee)} for the flag` : ''}`);
     if (m.tripped) return 'Fuse tripped: power is off. Reset the main switch to restore your previous plan.';
-    return t;
+    if (m.left[s] > 0) return `${t}. Room for ${m.left[s]} more cheap ${plural(m.left[s], 'brick', 'bricks')}.`;
+    if (m.left[s] === 0) return `${t}. Full: one more brick makes it ${eur(GL.COST.gas)} for everybody!`;
+    return `${t}. ${m.price[s] > GL.COST.gas ? 'Not enough gas is ready, so power has to be imported.' : 'Sun and wind are used up, so gas sets the price.'}`;
   }
 
   // ───────────────────────────── slot tabs ─────────────────────────────
@@ -87,16 +90,22 @@
     else if (m.bat[s] < 0) bits.push('<span class="lb bat">🔋<b>↑</b></span>');
     return `<span class="ht-loads" aria-hidden="true">${bits.join('') || '<span class="lb none">·</span>'}</span>`;
   }
+  /** How many cheap places are left in this part of the day? It is a race: when it is full, the next brick needs gas. */
+  function placesLeft(m, s) {
+    const n = m.left[s];
+    return n > 0 ? ['free', `${n} left`, `${n} cheap ${plural(n, 'brick', 'bricks')} left`] : n === 0 ? ['full', 'full', `full: one more brick makes it ${eur(GL.COST.gas)}`] : m.price[s] > GL.COST.gas ? ['gas', 'import', 'not enough gas, so power is imported'] : ['gas', 'gas', 'gas sets the price'];
+  }
   function tab(m, s) {
     const sel = s === m.slot;
     const sk = A().slotSky(s);
     const g = m.grid[s];
     const over = m.over[s];
-    const label = `${SLOT_NAME[s]}, price ${eur(m.price[s])}, ${g} of ${m.fuse} bricks${over ? ', fuse tripped' : ''}${m.flag === s ? `, red flag: ${eur(m.fee)} extra per brick` : ''}${m.sun[s] ? ', sun power on the street' : ''}`;
+    const [kind, word, long] = placesLeft(m, s);
+    const label = `${SLOT_NAME[s]}, price ${eur(m.price[s])}, ${long}, ${g} of ${m.fuse} bricks${over ? ', fuse tripped' : ''}${m.flag === s ? `, red flag: ${eur(m.fee)} extra per brick` : ''}${m.sun[s] ? ', sun power on the street' : ''}`;
     return `<button type="button" role="tab" id="house-tab-${s}" aria-selected="${sel}" aria-controls="house-panel" tabindex="${sel ? 0 : -1}" class="house-tab sk-${s}${sel ? ' is-sel' : ''}${over ? ' is-over' : ''}" data-key="tab${s}" data-act="house:slot" data-slot="${s}" aria-label="${esc(label)}">
       <svg class="ht-art" viewBox="194 0 66 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gl-sky-${s}" width="300" height="60"/></svg>
       <span class="ht-name"><svg class="ht-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${sk.ic}"/></svg><b>${SLOT_NAME[s]}</b></span>
-      <span class="ht-chip">${ui.priceChip(m.price[s])}</span>
+      <span class="ht-chip">${ui.priceChip(m.price[s])}<i class="ht-room is-${kind}">${word}</i></span>
       ${pipsHtml(g, over)}
       ${loadsHtml(m, s)}
       ${over ? '<i class="ht-warn" aria-hidden="true">!</i>' : ''}
@@ -486,11 +495,23 @@
       icon: '<svg viewBox="0 0 40 32" aria-hidden="true" focusable="false"><rect x="12" y="6" width="16" height="24" rx="3.5" fill="#fff" stroke="#17306a" stroke-width="2.2"/><rect x="16.5" y="2.5" width="7" height="4" rx="1.2" fill="#17306a"/><rect x="15" y="20" width="10" height="7" rx="1.5" fill="#36c84a"/><rect x="15" y="11" width="10" height="7" rx="1.5" fill="#36c84a"/></svg>' },
   ];
 
+  /** A part of the day that looks cheaper than where the car or the laundry is now, but that is full. Without a word about it the HEMS looks stupid. */
+  function fullAndCheaper(m) {
+    if (m.me.hems.strategy === 'battery') return null;
+    const cost = (s) => m.price[s] + (m.flag === s ? m.fee : 0);
+    const mine = Math.max(...[...m.ev, m.sched.laundry].filter((s) => s !== null).map(cost));
+    const cheaper = [0, 1, 2, 3].filter((s) => cost(s) < mine && m.left[s] === 0).sort((a, b) => cost(a) - cost(b));
+    return cheaper.length ? cheaper[0] : null;
+  }
   /** Every home has the same HEMS, so everybody likes the same hour. */
   function herdHtml(m) {
     const { on, total } = m.pub.hems;
-    if (on < 3) return '';
-    return `<div class="house-herd" role="note" data-key="herd">${robot('rb-m')}<p>${on} of ${total} homes let their HEMS choose. They all like the same cheap hour, so it gets more expensive when they arrive!</p></div>`;
+    const s = m.me.hems.on ? fullAndCheaper(m) : null;
+    if (s === null && on < 3) return '';
+    const others = on >= 3 ? ` ${on} of ${total} homes let their HEMS choose, and they all like the same cheap hour.` : '';
+    const text = s !== null ? `<b>Why not the ${SLOT_NAME[s]} at ${eur(m.price[s])}?</b> It is full: one more brick there makes it ${eur(GL.COST.gas)}.${others}`
+      : `${on} of ${total} homes let their HEMS choose. They all like the same cheap hour, so it gets more expensive when they arrive!`;
+    return `<div class="house-herd" role="note" data-key="herd">${robot('rb-m')}<p>${text}</p></div>`;
   }
 
   function hemsHtml(m) {

@@ -40,7 +40,7 @@
       toyText: 'Night, Morning, Afternoon, Evening. The last brick that is needed sets the price for everybody.',
       HOUSEHOLD: {
         goal: 'Pay as little as possible for your power.',
-        steps: ['Move your car, your laundry and your battery to the cheap parts of the day (green ▼).', 'Never use more than 3 bricks at once, or your fuse trips. A red flag 🚩 makes a part of the day €20 per brick more expensive.', 'Day 2 has other weather. Then your HEMS can help you: your Home Energy Management System.'],
+        steps: ['Move your car, your laundry and your battery to the cheap parts of the day (green ▼), before those are full.', 'Never use more than 3 bricks at once, or your fuse trips. A red flag 🚩 makes a part of the day €20 per brick more expensive.', 'Day 2 has other weather. Then your HEMS can help you: your Home Energy Management System.'],
         points: 'Points: how much you save compared with the old evening habit.',
       },
       PRODUCER: {
@@ -113,6 +113,8 @@
 
   // ── Money (BANK in server/rules.js): everybody starts with the same, and the richest player wins ──
   GL.MONEY = { start: 1000, perPoint: 5 };
+  // What a brick costs, from cheap to expensive (Level 1). Every price that somebody pays comes from the server.
+  GL.COST = { solar: 0, wind: 10, gas: 90, import: 100 };
 
   // ── Who works against you? Every level has its own conflict: one line on the briefing ──
   const offers = 'Everybody on your side of the cable. The cheapest offers win, but they get exactly what they asked. How low do you go?';
@@ -200,7 +202,7 @@
   // ── Spark, the coach on the phone: GL.COACH[level][role][phase]. Levels 2 to 4 explain every step in the view itself. ──
   GL.COACH = {
     1: {
-      HOUSEHOLD: { PLAN: ['Pick a part of the day. Then tap the car, the washing machine or the battery switch. Green ▼ is cheap!', 'New weather! Yesterday’s plan is still in place. Change it, or let your HEMS do it.'] },
+      HOUSEHOLD: { PLAN: ['Pick a part of the day. Then tap the car, the washing machine or the battery switch. Green ▼ is cheap, until it is full!', 'New weather! Yesterday’s plan is still in place. Change it, or let your HEMS do it.'] },
       PRODUCER: { PLAN: ['Pull the gas lever where the town still needs gas. Too little means expensive imports, too much is wasted.', 'New weather, other needs. Look at all four parts of the day again.'] },
       GUARDIAN: { PLAN: ['Plant your flag on the busiest part of the day. Power costs €20 per brick more there, so people move away.', 'Today every home has a HEMS, a computer that plans its power. They all like the same cheap hour. Watch out!'] },
     },
@@ -225,8 +227,8 @@
     1: {
       BRIEF: { title: 'Level 1 · The Sunny Bargain', say: ['Every day, everybody plans the next day. Homes choose when they use power. Producers decide how much gas stands ready. The Guardian makes the busiest part of the day more expensive.', 'The last brick that is needed sets the price for everybody.'], ask: 'Which part of a sunny day will be cheapest?', tip: 'Start when everybody has read the card on the phone. Day 1 is by hand. On day 2 the HEMS arrives, the Home Energy Management System.' },
       PLAN: [
-        { title: 'Day 1: sunny, plan by hand', say: ['Look at the prices above the buckets. They move while people change their plans.', 'In the last 12 seconds nobody can make power more expensive any more.'], ask: 'What happens to the price when EVERYBODY goes to the afternoon?', tip: 'Point at a bucket when the price jumps and ask who did that. Time is up? You close the market with the big button.' },
-        { title: 'Day 2: grey and windy, with HEMS', say: ['Other weather! Yesterday’s clever plan is still in place, and today it is expensive.', 'Every home may switch on its HEMS now: the Home Energy Management System. It keeps looking for the cheapest plan.'], ask: 'Every HEMS wants the cheapest hour. Is that a problem?', tip: 'Watch the HEMS messages in the news on the right: the homes move one by one, and stop when moving is no longer worth it.' },
+        { title: 'Day 1: sunny, plan by hand', say: ['Look at the prices under the buckets. Sun and wind used up? Then a bucket is full, and one more brick costs everybody €90.', 'In the last 12 seconds nobody can make power more expensive any more.'], ask: 'What happens to the price when EVERYBODY goes to the afternoon?', tip: 'Point at a bucket when the price jumps and ask who did that. Time is up? You close the market with the big button.' },
+        { title: 'Day 2: grey and windy, with HEMS', say: ['Other weather! Yesterday’s clever plan is still in place, and today it is expensive.', 'Every home may switch on its HEMS now: the Home Energy Management System. It keeps looking for the cheapest plan.'], ask: 'Every HEMS wants the cheapest hour. Is that a problem?', tip: 'Watch the HEMS messages in the news on the right: the homes move one by one. A HEMS stays away from a bucket that is full, also when that bucket looks cheaper.' },
       ],
       CLEARING: [
         { title: 'Day 1 is sold', say: ['From cheap to expensive: sun, wind, gas, import. The last brick sets the price for all bricks.'], ask: 'Who made gas in the evening? Who paid the gas price? Is that the same person?', tip: 'Ask a home that saved a lot what it did. Then go on to day 2.' },

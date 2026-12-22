@@ -1,6 +1,5 @@
-// GridLock Live - visual QA harness: reusable helpers (contract section 5).
-// Used by shoot.mjs and importable from your own scripts / --hook files:
-//     import * as H from './lib.mjs';           // (or '../lib.mjs' from test/visual/hooks/)
+// GridLock Live - helpers to drive the game in a real browser. Used by play.mjs, shoot.mjs and the video tool (test/video).
+//     import * as H from './lib.mjs';
 //
 // Everything here is "forgiving": every UI interaction has a protocol fallback (GL.hostApp.send / GL.player.send, then a raw
 // WebSocket) and nothing throws just because a view is still a stub. Nothing here edits the app.
@@ -19,13 +18,13 @@ export const T0 = Date.now();
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const ROLES = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
-export const PHASES = ['LOBBY', 'BRIEF', 'PLAN', 'CLEARING', 'INTRADAY', 'GOPACS', 'LIVE', 'RESULTS', 'FINAL'];
+export const PHASES = ['LOBBY', 'BRIEF', 'PLAN', 'CLEARING', 'LIVE', 'TRADE', 'CABLE', 'HUNT', 'RESULTS', 'FINAL'];
 // Mirror of server/engine.js LEVEL_PHASES, only used for planning/validation. The running game's own pub.phases always wins.
 export const LEVEL_PHASES = {
-  1: ['BRIEF', 'PLAN', 'CLEARING', 'RESULTS'],
-  2: ['BRIEF', 'PLAN', 'CLEARING', 'LIVE', 'RESULTS'],
-  3: ['BRIEF', 'PLAN', 'CLEARING', 'INTRADAY', 'LIVE', 'RESULTS'],
-  4: ['BRIEF', 'PLAN', 'CLEARING', 'INTRADAY', 'GOPACS', 'LIVE', 'RESULTS'],
+  1: ['BRIEF', 'PLAN', 'CLEARING', 'PLAN', 'CLEARING', 'RESULTS'],
+  2: ['BRIEF', 'LIVE', 'RESULTS'],
+  3: ['BRIEF', 'TRADE', 'RESULTS'],
+  4: ['BRIEF', 'CABLE', 'RESULTS'],
 };
 export async function refreshLevelPhases() {
   try {

@@ -1,35 +1,44 @@
-# GridLock Live — Visual Micro-Clips & Live Role Demo Guide
+# GridLock Live: show it, do not explain it
 
-> **Why we redesigned video guidance:** Feedback showed that long narrated videos felt abstract and hard to follow, whereas **learning by tapping + short visual guides** worked much better.
-> **New Rule:** *Show, don't lecture.* Use the built-in **🎭 Demo Roles** simulator on the host screen before Level 1, and keep any video clip **under 45 seconds** with big on-screen callouts and silent-friendly captions.
+**What we learned:** long videos with a voice were hard to follow. Tapping yourself, plus short visual help, worked much better.
+So the rule is: **show, do not lecture.** Show a phone on the big screen for half a minute, and then let the class play.
 
----
-
-## Option A (Recommended): Use `🎭 Demo Roles` Live on the Host Screen
-Instead of playing a long video before the game starts:
-1. Open the Host Lobby (`http://localhost:3000/host`).
-2. Click **`🎭 Demo Roles`** (top-right or Setup & Timings).
-3. In 30 seconds per role, click live in front of the room:
-   - **🏠 Household tab:** Tap `☀️ Afternoon`, move **🚗 EV**, trip the fuse (`4/3` → rooms go dark + **⚡ ZAP!**), then flip **🔋 Discharge** on `🌆 Evening` to watch the bill bar drop.
-   - **⚡ Producer tab:** Pull the **🔥 Gas Lever** down to trigger `🚢 Import €100`, then pull it up to `✔ Covered`.
-   - **🛡️ Guardian tab:** Click `⛈️ Storm Cloud (−2)` to drop the needle into **🔴 Blackout Zone**, then click `🚀 Upward (+1)` to restore **50.00 Hz**.
+> The recorded videos (`npm run record`, scenes in `gridlock-live/test/video/scenes/`) show the game **before** the redesign of December 2026.
+> Do not use them with the new game. Nothing is lost for a class: everything below works without a video.
 
 ---
 
-## Option B: 4 Ultra-Short Visual Micro-Clips (< 45 s each)
-If recording or embedding short helper clips, use these **4 silent-friendly, annotation-first micro-clips** instead of 10 long lectures:
+## The best way: "🎭 Show a phone" on the big screen
 
-| Clip | Target Length | Focus (1 Action = 1 Result) | On-Screen Callout Text |
+The button is in the top bar of the big screen, in every level. It opens a real phone with a practice game behind it. Nobody in the real game
+notices it, and the clock stands still while it is open.
+
+1. Click **🎭 Show a phone**.
+2. Pick a role (home, producer, Guardian) and a level.
+3. Tap through one round while you say aloud what you do. Half a minute per role is enough.
+
+| Role | Show this in Level 1 | What the class sees |
+|---|---|---|
+| 🏠 Home | Tap **Afternoon**, then the **car** and the **washing machine** | The price per part of the day, "3 left" or "full", and your own bill going down |
+| 🏠 Home | Put too much in one part of the day | The fuse trips, the lights go out at home, and you reset the main switch |
+| 🏭 Producer | Pull the **gas lever** too high, then too low | Gas that nobody needs costs money; too little gas means expensive import |
+| 🛡️ Guardian | Plant the **flag** on the busiest part | That part gets €20 more expensive per brick, and homes start to move |
+
+Every student also has help on the phone itself: the **?** at the top shows the goal, a small exercise to try, the money rules, and who does what.
+
+## If you still want to record a clip
+
+Keep it under 45 seconds, one action and one result per clip, and readable without sound.
+
+| Clip | Length | Show | Words on the screen |
 |---|---|---|---|
-| **Clip 1 · Household (35 s)** | 35 s | Tap `☀️ Afternoon` → move `🚗 EV` + `🧺 Laundry` → hit `4/3` blackout → fix to `3/3` + `🔋 Discharge` Evening | `1. Tap cheap slot` · `2. Don't overload 3/3 fuse!` · `3. Tap ✓ I'm done` |
-| **Clip 2 · Producer (30 s)** | 30 s | Spot `⚠ needs +2` → pull Gas Lever up → remove red `€100` import → trim excess `−€20` standby | `No red imports = ⭐` · `No idle gas = ⭐⭐` |
-| **Clip 3 · Guardian (35 s)** | 35 s | Level 1: switch role or plant flag · Level 2+: wait 3s → tap `UPWARD RESERVE` before `49.60 Hz` blackout | `L1: Forecast or Switch` · `L2+: Save 50.00 Hz!` |
-| **Clip 4 · Bazaar & Cable (40 s)** | 40 s | Level 3: buy cheapest `◆` brick to heal crack · Level 4: East soak + West inject = `🤝 Pair!` | `Fix cracks < €110` · `Cable needs 1 East + 1 West` |
+| Home | 35 s | Afternoon → car and laundry → "full" → battery in the evening | `Cheap, until it is full` · `Never more than 3 bricks` |
+| Producer | 30 s | The town needs gas → lever up → sold; one too many → idle | `Sold +€20` · `Idle −€20` |
+| Guardian | 30 s | Busiest part → flag → the crowd moves → flag moves too | `Follow the crowd` |
+| Secret card | 40 s | Choose "Play dirty" → use the trick → the hunt → caught | `One cheat gets rich` · `Too many: lights out` |
 
----
-
-## Production Checklist for Recording New Micro-Clips
-1. **Phone-first framing:** Record a `390×844` phone screen side-by-side with the host tower/seesaw (or use `🎭 Demo Roles` directly).
-2. **Big tap rings:** Highlight every tap with a glowing circle and show the immediate coin/bill/meter reaction.
-3. **Zero jargon in-play:** Use game words only (*bricks, fuse, seesaw, Fix-It Bazaar, cable bounty*).
-4. **Silent-friendly:** Big 3-word captions (`"Fuse tripped! 4/3"`, `"Price dropped €90 → €0"`) so it works even with muted projector speakers.
+Checklist:
+1. Phone and big screen next to each other, so that everybody sees what one tap does.
+2. Make every tap visible.
+3. Use the words of the game (bricks, fuse, flag, promise, gate, cable), and no market terms. Those come after the level, behind the curtain.
+4. Use the real game, with the texts of this moment: `npm run play` shows how a script can tap through a complete game.

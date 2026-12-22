@@ -50,7 +50,7 @@ if (args.includes('--list') || !list.length) {
   process.exit(list.length ? 0 : 1);
 }
 
-const server = await startServer();
+const server = await startServer({ PUBLIC_URL: 'http://192.168.1.20:3000' }); // the address on the big screen looks like the one in a classroom
 const browser = await launchBrowser();
 const problems = [];
 let done = 0;

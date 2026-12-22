@@ -24,7 +24,8 @@ await check('Level 1', () => {
   says(L(1, 'HOUSEHOLD'), `more than ${FUSE_MAX} bricks`, `€${FLAG_FEE} per brick`);
   says(L(1, 'PRODUCER'), `earns you €${COST.gas - GAS_FUEL} or more`, `nobody needs costs you €${STANDBY}`, `import for €${COST.import}`);
   says(L(1, 'GUARDIAN'), `€${FLAG_FEE} extra`);
-  says(S(1), `last ${QUIET_MS / 1000} seconds`);
+  assert.deepEqual({ ...GL.COST }, { solar: COST.solar, wind: COST.wind, gas: COST.gas, import: COST.import });
+  says(S(1), `last ${QUIET_MS / 1000} seconds`, `one more brick costs everybody €${COST.gas}`);
 });
 await check('Level 2', () => {
   says(L(2, 'PRODUCER'), `€${L2.gas} per brick`, `€${L2.prices.short[0]}, or €${L2.prices.short.at(-1)}`);

@@ -23,6 +23,9 @@
 .house-tab .ht-ic { width: 20px; height: 20px; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
 .house-tab .ht-chip .chip { white-space: nowrap; font-size: .875rem; padding: 1px 5px; gap: 2px; background: rgba(8, 12, 28, .86); border-color: rgba(255, 255, 255, .35); }
 .house-tab .ht-chip .chip.p-low { color: #7dffb0; } .house-tab .ht-chip .chip.p-mid { color: #ffd666; } .house-tab .ht-chip .chip.p-high { color: #ff9aa0; }
+.house-tab .ht-chip { display: flex; flex-direction: column; align-items: center; }
+.house-tab .ht-room { margin-top: 2px; padding: 0 6px; border-radius: 6px; font-style: normal; font-size: .875rem; line-height: 1.2; font-weight: 900; white-space: nowrap; color: #d9ffe8; background: rgba(8, 12, 28, .6); }
+.house-tab .ht-room.is-full { color: #2b1c00; background: #ffcf3f; } .house-tab .ht-room.is-gas { color: #ffc27a; }
 .house-tab .ht-pips { display: inline-flex; gap: 3px; padding: 3px 4px; border-radius: 6px; background: rgba(8, 12, 28, .6); }
 .house-tab .ht-pips i { width: 12px; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .2); border: 1px solid rgba(0, 0, 0, .45); }
 .house-tab .ht-pips.ok i.on { background: #35d07f; } .house-tab .ht-pips.warn i.on { background: #ffc83d; } .house-tab .ht-pips.bad i.on { background: #ff4d4d; }
@@ -39,7 +42,7 @@
 @media (max-width: 359px) { .house-tab .ht-ic { display: block; } .house-tab .ht-name b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .house-tab .ht-ic { width: 26px; height: 26px; } }
 
 /* ---------- 2. summary strip (aria-live) ---------------------------------------------------------------------- */
-.house-sum { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); min-height: 40px; }
+.house-sum { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); min-height: 52px; }
 .house-sum .hsm-bricks { display: inline-flex; align-items: flex-end; gap: 1px; min-height: 20px; }
 .house-sum .hsm-t { font-size: .95rem; font-weight: 800; line-height: 1.25; flex: 1 1 14ch; min-width: 0; }
 .house-sum.is-bad { border-color: var(--red); background: var(--panel); box-shadow: 0 0 0 2px rgba(255, 90, 95, .35); }

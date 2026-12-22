@@ -2,7 +2,7 @@
 // A complete game in real browsers: one big screen and six phones on a real server. The phones join with the form, and every action is a
 // real tap on a real button that has to be visible, enabled and not covered. The host really presses the big button.
 //
-//   npm run play                     the whole game (about three minutes), pictures of every phase in test/visual/out/play
+//   npm run play                     the whole game (about two minutes), pictures of every phase in test/visual/out/play
 //   npm run play -- --level 3        only Level 3 (less than a minute)      --pictures no     without pictures      --out DIR
 //
 // It fails on: a page error, a console error, a button that cannot be tapped, a phase that never comes, a server error.

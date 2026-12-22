@@ -1,5 +1,10 @@
 # Tutorial video director
 
+> **The scenes in `scenes/` show the game as it was before the redesign of December 2026** (Levels 2, 3 and 4 were completely different, and
+> there were no secret cards). The tool itself still works; a new video needs new scenes. Start with `scenes/_template.mjs`, and look at
+> `test/visual/play.mjs` for the buttons of the new game. For a class, "🎭 Show a phone" on the big screen and the tutorials in
+> `docs/tutorials/` do the same job.
+
 Records the six captioned tutorial videos of GridLock Live (`docs/videos/`). It plays the **real game**: a real server, real
 Chromium pages and a few hidden WebSocket players, filmed as one 1920x1080 "stage" page. There is no text-to-speech on the build
 machine, so every video carries **burned-in captions**; an `.srt` per video and `docs/videos/narration.md` (one spoken sentence or

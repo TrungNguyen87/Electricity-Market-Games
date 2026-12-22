@@ -19,7 +19,7 @@
 
   const TECHS = ['solar', 'wind', 'gas'];
   const TECH_ICON = { solar: 'sun', wind: 'turbine', gas: 'flame' };
-  const PRICE = { solar: 0, wind: 10, gas: 90, import: 100 }; // only for the price list; every real price comes from pub.market
+  const PRICE = GL.COST; // for the price list and for "what would one more brick cost"; every real price comes from pub.market
   const HOLD = { solar: 'var(--brick-solar)', wind: 'var(--brick-wind)', gas: 'var(--brick-gas)' };
   const T = { solar: 250, wind: 1300, gas: 2350, import: 3350, land: 4850 }; // the pouring, in ms after the market closed
 
@@ -133,7 +133,10 @@
     const mg = marginal(st);
     const peak = clearing && landed && p === Math.max(...price) && p > Math.min(...price);
     const short = st.import || gasNeed[s];
-    const cover = !landed ? '&nbsp;' : st.import && final ? `🚢 ${st.import}<span class="hb-cov-t"> imported</span>` : short ? `⚠ +${short}<span class="hb-cov-t"> gas needed</span>` : '✔<span class="hb-cov-t"> covered</span>';
+    // while people plan: how many cheap places are left? The phones use the same words
+    const room = st.solar.off + st.wind.off - demand[s];
+    const places = final || room < 0 ? '' : room ? `${room} cheap left` : `full: next €${PRICE.gas}`;
+    const cover = !landed ? '&nbsp;' : places ? places : st.import && final ? `🚢 ${st.import}<span class="hb-cov-t"> imported</span>` : short ? `⚠ +${short}<span class="hb-cov-t"> gas needed</span>` : '✔<span class="hb-cov-t"> covered</span>';
     return `<div class="hb-col m-${mg}${peak ? ' is-peak' : ''}" ${K('col')}>
       <div class="hb-colhd">${A.icon(['night', 'morning', 'afternoon', 'evening'][s], { size: 28 })}<span>${SLOTS[s]}</span></div>
       <div class="hb-cylwrap" ${K('wrap')}>${peak ? `<span class="hb-crown" ${K('crown')} role="img" aria-label="Most expensive part of the day">👑</span>` : ''}
@@ -142,7 +145,7 @@
           <div class="hb-wl${pour ? ' hb-drops' : ''}" ${K('wl')} style="--wl-y:${line}px;--wl-from:${G.ch - 20}px"><b>${demand[s]}</b></div>
         </div></div>
       <div class="hb-tag k-${mg}${landed && pour ? ' hb-flip' : ''}" ${K('tag')}><div class="hb-tag-price">${landed ? `<b class="hb-eur">${eur(p)}</b><i class="hb-arrow ${GL.priceClass(p)}" aria-hidden="true">${GL.priceArrow(p)}</i>` : '<b class="hb-eur hb-wait" aria-hidden="true">· · ·</b>'}</div></div>
-      <div class="hb-cover ${!landed ? 'is-wait' : st.import && final ? 'is-bad' : short ? 'is-warn' : 'is-ok'}" ${K('cover')}>${cover}</div></div>`;
+      <div class="hb-cover ${!landed ? 'is-wait' : st.import && final ? 'is-bad' : short ? 'is-warn' : places && !room ? 'is-full' : 'is-ok'}" ${K('cover')}>${cover}</div></div>`;
   }
 
   function towers(pub, G, clearing) {
