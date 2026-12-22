@@ -40,7 +40,7 @@
 | Step | When does it go on? |
 |---|---|
 | 1 · The producers choose, the others bet | When everybody has chosen, or after 25 seconds. In the Night there is no clock: press **⏭ Show the choices** when it takes too long |
-| 2 · Help wanted | When the needle is back at 50, or after 20 seconds. In the Night there is no clock: this step waits for the needle, or for you. **Do not press the button before that:** the bricks that are still missing then cost €200 each. Below the button you read how many |
+| 2 · Help wanted | When the needle is back at 50, or after 20 seconds. **Do not press the button before that:** the bricks that are still missing then cost €200 each. Below the button you read how many. In the Night there is no clock. Does the button turn golden? Then the price is at its highest: give the last helpers a moment, and press it |
 | 3 · The bill | Never. It waits for you, so you can talk about it |
 
 Do the producers repair everything themselves? Then nobody has to help, and step 2 is skipped. That often happens in the Night. Then explain the call for help in the Morning, and press **⏸ Pause** for it.

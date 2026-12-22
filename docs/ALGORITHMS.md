@@ -833,6 +833,8 @@ day on which hardly anybody needs gas: then one brick too many is not a disaster
 In a class of 20 or 30 every role wins about as often as you expect from its number. In a small class the only Guardian wins more often than that. In an earlier version the Guardians won 42 to 60% of all games. That is why the borders in Level 1 and the reward in the hunt
 were changed.
 
+**Does good work still count, next to the cards?** Yes. In complete games with 20 players who all do their best, work and cards weigh about the same: the money from work differs by about €200 between players, the money from cards by about €180. (That is the standard deviation.) Do some players do little or nothing? Then work decides: €550 against €210. In 310 simulated games a player who did almost nothing never reached the top five, whatever card they had. So cheating alone is not enough: you also have to understand the market.
+
 ---
 
 # 8 Robots

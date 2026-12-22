@@ -248,6 +248,7 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 | Complete games with a scripted class (sensible, greedy, lazy and clever players) | 21 to 24 minutes with only the page *In real life* after each level, about 40 minutes with all four pages. With joining and talking: 50 to 60 minutes |
 | Every strategy against every other one: producers in Level 2, Guardians, all secret cards | No choice always wins |
 | 2,860 complete games to see which role gets richest | In a class of 20 or 30 every role wins about as often as you expect from its number |
+| Does good work still count, next to the cards? | Yes. When everybody does their best, both weigh about the same. When some players do little, work decides |
 
 ## 4.2 Read as a student, and as a teacher
 
