@@ -30,7 +30,7 @@ const PHONE = [
   { to: 'level-1/home-plan', of: 'L1-day1-busy-home', until: '.house-bat-card', hide: [COACH], marks: ['.house-bill', '.house-tabs', '.house-sum', '.house-stage', '.house-dock', '.house-bat-card'] },
   { to: 'level-1/home-hems', of: 'L1-day2-hems-home', until: '.house-tabs', hide: [COACH], marks: [{ on: '.house-hems .gl-rocker' }, '.hh-chips', '.hh-status', '.house-herd', '.house-tabs', '.cd-bar'] },
   { to: 'level-1/home-bill', of: 'L1-day1-bill-home', until: '.hc-bat', marks: ['.hc-hero', '.hc-rows', '.hc-total'] },
-  { to: 'level-1/producer-plan', of: 'L1-day1-busy-producer', until: '.yd-plaque.wide', hide: [COACH], marks: ['.yd-top', '.yd-tabs', '.yd-status', '.yd-stepper', '[data-act="yard:autofit"]', '.yd-plaque.wide'] },
+  { to: 'level-1/producer-plan', of: 'L1-day1-busy-producer', until: '.yd-plaque.wide', hide: [COACH], marks: ['.yd-top', '.yd-tabs', '.yd-need', '.yd-stepper', '[data-act="yard:autofit"]', '.yd-plaque.wide'] },
   { to: 'level-1/guardian-plan', of: 'L1-day1-busy-guardian', until: '.ds-coach', hide: [COACH], marks: ['.ds-status', '.ds-town', '.ds-coach'] },
 
   { to: 'level-2/producer-choose', of: 'L2-2morning-own-producer', until: LAST_CARD, marks: ['.pt-days', '.lv-clock', '.lv-country', '.lv-promise', '.lv-opts', '.pt-ladder'] },
@@ -46,7 +46,7 @@ const PHONE = [
   { to: 'level-4/helper-result', of: 'L4-1test-chosen-home', until: LAST_CARD, marks: ['.lv-cable', '.lv-verdict', '.lv-rows', '.lv-pairs'] },
   { to: 'level-4/guardian-buy', of: 'L4-1buy-guardian', until: LAST_CARD, marks: ['.lv-cable', '.lv-pairs', '.lv-wheel', '.lv-go', '.lv-shout', '.lv-card:last-child .lv-math'] },
 
-  { to: 'cards-choose', of: 'C2-choose-card', until: '.cd-choose', hide: ['.house-clear'], marks: ['.cd-opt.is-fair', '.cd-opt.is-dirty', '.cd-opt.is-generator', '.cd-danger'] },
+  { to: 'cards-choose', of: 'C4-must-choose', hide: [COACH], marks: ['.cd-opt.is-fair', '.cd-opt.is-dirty', '.cd-opt.is-generator', '.cd-danger'] },
   { to: 'cards-dirty', of: 'C4-dirty', hide: [COACH], marks: ['.cd-act .cd-lead', '.cd-use', '.cd-last', '.cd-swap', '.cd-bar'] },
   { to: 'cards-lights-out', of: 'C5-lights-out-home', dark: 'C4-dirty', marks: [] },
   { to: 'cards-hunt-home', of: 'C6-hunt-home', until: LAST_CARD, marks: ['.pt-bar', '.cd-tips', '.cd-whos'] },
@@ -100,6 +100,7 @@ async function shootPhone(page, job, state) {
     const style = document.getElementById('guide-hide') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'guide-hide' }));
     style.textContent = `${list.join(',')}{display:none!important}`;
   }, ['.gl-fx-layer', '.house-finger', ...(job.dark ? [] : ['.cd-dark']), ...(job.hide || [])]);
+  if (job.dark) await page.waitForSelector('.cd-dark', { timeout: 9000 }).then(() => wait(700)); // in Level 1 it waits until the bricks have fallen on the big screen
   const end = !job.until ? 844 : await page.evaluate((sel) => {
     const last = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).pop();
     const bar = document.querySelector('.cd-dock .cd-bar'); // the bar of the secret card is always at the bottom of the phone

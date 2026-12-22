@@ -1,7 +1,7 @@
 // The HEMS (Home Energy Management System) of Level 1. The old one jumped to the hour that looked cheap, with all homes at once, and made it
 // expensive. These tests check the new one against brute force, and check that a whole town comes to rest.
 import { check, assert, S4, total, range, Table } from './kit.js';
-import { bestDay, placeMissing, requiredGain, describeMove } from '../server/hems.js';
+import { bestDay, requiredGain, describeMove } from '../server/hems.js';
 import { householdPlan, fleetFor, clearSlot } from '../server/market.js';
 import { FLAG_FEE, HEMS, NAIVE } from '../server/rules.js';
 import { makeRng } from '../server/random.js';
@@ -78,19 +78,6 @@ await check('when nothing can be saved it changes nothing', () => {
   const again = bestDay({ others, fleet, sched: first.sched });
   assert.equal(again.bill, again.now);
   assert.deepEqual(again.sched, first.sched);
-});
-await check('a car or laundry that was not placed always gets a safe spot', () => {
-  const rng = makeRng(8);
-  for (let i = 0; i < 300; i++) {
-    const full = randomPlan(rng);
-    const sched = { ev: full.ev.map((x) => (rng() < 0.6 ? null : x)), laundry: rng() < 0.6 ? null : full.laundry, bat: full.bat };
-    if (!safe(sched)) continue; // the game never accepts such a plan
-    const r = placeMissing({ others: range(4).map(() => rng.int(0, 30)), fleet: fleetFor(10, i % 2), sched });
-    assert.ok(r, JSON.stringify(sched));
-    assert.ok(safe({ ...sched, ...r }));
-    sched.ev.forEach((x, k) => x !== null && assert.equal(r.ev[k], x, 'what was placed stays'));
-    if (sched.laundry !== null) assert.equal(r.laundry, sched.laundry);
-  }
 });
 await check('it says in plain words what it did', () => {
   assert.equal(describeMove({ ...NAIVE, bat: [0, 0, 0, 0] }, { ev: [2, 0], laundry: 1, bat: [0, 0, 0, -1] }), 'Car to Night and Afternoon, laundry to Morning, battery used in the Evening');

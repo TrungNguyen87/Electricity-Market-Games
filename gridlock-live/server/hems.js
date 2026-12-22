@@ -8,8 +8,8 @@ import { HEMS, FLAG_FEE, FUSE_MAX, SLOT_NAMES } from './rules.js';
 
 export const STRATEGIES = ['bill', 'battery']; // what players can choose; robot homes use 'loads' (car and laundry, no smart battery)
 
-/** One number for the two charging moments, in any order; null = the car is not (completely) placed. */
-const carOf = ([a, b]) => (a === null || b === null ? null : 4 * Math.min(a, b) + Math.max(a, b));
+/** One number for the two charging moments, in any order. */
+const carOf = ([a, b]) => 4 * Math.min(a, b) + Math.max(a, b);
 
 // Every safe day of one home: two moments for the car, one for the laundry, and the battery. 1,775 plans, so trying them all is quick.
 const ALL_PLANS = (() => {
@@ -24,8 +24,6 @@ const ALL_PLANS = (() => {
   }
   return list;
 })();
-
-const hasGap = (sched) => sched.ev.some((x) => x === null) || sched.laundry === null;
 
 /**
  * What 0, 1, 2 or 3 own bricks cost in every part of the day when the others use `others`, at the price that those bricks themselves cause:
@@ -47,25 +45,21 @@ const costOf = (grid, t) => t[0][grid[0]] + t[1][grid[1]] + t[2][grid[2]] + t[3]
  * The cheapest safe day for one home, given what everybody else uses.
  *   others   bricks used by all other homes per part of the day
  *   fleet    fleetFor(homes)
- *   sched    the home's current plan {ev, laundry, bat}; null = not placed yet
+ *   sched    the home's current plan {ev, laundry, bat}
  *   strategy 'bill' = move everything, 'battery' = keep the car and the laundry where the player put them, 'loads' = never touch the battery
  *   flag     part of the day with the Guardian's flag (or null): every brick costs FLAG_FEE extra there
  * Ties: lowest bill -> lowest bill for the neighbours -> fewest changes -> fewest battery moves.
- * Returns { sched, grid, bill, now } where `now` is the bill of the current plan (Infinity while something is not placed).
+ * Returns { sched, grid, bill, now } where `now` is the bill of the current plan.
  */
 export function bestDay({ others, fleet, sched, strategy = 'bill', flag = null }) {
   const cur = { ev: sched.ev.slice(), laundry: sched.laundry, bat: normBat(sched.bat) };
   const car = carOf(cur.ev);
-  const fixed = strategy === 'battery' ? cur.ev.filter((x) => x !== null) : [];
   const { mine, town } = priceTable(others, fleet, flag);
-  const now = hasGap(cur) ? Infinity : costOf(householdPlan(cur).grid, mine);
+  const now = costOf(householdPlan(cur).grid, mine);
   let best = null;
   for (const p of ALL_PLANS) {
     if (strategy === 'loads' && p.moves) continue;
-    if (strategy === 'battery') {
-      if (cur.laundry !== null && p.laundry !== cur.laundry) continue;
-      if (fixed.length === 2 ? p.car !== car : fixed.length === 1 && !p.ev.includes(fixed[0])) continue;
-    }
+    if (strategy === 'battery' && (p.car !== car || p.laundry !== cur.laundry)) continue;
     const bill = costOf(p.grid, mine);
     if (best && bill > best.key[0]) continue;
     const changes = (p.car === car ? 0 : 1) + (p.laundry === cur.laundry ? 0 : 1);
@@ -74,31 +68,6 @@ export function bestDay({ others, fleet, sched, strategy = 'bill', flag = null }
   }
   const p = best.p;
   return { sched: { ev: p.car === car ? cur.ev : p.ev.slice(), laundry: p.laundry, bat: p.bat.slice() }, grid: p.grid.slice(), bill: best.key[0], now };
-}
-
-/** Planning time is over: give every load that was not placed the cheapest safe part of the day; the rest of the plan stays. */
-export function placeMissing({ others, fleet, sched, flag = null }) {
-  const { mine } = priceTable(others, fleet, flag);
-  let best = null;
-  const tryAll = (ev, i) => {
-    if (i < 2) {
-      if (ev[i] !== null) return tryAll(ev, i + 1);
-      for (const s of SLOTS4) {
-        const next = ev.slice();
-        next[i] = s;
-        tryAll(next, i + 1);
-      }
-      return;
-    }
-    for (const laundry of sched.laundry === null ? SLOTS4 : [sched.laundry]) {
-      const plan = householdPlan({ ev, laundry, bat: sched.bat });
-      if (plan.shed.some(Boolean) || plan.blocked.some(Boolean)) continue;
-      const bill = costOf(plan.grid, mine);
-      if (!best || bill < best.bill) best = { bill, ev, laundry };
-    }
-  };
-  tryAll(sched.ev.slice(), 0);
-  return best && { ev: best.ev, laundry: best.laundry };
 }
 
 function lower(a, b) {

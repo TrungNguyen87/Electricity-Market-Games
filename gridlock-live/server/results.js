@@ -83,7 +83,7 @@ export function habitOf(homes, priceAt) {
   return { demand, price, bill: sum(grid.map((x, s) => x * price[s])) };
 }
 
-// ───────────── Level 1: L.days = [{ weather, habit, market, homes: Map(id -> {plan, bill, hems, placed}), prod: Map(id -> {idle}), flag }] ─────────────
+// ───────────── Level 1: L.days = [{ weather, habit, market, homes: Map(id -> {plan, bill, hems}), prod: Map(id -> {idle}), flag }] ─────────────
 function level1(L) {
   const out = {};
   const days = L.days;
@@ -100,8 +100,6 @@ function level1(L) {
     const used = mine.map((x) => x.plan.bat.filter((b) => b < 0).length);
     rows.push({ icon: '🔋', text: used.every(Boolean) ? 'Your battery helped on both days' : used.some(Boolean) ? 'Your battery helped on one day' : 'Your battery was never used', value: '' });
     if (h.fuseTrips) rows.push({ icon: '⚡', text: 'Too much at once, power off', value: times(h.fuseTrips), tone: 'bad' });
-    const placed = mine.flatMap((x) => x.placed);
-    if (placed.length) rows.push({ icon: '⏰', text: 'Placed for you when the time was up', value: placed.join(', ') });
     const worst = days.map((d, i) => SLOTS4.map((s) => ({ s, i, eur: mine[i].plan.grid[s] * d.market.price[s] }))).flat().sort((a, b) => b.eur - a.eur)[0];
     const tip = saved >= 85 ? 'Hardly possible to do better!' : !mine[1].hems && mine[1].bill > 100 ? 'New weather, new cheap hours. A HEMS looks at that every day, so you do not have to.'
       : worst.eur >= 90 ? `Your most expensive moment was the ${SLOT_NAMES[worst.s]} of day ${worst.i + 1}: ${euro(worst.eur)}. Use power in another part of the day, or let your battery help there.` : 'Look for the parts of the day with €0, and spread out when everybody goes there.';

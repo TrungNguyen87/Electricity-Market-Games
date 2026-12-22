@@ -30,12 +30,21 @@ await check('four bricks at once: the fuse switches the power off, the change is
   assert.match(t.say(t.homes[0], sched(2, 2, 2)), /Too much at once: your fuse can take 3 bricks/);
   const me = t.me(t.homes[0]);
   assert.deepEqual(me.fuseTrip, { slot: 2, attempt: 4 });
-  assert.deepEqual(me.plan.grid, [0, 0, 0, 0], 'the house is dark');
-  assert.deepEqual(me.sched, { ...SMART, ev: [2, 0], laundry: 1, bat: [0, 0, 0, 0] }, 'but the safe plan is still there');
+  assert.deepEqual(me.sched, { ...SMART, ev: [2, 0], laundry: 1, bat: [0, 0, 0, 0] }, 'the house is dark, but the safe plan is still there');
   assert.match(t.say(t.homes[0], sched(0, 1, 2)), /First switch the power on/);
   assert.equal(t.say(t.homes[0], { t: 'fuse:reset' }), null);
   assert.deepEqual(t.me(t.homes[0]).plan.grid, [2, 2, 2, 1]);
   assert.match(t.say(t.homes[0], { t: 'fuse:reset' }), /already on/);
+});
+await check('a tripped fuse changes nothing for the neighbours: nobody sees room in a bucket that is gone again when the market closes', () => {
+  const t = plan();
+  const before = t.pub().market;
+  assert.match(t.say(t.homes[0], sched(3, 3, 3)), /Too much at once/);
+  assert.deepEqual(t.pub().market.demand, before.demand);
+  const { est } = t.me(t.homes[0]);
+  t.next();
+  assert.deepEqual(t.g.L.days[0].market.demand, before.demand);
+  assert.equal(t.g.L.days[0].homes.get(t.homes[0].id).bill, est, 'the bill is the one of the plan before');
 });
 await check('the last wish of a player counts: the battery does less in another part of the day', () => {
   const t = new Table().start().to('PLAN');
@@ -82,15 +91,14 @@ await check('the HEMS comes on day 2; on day 1 you plan by hand', () => {
   assert.equal(t.say(t.homes[0], sched(3, 0, 3)), null);
   assert.equal(t.me(t.homes[0]).hems.on, false, 'a change by hand takes over');
 });
-await check('a load that was not placed gets the cheapest safe spot when the time is up, and the screen says so', () => {
+await check('a plan is always complete: what a message leaves out stays where it was', () => {
   const t = plan();
-  assert.equal(t.say(t.homes[0], sched(null, 0, null)), null);
-  assert.deepEqual(t.me(t.homes[0]).plan.grid, [2, 1, 1, 1]);
-  t.until(() => t.now >= t.g.deadline).wait(300);
-  const me = t.me(t.homes[0]);
-  assert.ok(me.sched.ev.every((x) => x !== null) && me.sched.laundry !== null);
-  assert.equal(me.autoAllocated.ev.length, 1);
-  assert.equal(total(me.plan.grid), 7);
+  const [p] = t.homes;
+  assert.equal(t.say(p, sched(2, 0, 1)), null);
+  const { sched: was } = t.me(p);
+  assert.equal(t.say(p, { t: 'sched', ev0: null, laundry: null, bat: was.bat }), null);
+  assert.deepEqual(t.me(p).sched, was);
+  assert.equal(total(t.me(p).plan.grid), 7);
 });
 
 console.log('Level 1: the market');

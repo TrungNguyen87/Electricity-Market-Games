@@ -154,7 +154,6 @@
 .house .bub-chip { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 72px; min-height: 44px; padding: 4px 8px; border-radius: 12px; font-size: .84rem; font-weight: 900; color: #fff; background: linear-gradient(#4aa3ff, #2a6bd6); border: 2px solid #17306a; touch-action: manipulation; }
 .house .bub-chip svg { width: 24px; height: 24px; flex: none; }
 .house .bub-chip:active { transform: scale(.96); }
-.house .bub-chip.is-out { background: linear-gradient(#5a6a88, #38445e); border-color: #1c2436; }
 .house .bub-x { position: absolute; top: -14px; right: -14px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #2a3350; color: #fff; font-size: 1rem; font-weight: 900; border: 3px solid #fff; }
 .house .house-finger { position: absolute; transform: translate(-50%, -50%); font-size: 2.1rem; line-height: 1; z-index: 5; pointer-events: none; animation: hs-tap 1.2s ease-in-out infinite; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
 .house .house-paused { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(10, 14, 30, .55); color: #fff; font-size: 1.3rem; font-weight: 900; pointer-events: none; }

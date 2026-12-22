@@ -36,7 +36,7 @@
     const bb = (b.bat || [0, 0, 0, 0]).map((x) => x | 0);
     return ea.length === 2 && ea[0] === eb[0] && ea[1] === eb[1] && a.laundry === b.laundry && ba.every((x, i) => x === bb[i]);
   };
-  const copySched = (s) => ({ ev: (s.ev || [0, 1]).slice(), laundry: s.laundry === null ? null : s.laundry | 0, bat: (s.bat && s.bat.length === 4 ? s.bat : [0, 0, 0, 0]).map((x) => x | 0) });
+  const copySched = (s) => ({ ev: (s.ev || [0, 1]).slice(), laundry: s.laundry | 0, bat: (s.bat && s.bat.length === 4 ? s.bat : [0, 0, 0, 0]).map((x) => x | 0) });
 
   // ───────────────────────────── view model ─────────────────────────────
   function model(ctx) {
@@ -240,7 +240,7 @@
     // two windscreen panes = the car's two charges; each carries the icon of the slot it is plugged in (the pane of the selected slot lights up)
     const pane = (i, d, cx) => {
       const act = m.ev[i] === s;
-      return `<g class="hs-pane${act ? ' act' : ''}"><path d="${d}" class="pn"/>${m.ev[i] === null ? '' : `<svg x="${cx - 9}" y="395" width="18" height="18" viewBox="0 0 24 24"><use href="#gl-ic-${A().slotSky(m.ev[i]).ic}"/></svg>`}</g>`;
+      return `<g class="hs-pane${act ? ' act' : ''}"><path d="${d}" class="pn"/><svg x="${cx - 9}" y="395" width="18" height="18" viewBox="0 0 24 24"><use href="#gl-ic-${A().slotSky(m.ev[i]).ic}"/></svg></g>`;
     };
     return `<g class="hs-car${here ? ' charging' : ''}"><ellipse cx="302" cy="456" rx="90" ry="6" fill="#000" opacity=".22"/>
       <g transform="translate(-51 -55.8) scale(1.12)">
@@ -292,7 +292,7 @@
         data-slot="${s}" data-bat="${bat}" data-ev="${chargingEv ? 1 : 0}" data-wash="${washing ? 1 : 0}" data-shed="${m.tripped ? 1 : 0}" style="--wire:${t.color};--spd:${spd}">${DEFS}${BACK}
       <g class="hs-bars"><rect class="hs-bar b2${after >= 2 ? ' on' : ''}" x="209" y="322" width="32" height="10" rx="2.5"/><rect class="hs-bar b1${after >= 1 ? ' on' : ''}" x="209" y="336" width="32" height="10" rx="2.5"/></g>
       ${heatPumpHtml()}
-      ${wire('base', g > 0)}${wire('hp', !m.tripped && g > 0)}${wire('wash', !m.tripped && washing)}${wire('bat', !m.tripped && bat !== 0, bat < 0 ? 'dis' : '')}${wire('evf', !m.tripped && chargingEv)}${wire('evc', !m.tripped && chargingEv)}${wire('pv', !m.tripped && m.sun[s], 'solar')}
+      ${wire('base', !m.tripped && g > 0)}${wire('hp', !m.tripped && g > 0)}${wire('wash', !m.tripped && washing)}${wire('bat', !m.tripped && bat !== 0, bat < 0 ? 'dis' : '')}${wire('evf', !m.tripped && chargingEv)}${wire('evc', !m.tripped && chargingEv)}${wire('pv', !m.tripped && m.sun[s], 'solar')}
       ${pvHtml(m)}
       ${carHtml(m)}
       <g class="hs-trip-dark" aria-hidden="true">
@@ -322,7 +322,7 @@
     const evBricks = evCount(m, s);
     const washing = m.sched.laundry === s;
     const slotWord = SLOT_NAME[s];
-    const evOther = m.ev.filter((x) => x !== s).map((x) => x === null ? 'unassigned' : SLOT_NAME[x]).join(' and ');
+    const evOther = m.ev.filter((x) => x !== s).map((x) => SLOT_NAME[x]).join(' and ');
     const evLabel = evActive
       ? `Electric car: ${evBricks} charging ${plural(evBricks, 'brick', 'bricks')} in the ${slotWord}. Tap to move another charge here.`
       : `Electric car: not charging in the ${slotWord}. Other charges: ${evOther}. Tap to move a charge here.`;
@@ -397,9 +397,7 @@
     const side = place[0] > 220 ? 'r' : place[0] < 130 ? 'l' : 'c';
     let chips = '';
     if (b.chips) {
-      chips = `<div class="bub-chips">${b.chips.map((c) => (c.out
-        ? `<button type="button" class="bub-chip is-out" data-act="house:takeOut" data-what="${c.out}" data-key="out">Take it out</button>`
-        : `<button type="button" class="bub-chip" data-act="house:evMove" data-from="${c.from === null ? -1 : c.from}" data-key="c${c.from}" aria-label="Move the ${esc(c.from === null ? 'loose' : SLOT_NAME[c.from])} charge to the ${esc(SLOT_NAME[m.slot])}">${c.from === null ? '' : `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${A().slotSky(c.from).ic}"/></svg>`}<b>${esc(c.from === null ? 'Not placed' : SLOT_NAME[c.from])}</b></button>`)).join('')}</div>`;
+      chips = `<div class="bub-chips">${b.chips.map((from) => `<button type="button" class="bub-chip" data-act="house:evMove" data-from="${from}" data-key="c${from}" aria-label="Move the ${esc(SLOT_NAME[from])} charge to the ${esc(SLOT_NAME[m.slot])}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${A().slotSky(from).ic}"/></svg><b>${esc(SLOT_NAME[from])}</b></button>`).join('')}</div>`;
     }
     const close = b.chips ? '<button type="button" class="bub-x" data-act="house:closeTip" aria-label="Close">✕</button>' : '';
     return `<div class="house-bubble side-${side}" style="${at(place[0], place[1])}" role="status" data-key="bubble"><div class="bub-t">${esc(b.text)}</div>${chips}${close}</div>`;
@@ -483,7 +481,7 @@
   // too much at once: the message stays until the main switch is on again (the one-shot effects fire from the render hook, once)
   function tripHtml(m) {
     if (!m.tripped) return '';
-    return `<div class="house-coach is-bad" role="alert"><span class="hc-ic" aria-hidden="true">⚡</span><div><b>Too much at once in the ${esc(SLOT_NAME[m.me.fuseTrip.slot])}!</b> You wanted ${m.me.fuseTrip.attempt} bricks, and your fuse can take ${m.fuse}. So the power in your home went off. Your last change is cancelled.
+    return `<div class="house-coach is-bad" role="alert"><span class="hc-ic" aria-hidden="true">⚡</span><div><b>Too much at once in the ${esc(SLOT_NAME[m.me.fuseTrip.slot])}!</b> You wanted ${m.me.fuseTrip.attempt} bricks, and your fuse can take ${m.fuse}. So the power in your home went off. Your last change is cancelled, and your plan of before still counts.
       <button type="button" class="btn" data-act="house:resetFuse"${m.paused ? ' disabled' : ''}>Switch the power on again</button></div></div>`;
   }
 
@@ -499,7 +497,7 @@
   function fullAndCheaper(m) {
     if (m.me.hems.strategy === 'battery') return null;
     const cost = (s) => m.price[s] + (m.flag === s ? m.fee : 0);
-    const mine = Math.max(...[...m.ev, m.sched.laundry].filter((s) => s !== null).map(cost));
+    const mine = Math.max(...[...m.ev, m.sched.laundry].map(cost));
     const cheaper = [0, 1, 2, 3].filter((s) => cost(s) < mine && m.left[s] === 0).sort((a, b) => cost(a) - cost(b));
     return cheaper.length ? cheaper[0] : null;
   }
@@ -588,7 +586,6 @@
       u.pend = null;
     }
     const m = model(ctx);
-    const loose = m.ev.includes(null) || m.sched.laundry === null;
     const auto = m.me.hems.allowed ? hemsHtml(m) : '';
     return `<section class="house" data-slot="${m.slot}" aria-label="Your home">
       ${GL.parts.weather(pub, pub.flag == null ? '' : `<span>🚩 ${esc(SLOTS[pub.flag])} +€${pub.fee} per brick</span>`)}
@@ -596,7 +593,6 @@
       ${tripHtml(m)}
       ${billHtml(m)}
       ${auto}
-      ${loose ? '<div class="house-coach" role="status">Something has no place yet. When the time is up it gets the cheapest safe place.</div>' : me.autoAllocated ? '<div class="house-coach" role="status">Something was placed for you.</div>' : ''}
       ${tabsHtml(m)}
       <div role="tabpanel" id="house-panel" aria-labelledby="house-tab-${m.slot}" class="house-panel">
         ${m.tripped ? '' : summaryHtml(m)}
@@ -713,8 +709,7 @@
       const s = clampSlot(u.slot);
       const cur = curSched(ctx);
       if (cur.laundry === s) {
-        if (u.bubble && u.bubble.chips) { u.bubble = null; return; }
-        say(ctx, 'wash', 'The laundry is here. Pick another part of the day to move it.', 0, [{ out: 'wash' }]);
+        say(ctx, 'wash', 'The laundry is here. Pick another part of the day to move it.', 3800);
         return;
       }
       u.bubble = null;
@@ -727,32 +722,21 @@
       const s = clampSlot(u.slot);
       const cur = curSched(ctx);
       if (u.bubble && u.bubble.chips) { u.bubble = null; return; } // tap the car again = close the chooser
-      const chips = [...new Set(cur.ev.filter((x) => x !== s))].sort((a, b) => a - b).map((x) => ({ from: x }));
-      const here = cur.ev.includes(s);
-      say(ctx, 'ev', chips.length ? (here ? 'One brick charges here. Move the other one here too?' : 'Which charge do you move here?') : 'Both charges are here. Pick another part of the day to move them.', 0, here ? [...chips, { out: 'ev' }] : chips);
+      const others = [...new Set(cur.ev.filter((x) => x !== s))].sort((a, b) => a - b);
+      if (!others.length) say(ctx, 'ev', 'Both charges are here. Pick another part of the day to move them.', 3800);
+      else say(ctx, 'ev', cur.ev.includes(s) ? 'One brick charges here. Move the other one here too?' : 'Which charge do you move here?', 0, others);
     },
     'house:evMove'(d, ctx) {
       if (!phaseOk(ctx)) return false;
       const u = ctx.ui;
       const s = clampSlot(u.slot);
-      const from = Number(d.from) === -1 ? null : clampSlot(d.from);
+      const from = clampSlot(d.from);
       const cur = curSched(ctx);
       const i = cur.ev.indexOf(from);
       u.bubble = null;
       if (i < 0 || from === s) return;
       cur.ev[i] = s;
       sendSched(ctx, cur, 'ev');
-    },
-    // a load without a place gets the cheapest safe one when the time is up
-    'house:takeOut'(d, ctx) {
-      if (!phaseOk(ctx)) return false;
-      const s = clampSlot(ctx.ui.slot);
-      const cur = curSched(ctx);
-      ctx.ui.bubble = null;
-      if (d.what === 'wash' && cur.laundry === s) cur.laundry = null;
-      else if (d.what === 'ev' && cur.ev.includes(s)) cur.ev[cur.ev.indexOf(s)] = null;
-      else return;
-      sendSched(ctx, cur, d.what);
     },
     'house:bat'(d, ctx) {
       if (!phaseOk(ctx)) return false;

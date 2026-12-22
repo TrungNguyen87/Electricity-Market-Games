@@ -10,7 +10,7 @@
 
 import { SLOT_NAMES, SLOT_ICONS, TECHS, COST, GAS_FUEL, STANDBY, SOC_CAP, FUSE_MAX, NAIVE, SMART, WEATHER, HEMS, FLAG_FEE, QUIET_MS, NORMAL_PRICE, GRADES, BANK, CARDS, scaleOf, minHomes, minProducers } from './rules.js';
 import { clamp, int, sum, zeros, SLOTS4, normBat, householdPlan, fitBattery, fleetFor, allocate, clearSlot, priceFor } from './market.js';
-import { STRATEGIES, bestDay, placeMissing, requiredGain, describeMove } from './hems.js';
+import { STRATEGIES, bestDay, requiredGain, describeMove } from './hems.js';
 import { randomHex, randomSeed, makeRng } from './random.js';
 import { PromiseDay } from './level2.js';
 import { TradingDay } from './level3.js';
@@ -235,7 +235,7 @@ export class Game {
   /** A new day with its own weather: new sun and wind, a full battery, and the plan of yesterday is still in place. */
   newDay(n) {
     const L = this.L;
-    Object.assign(L, { dayNo: n, weather: n, market: null, flag: null, timedOut: false, quiet: false, hurry: null, watch: { right: 0, total: 0 } });
+    Object.assign(L, { dayNo: n, weather: n, market: null, flag: null, quiet: false, hurry: null, watch: { right: 0, total: 0 } });
     L.fleet = fleetFor(L.hh.length, n);
     const owners = { solar: L.prod.filter((_, i) => i % 2 === 0), wind: L.prod.filter((_, i) => i % 2 === 1), gas: L.prod };
     if (!owners.wind.length) owners.wind = [L.prod[0]];
@@ -245,16 +245,19 @@ export class Game {
       for (const s of SLOTS4) os.forEach((o, i) => (o.fleet[tech][s] = Math.floor(L.fleet[tech][s] / os.length) + (i < L.fleet[tech][s] % os.length ? 1 : 0)));
     }
     for (const h of L.hh) {
-      Object.assign(h, { fuseTrip: null, autoAllocated: null });
+      h.fuseTrip = null;
       Object.assign(h.hems, { on: !h.human, moves: 0, last: null });
     }
     L.habit = habitOf(L.hh.length, (s, d) => priceFor(L.fleet, s, d));
     L.before = SLOTS4.map((s) => this.demandOf(s));
   }
 
-  /** Bricks a home takes from the street in one part of the day (home + car + laundry +/- battery). */
+  /**
+   * Bricks a home takes from the street in one part of the day (home + car + laundry +/- battery). A tripped fuse changes nothing here: the
+   * plan of before still counts. Otherwise the neighbours would see room in a bucket that is gone again when the market closes.
+   */
   loadOf(h, s) {
-    return h.fuseTrip ? 0 : householdPlan(h.sched).grid[s];
+    return householdPlan(h.sched).grid[s];
   }
 
   demandOf(s) {
@@ -398,7 +401,6 @@ export class Game {
       this.deadline = now + PLAN_SEC[L.dayNo] * 1000 * this.pace();
     } else if (this.phase === 'CLEARING') {
       for (const h of L.hh) h.fuseTrip = null;
-      this.placeMissingLoads();
       this.finalizeMarket(); // the bill stays on the screens until the host goes on; see tick() for a game that moves by itself
     } else if (DAY[this.phase]) this.startLevelDay(now);
     else if (this.phase === 'HUNT') {
@@ -591,8 +593,7 @@ export class Game {
       return false;
     }
     if (!this.changePlan(h, b.sched)) return false;
-    h.hems.last = { text: describeMove(b.from, b.sched), from: Number.isFinite(b.now) ? b.now : null, to: b.bill };
-    h.autoAllocated = null;
+    h.hems.last = { text: describeMove(b.from, b.sched), from: b.now, to: b.bill };
     if (!first) h.hems.moves++;
     return true;
   }
@@ -627,25 +628,6 @@ export class Game {
     return null;
   }
 
-  /** Planning is over: whatever was not placed gets the cheapest safe spot. */
-  placeMissingLoads() {
-    let changed = false;
-    for (const h of this.L.hh) {
-      const cur = h.sched;
-      const ev = cur.ev.map((slot, i) => (slot === null ? i : -1)).filter((i) => i >= 0);
-      if (!ev.length && cur.laundry !== null) continue;
-      const best = placeMissing({ others: this.othersOf(h), fleet: this.L.fleet, sched: cur, flag: this.L.flag });
-      const done = h.autoAllocated || { ev: [], laundry: null };
-      done.ev.push(...ev.map((index) => ({ index, slot: best.ev[index] })));
-      if (cur.laundry === null) done.laundry = best.laundry;
-      h.autoAllocated = done;
-      h.sched = { ...cur, ev: best.ev, laundry: best.laundry };
-      changed = true;
-    }
-    if (changed) this.recomputeBotGas();
-    return changed;
-  }
-
   finalizeMarket() {
     const L = this.L;
     this.recomputeBotGas();
@@ -657,8 +639,7 @@ export class Game {
       const bill = sum(SLOTS4.map((s) => plan.grid[s] * mk.price[s])) + fee;
       h.ledger.da -= bill - fee;
       h.ledger.cable -= fee;
-      const au = h.autoAllocated;
-      day.homes.set(h.id, { plan, bill, fee, hems: h.hems.on, sched: structuredClone(h.sched), placed: au ? [...au.ev.map((x) => `car ${SLOT_NAMES[x.slot]}`), ...(au.laundry === null ? [] : [`laundry ${SLOT_NAMES[au.laundry]}`])] : [] });
+      day.homes.set(h.id, { plan, bill, fee, hems: h.hems.on, sched: structuredClone(h.sched) });
     }
     for (const p of L.prod) {
       const acc = mk.acc[p.id];
@@ -695,16 +676,16 @@ export class Game {
   }
 
   /**
-   * A new plan for one home. The last change always counts: when the battery cannot do everything any more, it does less in another part
+   * A new plan for one home. It is always complete: what is not in the message stays where it was. The last change always counts: when the battery cannot do everything any more, it does less in another part
    * of the day. Too much at once: the fuse switches the power off, and the previous safe plan stays.
    */
   setSched(a, sched) {
     if (this.phase !== 'PLAN' || a.role !== 'HOUSEHOLD') return 'Not now';
     if (a.fuseTrip) return 'First switch the power on again';
     if (!sched || typeof sched !== 'object') return 'Not a valid plan';
-    const ev = (Array.isArray(sched.ev) ? sched.ev : []).map((x) => (x === null ? null : clamp(int(x, 0), 0, 3)));
-    if (ev.length !== 2) return 'The car needs two charging bricks';
-    const next = { ev, laundry: sched.laundry === null ? null : clamp(int(sched.laundry, 0), 0, 3), bat: normBat(sched.bat) };
+    const at = (x, old) => (x === null || x === undefined ? old : clamp(int(x, old), 0, 3));
+    const ev = Array.isArray(sched.ev) ? sched.ev : [];
+    const next = { ev: a.sched.ev.map((old, i) => at(ev[i], old)), laundry: at(sched.laundry, a.sched.laundry), bat: normBat(sched.bat) };
     const touched = SLOTS4.filter((s) => next.bat[s] !== a.sched.bat[s]);
     const [last] = touched;
     const bat = fitBattery(next, touched.length === 1 ? last : -1);
@@ -722,12 +703,6 @@ export class Game {
       return `Too much at once: your fuse can take ${FUSE_MAX} bricks. Your last change was cancelled.`;
     }
     if (!this.changePlan(a, next)) return 'Too late: this would make power more expensive for everybody';
-    if (a.autoAllocated) {
-      const au = a.autoAllocated;
-      au.ev = au.ev.filter(({ index, slot: s }) => next.ev[index] === s);
-      if (au.laundry !== null && next.laundry !== au.laundry) au.laundry = null;
-      if (!au.ev.length && au.laundry === null) a.autoAllocated = null;
-    }
     if (a.hems.on) {
       // with "battery only" the player keeps planning the car and the laundry; every other change by hand takes over the controls
       if (a.hems.strategy === 'battery' && !touched.length) this.hemsMove(a, true);
@@ -862,12 +837,6 @@ export class Game {
         L.quiet = quiet;
         this.watchFlag(now);
         changed = this.robotFlag(now) || this.hemsTick(now) || changed;
-        const over = this.deadline && now >= this.deadline;
-        if (!over) L.timedOut = false;
-        else if (!L.timedOut) {
-          L.timedOut = true;
-          changed = this.placeMissingLoads() || changed;
-        }
       }
       if (this.phase === 'CLEARING' && !!this.settings.auto !== !!this.deadline) {
         this.deadline = this.settings.auto ? now + BILL_MS * this.pace() : null;
@@ -983,7 +952,7 @@ export class Game {
     v.plans = {
       hh: L.hh.map((h) => {
         const plan = householdPlan(h.sched);
-        return { id: h.id, name: h.name, human: h.human, sched: h.sched, hems: h.hems, bat: plan.bat, grid: h.fuseTrip ? zeros() : plan.grid, fuseTrip: h.fuseTrip || null, fuseTrips: h.fuseTrips || 0 };
+        return { id: h.id, name: h.name, human: h.human, sched: h.sched, hems: h.hems, bat: plan.bat, grid: plan.grid, fuseTrip: h.fuseTrip || null, fuseTrips: h.fuseTrips || 0 };
       }),
       prod: L.prod.map((p) => ({ id: p.id, name: p.name, human: p.human, gas: p.gas, fleet: p.fleet, acc: mk.acc[p.id] })),
     };
@@ -1008,9 +977,8 @@ export class Game {
     me.past = L.days.map((d) => (a.role === 'HOUSEHOLD' ? { bill: d.homes.get(a.id).bill, fee: d.homes.get(a.id).fee, habit: d.habit.bill, grid: d.homes.get(a.id).plan.grid, hems: d.homes.get(a.id).hems } : a.role === 'PRODUCER' ? { ...d.prod.get(a.id), acc: d.market.acc[a.id] } : { flag: d.flag }));
     if (a.role === 'HOUSEHOLD') {
       const plan = householdPlan(a.sched);
-      if (a.fuseTrip) plan.grid = zeros();
       Object.assign(me, {
-        sched: a.sched, plan, autoAllocated: a.autoAllocated || null, fuseTrip: a.fuseTrip || null, fuseMax: FUSE_MAX, socMax: SOC_CAP,
+        sched: a.sched, plan, fuseTrip: a.fuseTrip || null, fuseMax: FUSE_MAX, socMax: SOC_CAP,
         est: sum(plan.grid.map((l, s) => l * mk.price[s])) + this.feeOf(plan.grid), habit: L.habit.bill,
         hems: { on: a.hems.on, strategy: a.hems.strategy, last: a.hems.last, moves: a.hems.moves, allowed: L.dayNo >= HEMS.fromDay },
       });
