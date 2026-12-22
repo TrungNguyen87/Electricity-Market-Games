@@ -161,7 +161,7 @@ export class CableDay {
       this.st.get(a.id).rounds.push({ ...this.job(a), offer: o ? o.price : null, won: pairs.some((p) => p.up && (p.up.id === a.id || p.down.id === a.id)), fee, trip });
     }
     this.rounds.push(this.outcome);
-    this.log(trip ? '💥' : '✅', this.onDuty().name, trip ? `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'}, but ${actual} were needed: the cable tripped` : `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'} for €${cost}: the cable holds`, trip ? 'bad' : 'good', { kind: trip ? 'burst' : 'restore', slot, amount: cost });
+    this.log(trip ? '💥' : '✅', this.onDuty().name, trip ? `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'}, but ${actual} were needed: the cable tripped` : `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'} for €${cost.toLocaleString('en-US')}: the cable holds`, trip ? 'bad' : 'good', { kind: trip ? 'burst' : 'restore', slot, amount: cost });
     this.setStage('test', now);
     this.onRound({ round: this.round, slot, price: pairs.length ? cost / pairs.length : 0, dark: trip });
   }

@@ -16,6 +16,7 @@ import { int, sum, zeros, SLOTS4, dealSurprises } from './market.js';
 import { newsFor } from './level2.js';
 
 export const SHOP = { id: 'shop', name: 'Robot shop', role: 'SHOP' };
+const AN = ['a', 'a', 'an', 'an']; // a Night, a Morning, an Afternoon, an Evening
 // The country per part of the day, in bricks per producer and scale unit: a windy night with too much, a short morning, a sunny afternoon with
 // too much, and a big hole in the evening. Up and down, so a battery has something to do in every part of the day.
 const TARGET = [1.1, -1.5, 1.5, -2.1];
@@ -176,7 +177,7 @@ export class TradingDay {
     if (b && (side === 'buy' ? b.price <= price : b.price >= price)) return this.deal(a, b, now);
     if (this.mine(a, slot, side).length >= L3.boardMax) return 'Three at a time is enough';
     this.orders.push({ id: this.nextId++, slot, side, pid: a.id, name: a.name, role: a.role, price, at: now });
-    this.log(side === 'sell' ? '🏷️' : '🙋', a.name, `${side === 'sell' ? 'sells' : 'asks for'} a ${SLOT_NAMES[slot]} brick at €${price}`, 'info', { kind: 'list', slot, amount: price });
+    this.log(side === 'sell' ? '🏷️' : '🙋', a.name, `${side === 'sell' ? 'sells' : 'asks for'} ${AN[slot]} ${SLOT_NAMES[slot]} brick at €${price}`, 'info', { kind: 'list', slot, amount: price });
     return null;
   }
 
@@ -201,7 +202,7 @@ export class TradingDay {
     if (seller !== SHOP) this.book(seller, slot, -1, price);
     this.book(buyer, slot, 1, price);
     this.deals.push({ id: this.nextId++, slot, price, buyer: buyer.name, seller: seller.name, buyerId: buyer.id, sellerId: seller.id, buyerRole: buyer.role, sellerRole: seller.role, at: now });
-    this.log('🤝', buyer.name, `buys a ${SLOT_NAMES[slot]} brick from ${seller.name} for €${price}`, 'good', { kind: 'trade', slot, amount: price });
+    this.log('🤝', buyer.name, `buys ${AN[slot]} ${SLOT_NAMES[slot]} brick from ${seller.name} for €${price}`, 'good', { kind: 'trade', slot, amount: price });
     this.tidy();
     return null;
   }

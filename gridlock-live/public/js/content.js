@@ -208,6 +208,14 @@
 
   // ── The host's script (side panel of the host screen): GL.SCRIPT[level][phase] ──
   GL.SCRIPT = {
+    // an extra line on the card of the game master, while everybody chooses a secret card
+    CARDS: 'Secret cards! Everybody picks one on the phone: play fair, play dirty, or bet on the dark. Nobody tells which one. The first round is clean.',
+    // instead of the normal text, in the round after dirty tricks made the lights go out
+    COLLAPSE: { title: 'The lights went out!', say: ['Too many of you played dirty at the same time. No trick paid, and everybody lost €100.', 'One cheat gets rich. When everybody cheats, everybody is poor.'], ask: 'Who thought: the others will play fair, so I can do it?', tip: 'Do not ask who did it. Ask what you could agree on together, and who would keep that promise.' },
+    HUNT: {
+      point: { title: 'The hunt', say: ['Somebody played dirty in this level, and all of you paid for it. Read the tips, and point at your suspect on your phone.', 'Guardians: you can inspect. Who is caught pays back all the trick money, and a fine of €200.'], ask: 'Who do you trust, and why?', tip: 'Let the suspects defend themselves aloud. They may lie! The clock decides, or you press the big button.' },
+      verdict: { title: 'The verdict', say: ['Whoever played fair shares the fines.', '“Nothing found” does not always mean innocent…'], ask: 'Was cheating worth it? And what if there were more inspectors?', tip: 'Look at your own phone: it tells you alone what happened to you.' },
+    },
     LOBBY: {
       title: 'Open the room',
       say: ['Scan the code, type your name and pick a role. There is no wrong choice.', 'We play four short levels. Every level has its own problem, and somebody who has to solve it.'],

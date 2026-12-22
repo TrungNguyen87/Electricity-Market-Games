@@ -43,7 +43,7 @@ button.pt-day { touch-action: manipulation; }
 .pt-steps i { display: grid; place-items: center; flex: none; width: 1.45em; height: 1.45em; border-radius: 50%; font-style: normal; font-size: .875rem; background: rgba(140, 150, 175, .3); }
 .pt-steps li.is-now { color: #2b1d05; background: linear-gradient(180deg, #ffe88a, #e0a93a); box-shadow: 0 2px 0 var(--brass-lo); } .pt-steps li.is-now i { color: #ffe88a; background: #2b1d05; }
 .pt-steps li.is-done i { color: #fff; background: #1f9a55; }
-.pt-steps.is-big { gap: 14px; } .pt-steps.is-big li { padding: 7px 18px; font-size: 1.25rem; }
+.pt-steps.is-big { gap: 14px; } .pt-steps.is-big li { padding: 6px 16px; font-size: 1.2rem; }
 
 /* ---------- 3. frequency dial and the tray with bricks -------------------------------------------------------- */
 .gl-dial.pt-hz .gl-dial-cap { display: flex; flex-direction: column; align-items: center; gap: 2px; }

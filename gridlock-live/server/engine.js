@@ -16,7 +16,7 @@ import { PromiseDay } from './level2.js';
 import { TradingDay } from './level3.js';
 import { CableDay } from './level4.js';
 import { SecretCards, worthOf } from './cards.js';
-import { results, netOf, habitOf } from './results.js';
+import { results, netOf, habitOf, repairCost } from './results.js';
 
 export * from './rules.js';
 export { householdPlan, fleetFor, allocate, clearSlot, priceFor, bestDay, requiredGain };
@@ -65,6 +65,7 @@ export class Game {
     this.settings = { ...DEFAULTS };
     this.replayLevel = null;
     this.plays = {}; // level -> how often its day was played, so a replay brings a different day
+    this.repair = {}; // level 2 and 3 -> { bricks, eur }: what the class paid to repair its broken promises
     this.ticker = [];
     this.tickerSeq = 0; // ticker ids only go up, also after a reset, so the host never sees one twice
     this.L = null;
@@ -340,6 +341,7 @@ export class Game {
     this.toLobby();
     this.replayLevel = null;
     this.ticker = [];
+    this.repair = {};
     for (const p of this.players.values()) p.scores = {};
     this.touch();
   }
@@ -778,6 +780,7 @@ export class Game {
   bankResults() {
     const L = this.L;
     L.results = results(this.level, L);
+    if (this.level === 2 || this.level === 3) this.repair[this.level] = repairCost(this.level, L); // last minute or in advance: what does the class pay?
     for (const [id, r] of Object.entries(L.results)) {
       const a = L.actors.get(id);
       const lines = [{ k: 'pay', icon: '💼', text: `Your work: ${r.points} points`, eur: r.points * BANK.perPoint }];
@@ -896,7 +899,10 @@ export class Game {
       if (L.day) v.day = L.day.view(now);
     }
     if (L.cards.on) v.cards = { ...L.cards.view(), open: this.cardsOpen(), round: this.trickRound(), ...(L.results ? { stats: L.cards.stats() } : {}) };
-    if (this.phase === 'RESULTS' || this.phase === 'FINAL') v.results = Object.fromEntries(Object.entries(L.results || {}).map(([id, { bank, card, ...r }]) => [id, { ...r, name: L.actors.get(id).name, role: L.actors.get(id).role, human: L.actors.get(id).human }]));
+    if (this.phase === 'RESULTS' || this.phase === 'FINAL') {
+      v.repair = this.repair;
+      v.results = Object.fromEntries(Object.entries(L.results || {}).map(([id, { bank, card, ...r }]) => [id, { ...r, name: L.actors.get(id).name, role: L.actors.get(id).role, human: L.actors.get(id).human }]));
+    }
     return v;
   }
 

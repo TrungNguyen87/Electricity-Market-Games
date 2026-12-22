@@ -38,7 +38,7 @@ const MIME = {
 
 const BUNDLES = {
   '/bundle/host.css': ['css/style.css', 'css/art.css', 'css/parts.css', 'css/host-board.css', 'css/host-floor.css', 'css/host-levels.css', 'css/reveal.css'],
-  '/bundle/host.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/parts.js', 'js/host/board.js', 'js/host/floor.js', 'js/host/levels.js', 'js/host/reveal.js', 'js/host/demo.js', 'js/host.js'],
+  '/bundle/host.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/parts.js', 'js/host/fit.js', 'js/host/board.js', 'js/host/floor.js', 'js/host/levels.js', 'js/host/reveal.js', 'js/host/demo.js', 'js/host.js'],
   '/bundle/player.css': ['css/style.css', 'css/art.css', 'css/parts.css', 'css/phone-common.css', 'css/house.css', 'css/yard.css', 'css/desk.css', 'css/levels.css', 'css/cards.css', 'css/tutorial.css'],
   '/bundle/player.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/parts.js', 'js/views/common.js', 'js/views/household.js', 'js/views/producer.js', 'js/views/guardian.js', 'js/views/cards.js', 'js/views/level2.js', 'js/views/level3.js', 'js/views/level4.js', 'js/views/tutorial.js', 'js/player.js'],
 };

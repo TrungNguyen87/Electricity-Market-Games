@@ -1,920 +1,351 @@
-// Host "tabletop" board (owner: host-board): PLAN, CLEARING and LIVE stages + the top bar + the facilitator side panel.
-// Look: docs/art/07-host-board-towers-seesaw.jpg (primary), 01 (materials), 02 (bricks).  CSS: css/host-board.css (everything scoped under .hb-*).
+// The frame of the big screen (top bar and side panel), and the two screens of Level 1: planning the day (PLAN) and the bill (CLEARING).
+// Styles: css/host-board.css (all .hb-*).
 //
-// Registers (merge, never replace):  GL.host.stages.{PLAN,CLEARING,LIVE}   GL.host.top   GL.host.side
-//                                    GL.host.actions['board:replay'|'board:sound']   GL.host.deriveNews(pub)
-//                                    GL.host.buckets (legacy, kept verbatim: js/host/reveal.js still calls it)
-// Uses:  GL.host.events.on('ticker', fn)  GL.onHostRender(fn)  GL.hostApp.render()  GL.art.*  GL.fx  GL.sfx   (all documented in the contract)
-//
-// Rendering model: every stage is a pure function pub -> html (the shell morphs it into #stage).  Cubes are absolutely positioned and
-// carry a data-key (run:slot:tech:index) with `translate` set inline, so a plan change MOVES existing cubes (CSS transition) instead of
-// rebuilding the tower.  One-shot effects (clearing pour, badge flights, blackout flash) live in the small state object B below and are
-// keyed on H.phaseSeq / ticker ids, so a state broadcast never replays them.
+// The market is four glass buckets. A bucket holds every brick that is offered, cheapest first, and the red line shows how many bricks the
+// town uses. The last brick under the line sets the price for everybody. Every brick has its own data-key, so a change of plan MOVES bricks
+// instead of drawing new ones. When the market closes the bricks pour in from cheap to expensive: once per phase entry, or again with
+// "Replay". The size of the buckets is measured after the first drawing (see the last lines), so they always fill the screen.
 (function () {
   const GL = window.GL;
   const A = GL.art;
+  const P = GL.parts;
   const { esc, eur, SLOTS, SLOT_ICON, ROLE } = GL;
-
-  // ───────────────────────── tiny helpers ─────────────────────────
-  const num = (v, d = 0) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const S4 = [0, 1, 2, 3];
   const reduced = () => !!(GL.fx && GL.fx.reduced && GL.fx.reduced());
-  const SLOT_KEY = ['night', 'morning', 'afternoon', 'evening'];
+  const roleColor = (role) => (ROLE[role] || { color: '#8c95a6' }).color;
+  const homes = (n) => `${n} ${n === 1 ? 'home' : 'homes'}`;
+
   const TECHS = ['solar', 'wind', 'gas'];
-  const TECH_NAME = { solar: 'Solar', wind: 'Wind', gas: 'Gas', import: 'Import' };
   const TECH_ICON = { solar: 'sun', wind: 'turbine', gas: 'flame' };
-  const GHOST_COLOR = { solar: 'var(--brick-solar)', wind: 'var(--brick-wind)', gas: 'var(--brick-gas)' };
-  // The fixed fuel prices of the game (labels only: every real price on screen comes from pub.market.price).
-  const PRICE = { solar: 0, wind: 10, gas: 90, import: 100 };
-  const bricksTxt = (n) => `${n} ${n === 1 ? 'Brick' : 'Bricks'}`;
-  const homes = (n) => `${n} ${n === 1 ? 'Household' : 'Households'}`;
-  const slotIcon = (s, size) => A.icon(SLOT_KEY[s], { size: size || 26 });
-  const NARROW = 1100; // style.css collapses the host to one column below this width
+  const PRICE = { solar: 0, wind: 10, gas: 90, import: 100 }; // only for the price list; every real price comes from pub.market
+  const HOLD = { solar: 'var(--brick-solar)', wind: 'var(--brick-wind)', gas: 'var(--brick-gas)' };
+  const T = { solar: 250, wind: 1300, gas: 2350, import: 3350, land: 4850 }; // the pouring, in ms after the market closed
 
-  // ───────────────────────── one-shot state ─────────────────────────
-  const B = {
-    seq: -1, // H.phaseSeq of the CLEARING entry already handled
-    run: 0, // part of every cube key: bump -> the cubes are re-created (the pour plays again)
-    anim: false, // clearing pour armed for this run
-    landed: true, // waterline has stopped (final state)
-    fresh: false, // hook: schedule the sounds
-    timers: [],
-    fit: { plan: { adj: 0, k: 1 }, clearing: { adj: 0, k: 1 }, live: { adj: 0, k: 1 } }, // overflow corrections per stage (px off the cylinder, scale factor of the brass scale)
-    fitTry: 0,
-    topH: {}, // measured heights of the top bar (one row / two rows)
-    lag: [], // badges in flight: {d:+1|-1, until}
-    liveKey: '',
-    restoreUntil: 0,
-    restoreSlot: -1,
-    lastWhoosh: 0,
-    popSeen: {}, // run:slot keys whose first PLAN render already played the entry pop
-    seenBlackout: {},
-  };
-  const FLIGHT = 950; // ms a name badge needs to fly to its pan
-  const T = { solar: 250, wind: 1300, gas: 2350, import: 3350, land: 4850 }; // clearing timeline (ms)
+  // One-shot state: what was played already, and the measured size of the buckets.
+  const B = { seq: -1, run: 0, anim: false, landed: true, fresh: false, timers: [], size: { ch: 0, colW: 0 }, tries: 0, popped: {} };
+  const rerender = () => GL.hostApp && GL.hostApp.render();
+  const curPub = () => (GL.hostState ? GL.hostState.pub : null);
 
-  function rerender() {
-    try { GL.hostApp && GL.hostApp.render(); } catch (e) { console.error('[board rerender]', e); }
-  }
-  function later(ms, fn) {
-    const id = setTimeout(fn, ms);
-    B.timers.push(id);
-    return id;
-  }
-  function clearTimers() {
-    B.timers.forEach(clearTimeout);
-    B.timers = [];
-  }
-  const curPub = () => (GL.hostApp && GL.hostApp.H ? GL.hostApp.H.pub : null);
-
-  // ───────────────────────── market data ─────────────────────────
-  function mk(pub) {
-    const m = pub.market || {};
-    const stacks = m.stacks || [];
-    const st = (s) => {
-      const x = stacks[s] || {};
-      const g = (t) => ({ acc: num(x[t] && x[t].acc), off: num(x[t] && x[t].off) });
-      return { solar: g('solar'), wind: g('wind'), gas: g('gas'), import: num(x.import) };
-    };
-    return { demand: m.demand || [0, 0, 0, 0], price: m.price || [0, 0, 0, 0], gasNeed: m.gasNeed || [0, 0, 0, 0], final: !!m.final, st };
-  }
-  // the brick sitting at the waterline = the price-setting one
+  // ───────────── the market as numbers ─────────────
+  /** The brick at the line: this one sets the price. */
   function marginal(st) {
     if (st.import > 0) return 'import';
-    if (st.gas.acc > 0) return 'gas';
-    if (st.wind.acc > 0) return 'wind';
-    if (st.solar.acc > 0) return 'solar';
-    return 'none';
+    return ['gas', 'wind', 'solar'].find((t) => st[t].acc > 0) || 'none';
   }
-  // price if the demand were d (same cheapest-first order as the server: solar, wind, gas, then imports)
+  /** The price when the town would use `d` bricks. */
   function priceAt(st, d) {
-    if (d <= 0) return 0;
-    const S = st.solar.off, W = st.wind.off, G = st.gas.off;
-    return d <= S ? 0 : d <= S + W ? 10 : d <= S + W + G ? 90 : 100;
+    const a = st.solar.off;
+    const b = a + st.wind.off;
+    return d <= a ? 0 : d <= b ? PRICE.wind : d <= b + st.gas.off ? PRICE.gas : PRICE.import;
   }
-  // cubes of one tower, cheapest first; solid = accepted (the waterline sits above the last solid one)
+  /** All bricks of one bucket, cheapest first; `used` = under the line. */
   function cubesOf(st) {
     const out = [];
-    TECHS.forEach((t) => { for (let i = 0; i < st[t].off; i++) out.push({ tech: t, i, solid: i < st[t].acc }); });
-    for (let i = 0; i < st.import; i++) out.push({ tech: 'import', i, solid: true });
+    for (const t of TECHS) for (let i = 0; i < st[t].off; i++) out.push({ tech: t, i, used: i < st[t].acc });
+    for (let i = 0; i < st.import; i++) out.push({ tech: 'import', i, used: true });
     return out;
   }
-  function slotLogOf(pub, s) {
-    return (pub.slotLog || []).find((x) => x.slot === s) || null;
+  /** What the whole town pays, compared with the old evening habit. */
+  function townBill({ demand, price, flag, habit }, n, fee) {
+    const bill = sum(demand.map((d, s) => d * price[s])) + (flag === null || flag === undefined ? 0 : fee * demand[flag]);
+    return { now: Math.round(bill / n), old: habit.bill, saved: Math.round((1 - bill / (habit.bill * n)) * 100) };
   }
-  function roleOf(pub, name) {
-    const a = (pub.actors || []).find((x) => x.name === name);
-    if (a) return a.role;
-    const p = (pub.players || []).find((x) => x.name === name);
-    if (p) return p.role;
-    if (pub.guardian && pub.guardian.name === name) return 'GUARDIAN';
-    return null;
-  }
-  const roleColor = (role) => (ROLE[role] ? ROLE[role].color : '#8c95a6');
 
-  // ───────────────────────── derived news (jargon free, truthful, computed from pub) ─────────────────────────
-  const SLOT_ADJ = ['quiet Night', 'bright Morning', 'sunny Afternoon', 'Evening'];
-  function deriveNews(pub) {
-    const out = [];
-    if (!pub || !pub.market) return out;
-    const M = mk(pub);
-    const hh = (pub.plans && pub.plans.hh) || [];
-    const phase = pub.phase;
-    const cleared = M.final || phase === 'CLEARING' || phase === 'LIVE';
-    const evBy = [0, 0, 0, 0], evHomes = [0, 0, 0, 0], lauBy = [0, 0, 0, 0];
-    hh.forEach((h) => {
-      const sc = h.sched || {};
-      (sc.ev || []).forEach((s) => { if (Number.isInteger(s) && s >= 0 && s < 4) evBy[s]++; });
-      new Set(sc.ev || []).forEach((s) => { if (Number.isInteger(s) && s >= 0 && s < 4) evHomes[s]++; });
-      if (Number.isInteger(sc.laundry) && sc.laundry >= 0 && sc.laundry < 4) lauBy[sc.laundry]++;
-    });
-    const slots = [0, 1, 2, 3];
-    const peak = Math.max(...M.price);
-    // 1) the price story: who pushed a slot into gas / import
-    slots.filter((s) => M.price[s] >= 90).sort((a, b) => M.price[b] - M.price[a]).slice(0, 2).forEach((s) => {
-      const st = M.st(s), p = M.price[s], d = M.demand[s];
-      const verb = cleared ? 'cleared at' : 'is heading for';
-      const ev = evBy[s], lau = lauBy[s];
-      let why = '';
-      if (ev > 0 && priceAt(st, d - ev) < p) why = ` because ${homes(evHomes[s])} plugged in EVs!`;
-      else if (lau > 0 && priceAt(st, d - lau) < p) why = ` because ${homes(lau)} ran the laundry at the same time!`;
-      else if (ev + lau > 0 && priceAt(st, d - ev - lau) < p) why = ' because EV charging and laundry raised demand together!';
-      else if (st.import > 0) why = ' - not enough gas was switched on!';
-      else why = p === peak && Math.min(...M.price) < p ? ' - the dearest time of the day.' : '.';
-      out.push({ icon: SLOT_ICON[s], text: `${SLOTS[s]} ${verb} €${p}${why}` });
-    });
-    // 2) good news: cheap hours people moved into
-    slots.filter((s) => s !== 3 && M.price[s] === 0 && (lauBy[s] > 0 || evBy[s] > 0)).slice(0, 2).forEach((s) => {
-      if (lauBy[s] > 0) out.push({ icon: '🧺', text: `${homes(lauBy[s]).replace('Households', 'homes').replace('Household', 'home')} moved the laundry to the ${SLOT_ADJ[s]} - it is €0 now!` });
-      else out.push({ icon: '🚗', text: `${evBy[s]} EV ${evBy[s] === 1 ? 'brick is' : 'bricks are'} scheduled in the ${SLOT_ADJ[s]} - it is €0 now!` });
-    });
-    // 3) herd of autopilots: several "Lowest bill" homes that picked the same hour
-    const herd = [0, 0, 0, 0];
-    hh.filter((h) => h.hems === 'price').forEach((h) => new Set((h.sched || {}).ev || []).forEach((s) => { if (Number.isInteger(s) && s >= 0 && s < 4) herd[s]++; }));
-    const hs = herd.indexOf(Math.max(...herd));
-    if (herd[hs] >= 2) out.push({ icon: '🤖', text: `${herd[hs]} homes let the Lowest-bill autopilot (HEMS) plan the day - they all charge in the ${SLOTS[hs]}!` });
-    // 4) fuses
-    const trips = hh.filter((h) => h.fuseTrips > 0).length;
-    if (trips > 0) out.push({ icon: '⚡', text: `${trips} ${trips === 1 ? 'home tripped its fuse' : 'homes tripped their fuses'} - overloaded changes were cancelled.` });
-    // 5) gas shortage / robot helpers
-    if (!M.final && phase === 'PLAN') {
-      const need = slots.filter((s) => M.gasNeed[s] > 0);
-      const robots = (pub.actors || []).some((a) => a.role === 'PRODUCER' && !a.human);
-      if (need.length) out.push({ icon: '🔥', text: `Not enough gas switched on for the ${need.map((s) => SLOTS[s]).join(' and ')}.${robots ? ' Robot producers will top it up when the market closes.' : ''}` });
-    } else if (M.final) {
-      const imp = slots.filter((s) => M.st(s).import > 0);
-      imp.slice(0, 2).forEach((s) => out.push({ icon: '🚢', text: `${bricksTxt(M.st(s).import)} had to be imported in the ${SLOTS[s]} at €${PRICE.import}.` }));
+  /** One sentence that explains the most expensive part of the day, or else the cheapest one. */
+  function why(pub) {
+    const { demand, price, stacks, final } = pub.market;
+    const plans = (pub.plans && pub.plans.hh) || [];
+    const cars = S4.map((s) => sum(plans.map((h) => h.sched.ev.filter((x) => x === s).length)));
+    const carHomes = S4.map((s) => plans.filter((h) => h.sched.ev.includes(s)).length);
+    const wash = S4.map((s) => plans.filter((h) => h.sched.laundry === s).length);
+    const top = price.indexOf(Math.max(...price));
+    if (price[top] >= PRICE.gas) {
+      const below = (d) => priceAt(stacks[top], d) < price[top];
+      const what = cars[top] && below(demand[top] - cars[top]) ? `because ${homes(carHomes[top])} charge${carHomes[top] === 1 ? 's' : ''} the car there`
+        : wash[top] && below(demand[top] - wash[top]) ? `because ${homes(wash[top])} run${wash[top] === 1 ? 's' : ''} the washing machine there`
+        : stacks[top].import ? 'because there is not enough gas ready' : 'because sun and wind are not enough there';
+      return `The ${SLOTS[top]} ${final ? 'cost' : 'is heading for'} €${price[top]}, ${what}.`;
     }
-    if (phase === 'CLEARING' && pub.level === 1 && !(pub.settings && pub.settings.disableL1Guardian)) out.push({ icon: '🔮', text: 'Guardians: were your price guesses right?' });
-    // 6) radar + live
-    (pub.events || []).filter((e) => !e.revealed).forEach((e) => out.push({ icon: '📡', text: `Radar: ${e.label} (${SLOTS[e.slot]}).` }));
-    if (phase === 'LIVE' && pub.live) {
-      (pub.events || []).filter((e) => e.revealed && e.slot === pub.live.slot).forEach((e) => out.push({ icon: e.icon, text: `${e.label}!` }));
-      if (pub.live.active && Math.abs(pub.live.res) >= 1) out.push({ icon: pub.live.res < 0 ? '🔻' : '🔺', text: `${SLOTS[pub.live.slot]}: the grid is ${pub.live.res < 0 ? 'short' : 'too full'} by ${bricksTxt(Math.abs(pub.live.res))} - who will help?` });
-    }
-    if (!out.length) out.push({ icon: '📰', text: phase === 'PLAN' ? (pub.level === 2 ? 'HEMS prepared the day. Get ready to balance the live grid.' : 'Everybody plans the day - watch the price tags move!') : 'All quiet on the grid.' });
-    return out;
+    const low = price.indexOf(Math.min(...price));
+    return `Sun and wind are enough for the whole day. In the ${SLOTS[low]} power ${final ? 'was' : 'is'} ${price[low] ? `only €${price[low]}` : 'free'}.`;
   }
-  GL.host.deriveNews = deriveNews;
-  GL.host.boardDebug = () => ({ B, geo: B.geo }); // test hook (read-only use)
 
-  // ───────────────────────── geometry (cube size from the room we really have) ─────────────────────────
-  function unit() {
-    const W = window.innerWidth, Hh = window.innerHeight;
-    return W <= NARROW ? clamp(W / 1500, 0.55, 1) : Math.max(0.52, Math.min(Hh / 1080, W / 1920));
+  // ───────────── the sky: what the sun and the wind bring ─────────────
+  function sky(pub) {
+    const cells = S4.map((s) => {
+      const st = pub.market.stacks[s];
+      return `<div class="hb-skycell${pub.flag === s ? ' is-flag' : ''}" data-key="sky${s}">${A.sky(s)}
+        <div class="hb-wx" aria-label="${SLOTS[s]}: ${st.solar.off} sun and ${st.wind.off} wind bricks"><span class="hb-chip k-solar">${A.icon('sun', { size: 22 })}<b>${st.solar.off}</b></span><span class="hb-chip k-wind">${A.icon('turbine', { size: 22 })}<b>${st.wind.off}</b></span></div>
+        ${pub.flag === s ? `<span class="hb-flag" data-key="flag" role="img" aria-label="The flag of the Guardian: every brick costs €${pub.fee} more">${P.sym('pt-flag', '0 0 30 46')}<b>+€${pub.fee}</b></span>` : ''}</div>`;
+    }).join('');
+    return `<div class="hb-weather" data-key="weather"><span class="hb-tab">Day ${pub.dayNo + 1} of 2 · ${pub.weather.icon} ${esc(pub.weather.name)}</span><div class="hb-skystrip">${cells}</div></div>`;
   }
-  function readyRows(pub, w, u) {
-    const list = (pub.players || []).filter((p) => !p.pending);
-    if (!list.length) return 1;
-    const compact = list.length > 16;
-    const total = list.reduce((n, p) => n + (compact ? 38 : 62 + 12 * Math.min(String(p.name || '').length, 11)) * u + 14 * u, 0);
-    return clamp(Math.ceil(total / Math.max(200, w - (u < 0.8 ? 150 : 300) * u)), 1, 3);
-  }
-  function geometry(pub, mode) {
-    const W = window.innerWidth, Hh = window.innerHeight;
-    const narrow = W <= NARROW;
-    const u = unit();
-    const stage = document.getElementById('stage');
-    let stageH = stage && !narrow ? stage.clientHeight : 0;
-    let stageW = stage ? stage.clientWidth : 0;
-    if (!stageW) stageW = narrow ? W - 28 : W - 462;
-    // #stage is measured BEFORE this render's top bar is patched (the shell builds all parts first), so also compute it from the window
-    const topH = B.topH[topWraps(pub) ? 'two' : 'one'] || (topWraps(pub) ? 113 : 80);
-    if (!narrow) stageH = stageH ? Math.min(stageH, Hh - topH - 28) : Hh - topH - 28;
-    if (!stageH) stageH = Hh;
-    const lf = mode === 'live' ? 0.85 : 1.7; // width ratio towers : scale
-    const boardW = stageW - 24 * u - 28 * u;
-    const leftW = narrow ? boardW : (boardW * lf) / (lf + 1) - 14 * u;
-    const railW = (narrow ? 60 : 92) * u;
-    const colW = (leftW - railW - 10) / 4;
-    const rows = mode === 'plan' ? readyRows(pub, boardW, u) : 0;
-    const overhead = (mode === 'live' ? 278 : 232) * u + (reduced() ? 12 * u : 0);
-    const readyH = mode === 'plan' ? (rows * 58 + 8) * u : 0;
-    const hasStrip = mode === 'clearing' || u >= 0.8; // the coach line gives way to the stage on small projectors (the Game master card says the same)
-    const mainH = narrow ? 0 : stageH - overhead - readyH;
-    const natural = mode === 'live' ? 760 : 680; // height of the scale block in design pixels
-    const F = B.fit[mode];
-    const k = narrow ? 1 : clamp((mainH / (natural * u)) * F.k, 0.5, 1.2);
-    let ch = narrow ? clamp(Hh * 0.42, 280, 460) : clamp(mainH - (mode === 'live' || !hasStrip ? 196 : 244) * u - 12 - F.adj, 150, 1000);
-    ch = Math.round(ch);
-    // cube fit: the biggest cubes that let the busiest tower fit (and 2 wide when there is room)
-    const M = mk(pub);
-    let maxN = 0;
-    [0, 1, 2, 3].forEach((s) => { maxN = Math.max(maxN, cubesOf(M.st(s)).filter((c) => c.solid || mode !== 'live').length); });
-    maxN = Math.max(maxN + 1, 14);
-    const padX = 10, padY = 22;
-    const usableH = Math.max(80, ch - padY);
-    const wMax = Math.max(60, colW - 14);
+
+  // ───────────── the buckets ─────────────
+  /** The biggest bricks with which the fullest bucket still fits. */
+  function geometry(pub) {
+    const { narrow } = GL.fit;
+    const u = narrow ? Math.max(0.6, window.innerWidth / 1500) : 1;
+    const ch = narrow ? clamp(window.innerHeight * 0.42, 280, 460) : B.size.ch || Math.round(430 * u);
+    const colW = B.size.colW || Math.round(190 * u);
+    const most = Math.max(14, 1 + Math.max(...S4.map((s) => cubesOf(pub.market.stacks[s]).length)));
+    const wide = Math.max(60, colW - 14);
     let pick = null;
     for (let cols = 2; cols <= 10; cols++) {
-      const r = Math.ceil(maxN / cols);
-      const bs = Math.min(64, (usableH * 2) / (r + 1), (wMax - 2 * padX) / (cols * 0.84375));
+      const bs = Math.min(64, (Math.max(80, ch - 34) * 2) / (Math.ceil(most / cols) + 1), (wide - 20) / (cols * 0.84375));
       if (!pick || bs > pick.bs + 0.5) pick = { cols, bs };
-      if (bs >= 34) { pick = { cols, bs }; break; }
+      if (bs >= 34) break;
     }
     const bs = Math.max(11, Math.floor(pick.bs));
-    const cw = Math.round(Math.min(wMax, Math.max(pick.cols * bs * 0.84375 + 2 * padX, 118 * u)));
-    return { u, ch, bs, cols: pick.cols, cw, colW, leftW, rows, narrow, stageH, stageW, mainH, hasStrip, k: Math.round(k * 1000) / 1000 };
+    return { u, ch, bs, cols: pick.cols, cw: Math.round(Math.min(wide, Math.max(pick.cols * bs * 0.84375 + 20, 118 * u))) };
   }
 
-  // ───────────────────────── clearing entry (once per phase entry) ─────────────────────────
-  function armClearing(pub, H) {
+  function tower(pub, s, G, clearing) {
+    const { demand, price, gasNeed, final, stacks } = pub.market;
+    const st = stacks[s];
+    const p = price[s];
+    const cubes = cubesOf(st);
+    const used = cubes.filter((c) => c.used).length;
+    const rows = Math.max(1, Math.ceil(cubes.length / G.cols));
+    const w = G.bs * 0.84375;
+    const size = G.bs >= 50 ? 'l' : G.bs >= 30 ? 'm' : G.bs >= 21 ? 's' : 'xs';
+    const pour = B.anim && clearing;
+    const landed = !pour || B.landed;
+    const K = (x) => `data-key="${B.run}:${x}:${s}"`;
+    const perTech = {};
+    cubes.forEach((c) => (perTech[c.tech] = (perTech[c.tech] || 0) + 1));
+    const first = !clearing && !B.popped[`${B.run}:${s}`];
+    const drawn = cubes.map((c, k) => {
+      const r = Math.floor(k / G.cols);
+      const inRow = r < rows - 1 ? G.cols : cubes.length - (rows - 1) * G.cols;
+      const x = (G.cw - 4 - inRow * w) / 2 + (k % G.cols) * w;
+      const y = (r * G.bs) / 2;
+      const ghost = !c.used && landed;
+      const delay = pour ? T[c.tech] + c.i * Math.min(70, 900 / perTech[c.tech]) : first ? Math.min(k * 14, 600) : 0;
+      const cls = `${pour ? 'hb-pour' : first ? 'hb-pop' : ''}${ghost ? ' hb-dim' : ''}${c.used && k === used - 1 && landed ? ` hb-marg k-m-${c.tech}` : ''}`;
+      const style = `translate:${x.toFixed(1)}px ${(-y).toFixed(1)}px;z-index:${k + 1};--d:${Math.round(delay)}ms${pour ? `;--fall:${-Math.max(60, Math.round(G.ch - 30 - y - G.bs * 0.6))}px` : ''}${ghost ? `;color:${HOLD[c.tech]}` : ''}`;
+      return A.brick(ghost ? 'ghost' : c.tech, { size, decorative: true, cls }).replace('<svg ', `<svg data-key="${B.run}:${s}:${c.tech}:${c.i}" style="${style}" `);
+    }).join('');
+    if (!clearing) B.popped[`${B.run}:${s}`] = 1;
+    const line = Math.round((Math.ceil(used / G.cols) * G.bs) / 2 + G.bs * 0.16);
+    const mg = marginal(st);
+    const peak = clearing && landed && p === Math.max(...price) && p > Math.min(...price);
+    const short = st.import || gasNeed[s];
+    const cover = !landed ? '&nbsp;' : st.import && final ? `🚢 ${st.import}<span class="hb-cov-t"> imported</span>` : short ? `⚠ +${short}<span class="hb-cov-t"> gas needed</span>` : '✔<span class="hb-cov-t"> covered</span>';
+    return `<div class="hb-col m-${mg}${peak ? ' is-peak' : ''}" ${K('col')}>
+      <div class="hb-colhd">${A.icon(['night', 'morning', 'afternoon', 'evening'][s], { size: 28 })}<span>${SLOTS[s]}</span></div>
+      <div class="hb-cylwrap" ${K('wrap')}>${peak ? `<span class="hb-crown" ${K('crown')} role="img" aria-label="Most expensive part of the day">👑</span>` : ''}
+        <div class="gl-cyl hb-cyl" ${K('cyl')} role="img" aria-label="${SLOTS[s]}: the town uses ${P.bricks(demand[s])}. ${st.solar.acc} sun, ${st.wind.acc} wind, ${st.gas.acc} gas${st.import ? `, ${st.import} imported` : ''}. Price ${eur(p)}." style="--cw:${G.cw}px;--ch:${G.ch}px;--hb-bs:${G.bs}px">
+          <div class="hb-stack" ${K('stack')}>${drawn}</div>
+          <div class="hb-wl${pour ? ' hb-drops' : ''}" ${K('wl')} style="--wl-y:${line}px;--wl-from:${G.ch - 20}px"><b>${demand[s]}</b></div>
+        </div></div>
+      <div class="hb-tag k-${mg}${landed && pour ? ' hb-flip' : ''}" ${K('tag')}><div class="hb-tag-price">${landed ? `<b class="hb-eur">${eur(p)}</b><i class="hb-arrow ${GL.priceClass(p)}" aria-hidden="true">${GL.priceArrow(p)}</i>` : '<b class="hb-eur hb-wait" aria-hidden="true">· · ·</b>'}</div></div>
+      <div class="hb-cover ${!landed ? 'is-wait' : st.import && final ? 'is-bad' : short ? 'is-warn' : 'is-ok'}" ${K('cover')}>${cover}</div></div>`;
+  }
+
+  function towers(pub, G, clearing) {
+    const item = (k, name) => `<div class="gl-rail-item k-${k}"><span class="gl-rail-ic">${A.icon(TECH_ICON[k], { size: 28 })}</span><span><small>${name}</small><b>€${PRICE[k]}</b></span></div>`;
+    return `<div class="hb-towers${G.ch < 260 ? ' hb-tight' : ''}" data-key="towers" style="--ch:${G.ch}px;--hb-bs:${G.bs}px">
+      <div class="hb-railcol" data-key="rail"><div class="gl-rail hb-rail" aria-label="What a brick costs">${item('solar', 'Sun')}${item('wind', 'Wind')}${item('gas', 'Gas')}</div>
+        <div class="hb-legend"><span class="hb-lg"><i class="hb-dl" aria-hidden="true"></i><span>used</span></span></div></div>
+      ${S4.map((s) => tower(pub, s, G, clearing)).join('')}</div>`;
+  }
+
+  // ───────────── the right-hand side: how is the town doing? ─────────────
+  /** Two bars per line: what the old habit would cost, and what the town pays. */
+  function bars(rows) {
+    const max = Math.max(1, ...rows.flatMap((r) => [r.old, r.now]));
+    const bar = (cls, n, label) => `<span class="hb-bar ${cls}"><i style="width:${Math.max(3, (n / max) * 100).toFixed(1)}%"></i><b>€${n}</b><small>${label}</small></span>`;
+    return `<div class="hb-bars">${rows.map((r, i) => `<div data-key="bars${i}"><p><span>${r.title}</span><strong class="${r.saved > 0 ? 'is-good' : 'is-bad'}">${r.saved > 0 ? `${r.saved}% cheaper` : r.saved < 0 ? `${-r.saved}% more expensive` : 'the same'}</strong></p>${bar('is-old', r.old, 'old evening habit')}${bar('is-now', r.now, r.label)}</div>`).join('')}</div>`;
+  }
+
+  function town(pub) {
+    const m = pub.market;
+    const n = pub.hems.total;
+    const t = townBill({ ...m, flag: pub.flag, habit: pub.habit }, n, pub.fee);
+    const top = m.demand.indexOf(Math.max(...m.demand));
+    const idle = sum(m.stacks.map((x) => x.gas.off - x.gas.acc));
+    const need = sum(m.gasNeed);
+    const people = pub.players.filter((p) => !p.pending);
+    const ready = people.filter((p) => p.locked);
+    const fact = (icon, text) => `<li><i aria-hidden="true">${icon}</i><span>${text}</span></li>`;
+    return `<section class="hb-town gl-panel parch" data-key="town">
+      ${P.bar(pub.phaseStarted, pub.deadline, pub.quiet ? 'Last seconds: nobody can make power more expensive' : 'Plan your day', pub.deadline && pub.deadline - 12000)}
+      ${bars([{ ...t, title: 'An average home pays', label: 'your plans now' }])}
+      <ul class="hb-facts">
+        ${fact('📈', `Busiest: <b>${SLOTS[top]}</b>, ${(m.demand[top] / n).toFixed(1)} bricks per home`)}
+        ${fact('🚩', pub.flag === null ? 'The Guardian has not planted the flag yet' : `Flag on the <b>${SLOTS[pub.flag]}</b>: €${pub.fee} extra per brick`)}
+        ${fact('🔥', need ? `<b>${P.bricks(need)} of gas</b> still missing. Import costs €${PRICE.import}` : idle ? `<b>${P.bricks(idle)} of gas</b> ready for nobody` : 'Exactly enough gas')}
+        ${fact('🏠', pub.hems.allowed ? `<b>${pub.hems.on} of ${homes(n)}</b> let the HEMS plan the day` : 'Tomorrow every home gets a <b>HEMS</b>: a Home Energy Management System')}
+      </ul>
+      <div class="hb-ready" role="group" aria-label="Who is ready"><b>${ready.length} of ${people.length} ready</b><span>${people.slice(0, 32).map((p) => `<span class="hb-pl${p.locked ? ' is-locked' : ''}" data-key="rd-${esc(p.id)}" title="${esc(p.name)}">${A.meeple(roleColor(p.role), { size: people.length > 15 ? 'xs' : 's', shadow: true })}</span>`).join('')}</span></div>
+    </section>`;
+  }
+
+  function bill(pub) {
+    const n = pub.hems.total;
+    const m = pub.market;
+    const day = pub.dayNo;
+    const all = pub.days.slice(0, day + 1).map((d, i) => ({ ...townBill(d, n, pub.fee), title: `Day ${i + 1} ${d.weather.icon}`, label: i ? 'with HEMS' : 'planned by hand' }));
+    const hh = pub.plans.hh.map((h) => ({ ...h, role: 'HOUSEHOLD', eur: -(sum(h.grid.map((x, s) => x * m.price[s])) + (pub.flag === null ? 0 : pub.fee * h.grid[pub.flag])) }));
+    const prod = pub.plans.prod.map((p) => ({ ...p, role: 'PRODUCER', eur: sum(S4.map((s) => (p.acc.solar[s] + p.acc.wind[s] + p.acc.gas[s]) * m.price[s] - p.acc.wind[s] * 10 - p.acc.gas[s] * 70 - (p.gas[s] - p.acc.gas[s]) * 20)) }));
+    const best = (title, list, text) => `<div class="hb-best"><h4>${title}</h4><ol>${list.sort((a, b) => b.eur - a.eur).slice(0, 3).map((x) => `<li data-key="be-${esc(x.id)}">${A.meeple(roleColor(x.role), { size: 's', shadow: true })}<b>${esc(x.name)}</b><span>${text(x)}</span></li>`).join('')}</ol></div>`;
+    return `<section class="hb-town gl-panel parch" data-key="bill">
+      <h3>What did an average home pay?</h3>${bars(all)}
+      <div class="hb-bests">${best('Cheapest homes', hh, (x) => (x.eur ? `€${-x.eur}` : '€0'))}${best('Best producers', prod, (x) => (x.eur ? GL.signed(x.eur) : '€0'))}</div>
+    </section>`;
+  }
+
+  // ───────────── the two stages ─────────────
+  /** The pouring starts once when the market closes; a page that opens later sees the result at once. */
+  function arm(pub, H) {
     if (B.seq === H.phaseSeq) return;
     B.seq = H.phaseSeq;
+    replay(GL.now() - pub.phaseStarted > 4000);
+  }
+  function replay(skip) {
+    B.timers.forEach(clearTimeout);
+    B.timers = [];
     B.run++;
-    clearTimers();
-    // the server gives CLEARING a 20 s clock: when the host page opens late in the phase there is nothing to "witness" any more
-    let old = false;
-    try {
-      const left = pub.paused ? (pub.pausedLeft == null ? null : pub.pausedLeft) : pub.deadline ? pub.deadline - GL.now() : null;
-      old = left != null && 20000 - left > T.land + 1200;
-    } catch (e) { /* ignore */ }
-    B.anim = !reduced() && !old;
+    B.anim = !skip && !reduced();
     B.landed = !B.anim;
     B.fresh = B.anim;
   }
-  function replay() {
-    B.run++;
-    clearTimers();
-    B.anim = !reduced();
-    B.landed = !B.anim;
-    B.fresh = B.anim;
-  }
-  function scheduleClearing() {
-    // sounds + the "ding" when the waterline stops; the final state is a re-render (never a replay)
-    const ok = () => { const p = curPub(); return p && p.phase === 'CLEARING'; };
-    const play = (n, o) => { if (ok()) GL.sfx.play(n, o); };
-    later(T.solar, () => play('click'));
-    later(T.wind, () => play('click'));
-    later(T.gas, () => play('click'));
-    later(T.import - 50, () => { const p = curPub(); if (p && p.market && p.market.stacks.some((st) => st.import > 0)) play('clack', { vol: 0.7 }); });
-    later(T.land - 650, () => play('whoosh', { vol: 0.8 }));
-    later(T.land, () => {
-      if (!ok()) return;
+  function sounds() {
+    const at = (ms, fn) => B.timers.push(setTimeout(() => { const p = curPub(); if (p && p.phase === 'CLEARING') fn(p); }, ms));
+    for (const t of TECHS) at(T[t], () => GL.sfx.play('click'));
+    at(T.import, (p) => p.market.stacks.some((x) => x.import) && GL.sfx.play('clack', { vol: 0.7 }));
+    at(T.land - 650, () => GL.sfx.play('whoosh', { vol: 0.8 }));
+    at(T.land, () => {
       B.landed = true;
       rerender();
       GL.sfx.play('ding');
     });
-    later(T.land + 600, () => { const p = curPub(); if (ok() && p.market) { const pr = p.market.price; if (Math.max(...pr) > Math.min(...pr)) GL.sfx.play('bell', { vol: 0.6 }); } });
   }
 
-  // ───────────────────────── weather banner (4 sky tiles + solar/wind counts + radar badges + live results) ─────────────────────────
-  function weather(pub, mode) {
-    const M = mk(pub);
-    const lv = pub.live || { slot: -1, active: false };
-    const live = mode === 'live';
-    const events = pub.events || [];
-    const cells = [0, 1, 2, 3].map((s) => {
-      const st = M.st(s);
-      const isLive = live && lv.slot === s && lv.active;
-      const evBadges = events.filter((e) => e.slot === s).map((e) => {
-        const f = num(e.factor, 1);
-        const eff = f === 0 ? 'none' : f < 1 ? `-${Math.round((1 - f) * 100)}%` : `+${Math.round((f - 1) * 100)}%`;
-        const tech = e.tech === 'wind' ? 'turbine' : 'sun';
-        const known = !e.revealed;
-        return `<span class="hb-ev ${known ? 'is-known' : 'is-hit'}" title="${esc(e.label)}" aria-label="${esc((known ? 'Radar warning: ' : 'Happened: ') + e.label)}"><i aria-hidden="true">⚠</i>${A.icon(tech, { size: 20 })}<b>${eff}</b></span>`;
-      }).join('');
-      let res = '';
-      if (live) {
-        const l = slotLogOf(pub, s);
-        if (isLive) res = '<span class="hb-res is-live"><i class="hb-dot" aria-hidden="true"></i>LIVE</span>';
-        else if (l) {
-          const fixes = num(l.assistUp) + num(l.assistDown) + num(l.reserve);
-          const dev = Math.abs(num(l.hz, 50) - 50);
-          res = l.blackout
-            ? '<span class="hb-res is-bad"><i aria-hidden="true">🌑</i>BLACKOUT</span>'
-            : `<span class="hb-res ${dev > 0.15 ? 'is-warn' : 'is-ok'}"><i aria-hidden="true">${dev > 0.15 ? '⚠' : '✔'}</i>${num(l.hz, 50).toFixed(2)} Hz</span>${fixes ? `<span class="hb-fix" title="Helpers this slot"><i aria-hidden="true">🛠</i>${fixes}</span>` : ''}`;
-        } else res = '<span class="hb-res is-next">next</span>';
-      }
-      return `<div class="hb-skycol" data-key="wxc${s}"><div class="hb-skycell${isLive ? ' is-live' : ''}${live && !isLive && !slotLogOf(pub, s) ? ' is-future' : ''}" data-key="cell${s}">
-        ${A.sky(s)}
-        <div class="hb-wx" data-key="wx${s}" aria-label="${esc(SLOTS[s])} forecast: ${st.solar.off} solar bricks, ${st.wind.off} wind bricks">
-          <span class="hb-chip k-solar">${A.icon('sun', { size: 22 })}<b>${st.solar.off}</b></span><span class="hb-chip k-wind">${A.icon('turbine', { size: 22 })}<b>${st.wind.off}</b></span>
-        </div>
-        ${evBadges ? `<div class="hb-evs" data-key="evs${s}">${evBadges}</div>` : ''}
-      </div>${live ? `<div class="hb-rescell" data-key="res${s}">${res}</div>` : ''}</div>`;
-    }).join('');
-    return `<div class="hb-weather${live ? ' has-res' : ''}" data-key="weather">
-      <span class="hb-tab">Daily weather forecast</span>
-      <div class="hb-skystrip">${cells}</div></div>`;
+  function board(pub, H, clearing) {
+    if (!pub.market) return '';
+    if (clearing) arm(pub, H);
+    const G = geometry(pub);
+    return `<div class="hb-stage${clearing ? ' is-clearing' : ''}"><div class="hb-board gl-panel navy">
+      ${sky(pub)}
+      <div class="hb-main" data-key="main"><div class="hb-left">${towers(pub, G, clearing)}</div>${clearing ? bill(pub) : town(pub)}</div>
+      <div class="hb-strip" data-key="strip"><p class="hb-why"><span aria-hidden="true">💬</span><span>${clearing && !B.landed ? 'From cheap to expensive: sun, wind, gas, import…' : esc(why(pub))}</span></p>
+        ${clearing ? '<button type="button" class="btn hb-btn" data-act="board:replay">▶ Again</button>' : ''}</div>
+      ${GL.host.gridStrip(pub, clearing && !B.landed)}
+      ${pub.paused ? '<div class="hb-paused" data-key="paused" role="status"><span aria-hidden="true">⏸</span> Game paused</div>' : ''}
+    </div></div>`;
   }
 
-  // ───────────────────────── towers ─────────────────────────
-  function railHtml(mode) {
-    const it = (k, name, price) => `<div class="gl-rail-item k-${k}"><span class="gl-rail-ic">${A.icon(TECH_ICON[k], { size: 28 })}</span><span><small>${name}</small><b>€${price}</b></span></div>`;
-    const legend = mode === 'live' ? '' : `<div class="hb-legend" data-key="legend"><span class="hb-lg" title="Dashed cubes: offered, not needed">${A.brick('ghost', { size: 'xs', decorative: true })}<span>Not needed</span></span><span class="hb-lg" title="Demand line"><i class="hb-dl" aria-hidden="true"></i><span>Demand</span></span></div>`;
-    return `<div class="hb-railcol" data-key="railcol"><div class="gl-rail hb-rail" aria-label="Price of each brick type">${it('solar', 'Solar', PRICE.solar)}${it('wind', 'Wind', PRICE.wind)}${it('gas', 'Gas', PRICE.gas)}</div>${legend}</div>`;
+  // ───────────── the side panel ─────────────
+  /** The text for the game master at this moment. */
+  function scriptOf(pub) {
+    const X = GL.SCRIPT;
+    if (pub.phase === 'LOBBY' || pub.phase === 'FINAL') return X[pub.phase];
+    if (pub.phase === 'HUNT') return X.HUNT[pub.cards.hunt ? pub.cards.hunt.stage : 'point'];
+    const last = pub.cards && pub.cards.rounds[pub.cards.rounds.length - 1];
+    const d = pub.day;
+    const round = d ? { live: d.slot, trade: d.open, cable: d.round }[d.kind] : pub.phase === 'CLEARING' ? pub.dayNo + 1 : null;
+    if (last && last.collapse && round === last.round + 1 && (pub.phase !== 'CLEARING' || B.landed)) return X.COLLAPSE; // the round after the lights went out
+    const s = X[pub.level][pub.phase];
+    return Array.isArray(s) ? s[pub.dayNo] : s && s.title ? s : s && d && s[d.stage];
   }
 
-  function tower(pub, M, s, G, mode, peakSet) {
-    const st = M.st(s);
-    const d = M.demand[s];
-    const p = M.price[s];
-    const list = cubesOf(st).filter((c) => c.solid || mode !== 'live'); // in LIVE only the promised (accepted) bricks matter
-    const total = list.length;
-    const nsol = list.reduce((n, c) => n + (c.solid ? 1 : 0), 0);
-    const { bs, cols, cw } = G;
-    const rows = Math.max(1, Math.ceil(total / cols));
-    const cb = bs * 0.84375;
-    const stackW = cw - 4;
-    const size = bs >= 50 ? 'l' : bs >= 30 ? 'm' : bs >= 21 ? 's' : 'xs';
-    const anim = B.anim && mode === 'clearing';
-    const popKey = B.run + ':' + s;
-    const popIn = mode === 'plan' && !B.popSeen[popKey];
-    const layerN = {};
-    list.forEach((c) => { layerN[c.tech] = (layerN[c.tech] || 0) + 1; });
-    const mg = marginal(st);
-    const peak = peakSet[s];
-    let cubes = '';
-    list.forEach((c, k) => {
-      const r = Math.floor(k / cols);
-      const inRow = r < rows - 1 ? cols : total - (rows - 1) * cols;
-      const x = (stackW - inRow * cb) / 2 + (k % cols) * cb;
-      const y = (r * bs) / 2;
-      const surplus = !c.solid;
-      const showGhost = surplus && (!anim || B.landed);
-      const kind = showGhost ? 'ghost' : c.tech;
-      let cls = '';
-      let delay = 0;
-      if (anim) {
-        cls = 'hb-pour';
-        const step = Math.min(70, 900 / Math.max(1, layerN[c.tech]));
-        delay = T[c.tech] + c.i * step;
-        if (showGhost) cls += ' hb-dim';
-      } else if (popIn) {
-        cls = 'hb-pop';
-        delay = Math.min(k * 14, 600);
-      } else if (showGhost) cls = 'hb-dim';
-      if (!surplus && k === nsol - 1 && (!anim || B.landed)) cls += ' hb-marg k-m-' + c.tech;
-      const key = `${B.run}:${s}:${c.tech}:${c.i}`;
-      const fall = anim ? `;--fall:${-Math.max(60, Math.round(G.ch - 30 - y - bs * 0.6))}px` : '';
-      const style = `translate:${Math.round(x * 10) / 10}px ${-Math.round(y * 10) / 10}px;z-index:${k + 1};--d:${Math.round(delay)}ms${fall}${showGhost ? `;color:${GHOST_COLOR[c.tech] || 'currentColor'}` : ''}`;
-      const html = A.brick(kind, { size, decorative: true, cls });
-      cubes += html.startsWith('<svg ') ? `<svg data-key="${key}" style="${style}" ${html.slice(5)}` : html;
-    });
-    if (mode === 'plan') B.popSeen[popKey] = 1;
-    const solidRows = Math.ceil(nsol / cols);
-    const wlY = Math.round((solidRows * bs) / 2 + bs * 0.16);
-    const wlTop = G.ch - 20;
-    const label = `${SLOTS[s]} tower: ${st.solar.acc} solar, ${st.wind.acc} wind, ${st.gas.acc} gas${st.import ? `, ${st.import} imported` : ''}. Demand ${bricksTxt(d)}. Price ${eur(p)}.`;
-    const landed = !anim || B.landed;
-    const tierCls = GL.priceClass(p);
-    const need = M.gasNeed[s];
-    const covKey = `data-key="${B.run}:cover:${s}"`;
-    const cover = st.import > 0 && M.final ? `<div class="hb-cover is-bad" ${covKey} aria-label="${st.import} imported"><span aria-hidden="true">🚢</span> ${st.import}<span class="hb-cov-t"> imported!</span></div>`
-      : need > 0 || st.import > 0 ? `<div class="hb-cover is-warn" ${covKey} aria-label="needs ${need || st.import} more gas"><span aria-hidden="true">⚠</span><span class="hb-cov-t"> needs</span> +${need || st.import}<span class="hb-cov-t"> gas</span></div>`
-      : `<div class="hb-cover is-ok" ${covKey} aria-label="covered"><span aria-hidden="true">✔</span><span class="hb-cov-t"> covered</span></div>`;
-    const priceFace = landed
-      ? `<b class="hb-eur">${eur(p)}</b><i class="hb-arrow ${tierCls}" aria-label="${p <= 10 ? 'cheap' : p < 100 ? 'medium' : 'expensive'}">${GL.priceArrow(p)}</i>`
-      : '<b class="hb-eur hb-wait" aria-hidden="true">· · ·</b>';
-    const isLiveSlot = mode === 'live' && pub.live && pub.live.slot === s && pub.live.active;
-    const nameLive = isLiveSlot ? `<span class="hb-livepill" data-key="${B.run}:lp:${s}" aria-hidden="true">LIVE</span>` : '';
-    return `<div class="hb-col m-${mg}${peak ? ' is-peak' : ''}${isLiveSlot ? ' is-live' : ''}${mode === 'live' && !isLiveSlot ? ' is-calm' : ''}" data-key="${B.run}:col:${s}" data-slot="${s}">
-      <div class="hb-colhd" data-key="${B.run}:hd:${s}">${slotIcon(s, 28)}<span>${esc(SLOTS[s])}</span></div>
-      <div class="hb-cylwrap" data-key="${B.run}:wrap:${s}">
-        ${nameLive}
-        ${peak && landed ? `<span class="hb-crown" data-key="${B.run}:crown:${s}" role="img" aria-label="Peak price">👑</span>` : ''}
-        <div class="gl-cyl hb-cyl" data-key="${B.run}:cyl:${s}" role="img" aria-label="${esc(label)}" style="--cw:${cw}px;--ch:${G.ch}px;--hb-bs:${bs}px">
-          <div class="hb-stack" data-key="${B.run}:stack:${s}">${cubes}</div>
-          <div class="hb-wl${anim ? ' hb-drops' : ''}" data-key="${B.run}:wl:${s}" style="--wl-y:${wlY}px;--wl-from:${wlTop}px"><b>${esc(bricksTxt(d))}</b></div>
-        </div>
-      </div>
-      <div class="hb-tag k-${mg}${landed && anim ? ' hb-flip' : ''}" data-key="${B.run}:tag:${s}"><div class="hb-tag-price">${priceFace}</div></div>
-      ${landed ? cover : `<div class="hb-cover is-wait" data-key="${B.run}:cover:${s}">&nbsp;</div>`}
-    </div>`;
-  }
-
-  function towers(pub, G, mode) {
-    const M = mk(pub);
-    const prices = M.price;
-    const mx = Math.max(...prices), mn = Math.min(...prices);
-    const peakSet = prices.map((p) => mode === 'clearing' && mx > mn && p === mx);
-    return `<div class="hb-towers${G.colW < 98 ? ' hb-iconly' : G.colW < 150 ? ' hb-noicon' : ''}${G.ch < 260 ? ' hb-tight' : ''}" data-key="towers" style="--ch:${G.ch}px;--hb-bs:${G.bs}px">${railHtml(mode)}${[0, 1, 2, 3].map((s) => tower(pub, M, s, G, mode, peakSet)).join('')}</div>`;
-  }
-
-  // ───────────────────────── bottom strip: coach line + who is ready + replay ─────────────────────────
-  const COACH = {
-    plan: 'Watch the price tags move as plans change!',
-    clearing: 'The last brick we need sets the price for everybody.',
-    live: 'Keep the needle in the green!',
-  };
-  function readyStrip(pub, G) {
-    if (pub.level === 2) return '<div class="hb-ready is-empty" data-key="ready">HEMS prepared the day. Players will act during Live Grid.</div>';
-    const list = (pub.players || []).filter((p) => !p.pending);
-    if (!list.length) return '<div class="hb-ready is-empty" data-key="ready">Waiting for players to join...</div>';
-    const locked = list.filter((p) => p.locked).length;
-    const compact = list.length > 16;
-    const items = list.map((p) => {
-      const col = roleColor(p.role);
-      const role = (ROLE[p.role] || {}).name || p.role;
-      const lab = `${p.name}, ${role}, ${p.locked ? 'ready (locked in)' : 'still planning'}`;
-      return `<span class="hb-pl${p.locked ? ' is-locked' : ''}${p.connected === false ? ' is-off' : ''}" data-key="rd-${esc(p.id)}" title="${esc(lab)}" aria-label="${esc(lab)}">
-        <span class="hb-pl-m">${A.meeple(col, { size: 'm', shadow: true })}<i class="hb-lock" aria-hidden="true">${p.locked ? '🔒' : '✏️'}</i></span>${compact ? '' : `<span class="hb-pl-n">${esc(p.name)}</span>`}</span>`;
-    }).join('');
-    return `<div class="hb-ready${compact ? ' is-compact' : ''}" data-key="ready" role="group" aria-label="Who is ready">
-      <span class="hb-ready-hd">${A.plaque('Who is ready?', { size: 's' })}<b class="hb-count">${locked}/${list.length}</b><span class="hb-ready-w">ready</span></span>
-      <div class="hb-ready-row">${items}</div></div>`;
-  }
-  function strip(pub, G, mode) {
-    const replay = mode === 'clearing'
-      ? '<button type="button" class="btn hb-btn hb-replay" data-key="replay" data-act="board:replay" aria-label="Replay the clearing animation">▶ Replay clearing</button>'
-      : '';
-    const coach = mode === 'plan' && pub.level === 2 ? 'HEMS prepared the day. Review, then clear the market.' : COACH[mode];
-    return `<div class="hb-strip" data-key="strip"><div class="hb-coach"><span aria-hidden="true">💬</span><span>${esc(coach)}</span></div>${replay}</div>`;
-  }
-
-  // ───────────────────────── the brass scale + dial ─────────────────────────
-  function liveModel(pub) {
-    const lv = pub.live || { slot: -1, active: false, res: 0, startRes: 0, hz: 50 };
-    const key = pub.level + ':' + lv.slot;
-    if (B.liveKey !== key) { B.liveKey = key; B.lag = []; }
-    const now = Date.now();
-    B.lag = B.lag.filter((x) => x.until > now);
-    const net = sum(B.lag.map((x) => x.d));
-    const Hc = Math.max(1, num(pub.counts && pub.counts.hh, 1));
-    const res = num(lv.res) - net;
-    const hz = net === 0 ? num(lv.hz, 50) : clamp(50 + (0.2 * res) / Hc, 49.2, 50.8);
-    return { lv, res, hz, startRes: num(lv.startRes), slot: lv.slot, active: !!lv.active, pending: net !== 0 };
-  }
-  function zoneOf(hz) {
-    const dev = Math.abs(hz - 50);
-    return dev >= 0.4 - 1e-9 ? 'bad' : dev >= 0.15 - 1e-9 ? 'warn' : 'ok';
-  }
-  const ZONE_WORD = { ok: 'Safe', warn: 'Warning', bad: 'Blackout' };
-  const DIAL_ZONES = [
-    { from: 49.5, to: 49.6, cls: 'bad', label: 'Blackout' },
-    { from: 49.6, to: 49.85, cls: 'warn', label: 'Warning' },
-    { from: 49.85, to: 50.15, cls: 'ok', label: 'Safe' },
-    { from: 50.15, to: 50.4, cls: 'warn', label: 'Warning' },
-    { from: 50.4, to: 50.5, cls: 'bad', label: 'Blackout' },
-  ];
-  const DIAL_TICKS = [{ v: 49.5, label: '49.5' }, { v: 49.75, label: '' }, { v: 50, label: '' }, { v: 50.25, label: '' }, { v: 50.5, label: '50.5' }];
-
-  // composition of the supply pile (day or slot) as a flat list of kinds, cheapest first
-  function supplyKinds(pub, mode, slot) {
-    const M = mk(pub);
-    const slots = mode === 'live' && slot >= 0 ? [slot] : [0, 1, 2, 3];
-    const out = [];
-    ['solar', 'wind', 'gas', 'import'].forEach((t) => {
-      let n = 0;
-      slots.forEach((s) => { const st = M.st(s); n += t === 'import' ? st.import : st[t].acc; });
-      for (let i = 0; i < n; i++) out.push(t);
-    });
-    return out;
-  }
-  function pile(kinds, cls) {
-    return `<div class="hb-pile ${cls || ''}">${kinds.map((k) => A.brick(k.kind || k, { size: 's', decorative: true, cls: ((k.cls || '') + ' pop' + (k.glow ? ' glow' : '')).trim() })).join('')}</div>`;
-  }
-
-  function scale(pub, G, mode, L) {
-    const M = mk(pub);
-    const live = mode === 'live';
-    const slot = live ? L.slot : -1;
-    const kinds = supplyKinds(pub, mode, slot);
-    const demandN = live && slot >= 0 ? M.demand[slot] : sum(M.demand);
-    const res = live ? L.res : 0;
-    const hz = live ? L.hz : 50;
-    const zone = zoneOf(hz);
-    // the dial picks its caption zone with `value >= from`; nudge the needle off the exact boundaries so it always agrees with `zone`
-    const dev = Math.abs(hz - 50);
-    const dd = zone === 'bad' ? Math.max(dev, 0.4005) : zone === 'warn' ? clamp(dev, 0.1505, 0.3995) : Math.min(dev, 0.1495);
-    const dialHz = 50 + (hz < 50 ? -dd : dd);
-    const common = Math.min(kinds.length, demandN);
-    const k = Math.max(1, Math.ceil(Math.max(common, 1) / 12));
-    const nCommon = Math.ceil(common / k);
-    const pick = (i) => kinds[Math.min(kinds.length - 1, Math.floor((i + 0.5) * k))];
-    const sup = [], dem = [];
-    for (let i = 0; i < nCommon; i++) { sup.push(pick(i)); dem.push({ kind: 'wind', cls: 'hb-dcube' }); }
-    if (res > 0) for (let i = 0; i < Math.min(8, res); i++) sup.push({ kind: 'battery', glow: true, cls: 'hb-extra' });
-    if (res < 0) for (let i = 0; i < Math.min(8, -res); i++) dem.push({ kind: 'wind', cls: 'hb-dcube hb-extra' });
-    const supplyN = live ? Math.max(0, demandN + res) : kinds.length;
-    const ang = clamp((-(hz - 50) / 0.4) * 14, -17, 17);
-    const dial = A.dial({ min: 49.5, max: 50.5, value: dialHz, face: 'parch', size: 'l', label: live ? 'Live grid' : 'Whole day', valueText: hz.toFixed(2) + ' Hz', zones: DIAL_ZONES, ticks: DIAL_TICKS });
-    const stateWord = live && zone === 'bad' ? 'Blackout zone' : ZONE_WORD[zone];
-    const stateIcon = zone === 'ok' ? '🛡' : zone === 'warn' ? '⚠' : '🌑';
-    const kNote = k > 1 ? `<div class="hb-knote" data-key="knote">1 cube = ${k} bricks</div>` : '';
-    // imbalance start -> now (LIVE only)
-    let imb = '';
-    if (live) {
-      const word = (r) => (r === 0 ? 'balanced' : r < 0 ? `${Math.abs(r)} short` : `${r} extra`);
-      imb = `<div class="hb-imb ${zone === 'ok' && res === 0 ? 'is-ok' : zone === 'bad' ? 'is-bad' : 'is-warn'}" data-key="imb">
-        <span class="hb-imb-v"><span>Start <b>${esc(word(L.startRes))}</b></span><i aria-hidden="true">➜</i><span>Now <b>${esc(word(res))}</b></span></span></div>`;
-    } else {
-      imb = `<div class="hb-imb is-ok" data-key="imb"><span class="hb-imb-v"><i aria-hidden="true">⚖</i><span>Matched for the whole day</span><i aria-hidden="true">✔</i></span></div>`;
+  /** What the big button does now. */
+  function nextLabel(pub) {
+    const d = pub.day || {};
+    switch (pub.phase) {
+      case 'LOBBY': return pub.replayLevel ? `▶ Start Level ${pub.replayLevel}` : '▶ Start the game';
+      case 'BRIEF': return '▶ Start the level';
+      case 'PLAN': return '⏭ Close the market';
+      case 'CLEARING': return pub.dayNo ? 'Go on ▶' : 'Day 2 ▶';
+      case 'LIVE': return { own: '⏭ Show the choices', help: '⏭ Stop the call for help', bill: d.slot < 3 ? `${SLOTS[d.slot + 1]} ▶` : 'Go on ▶' }[d.stage];
+      case 'TRADE': return `⏭ Close the gate of the ${SLOTS[Math.min(3, d.open)]}`;
+      case 'CABLE': return { offer: '⏭ Open the envelopes', buy: '⏭ Buy, and let the power flow', lower: '⏭ Open the envelopes again', test: d.round < 2 ? `Round ${d.round + 2} ▶` : 'Go on ▶' }[d.stage];
+      case 'HUNT': return pub.cards.hunt && pub.cards.hunt.stage === 'verdict' ? 'Results ▶' : '⏭ End the hunt';
+      case 'RESULTS': return pub.level < 4 ? `Level ${pub.level + 1} ▶` : 'The podium ▶';
+      default: return '↺ Back to the lobby';
     }
-    const restore = live && B.restoreUntil > Date.now() ? `<div class="hb-restored" role="status" data-key="restored-${B.restoreSlot}-${B.restoreUntil}">✔ 50.00 Hz restored!</div>` : '';
-    return `<div class="hb-scale${live ? ' is-live' : ''}" style="--ang:${ang.toFixed(2)}deg;--k:${G.k}" data-zone="${zone}">
-      ${live ? eventBanner(pub, L) : ''}
-      <div class="hb-dialwrap" data-key="dialwrap">
-        <div class="hb-dialhead"><span class="hb-flank l"><b>±0.40 Hz</b><small>Blackout</small></span>
-        <div class="hb-state is-${zone}"><i aria-hidden="true">${stateIcon}</i>${stateWord}</div>
-        <span class="hb-flank r"><b>±0.40 Hz</b><small>Blackout</small></span></div>
-        ${dial}
-        ${restore}
-      </div>
-      <div class="hb-rig" data-key="rig">
-        <div class="hb-post" aria-hidden="true"></div><div class="hb-basedish" aria-hidden="true"></div>
-        <div class="hb-beam" aria-hidden="true"><span class="hb-beamrod"></span>
-          <div class="hb-hang l"><svg class="hb-chain" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L3 60M50 0L97 60"/></svg>
-            <div class="hb-pan l" data-pan="supply">${pile(sup, 'l')}<span class="hb-dish"></span></div>
-            <span class="hb-plate l"><small>Supply</small><b>${supplyN}</b></span></div>
-          <div class="hb-hang r"><svg class="hb-chain" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L3 60M50 0L97 60"/></svg>
-            <div class="hb-pan r" data-pan="demand">${pile(dem, 'r')}<span class="hb-dish"></span></div>
-            <span class="hb-plate r"><small>Demand</small><b>${demandN}</b></span></div>
-        </div>
-        <span class="hb-hub" aria-hidden="true"></span>
-      </div>
-      ${kNote}${imb}
-    </div>`;
   }
 
-  // weather-event card for the live slot: storm cloud with rain over the sun, wind gust, or "all as forecast"
-  function eventBanner(pub, L) {
-    const evs = (pub.events || []).filter((e) => e.revealed && e.slot === L.slot);
-    if (!evs.length) {
-      const calm = pub.level === 2 && L.slot === 1 && L.res === 0 ? 'Morning balanced! Check your resources and € rank before Afternoon.' : L.slot >= 0 ? COACH.live : 'Waiting for the first slot...';
-      return `<div class="hb-event is-calm" data-key="ev-calm"><span aria-hidden="true">${L.slot >= 0 ? SLOT_ICON[L.slot] : '⏳'}</span><span>${esc(calm)}</span></div>`;
-    }
-    return evs.map((e) => {
-      const f = num(e.factor, 1);
-      const eff = f === 0 ? 'none left' : f < 1 ? `${Math.round((1 - f) * 100)}% less` : `${Math.round((f - 1) * 100)}% more`;
-      const tech = e.tech === 'wind' ? 'Wind' : 'Sun';
-      let art;
-      if (e.tech === 'solar' && f < 1) {
-        art = `<span class="hb-evart is-storm" aria-hidden="true"><span class="hb-sun">${A.icon('sun', { size: 44 })}</span>
-          <svg class="hb-cloud" viewBox="0 0 120 60"><path d="M24 50A18 18 0 0 1 26 15A24 24 0 0 1 72 10A22 22 0 0 1 104 28A14 14 0 0 1 100 50Z"/></svg>
-          <span class="hb-rain">${'<i></i>'.repeat(7)}</span></span>`;
-      } else if (e.tech === 'wind') {
-        art = `<span class="hb-evart is-wind" aria-hidden="true">${A.icon('turbine', { size: 46 })}<span class="hb-gust">${'<i></i>'.repeat(4)}</span></span>`;
-      } else art = `<span class="hb-evart" aria-hidden="true">${A.icon('sun', { size: 46 })}</span>`;
-      return `<div class="hb-event ${e.tech === 'solar' && f < 1 ? 'is-stormy' : f > 1 ? 'is-gusty' : 'is-lull'}" role="status" data-key="ev-${esc(e.id || e.label)}">${art}
-        <span class="hb-evtxt"><b>${esc(e.icon)} ${esc(e.label)}</b><small>${tech}: ${eff}</small></span></div>`;
-    }).join('');
-  }
-
-  // ───────────────────────── news & events tape ─────────────────────────
-  function tapeItems(pub) {
-    const derived = deriveNews(pub).map((n) => ({ icon: n.icon, html: esc(n.text), news: true }));
-    const ticks = (pub.ticker || []).slice(0, 8).map((t) => ({ icon: t.icon, html: `<b>${esc(t.actor)}</b> ${esc(t.text)}`, sev: t.sev }));
-    return derived.concat(ticks);
-  }
-  function tape(pub) {
-    const items = tapeItems(pub);
-    const one = items.map((it) => `<span class="hb-news${it.news ? ' is-derived' : ''}${it.sev ? ' sev-' + esc(it.sev) : ''}"><i aria-hidden="true">${esc(it.icon)}</i><span>${it.html}</span></span>`).join('<span class="hb-sep" aria-hidden="true">◆</span>');
-    const chars = items.reduce((n, it) => n + it.html.replace(/<[^>]+>/g, '').length + 6, 0);
-    const dur = clamp(Math.round(chars * 0.13), 28, 240);
-    const latest = items[0] ? items[0].html.replace(/<[^>]+>/g, '') : '';
-    return `<div class="hb-tape" data-key="tape" role="region" aria-label="News and events">
-      <span class="hb-tape-label"><span>News &amp; Events</span></span>
-      <div class="hb-tape-view"><div class="hb-tape-track" style="--dur:${dur}s"><div class="hb-tape-run">${one}</div><div class="hb-tape-run hb-tape-copy" aria-hidden="true"><span class="hb-sep">◆</span>${one}</div></div></div>
-      <p class="gl-sr" aria-live="off">${esc(latest)}</p></div>`;
-  }
-
-  // ───────────────────────── stages ─────────────────────────
-  // the one aria-live=polite summary of a stage: changes only on big state changes (never per broadcast)
-  function summaryText(pub, mode, L) {
-    const M = mk(pub);
-    if (mode === 'plan') {
-      const list = (pub.players || []).filter((p) => !p.pending);
-      return `Planning the day. ${list.filter((p) => p.locked).length} of ${list.length} players are ready.`;
-    }
-    if (mode === 'clearing') {
-      if (!(!B.anim || B.landed)) return 'The market is clearing.';
-      return 'The market cleared. ' + [0, 1, 2, 3].map((s) => `${SLOTS[s]} ${eur(M.price[s])}${M.st(s).import ? ', imported bricks needed' : ''}`).join('. ') + '.';
-    }
-    const zone = zoneOf(L.hz);
-    return `${L.slot >= 0 ? SLOTS[L.slot] + ': ' : ''}grid ${zone === 'ok' ? 'safe' : zone === 'warn' ? 'in warning' : 'in blackout zone'}, ${num(L.hz, 50).toFixed(2)} Hz.`;
-  }
-  function board(pub, H, mode) {
-    if (!pub.market) return '<div class="hb-stage"><div class="card center">Waiting for the market...</div></div>';
-    if (mode === 'clearing') armClearing(pub, H);
-    if (B.fitSeq !== H.phaseSeq) { B.fitSeq = H.phaseSeq; Object.keys(B.fit).forEach((m) => { B.fit[m] = { adj: 0, k: 1 }; }); B.fitTry = 0; }
-    const L = mode === 'live' ? liveModel(pub) : null;
-    const G = geometry(pub, mode);
-    B.geo = G;
-    const style = `--u:${G.u.toFixed(4)}px;--ch:${G.ch}px;--hb-bs:${G.bs}px`;
-    return `<div class="hb-stage hb-m-${mode}${B.anim && mode === 'clearing' ? ' is-anim' : ''}" style="${style}">
-      <div class="hb-table gl-wood shelf">
-        <div class="hb-board gl-panel navy">
-          ${weather(pub, mode)}
-          <div class="hb-main" data-key="main">
-            <div class="hb-left">${towers(pub, G, mode)}${mode === 'live' || !G.hasStrip ? '' : strip(pub, G, mode)}</div>
-            <div class="hb-right">${scale(pub, G, mode, L)}</div>
-          </div>
-          ${mode === 'plan' ? readyStrip(pub, G) : ''}
-          ${pub.paused ? '<div class="hb-paused" data-key="paused" role="status"><span aria-hidden="true">⏸</span> Game paused</div>' : ''}
-        </div>
-        ${tape(pub)}
-        <p class="gl-sr" data-key="summary" aria-live="polite">${esc(summaryText(pub, mode, L))}</p>
-      </div>
-    </div>`;
-  }
-  const plan = (pub, H) => board(pub, H, 'plan');
-  const clearing = (pub, H) => board(pub, H, 'clearing');
-  const live = (pub, H) => board(pub, H, 'live');
-
-  // ───────────────────────── side panel: Game master card, controls, roster, cause and effect ─────────────────────────
-  function side(pub, H) {
-    const sc = pub.phase === 'LOBBY' ? GL.SCRIPT.LOBBY : pub.phase === 'FINAL' ? GL.SCRIPT.FINAL : (GL.SCRIPT[pub.level] || {})[pub.phase];
-    const nextLabel = { LOBBY: pub.replayLevel ? `▶ START LEVEL ${pub.replayLevel}` : '▶ START GAME', BRIEF: '▶ Start level', PLAN: '⏭ Close planning & clear market', CLEARING: 'Continue ▶', INTRADAY: '⏭ Close the Fix-It Bazaar', GOPACS: '⏭ Settle the grid', LIVE: '⏭ Skip this slot', RESULTS: pub.level >= 4 ? 'Final podium ▶' : `▶ Level ${pub.level + 1}`, FINAL: '↺ Back to lobby' }[pub.phase];
-    const card = sc ? `<section class="hb-gm" aria-label="Game master card">
-        <header><span class="hb-gm-tag">Game master card</span><h3>${esc(sc.title)}</h3></header>
-        <div class="hb-gm-say">${(sc.say || []).map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+  function side(pub) {
+    const sc = scriptOf(pub);
+    const card = sc ? `<section class="hb-gm" aria-label="Card of the game master" data-key="gm"><header><span class="hb-gm-tag">Game master</span><h3>${esc(sc.title)}</h3></header>
+        ${sc.say.map((t) => `<p>${esc(t)}</p>`).join('')}
+        ${pub.cards && pub.cards.open ? `<p class="hb-gm-cards"><span aria-hidden="true">🃏</span> ${esc(GL.SCRIPT.CARDS)}</p>` : ''}
         ${sc.ask ? `<p class="hb-gm-ask"><span aria-hidden="true">❓</span> ${esc(sc.ask)}</p>` : ''}
         ${sc.tip ? `<p class="hb-gm-tip"><span aria-hidden="true">💡</span> ${esc(sc.tip)}</p>` : ''}</section>` : '';
     const running = pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
-    const escalate = pub.level === 2 && pub.phase === 'RESULTS' && [1, 2].includes(pub.settings.l2Round) ? `<button class="btn primary big hb-btn" data-act="l2escalate">▶ Escalate to Round ${pub.settings.l2Round + 1}</button>` : '';
-    const ctl = `<section class="hb-ctl" aria-label="Host controls">
-      ${escalate}
-      <button class="btn primary big hb-btn hb-go" data-act="${pub.phase === 'FINAL' ? 'reset' : 'next'}">${nextLabel}</button>
-      ${running ? `<div class="hb-ctl-3">
-        <button class="btn small hb-btn" data-act="pause" data-v="${pub.paused ? 0 : 1}">${pub.paused ? '▶ Resume' : '⏸ Pause'}</button>
-        <button class="btn small hb-btn" data-act="time" data-sec="30">+30 s</button>
-        <button class="btn small hb-btn" data-act="time" data-sec="-10">−10 s</button>
-      </div>
-      <details class="hb-more">
-        <summary><span>⚙️ More controls</span><i>▾</i></summary>
-        <div class="hb-more-body">
-          <div class="hb-ctl-3">
-            <button class="btn small hb-btn" data-act="note">📣 Announce</button>
-            <button class="btn small hb-btn" data-act="restart">↺ Replay</button>
-            <button class="btn small hb-btn" data-act="replayRoles">🎭 Roles</button>
-          </div>
-          <div class="hb-levels" role="group" aria-label="Jump to level">${[1, 2, 3, 4].map((l) => `<button class="btn small hb-btn ${pub.level === l ? 'primary is-on' : ''}" data-act="level" data-level="${l}" ${pub.level === l ? 'aria-current="true"' : ''}>L${l}</button>`).join('')}</div>
-          <label class="hb-auto"><input type="checkbox" data-act="auto" ${pub.settings.auto ? ' checked' : ''}> <span>Auto-advance</span></label>
-        </div>
-      </details>` : ''}
-    </section>`;
-    const pls = pub.players || [];
-    const roster = pub.phase === 'LOBBY' ? '' : `<section class="hb-roster" aria-label="Players">
-      <h3>Players <b>${pls.length}</b></h3>
-      <div class="hb-roster-list">${pls.map((p) => `<div class="hb-rp${p.connected ? '' : ' is-off'}${p.pending ? ' is-pending' : ''}" data-key="rp-${esc(p.id)}" data-pid="${esc(p.id)}">
-        <span class="dot ${p.connected ? 'on' : ''}" role="img" aria-label="${p.connected ? 'connected' : 'offline'}"></span>${A.meeple(roleColor(p.role), { size: 's' })}
-        <span class="hb-rp-n">${esc(p.name)}${p.pending ? ' <small>(next level)</small>' : ''}</span>
-        <span class="hb-rp-l" aria-label="${p.locked ? 'locked in' : ''}">${p.locked ? '🔒' : ''}</span><b class="hb-rp-s" aria-label="${p.stars} stars">⭐${p.stars}</b></div>`).join('')}</div></section>`;
-    const cause = `<section class="hb-cause" aria-label="Cause and effect"><h3><span aria-hidden="true">📜</span> Cause &amp; effect</h3>
-      <div class="hb-cause-list">${(pub.ticker || []).map((t) => `<div class="hb-ce sev-${esc(t.sev)}" data-key="ce-${t.id != null ? t.id : esc(t.t + t.text)}"><time>${esc(t.t)}</time> <span aria-hidden="true">${esc(t.icon)}</span> <b>${esc(t.actor)}</b> ${esc(t.text)}</div>`).join('') || '<span class="mute">Nothing yet</span>'}</div></section>`;
-    return `<div class="hb-side">${card}${ctl}${GL.dispatchBanner(pub)}${pub.level === 2 ? GL.marketBoard(pub) : ''}${roster}${cause}</div>`;
+    const btn = (act, text, attrs = '') => `<button type="button" class="btn small hb-btn" data-act="${act}" ${attrs}>${text}</button>`;
+    const ctl = `<section class="hb-ctl" aria-label="Controls" data-key="ctl">
+      <button type="button" class="btn primary big hb-btn hb-go" data-act="${pub.phase === 'FINAL' ? 'reset' : 'next'}">${nextLabel(pub)}</button>
+      ${running ? `<div class="hb-ctl-3">${btn('pause', pub.paused ? '▶ Resume' : '⏸ Pause', `data-v="${pub.paused ? 0 : 1}"`)}${btn('time', '+30 s', `data-sec="30"${pub.deadline ? '' : ' disabled'}`)}${btn('time', '−10 s', `data-sec="-10"${pub.deadline ? '' : ' disabled'}`)}</div>
+      <details class="hb-more"><summary><span>⚙️ More controls</span><i aria-hidden="true">▾</i></summary><div class="hb-more-body">
+        <div class="hb-ctl-3">${btn('note', '📣 Announce')}${btn('restart', '↺ Replay')}${btn('replayRoles', '🎭 Roles')}</div>
+        <div class="hb-levels" role="group" aria-label="Jump to a level">${[1, 2, 3, 4].map((l) => `<button type="button" class="btn small hb-btn${pub.level === l ? ' is-on' : ''}" data-act="level" data-level="${l}"${pub.level === l ? ' aria-current="true"' : ''}>L${l}</button>`).join('')}</div>
+        <label class="hb-auto"><input type="checkbox" data-act="setting" data-key="auto"${pub.settings.auto ? ' checked' : ''}> <span>Go on by itself when the time is up</span></label>
+      </div></details>` : ''}</section>`;
+    const players = pub.players.slice().sort((a, b) => b.bank - a.bank);
+    const even = players.every((p) => p.bank === players[0].bank);
+    const roster = pub.phase === 'LOBBY' || !players.length ? '' : even ? `<section class="hb-roster is-even" aria-label="Players" data-key="roster"><h3><span>🏦 Everybody has</span><b>${eur(players[0].bank)}</b></h3></section>` : `<section class="hb-roster" aria-label="Players" data-key="roster"><h3><span>🏦 Richest players</span></h3>
+      <ol class="hb-roster-list">${players.map((p) => `<li class="hb-rp${p.connected ? '' : ' is-off'}" data-key="rp-${esc(p.id)}"><span class="hb-rp-r">${p.pending ? '' : GL.rankOf(players, p.id)}</span>${A.meeple(roleColor(p.role), { size: 's' })}<span class="hb-rp-n">${esc(p.name)}${p.pending ? ' <small>(next level)</small>' : p.connected ? '' : ' <small>(away)</small>'}</span><b class="hb-rp-s">${eur(p.bank)}</b></li>`).join('')}</ol></section>`;
+    const news = `<section class="hb-cause" aria-label="News" data-key="news"><h3><span>📜 News</span></h3>
+      <div class="hb-cause-list">${pub.ticker.map((t) => `<div class="hb-ce sev-${esc(t.sev)}" data-key="ce-${t.id}"><span aria-hidden="true">${esc(t.icon)}</span> <b>${esc(t.actor)}</b> ${esc(t.text)}</div>`).join('') || '<span class="mute">Nothing yet</span>'}</div></section>`;
+    return `<div class="hb-side">${card}${ctl}${roster}${pub.phase === 'LOBBY' ? '' : news}</div>`;
   }
 
-  // ───────────────────────── top bar ─────────────────────────
-  // the phase track gets its own row when it cannot sit next to the plates (the stage height depends on it)
-  // facilitator shortcuts (player join page, split-view demo): shown while setting up (lobby), never when embedded in /demo (?embed=1)
-  const showNav = (pub) => !GL.embed && pub.phase === 'LOBBY';
-  const topWraps = (pub) => window.innerWidth - 40 < 1260 + ((pub.phases || []).length || 4) * 138 + (showNav(pub) ? 250 : 0);
+  // ───────────── the top bar ─────────────
   function top(pub, H) {
-    const secs = GL.secsLeft(pub);
-    const idx = (pub.phases || []).indexOf(pub.phase);
-    const muted = GL.sfx && GL.sfx.muted;
-    const lvls = [1, 2, 3, 4].map((l) => `<span class="${pub.level === l ? 'on' : pub.level > l || pub.phase === 'FINAL' ? 'done' : ''}"${pub.level === l ? ' aria-current="step"' : ''}>L${l}</span>`).join('');
-    const steps = (pub.phases || []).map((p, i) => `<span class="${p === pub.phase ? 'on' : i < idx ? 'past' : ''}">${esc(GL.PHASE[p])}</span>`).join('');
-    const url = H.code ? esc(H.joinUrl().replace(/^https?:\/\//, '')) : '';
-    const wrap = topWraps(pub);
-    return `<div class="hb-top${wrap ? ' hb-top-wrap' : ''}">
+    const lobby = pub.phase === 'LOBBY';
+    const muted = GL.sfx.muted;
+    const dots = [1, 2, 3, 4].map((l) => `<span class="${pub.level === l ? 'on' : pub.level > l || pub.phase === 'FINAL' ? 'done' : ''}"${pub.level === l ? ' aria-current="step"' : ''}>L${l}</span>`).join('');
+    const steps = (pub.phases || []).map((p, i) => `<li class="${i === pub.step ? 'on' : i < pub.step ? 'past' : ''}"${i === pub.step ? ' aria-current="step"' : ''} title="${esc(GL.PHASE[p])}">${i === pub.step ? esc(GL.PHASE[p]) : i < pub.step ? '✓' : i + 1}</li>`).join('');
+    return `<div class="hb-top">
       <div class="hb-logo"><span class="hb-logo-ic" aria-hidden="true">${A.icon('bolt', { size: 30 })}</span><span class="hb-logo-t">GridLock Live</span></div>
-      ${H.code ? `<div class="hb-room pill" aria-label="Room code ${esc(H.code)}"><span class="hb-room-l">Room</span><b class="hb-room-c">${esc(H.code)}</b></div><div class="hb-url pill mute" id="topurl">${url}</div>` : ''}
-      <div class="lv" role="group" aria-label="Level">${lvls}</div>
-      <div class="steps" role="group" aria-label="Phases of the day" style="--n:${(pub.phases || []).length || 4}">${steps}</div>
-      ${showNav(pub) ? `<nav class="hb-nav" aria-label="Facilitator shortcuts"><a class="hb-nav-a" href="/join">📱 Player join</a><a class="hb-nav-a" href="/demo">🧪 Split preview</a></nav>` : ''}
-      ${pub.phase === 'LOBBY' || pub.phase === 'BRIEF' ? `<button type="button" class="btn small hb-btn hb-demo-btn" data-act="sim:open">🎭 Demo Roles</button>` : ''}
+      ${H.code ? `<div class="hb-room pill" aria-label="Room code ${esc(H.code)}"><span class="hb-room-l">Room</span><b class="hb-room-c">${esc(H.code)}</b></div><div class="hb-url pill">${esc(H.joinUrl().replace(/^https?:\/\//, ''))}</div>` : ''}
+      ${lobby ? '' : `<div class="lv" role="group" aria-label="Level">${dots}</div>`}
+      ${pub.phases && pub.phases.length && !lobby && pub.phase !== 'FINAL' ? `<ol class="hb-steps" aria-label="Steps of this level">${steps}</ol>` : '<span class="grow"></span>'}
+      ${lobby && !GL.embed ? '<nav class="hb-nav" aria-label="More pages"><a class="hb-nav-a" href="/join">📱 Join as a player</a><a class="hb-nav-a" href="/demo">🧪 One-screen preview</a></nav>' : ''}
+      ${GL.host.demo ? '<button type="button" class="hb-nav-a" data-act="demo:open">🎭 Show a phone</button>' : ''}
       <button type="button" class="hb-snd" data-act="board:sound" aria-pressed="${!muted}" aria-label="${muted ? 'Sound is off, turn on' : 'Sound is on, turn off'}">${muted ? '🔇' : '🔊'}</button>
-      <div class="hb-watch"><span class="hb-watch-crown" aria-hidden="true"></span><div class="hb-watch-face"><span class="timer${secs != null && secs <= 5 && !pub.paused ? ' low' : ''}" id="tmr">${pub.paused ? '⏸ ' : ''}${secs != null ? GL.clock(secs) : ''}</span></div></div>
+      <div class="hb-watch"><span class="hb-watch-crown" aria-hidden="true"></span><div class="hb-watch-face"><span class="timer" id="tmr" data-keep></span></div></div>
     </div>`;
   }
 
-  // ───────────────────────── registrations ─────────────────────────
-  GL.host.stages.PLAN = plan;
-  GL.host.stages.CLEARING = clearing;
-  GL.host.stages.LIVE = live;
+  // ───────────── registrations ─────────────
+  GL.host.stages.PLAN = (pub, H) => board(pub, H, false);
+  GL.host.stages.CLEARING = (pub, H) => board(pub, H, true);
   GL.host.top = top;
   GL.host.side = side;
-  GL.host.actions['board:replay'] = { click() { replay(); } };
-  GL.host.actions['board:sound'] = { click() { GL.sfx.toggle(); } };
+  GL.host.actions['board:replay'] = { click: () => replay(false) };
+  GL.host.actions['board:sound'] = { click: () => void GL.sfx.toggle() };
+  GL.host.pourMs = () => (B.landed ? 0 : T.land + 1400); // how long until the prices of Level 1 are on the board
+  GL.host.market = { townBill, why, marginal, cubesOf, bars };
   window.addEventListener('gl:sfx', rerender);
 
-  // ───────────────────────── legacy buckets, kept verbatim (js/host/reveal.js still calls GL.host.buckets) ─────────────────────────
-  function buckets(pub, focusPeak) {
-    const m = pub.market;
-    const total = (st) => st.solar.off + st.wind.off + st.gas.off;
-    const yMax = Math.max(6, ...m.stacks.map((st, s) => Math.max(m.demand[s], total(st) + st.import))) * 1.1;
-    const pct = (n) => (n / yMax) * 100;
-    const peak = Math.max(...m.price);
-    const cols = [0, 1, 2, 3].map((s) => {
-      const st = m.stacks[s];
-      const ghost = (t) => st[t].off - st[t].acc;
-      return `<div class="bucket ${focusPeak && m.price[s] === peak ? 'focus' : ''}">
-        <div class="hd">${SLOT_ICON[s]} ${SLOTS[s]}</div>
-        <div class="price ${GL.priceClass(m.price[s])}">${GL.priceArrow(m.price[s])} €${m.price[s]}</div>
-        <div class="glass" role="img" aria-label="${SLOTS[s]} supply stack">
-          <div class="b solar" style="height:${pct(st.solar.acc)}%"></div><div class="b wind" style="height:${pct(st.wind.acc)}%"></div>
-          <div class="b gas" style="height:${pct(st.gas.acc)}%"></div><div class="b import" style="height:${pct(st.import)}%"></div>
-          ${['solar', 'wind', 'gas'].map((t) => `<div class="b ghost" style="height:${pct(ghost(t))}%;${ghost(t) ? '' : 'border:0'}"></div>`).join('')}
-          <div class="demand" style="bottom:${pct(m.demand[s])}%"><span>Demand ${m.demand[s]}</span></div>
-        </div>
-        <div class="need ${m.gasNeed[s] > 0 ? 'warnc' : 'ok'}">${m.stacks[s].import > 0 ? `🚢 ${m.stacks[s].import} imported!` : m.gasNeed[s] > 0 ? `⚠ needs +${m.gasNeed[s]} gas` : '✔ covered'}</div>
-        ${focusPeak && m.price[s] === peak ? '<div class="pill">👑 Peak price</div>' : ''}
-      </div>`;
-    }).join('');
-    return `<div class="buckets">${cols}</div>
-      <div class="legend"><span><i style="background:var(--green)"></i>Solar €0</span><span><i style="background:var(--teal)"></i>Wind €10</span><span><i style="background:var(--orange)"></i>Gas €90</span><span><i style="background:var(--red)"></i>Import €100</span><span><i style="border:2px dashed var(--mute);background:none"></i>Offered, not needed</span><span>┄ Demand line</span></div>`;
-  }
-  GL.host.buckets = buckets;
-
-  // ───────────────────────── one-shot effects: ticker events (badges, blackout flash, restore, tape whoosh) ─────────────────────────
-  let flyLayer = null;
-  function layer() {
-    if (flyLayer && flyLayer.isConnected) return flyLayer;
-    flyLayer = document.createElement('div');
-    flyLayer.className = 'hb-fly';
-    flyLayer.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(flyLayer);
-    return flyLayer;
-  }
-  function centerOf(el) {
-    const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height * 0.35, w: r.width, h: r.height };
-  }
-  // a name badge (meeple + name + "+1 bolt") flies from the player's roster row to the pan it helps
-  function flyBadge(e, pub) {
-    const stage = document.getElementById('stage');
-    const up = e.kind === 'assist-up' || (e.kind === 'reserve' && (e.direction ? e.direction === 'up' : num(pub.live && pub.live.startRes) < 0));
-    const d = up ? 1 : -1;
-    const role = roleOf(pub, e.actor);
-    const panEl = stage && stage.querySelector(up ? '.hb-pan.l' : '.hb-pan.r');
-    const finalise = () => { /* lag already removed */ };
-    if (!panEl || reduced()) {
-      if (panEl && e.kind !== 'reserve') GL.fx.coin(panEl, `+€${num(e.amount)}`, true);
-      return;
-    }
-    const delay = B.lag.length * 170;
-    const entry = { d, until: Date.now() + delay + FLIGHT + 250 };
-    if (!(pub.level === 2 && pub.settings && pub.settings.l2Overshoot)) B.lag.push(entry);
-    rerender(); // show the state from BEFORE this helper landed; the landing re-renders again
-    const p = pub.players && pub.players.find((x) => x.name === e.actor);
-    const row = p && document.querySelector(`#side [data-pid="${(window.CSS && CSS.escape) ? CSS.escape(p.id) : p.id}"]`);
-    const from = row ? centerOf(row) : { x: window.innerWidth - 260, y: window.innerHeight * 0.55 + (Math.random() - 0.5) * 120 };
-    const to = centerOf(panEl);
-    const el = document.createElement('div');
-    el.className = 'hb-badge' + (up ? '' : ' is-down');
-    el.innerHTML = `${A.meeple(roleColor(role), { size: 's', shadow: true })}<b>${esc(e.actor)}</b><span>+1⚡</span>`;
-    layer().appendChild(el);
-    el.style.opacity = '0';
-    let done = false;
-    const land = () => {
-      if (done) return;
-      done = true;
-      el.remove();
-      B.lag = B.lag.filter((x) => x !== entry);
-      rerender();
-      const pn = document.querySelector(up ? '#stage .hb-pan.l' : '#stage .hb-pan.r');
-      if (pn) {
-        try { pn.animate([{ translate: '0 0' }, { translate: '0 10px' }, { translate: '0 -3px' }, { translate: '0 0' }], { duration: 420, easing: 'ease-out' }); } catch (err) { /* cosmetic */ }
-        GL.fx.burst(pn, 'good');
-        if (e.kind !== 'reserve') GL.fx.coin(pn, `+€${num(e.amount)}`, true);
-      }
-      GL.sfx.play(e.kind === 'reserve' ? 'bell' : 'coin');
-      const dial = document.querySelector('#stage .gl-dial');
-      if (dial) GL.fx.shake(dial, { kind: 'clack' });
-    };
-    const w = 250;
-    const go = () => {
-      const dx = to.x - from.x, dy = to.y - from.y;
-      const tf = (x, y, s, r) => `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%) scale(${s}) rotate(${r}deg)`;
-      let anim;
-      try {
-        anim = el.animate([
-          { transform: tf(from.x, from.y, 0.5, -8), opacity: 0 },
-          { transform: tf(from.x, from.y - 18, 1.05, -4), opacity: 1, offset: 0.14 },
-          { transform: tf(from.x + dx * 0.55, from.y + dy * 0.5 - 70, 1, 3), opacity: 1, offset: 0.6 },
-          { transform: tf(to.x, to.y, 0.72, 0), opacity: 1, offset: 0.92 },
-          { transform: tf(to.x, to.y, 0.55, 0), opacity: 0 },
-        ], { duration: FLIGHT, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'forwards' });
-        anim.onfinish = land;
-      } catch (err) { land(); }
-      setTimeout(land, FLIGHT + 120);
-    };
-    void w;
-    void finalise;
-    if (delay) setTimeout(go, delay); else go();
-  }
-
-  function blackoutFlash(e) {
-    const old = document.getElementById('hb-blackout');
-    if (old) old.remove();
-    const el = document.createElement('div');
-    el.id = 'hb-blackout';
-    el.className = 'hb-blackout';
-    el.setAttribute('role', 'alert');
-    el.innerHTML = `<div class="hb-bo-card"><span class="hb-bo-ic" aria-hidden="true">🌑</span><b>BLACKOUT</b><span class="hb-bo-fine">-€${num(e.amount, 100)} for everyone</span><small>${e.slot != null ? esc(SLOTS[e.slot]) + ' - ' : ''}the grid went too far from 50 Hz</small></div>`;
-    document.body.appendChild(el);
-    GL.sfx.play('alarm');
-    GL.fx.haptic && GL.fx.haptic('alarm');
-    if (!reduced() && el.animate) {
-      try { el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 0.55, offset: 0.2 }, { opacity: 1, offset: 0.32 }, { opacity: 0.6, offset: 0.46 }, { opacity: 1, offset: 0.6 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: 3600, easing: 'linear' }); } catch (err) { /* cosmetic */ }
-    }
-    const kill = () => { el.remove(); };
-    el.addEventListener('click', kill);
-    setTimeout(kill, reduced() ? 3200 : 3600);
-  }
-
-  function onTicker(e) {
-    const pub = curPub();
-    if (!pub) return;
-    const showing = pub.phase === 'PLAN' || pub.phase === 'CLEARING' || pub.phase === 'LIVE';
-    // the last slot's blackout arrives together with the switch to the results screen: still flash it
-    if (e.kind === 'blackout' && (pub.phase === 'LIVE' || pub.phase === 'RESULTS')) {
-      const key = pub.level + ':' + e.id;
-      if (B.seenBlackout[key]) return;
-      B.seenBlackout[key] = 1;
-      const wait = B.lag.reduce((m, x) => Math.max(m, x.until - Date.now()), 0);
-      setTimeout(() => blackoutFlash(e), wait);
-      return;
-    }
-    if (!showing) return;
-    const inLive = pub.phase === 'LIVE';
-    if (inLive && (e.kind === 'assist-up' || e.kind === 'assist-down' || e.kind === 'reserve')) {
-      flyBadge(e, pub);
-      return;
-    }
-    if (inLive && e.kind === 'restore') {
-      const wait = B.lag.reduce((m, x) => Math.max(m, x.until - Date.now()), 0);
-      setTimeout(() => {
-        const p = curPub();
-        if (!p || p.phase !== 'LIVE') return;
-        B.restoreUntil = Date.now() + 3600;
-        B.restoreSlot = num(e.slot, -1);
-        rerender();
-        GL.sfx.play('ding');
-        const d = document.querySelector('#stage .gl-dial');
-        if (d) GL.fx.burst(d, 'good');
-        setTimeout(rerender, 3700);
-      }, wait + 60);
-      return;
-    }
-    if (inLive && e.kind === 'weather') { GL.sfx.play('alarm', { vol: 0.6 }); return; }
-    const t = Date.now();
-    if (t - B.lastWhoosh > 700) { B.lastWhoosh = t; GL.sfx.play('whoosh', { vol: 0.5 }); }
-  }
-  GL.host.events.on('ticker', onTicker);
-
-  // after each patch: start the clearing sounds once, then make sure the stage fits without scrolling
-  GL.onHostRender((stageEl, pub, H) => {
+  // After every drawing: start the sounds of the pouring, and give the buckets the height that is really there.
+  GL.onHostRender((stage, pub, H) => {
     if (B.fresh && pub.phase === 'CLEARING') {
       B.fresh = false;
-      scheduleClearing();
+      sounds();
     }
-    const narrow = window.innerWidth <= NARROW;
-    const topEl = document.getElementById('top');
-    if (topEl && topEl.offsetHeight > 30 && !narrow) B.topH[topEl.querySelector('.hb-top-wrap') ? 'two' : 'one'] = topEl.offsetHeight;
-    const root = stageEl && stageEl.querySelector('.hb-stage');
-    if (narrow || !root) return;
-    const mode = pub.phase === 'LIVE' ? 'live' : pub.phase === 'CLEARING' ? 'clearing' : 'plan';
-    const F = B.fit[mode];
-    const sc = root.querySelector('.hb-scale'), left = root.querySelector('.hb-left');
-    let changed = false;
-    if (B.fitTry < 5) {
-      const scLast = sc && [...sc.children].filter((c) => !c.classList.contains('gl-sr')).pop();
-      if (sc && sc.scrollHeight > sc.clientHeight + 1) { F.k = clamp((F.k * sc.clientHeight) / sc.scrollHeight - 0.01, 0.45, 1.3); changed = true; }
-      else if (sc && scLast) {
-        const slackS = sc.getBoundingClientRect().bottom - scLast.getBoundingClientRect().bottom;
-        if (slackS > 26 && F.k < 1.3) { const used = sc.clientHeight - slackS; F.k = clamp(F.k * Math.min(1.25, sc.clientHeight / Math.max(used, 1)) - 0.01, 0.45, 1.3); changed = true; }
-      }
-      if (left && left.scrollHeight > left.clientHeight + 1) { F.adj += left.scrollHeight - left.clientHeight + 2; changed = true; }
-      if (!changed && stageEl.scrollHeight > stageEl.clientHeight + 2) { F.adj += stageEl.scrollHeight - stageEl.clientHeight + 2; changed = true; }
-      // slack at the bottom of the left column: give it to the cylinders
-      if (!changed && left && left.lastElementChild) {
-        const lastEl = left.lastElementChild;
-        const bottomOf = lastEl.classList.contains('hb-towers') && lastEl.querySelector('.hb-col') ? lastEl.querySelector('.hb-col') : lastEl;
-        const slack = left.getBoundingClientRect().bottom - bottomOf.getBoundingClientRect().bottom;
-        if (slack > 14) { F.adj = clamp(F.adj - slack + 6, -260, 500); changed = true; }
-      }
+    const main = stage && stage.querySelector('.hb-main');
+    if (!main) return;
+    if (B.measured !== H.phaseSeq) Object.assign(B, { measured: H.phaseSeq, tries: 0 });
+    const col = main.querySelector('.hb-col');
+    const cyl = main.querySelector('.hb-cyl');
+    const colW = col.clientWidth;
+    const ch = GL.fit.narrow ? B.size.ch : Math.round(clamp(main.clientHeight - (col.offsetHeight - cyl.offsetHeight) - 2, 140, 1000));
+    if (B.tries < 6 && (Math.abs(ch - B.size.ch) > 2 || Math.abs(colW - B.size.colW) > 2)) {
+      B.tries++;
+      B.size = { ch, colW };
+      rerender();
     }
-    if (changed) { B.fitTry++; rerender(); } else B.fitTry = 0;
   });
-  let rz = 0;
   window.addEventListener('resize', () => {
-    clearTimeout(rz);
-    rz = setTimeout(() => { Object.keys(B.fit).forEach((m) => { B.fit[m] = { adj: 0, k: 1 }; }); B.fitTry = 0; rerender(); }, 160);
+    Object.assign(B, { tries: 0, size: { ch: 0, colW: 0 } });
+    rerender();
   });
 })();

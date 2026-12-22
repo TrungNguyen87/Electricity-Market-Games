@@ -13,6 +13,7 @@
   const root = document.getElementById('root');
   const connEl = document.getElementById('conn');
   const H = { pub: null, code: null, info: null, last: { stage: '', side: '', top: '' }, joinBase: null, phaseEnteredAt: 0, phaseSeq: 0, prevPhase: null };
+  GL.hostState = H; // the timer bars of js/parts.js read the clock from here
   let api;
 
   const store = {
@@ -211,9 +212,9 @@
         GL.morph(el, parts[k]); // in place: keeps scroll, focus, running animations
         H.last[k] = parts[k];
         changed = true;
-        if (k === 'stage') GL.animateSeesaw(el);
       }
     }
+    showClock();
     if (changed) {
       const stageEl = document.getElementById('stage');
       GL.hooks.hostRender.forEach((fn) => {
@@ -223,15 +224,16 @@
   }
 
   const planningCountdown = GL.planningCountdown();
-  setInterval(() => {
-    GL.updateDispatch();
+  function showClock() {
     const el = document.getElementById('tmr');
+    if (!el || !H.pub) return;
+    const s = GL.secsLeft(H.pub);
+    el.textContent = (H.pub.paused ? '⏸ ' : '') + (s != null ? GL.clock(s) : '');
+    el.classList.toggle('low', s != null && s <= (H.pub.phase === 'PLAN' ? 15 : 5) && !H.pub.paused);
+  }
+  setInterval(() => {
     planningCountdown(H.pub);
-    if (el && H.pub) {
-      const s = GL.secsLeft(H.pub);
-      el.textContent = (H.pub.paused ? '⏸ ' : '') + (s != null ? GL.clock(s) : '');
-      el.classList.toggle('low', s != null && s <= (H.pub.phase === 'PLAN' ? 15 : 5) && !H.pub.paused);
-    }
+    showClock();
   }, 250);
 
   // ───────────────────────── actions ─────────────────────────
@@ -248,9 +250,7 @@
 
   root.addEventListener('change', (e) => {
     if (extra(e)) return;
-    if (e.target.dataset.act === 'auto') api.send({ t: 'h:setting', key: 'auto', value: e.target.checked });
-    else if (e.target.dataset.act === 'disableL1Guardian') api.send({ t: 'h:setting', key: 'disableL1Guardian', value: e.target.checked });
-    else if (e.target.dataset.act === 'l2rule') api.send({ t: 'h:setting', key: e.target.dataset.key, value: e.target.checked });
+    if (e.target.dataset.act === 'setting') api.send({ t: 'h:setting', key: e.target.dataset.key, value: e.target.checked });
   });
   root.addEventListener('click', (e) => {
     if (extra(e)) return;
@@ -260,30 +260,27 @@
     switch (d.act) {
       case 'next': api.send({ t: 'h:next' }); break;
       case 'reset':
-        hostDialog({ title: 'Back to lobby?', message: 'Go back to the lobby and clear all scores?', confirmLabel: 'Back to lobby', onConfirm: () => api.send({ t: 'h:reset' }) });
+        hostDialog({ title: 'Back to lobby?', message: 'Go back to the lobby and start again? Everybody begins with the same money.', confirmLabel: 'Back to lobby', onConfirm: () => api.send({ t: 'h:reset' }) });
         break;
       case 'pause': api.send({ t: 'h:pause', v: d.v === '1' }); break;
       case 'time': api.send({ t: 'h:time', sec: Number(d.sec) }); break;
       case 'level':
-        hostDialog({ title: `Jump to Level ${d.level}?`, message: 'Scores of the current level are kept.', confirmLabel: `Start Level ${d.level}`, onConfirm: () => api.send({ t: 'h:level', level: Number(d.level) }) });
+        hostDialog({ title: `Jump to Level ${d.level}?`, message: 'The money of finished levels is kept.', confirmLabel: `Start Level ${d.level}`, onConfirm: () => api.send({ t: 'h:level', level: Number(d.level) }) });
         break;
       case 'restart':
-        hostDialog({ title: 'Replay this level?', message: 'Replay this level from the briefing?', confirmLabel: 'Replay level', onConfirm: () => api.send({ t: 'h:restart' }) });
+        hostDialog({ title: 'Replay this level?', message: 'Play this level again from the briefing? The money of the other levels is kept.', confirmLabel: 'Replay level', onConfirm: () => api.send({ t: 'h:restart' }) });
         break;
       case 'replayRoles':
         hostDialog({
-          title: 'Replay & pick roles?',
-          message: 'Return to the lobby so players can switch roles before replaying this level? Scores from other levels are kept.',
+          title: 'Back to the lobby to change roles?',
+          message: 'Players can take another role, and new players can join. After that you play this level again. The money from the other levels is kept.',
           confirmLabel: 'Open role lobby',
           onConfirm: () => api.send({ t: 'h:replayRoles', level: d.level ? Number(d.level) : undefined }),
         });
         break;
       case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.v) }); break;
-      case 'l2round': api.send({ t: 'h:l2round', round: Number(d.round) }); break;
-      case 'l2escalate': api.send({ t: 'h:l2escalate' }); break;
-      case 'setstr': api.send({ t: 'h:setting', key: d.key, value: String(d.v || '') }); break;
       case 'kick':
-        hostDialog({ title: 'Remove player?', message: 'Remove this player from the room? If nobody else has their role, a robot takes over.', confirmLabel: 'Remove', onConfirm: () => api.send({ t: 'h:kick', id: d.id }) });
+        hostDialog({ title: 'Remove player?', message: 'Remove this player from the room? A robot takes over the seat.', confirmLabel: 'Remove', onConfirm: () => api.send({ t: 'h:kick', id: d.id }) });
         break;
       case 'cycle': {
         const order = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
@@ -291,7 +288,7 @@
         break;
       }
       case 'note':
-        hostDialog({ title: 'Announce to the players', message: 'This message appears on the news tape and in the cause-and-effect list (up to 140 characters).', inputDefault: '', confirmLabel: 'Send',
+        hostDialog({ title: 'Announce to the players', message: 'This message appears in the news on the big screen and on every phone (up to 140 characters).', inputDefault: '', confirmLabel: 'Send',
           onConfirm: (t) => { if (t && String(t).trim()) api.send({ t: 'h:note', text: String(t).trim().slice(0, 140) }); } });
         break;
       case 'editurl':

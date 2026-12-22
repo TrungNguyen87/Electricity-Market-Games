@@ -41,17 +41,18 @@
   function trim(L) {
     while (L.childNodes.length > MAX_ITEMS) L.removeChild(L.firstChild);
   }
-  // centre of the anchor in viewport coordinates (element | selector | {x,y}); falls back to the screen's upper middle
+  // centre of the anchor in the coordinates of the layer (element | selector | {x,y}); falls back to the screen's upper middle
   function pointOf(a) {
+    const z = (GL.fit && GL.fit.z) || 1; // the big screen is one scaled canvas (js/host/fit.js), and the layer lies inside it
     try {
       if (typeof a === 'string') a = document.querySelector(a);
       if (a && a.getBoundingClientRect) {
         const r = a.getBoundingClientRect();
-        if (r.width || r.height) return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+        if (r.width || r.height) return { x: (r.left + r.width / 2) / z, y: (r.top + r.height / 2) / z, w: r.width / z, h: r.height / z };
       }
-      if (a && typeof a.x === 'number' && typeof a.y === 'number') return { x: a.x, y: a.y, w: 0, h: 0 };
+      if (a && typeof a.x === 'number' && typeof a.y === 'number') return { x: a.x / z, y: a.y / z, w: 0, h: 0 };
     } catch (e) { /* fall through */ }
-    return { x: window.innerWidth / 2, y: window.innerHeight * 0.4, w: 0, h: 0 };
+    return { x: window.innerWidth / 2 / z, y: (window.innerHeight * 0.4) / z, w: 0, h: 0 };
   }
   const tf = (x, y, s) => `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%) scale(${s})`;
   function animate(el, frames, opts, done) {

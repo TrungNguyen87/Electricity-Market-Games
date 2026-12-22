@@ -443,7 +443,7 @@ export class PromiseDay {
       dir: this.dir, need: this.need, started: open ? this.started : null, left: this.left, gap: this.gap(), hz: this.hz(), dark: this.dark,
       price: this.price, prices: this.dir ? this.prices : [], atLimit: this.stage === 'help' && this.atLimit, priceAt: this.priceAt || null, nextMs: this.robotic(g) ? this.ms.step : this.ms.slow,
       ladder: this.ladder(), alone: this.dir ? this.fairPrice(this.need) : null, promise: this.promise, unit: unitOf(this.dir), max: this.max,
-      emergencyLeft: this.emergencyLeft, emergencyMax: this.emergencyMax, emergencyPrice: EMERGENCY_PRICE, blackouts: this.blackouts, slow: this.slow, duty: { id: g.id, name: g.name, human: g.human },
+      emergency: this.emergency, emergencyLeft: this.emergencyLeft, emergencyMax: this.emergencyMax, emergencyPrice: EMERGENCY_PRICE, blackouts: this.blackouts, slow: this.slow, duty: { id: g.id, name: g.name, human: g.human },
       producers: this.producers.map((a) => {
         const delta = this.pr.get(a.id).delta[this.slot];
         return { id: a.id, name: a.name, human: a.human, delta, chosen: this.choice.has(a.id), n: open ? this.choice.get(a.id) || 0 : null, news: newsFor(this.slot, delta) };
