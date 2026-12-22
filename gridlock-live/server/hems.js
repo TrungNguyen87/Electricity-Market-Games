@@ -1,10 +1,10 @@
-// The autopilot of a smart home (HEMS) for Level 1. Pure functions; the Game decides when a home may look again.
+// The HEMS (Home Energy Management System) of a smart home, for Level 1. Pure functions; the Game decides when a home may look again.
 //
-// The old autopilot looked at the prices on the screen and forgot that its own three or four bricks change them. Every home then jumped to
+// The old HEMS looked at the prices on the screen and forgot that its own three or four bricks change them. Every home then jumped to
 // the same cheap hour, made it expensive, and jumped away again. This one asks: "what would each hour cost WITH my bricks in it, if the
 // others stay where they are?" (a best response). Homes look one at a time, and moving gets harder after every move, so the town settles.
 import { householdPlan, normBat, priceFor, sum, SLOTS4 } from './market.js';
-import { AUTOPILOT, FLAG_FEE, SLOT_NAMES } from './rules.js';
+import { HEMS, FLAG_FEE, SLOT_NAMES } from './rules.js';
 
 export const STRATEGIES = ['bill', 'battery']; // what players can choose; robot homes use 'loads' (car and laundry, no smart battery)
 
@@ -99,8 +99,8 @@ function lower(a, b) {
   return false;
 }
 
-/** How much a change must save before the autopilot makes it, after `movesSoFar` moves on this day. */
-export const requiredGain = (movesSoFar) => AUTOPILOT.minGain + AUTOPILOT.gainPerMove * movesSoFar;
+/** How much a change must save before the HEMS makes it, after `movesSoFar` moves on this day. */
+export const requiredGain = (movesSoFar) => HEMS.minGain + HEMS.gainPerMove * movesSoFar;
 
 /** One plain sentence about what changed, for the player ("Car to Night and Morning, laundry to Afternoon, battery helps in the Evening"). */
 export function describeMove(from, to) {

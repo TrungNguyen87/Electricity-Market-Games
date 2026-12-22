@@ -11,7 +11,7 @@
 // waiting for a better price is a real risk.
 //
 // Time comes in as `now` (milliseconds), money goes out through actor.ledger. No rooms, no web.
-import { L3, NORMAL_PRICE, GAS_FUEL, BATTERY_VALUE, SOC_CAP, SLOT_NAMES } from './rules.js';
+import { L3, NORMAL_PRICE, GAS_FUEL, BATTERY_VALUE, SOC_CAP, SLOT_NAMES, CARDS } from './rules.js';
 import { int, sum, zeros, SLOTS4, dealSurprises } from './market.js';
 import { newsFor } from './level2.js';
 
@@ -37,8 +37,8 @@ export function forecasts(producers, scale, rng) {
 export const aloneCost = (final, gas) => sum(final.map((x) => (x < 0 ? Math.min(gas, -x) * GAS_FUEL + Math.max(0, -x - gas) * L3.shop : 0)));
 
 export class TradingDay {
-  constructor({ homes, producers, guards, scale, rng, log = () => {}, now, pace = 1, handheld = false }) {
-    Object.assign(this, { homes, producers, guards, scale, rng, log, handheld });
+  constructor({ homes, producers, guards, scale, rng, log = () => {}, onRound = () => {}, now, pace = 1, handheld = false }) {
+    Object.assign(this, { homes, producers, guards, scale, rng, log, onRound, handheld });
     this.desk = guards[0]; // several Guardians share one purse
     this.ms = { first: L3.firstMs * pace, gate: L3.gateMs * pace, gas: L3.gasMs * pace };
     this.promise = scale.promise;
@@ -63,6 +63,21 @@ export class TradingDay {
 
   get practice() {
     return this.handheld && this.open === 0;
+  }
+
+  /** The part of the day whose gate closes next: the round of the secret cards. */
+  get roundNow() {
+    return this.done ? null : this.open;
+  }
+
+  /** What a brick that does not exist brings now: the average price of the deals between players. */
+  get trickPrice() {
+    return CARDS.bricks * this.averagePrice(Math.min(3, this.open));
+  }
+
+  averagePrice(slot) {
+    const deals = this.deals.filter((d) => d.slot === slot && d.sellerId !== SHOP.id);
+    return deals.length ? Math.round(sum(deals.map((d) => d.price)) / deals.length) : NORMAL_PRICE * 1.5;
   }
 
   /** The last part of the day that can be traded now. */
@@ -281,6 +296,7 @@ export class TradingDay {
     const lost = this.outage[s];
     this.needed[s] = Math.max(0, lost - this.booked[s]);
     this.desk.ledger.reserve -= this.needed[s] * L3.emergency;
+    this.onRound({ round: s, slot: s, price: CARDS.bricks * this.averagePrice(s) });
     this.log('🚪', SLOT_NAMES[s], missing ? `closed with ${missing} ${missing === 1 ? 'brick' : 'bricks'} still missing` : 'closed, every promise is kept', missing ? 'bad' : 'good', { kind: 'restore', slot: s, amount: missing });
     if (lost) this.log('✉️', this.onDuty(s).name, `the envelope says ${lost} lost. ${this.needed[s] ? `${this.needed[s]} not booked: €${L3.emergency} each` : 'All of them were booked'}`, this.needed[s] ? 'bad' : 'good', { kind: 'reserve', slot: s, amount: this.needed[s] * L3.emergency });
     if (s === 3) {
@@ -447,7 +463,7 @@ export class TradingDay {
   view() {
     const g = this.onDuty(Math.min(3, this.open));
     return {
-      kind: 'trade', open: this.open, last: this.last, practice: this.practice, openedAt: this.openedAt, gateAt: this.gateAt, gasAt: this.gateAt === null ? null : this.gateAt - this.ms.gas, gasShut: this.gasShut, promise: this.promise, shop: L3.shop, fee: L3.fee, tags: L3.prices,
+      kind: 'trade', open: this.open, last: this.last, practice: this.practice, openedAt: this.openedAt, gateAt: this.gateAt, gasAt: this.gateAt === null ? null : this.gateAt - this.ms.gas, gasShut: this.gasShut, promise: this.promise, gas: GAS_FUEL, brickLeft: BATTERY_VALUE, shop: L3.shop, fee: L3.fee, tags: L3.prices,
       orders: this.orders.map(({ id, slot, side, pid, name, role, price }) => ({ id, slot, side, pid, name, role, price })),
       deals: this.deals.slice(-14).reverse().map(({ id, slot, price, buyer, seller, buyerRole, sellerRole }) => ({ id, slot, price, buyer, seller, buyerRole, sellerRole })),
       prices: SLOTS4.map((s) => this.deals.filter((d) => d.slot === s && d.sellerId !== SHOP.id).slice(-24).map((d) => d.price)),

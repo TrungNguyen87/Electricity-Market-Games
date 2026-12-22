@@ -1,17 +1,12 @@
-// Producer phone views (owner: yard).  PLAN + CLEARING are the "Generation Fleet Control Yard" (docs/art/05 + spec 3.2 A/B, Level 1).
-// INTRADAY / GOPACS / LIVE for producers are owned by the 'bazaar' engineer (GL.views.bazaar overrides them); the legacy
-// renderers stay in this file, untouched, as the fallback.
+// Producer, Level 1: how much gas stands ready (PLAN) and what was sold (CLEARING). The "Generation Fleet Control Yard".
+// The screens of Levels 2, 3 and 4 are in level2.js, level3.js and level4.js.
 //
-//   GL.views.producer = { plan, clearing, intraday, gopacs, live }        (merged into the registry, never replaced)
-//   GL.widgets.substation(ctx,{slot}) -> html     the high-voltage substation meter (Committed / Actual + glass tray of bricks +
-//                                                 cracked-brick deficit).  Works standalone in any phase (PLAN: preview from me.prov,
-//                                                 after clearing: me.accTotal / me.pos / me.holes).  Used by the Fix-It Bazaar.
-//   GL.actions['yard:slot' | 'yard:gas' | 'yard:autofit']               tap handlers (one WebSocket message per tap, never auto-resent)
-//   ctx.ui (S.ui.producer) keeps: slot, slotKey, opt (optimistic gas lever while the server echo is in flight)  - never in the DOM
+//   GL.views.producer = { plan, clearing }
+//   GL.actions['yard:slot' | 'yard:gas' | 'yard:autofit']      tap handlers (one WebSocket message per tap, never auto-resent)
+//   ctx.ui (S.ui.producer) keeps slot, slotKey and opt (optimistic gas lever while the server echo is in flight) - never in the DOM
 //
-// Live data only from pub / me (contract 2.4b): me.fleet{solar,wind,gas}[4], me.gas[4], me.prov{acc,est}, me.acc, me.accTotal, me.pos,
-// me.holes, me.gasSpare, me.net, me.ledger, pub.market{price,demand,gasNeed,stacks,final}, pub.events.  The server stays authoritative:
-// the meter preview in PLAN only applies the radar factors that pub.events already announces.
+// Every number comes from the server: me.fleet, me.gas, me.share (an equal share of the gas that is needed now), me.prov.acc (what
+// would be sold now), pub.market{price, demand, renew, gasCommitted, stacks}.
 (function () {
   const GL = window.GL;
   const { esc, eur, signed, SLOTS } = GL;
@@ -22,10 +17,9 @@
   const STANDBY = 20; // € per lit-but-unused gas brick (printed on the plaque; the server charges it)
   const WIND_RUN = 10;
   const IMPORT = 100;
-  const Z4 = [0, 0, 0, 0];
+  const GAS_RUN = 70; // fuel of one gas brick
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const sum = (a) => a.reduce((x, y) => x + y, 0);
-  const floorEps = (x) => Math.floor(x + 1e-9);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
   const slotOf = (v, d) => (Number.isInteger(+v) && v !== '' && v != null ? clamp(+v, 0, 3) : d == null ? 2 : d);
   const OPT_MS = 1300; // how long an optimistic lever position may outlive a missing server echo
@@ -53,7 +47,6 @@
     <symbol id="yd-i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="M6.5 12.6l3.7 3.7 7.3-8" fill="none" stroke="#06210f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="yd-i-warn" viewBox="0 0 24 24"><path d="M12 2.4L23 21.2H1Z" fill="currentColor" stroke="#2b1d05" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 9v6" stroke="#2b1d05" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18" r="1.5" fill="#2b1d05"/></symbol>
     <symbol id="yd-i-idle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="M7 7.5h6l-6 6h6M14.5 13h4l-4 4.2h4" fill="none" stroke="#1b1204" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="yd-i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.6 4.2 4.2 0 0 1 17.5 18Z" fill="currentColor" stroke="#2b3a55" stroke-width="1.2" stroke-linejoin="round"/></symbol>
   </defs></svg>`;
   function inject() {
     if (document.getElementById('yd-sprite')) return;
@@ -68,84 +61,49 @@
   const tech = (name, px) => A().icon(name, { size: px || 16, cls: 'yd-t t-' + name });
 
   // ═════════════════════════════════════ data model (everything from pub / me) ═════════════════════════════════════
-  const evFactor = (events, tcn, s) => events.reduce((f, e) => (e.slot === s && e.tech === tcn ? f * (+e.factor || 0) : f), 1);
-
-  // meter model for slot s: committed / actual + which bricks fill the glass tray.  PLAN = preview, afterwards = authoritative numbers.
-  function meterModel(ctx, s) {
-    const { pub, me } = ctx;
-    const events = pub.events || [];
-    const final = !!(me.acc && me.accTotal);
-    const src = final ? me.acc : me.prov && me.prov.acc;
-    const acc = { solar: src ? src.solar[s] | 0 : 0, wind: src ? src.wind[s] | 0 : 0, gas: src ? src.gas[s] | 0 : 0 };
-    const f = { solar: evFactor(events, 'solar', s), wind: evFactor(events, 'wind', s) };
-    const del = { solar: Math.min(acc.solar, floorEps(acc.solar * f.solar)), wind: Math.min(acc.wind, floorEps(acc.wind * f.wind)), gas: acc.gas };
-    const gain = floorEps(acc.solar * f.solar) - del.solar + (floorEps(acc.wind * f.wind) - del.wind);
-    const lost = acc.solar - del.solar + (acc.wind - del.wind);
-    const committed = final ? me.accTotal[s] | 0 : acc.solar + acc.wind + acc.gas;
-    const actual = final ? committed + (me.pos ? me.pos[s] | 0 : 0) : sum([del.solar, del.wind, del.gas]) + gain;
-    const cracked = final ? (me.holes ? me.holes[s] | 0 : Math.max(0, committed - actual)) : lost;
-    const shown = Math.max(0, Math.min(actual, committed));
-    const extra = Math.max(0, actual - committed);
-    // fill the tray: delivered renewables, then gas, then "repair" bricks bought at the bazaar (purple), then cracked ones
-    let left = shown;
-    const parts = [];
-    ['solar', 'wind', 'gas'].forEach((k) => {
-      const n = Math.min(left, del[k]);
-      if (n > 0) parts.push({ k, n });
-      left -= n;
-    });
-    const repaired = left;
-    if (repaired > 0) parts.push({ k: 'battery', n: repaired });
-    return { s, final, acc, del, f, committed, actual, cracked, extra, repaired, parts, lost, gain, events: events.filter((e) => e.slot === s) };
-  }
-
   function model(ctx) {
     const { pub, me, ui: u } = ctx;
-    const m = pub.market || {};
-    const fleet = me.fleet || { solar: Z4, wind: Z4, gas: Z4 };
-    const final = !!(me.acc && me.accTotal);
-    const events = pub.events || [];
+    const m = pub.market;
+    const final = !!m.final;
     const opt = u.opt;
-    if (opt && (Date.now() - opt.at > OPT_MS || (me.gas && me.gas[opt.slot] !== opt.from))) u.opt = null; // the server answered (echo, or another action such as auto-fit moved it) or never will
+    if (opt && (Date.now() - opt.at > OPT_MS || me.gas[opt.slot] !== opt.from)) u.opt = null; // the server answered, or never will
+    const acc = me.prov.acc;
     const slots = [0, 1, 2, 3].map((s) => {
-      const mm = meterModel(ctx, s);
-      const gasSrv = me.gas ? me.gas[s] | 0 : 0;
-      const gas = u.opt && u.opt.slot === s ? u.opt.n : gasSrv;
-      const fl = { solar: fleet.solar[s] | 0, wind: fleet.wind[s] | 0, gas: fleet.gas[s] | 0 };
-      const need = m.gasNeed ? m.gasNeed[s] | 0 : 0;
-      const imp = m.stacks && m.stacks[s] ? m.stacks[s].import | 0 : 0;
-      const idle = final ? (me.gasSpare ? me.gasSpare[s] | 0 : Math.max(0, gasSrv - mm.acc.gas)) : Math.max(0, gasSrv - mm.acc.gas);
-      const windNow = floorEps(fl.wind * mm.f.wind); // what the turbines can really do (radar-known)
-      const sunNow = floorEps(fl.solar * mm.f.solar);
-      return { s, fl, gas, gasSrv, need, imp, idle, price: m.price ? m.price[s] : 0, demand: m.demand ? m.demand[s] : 0, renew: m.renew ? m.renew[s] : 0, gasCommitted: m.gasCommitted ? m.gasCommitted[s] : 0, mm, windNow, sunNow, evs: mm.events, cracked: mm.cracked };
+      const fl = { solar: me.fleet.solar[s] | 0, wind: me.fleet.wind[s] | 0, gas: me.fleet.gas[s] | 0 };
+      const gasSrv = me.gas[s] | 0;
+      const need = Math.max(0, m.demand[s] - m.renew[s]); // what sun and wind cannot do, for the whole town
+      const offered = m.gasCommitted[s];
+      const sold = { solar: acc.solar[s] | 0, wind: acc.wind[s] | 0, gas: acc.gas[s] | 0 };
+      return {
+        s, fl, gasSrv, sold, need, offered,
+        gas: u.opt && u.opt.slot === s ? u.opt.n : gasSrv,
+        missing: Math.max(0, need - offered), extra: Math.max(0, offered - need),
+        imp: m.stacks[s].import | 0, idle: Math.max(0, gasSrv - sold.gas), share: me.share[s],
+        price: m.price[s], demand: m.demand[s], renew: m.renew[s],
+      };
     });
-    return { slots, final, fleet, tot: { solar: sum(fleet.solar), wind: sum(fleet.wind), gas: sum(fleet.gas) } };
+    const gasEur = sum(slots.map((t) => t.sold.gas * (t.price - GAS_RUN) - t.idle * STANDBY));
+    return { slots, final, gasEur, tot: { solar: sum(me.fleet.solar), wind: sum(me.fleet.wind), gas: sum(me.fleet.gas) } };
   }
 
-  // the slot the player looks at: once per level+phase pick the one that needs attention (else the sunny afternoon), then it is theirs
+  // the part of the day that the player looks at: once per day pick the one that needs attention, then it is theirs
   function pickSlot(ctx, M) {
     const u = ctx.ui;
-    const key = ctx.level + ':' + ctx.phase;
+    const key = `${ctx.level}:${ctx.pub.dayNo}:${ctx.phase}`;
     if (u.slot == null || u.slotKey !== key) {
-      let best = -1;
-      let bs = 0;
-      M.slots.forEach((t) => {
-        const sc = (M.final ? t.imp + t.idle : t.need) * 4 + t.cracked * 5 + (t.idle > 0 ? 2 : 0) + (t.evs.length ? 1 : 0);
-        if (sc > bs) { bs = sc; best = t.s; }
-      });
-      u.slot = best >= 0 ? best : 2;
+      const score = (t) => (M.final ? t.imp + t.idle : t.missing) * 4 + (t.idle ? 2 : 0);
+      const best = M.slots.slice().sort((a, b) => score(b) - score(a))[0];
+      u.slot = score(best) > 0 ? best.s : 3;
       u.slotKey = key;
     }
-    u.slot = slotOf(u.slot);
-    return u.slot;
+    return (u.slot = slotOf(u.slot));
   }
 
-  // one line per slot: what the market is missing / what is wasted / all good
+  // one line per part of the day: gas is missing / gas for nobody / exactly enough
   function statusOf(t, final) {
-    if (!final && t.need > 0) return { k: 'need', ic: 'warn', html: `Market still needs <b>+${t.need}</b> gas → imports at ${ui.priceChip(IMPORT)}`, text: `Market still needs ${t.need} more gas, imports at €${IMPORT}` };
-    if (final && t.imp > 0) return { k: 'need', ic: 'warn', html: `Market ran short: <b>${plural(t.imp, 'brick')}</b> imported at ${ui.priceChip(IMPORT)}`, text: `The market ran short, ${plural(t.imp, 'brick')} imported at €${IMPORT}` };
-    if (t.idle > 0) return { k: 'idle', ic: 'idle', html: `Idle standby: <b>${t.idle} × €${STANDBY}</b>`, text: `Idle standby: ${t.idle} times €${STANDBY}` };
-    return { k: 'ok', ic: 'check', html: 'Covered', text: 'Covered' };
+    if (t.missing) return { k: 'need', ic: 'warn', text: final ? `${plural(t.missing, 'brick')} had to be imported at €${IMPORT}` : `Still ${plural(t.missing, 'brick')} of gas missing. Then the town imports at €${IMPORT}` };
+    if (t.extra) return { k: 'idle', ic: 'idle', text: final ? `${plural(t.extra, 'gas brick')} stood ready for nobody` : `${plural(t.extra, 'gas brick')} too many. Those stand idle` };
+    return { k: 'ok', ic: 'check', text: t.need ? 'Exactly enough gas' : 'Sun and wind are enough. No gas needed' };
   }
 
   // ═════════════════════════════════════ little builders ═════════════════════════════════════
@@ -214,15 +172,12 @@
 
   // ONE shared island for sun + wind (docs/art/05): panels left, turbines right, the two plaques overlay its front edge
   function parkScene(o) {
-    // o: {slot, sunOn, solarNone, rainCloud, windN, windNone, cover, lit}
+    // o: {slot, sunOn, solarNone, windN, windNone, cover, lit}
     const sun = { on: o.sunOn, none: o.solarNone };
     const PN = [[10, 37], [10, 75], [10, 113], [48, 37], [48, 75], [48, 113]];
     const panels = `<g transform="${ISO}">${PN.map(([u, v]) => panel(u, v, sun)).join('')}</g>`;
     const spark = o.sunOn
       ? [[118, 100, 0], [150, 92, 0.8], [96, 118, 1.4], [132, 126, 0.4], [166, 110, 1.1], [112, 90, 1.9]].map(([x, y, d]) => `<g transform="translate(${x} ${y})"><path class="yd-sp" style="animation-delay:${d}s" d="M0-5.4L1.7-1.7L5.4 0L1.7 1.7L0 5.4L-1.7 1.7L-5.4 0L-1.7-1.7Z" fill="#fff7b8"/></g>`).join('')
-      : '';
-    const rain = o.rainCloud
-      ? `<g class="yd-cloud"><g fill="#d9e1ee" stroke="#6f7d99" stroke-width="1.2"><ellipse cx="128" cy="52" rx="42" ry="13"/><ellipse cx="104" cy="42" rx="20" ry="12"/><ellipse cx="148" cy="40" rx="18" ry="11"/></g><g stroke="#9fd2ff" stroke-width="2.4" stroke-linecap="round"><path class="yd-rain" d="M100 70v10"/><path class="yd-rain" style="animation-delay:.3s" d="M118 72v10"/><path class="yd-rain" style="animation-delay:.6s" d="M136 70v10"/><path class="yd-rain" style="animation-delay:.15s" d="M154 72v10"/><path class="yd-rain" style="animation-delay:.45s" d="M170 70v10"/></g></g>`
       : '';
     const still = o.windN < 1;
     const dur = still ? 6 : clamp(7.6 - 1.25 * Math.min(o.windN, 5), 1.3, 7.6);
@@ -232,7 +187,7 @@
     const wcab = `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${cab('M252 98Q256 150 266 182')}${cab('M300 124Q296 158 272 182')}${cab('M234 142Q246 168 262 182')}${cab('M266 182V230')}</g>`;
     const scab = `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M98 150Q92 176 90 198V230" stroke="#4a3a08" stroke-width="5"/><path d="M98 150Q92 176 90 198V230" stroke="${o.sunOn ? '#ffd23a' : '#6d7385'}" stroke-width="2.4"/></g>`;
     const swirl = still || o.windNone ? '' : `<g class="yd-swirl" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.8" stroke-linecap="round"><path d="M150 18q14-8 28 0t28-3"/><path d="M196 52q10-5 20 0"/></g>`;
-    return `<svg class="yd-scene" viewBox="0 0 360 312" aria-hidden="true" focusable="false">${skyDecor(o.slot, !o.sunOn)}${swirl}${gauge(300, 32, o.cover)}${gauge(338, 32, o.lit)}<g transform="translate(0 40)">${ISLAND}${scab}${wcab}${panels}${spark}${rain}<g${o.windNone ? ' opacity=".3"' : ''}>${T.map(([x, y, h, L, k], i) => turbine(x, y, h, L, +(dur * k).toFixed(2), still || o.windNone, i)).join('')}</g></g></svg>`;
+    return `<svg class="yd-scene" viewBox="0 0 360 312" aria-hidden="true" focusable="false">${skyDecor(o.slot, !o.sunOn)}${swirl}${gauge(300, 32, o.cover)}${gauge(338, 32, o.lit)}<g transform="translate(0 40)">${ISLAND}${scab}${wcab}${panels}${spark}<g${o.windNone ? ' opacity=".3"' : ''}>${T.map(([x, y, h, L, k], i) => turbine(x, y, h, L, +(dur * k).toFixed(2), still || o.windNone, i)).join('')}</g></g></svg>`;
   }
 
   // gas plant: a brick boiler house with three furnace doors (one per lever level) + two chimneys.  fleet 0 = all doors bricked up
@@ -271,117 +226,59 @@
   function cable(d, kind, state) {
     return `<path class="yd-cab-g k-${kind} s-${state}" d="${d}"/><path class="yd-cab-c" d="${d}"/><path class="yd-cab-b k-${kind} s-${state}" d="${d}"/><path class="yd-cab-f s-${state}" d="${d}"/>`;
   }
-  const cabState = (n, bad) => (bad ? 'bad' : n > 0 ? 'live' : 'dead');
-  // gas cable: from the gas plant, behind the park island, to the substation (the island hides the middle part)
+  const cabState = (n) => (n > 0 ? 'live' : 'dead');
+  // gas cable: from the gas plant, behind the park island, to the town (the island hides the middle part)
   function wiresUp(t) {
-    return `<svg class="yd-wup" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">${cable('M50 0V20', 'gas', cabState(t.gas, false))}</svg>`;
+    return `<svg class="yd-wup" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">${cable('M50 0V20', 'gas', cabState(t.gas))}</svg>`;
   }
   function wiresDown(t) {
-    const sBad = t.mm.f.solar < 1 && t.mm.lost > 0;
-    const wBad = t.mm.f.wind < 1 && t.mm.lost > 0;
-    return `<svg class="yd-wdn" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true" focusable="false">${cable('M26 0C26 22 16 20 16 46', 'solar', cabState(t.sunNow, sBad))}${cable('M50 0V46', 'gas', cabState(t.gas, false))}${cable('M74 0C74 22 84 20 84 46', 'wind', cabState(t.windNow, wBad))}</svg>`;
+    return `<svg class="yd-wdn" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true" focusable="false">${cable('M26 0C26 22 16 20 16 46', 'solar', cabState(t.fl.solar))}${cable('M50 0V46', 'gas', cabState(t.gas))}${cable('M74 0C74 22 84 20 84 46', 'wind', cabState(t.fl.wind))}</svg>`;
   }
-
-  // ═════════════════════════════════════ substation meter (exported widget) ═════════════════════════════════════
-  const BOLT = () => A().icon('bolt', { size: 18, cls: 'yd-bolt' });
-  function trayBricks(M) {
-    const total = sum(M.parts.map((p) => p.n)) + M.cracked + M.extra;
-    if (total === 0) return `<span class="yd-tray-empty">${ghosts(3, 'm')}</span>`;
-    const size = total <= 4 ? 'l' : total <= 8 ? 'm' : total <= 13 ? 's' : 'xs';
-    // beyond ~16 cubes: one cube per kind with a count, so the tray stays a tray
-    if (total > 16) {
-      const chip = (k, n, cls) => (n > 0 ? `<span class="yd-grp k-${k}" role="img" aria-label="${n} ${k} brick${n === 1 ? '' : 's'}">${A().brick(k, { size: 's', decorative: true, cls })}<b>×${n}</b></span>` : '');
-      return M.parts.map((p) => chip(p.k, p.n)).join('') + chip('cracked', M.cracked, 'calm') + (M.extra ? chip(M.parts.length ? M.parts[0].k : 'wind', M.extra, 'glow') : '');
-    }
-    let h = '';
-    M.parts.forEach((p) => {
-      h += A().bricks(p.k, p.n, { size, decorative: true });
-    });
-    h += A().bricks('cracked', M.cracked, { size, decorative: true, cls: M.cracked > 6 ? 'calm' : '' });
-    if (M.extra) h += `<span class="yd-extra">${A().bricks(M.parts.length ? M.parts[0].k : 'wind', M.extra, { size, decorative: true, glow: true })}</span>`;
-    return h;
-  }
-
-  function substation(ctx, o) {
-    o = o || {};
-    const s = slotOf(o.slot, ctx.ui && ctx.ui.slot != null ? ctx.ui.slot : 2);
-    const M = meterModel(ctx, s);
-    const state = M.cracked > 0 ? 'def' : M.committed === 0 ? 'empty' : M.extra > 0 ? 'extra' : 'ok';
-    const alert =
-      state === 'def'
-        ? `${ico('warn')}<b>${M.cracked} CRACKED BRICK${M.cracked === 1 ? '' : 'S'} DEFICIT!</b>`
-        : state === 'empty'
-          ? `<b>NOTHING PROMISED YET</b>`
-          : state === 'extra'
-            ? `${ico('check')}<b>+${M.extra} EXTRA BRICK${M.extra === 1 ? '' : 'S'} TO SPARE</b>`
-            : `${ico('check')}<b>ALL BRICKS COVERED</b>`;
-    const say =
-      state === 'def'
-        ? `${M.cracked} cracked ${M.cracked === 1 ? 'brick' : 'bricks'} deficit`
-        : state === 'empty'
-          ? 'nothing promised'
-          : state === 'extra'
-            ? `${M.extra} extra`
-            : 'all bricks covered';
-    const aria = `Substation meter, ${SLOTS[s]}: committed ${M.committed}, actual ${M.actual}, ${say}`;
-    const cap = M.final ? `Your promise for ${SLOTS[s]}` : `${SLOTS[s]} · your promise so far`;
-    const inner = `<div class="yd-lcd">
-        <div class="yd-lcd-row"><span class="yd-lcd-c">Committed: <b>${M.committed}</b>${BOLT()}</span><i class="yd-lcd-bar"></i><span class="yd-lcd-a${M.actual < M.committed ? ' low' : ''}">Actual: <b>${M.actual}</b>${BOLT()}</span></div>
-        <div class="yd-alert is-${state}">${alert}</div>
-      </div>
-      <div class="yd-tray${M.cracked ? ' has-def' : ''}${M.parts.length + M.cracked + M.extra > 0 && sum(M.parts.map((p) => p.n)) + M.cracked + M.extra <= 4 ? ' big' : ''}"><div class="yd-tray-in">${trayBricks(M)}</div></div>
-      <p class="yd-sub-cap">${A().icon(['night', 'morning', 'afternoon', 'evening'][s], { size: 18 })}<span>${esc(cap)}</span></p>`;
-    return `<section class="yd-sub is-${state}" data-key="yd-sub" data-slot="${s}" data-def="${M.cracked}" role="group" aria-label="${esc(aria)}">
-      <i class="yd-in a" aria-hidden="true"></i><i class="yd-in b" aria-hidden="true"></i><i class="yd-in c" aria-hidden="true"></i>
-      <div aria-hidden="true">${A().panel(inner, { cls: 'iron yd-sub-panel', title: 'High-voltage substation meter' })}</div>
-    </section>`;
-  }
-  substation.model = meterModel;
 
   // ═════════════════════════════════════ PLAN: pieces ═════════════════════════════════════
-  function weather(M, sel) {
-    const tabs = M.slots
-      .map((t) => {
-        const on = t.s === sel;
-        const st = statusOf(t, M.final);
-        const radar = t.evs.length > 0;
-        const aria = `${SLOTS[t.s]}: ${t.fl.solar} sun, ${t.fl.wind} wind, gas ${t.gasSrv} of ${t.fl.gas}. ${st.text}.${radar ? ' Radar warning.' : ''}`;
-        return `<button type="button" role="tab" id="yd-tab-${t.s}" class="yd-tab${on ? ' is-sel' : ''}${radar ? ' has-ev' : ''} st-${st.k}" aria-selected="${on}" aria-controls="yd-panel" data-act="yard:slot" data-slot="${t.s}" data-key="tab${t.s}" aria-label="${esc(aria)}">
+  function tabs(M, sel) {
+    const list = M.slots.map((t) => {
+      const on = t.s === sel;
+      const st = statusOf(t, M.final);
+      const aria = `${SLOTS[t.s]}: your ${t.fl.solar} sun, ${t.fl.wind} wind, gas ${t.gasSrv} of ${t.fl.gas}. ${st.text}.`;
+      return `<button type="button" role="tab" id="yd-tab-${t.s}" class="yd-tab${on ? ' is-sel' : ''} st-${st.k}" aria-selected="${on}" aria-controls="yd-panel" data-act="yard:slot" data-slot="${t.s}" data-key="tab${t.s}" aria-label="${esc(aria)}">
           ${A().sky(t.s, { label: false })}
           <b class="yd-nm"><span class="n-l">${SLOTS[t.s]}</span><span class="n-s">${SHORT[t.s]}</span></b>
           <span class="yd-cnt"><i class="c-sun">${tech('sun', 15)}${t.fl.solar}</i><i class="c-wind">${tech('turbine', 15)}${t.fl.wind}</i></span>
-          <span class="yd-gl st-${st.k}">${tech('flame', 14)}<span>${t.gasSrv}/${t.fl.gas}</span>${ico(st.ic, 'yd-st-i')}${st.k === 'need' && !M.final ? `<em>+${t.need}</em>` : ''}</span>
-          ${radar ? `<span class="yd-ev-dot" aria-hidden="true">${ico('warn')}</span>` : ''}
+          <span class="yd-gl st-${st.k}">${tech('flame', 14)}<span>${t.gasSrv}/${t.fl.gas}</span>${ico(st.ic, 'yd-st-i')}</span>
+          <span class="yd-miss st-${st.k}">${t.missing ? `${t.missing} missing` : t.extra ? `${t.extra} too many` : 'enough'}</span>
         </button>`;
-      })
-      .join('');
-    return A().panel(`<div class="yd-tabs" role="tablist" aria-label="Time of day">${tabs}</div>`, { cls: 'navy yd-wx', title: 'Satellite weather forecast' });
+    }).join('');
+    return A().panel(`<div class="yd-tabs" role="tablist" aria-label="Part of the day">${list}</div>`, { cls: 'navy yd-wx', title: 'Your plants today' });
   }
 
-  function radarChips(M) {
-    const seen = {};
-    const chips = [];
-    M.slots.forEach((t) =>
-      t.evs.forEach((e) => {
-        if (seen[e.id]) return;
-        seen[e.id] = 1;
-        const pct = Math.round((e.factor - 1) * 100);
-        chips.push(`<button type="button" class="yd-chip" data-act="yard:slot" data-slot="${e.slot}" data-key="ev-${esc(e.id)}-${e.slot}">${ico('warn')}<span><b>${SLOTS[e.slot]}:</b> ${esc(e.label)} <em>${tech(e.tech === 'solar' ? 'sun' : 'turbine', 15)}${pct >= 0 ? '+' : '−'}${Math.abs(pct)}%</em></span></button>`);
-      }),
-    );
-    return chips.length ? `<div class="yd-chips" role="group" aria-label="Weather radar warnings">${chips.join('')}</div>` : '';
+  /** The gas that the whole town needs now, as bricks: offered, still missing, too many. */
+  function townBar(t) {
+    const cap = 14;
+    const total = Math.max(t.need, t.offered);
+    if (!total) return '';
+    const full = Math.min(t.need, t.offered);
+    const f = total > cap ? cap / total : 1;
+    const n = [full, t.missing, t.extra].map((x) => (x ? Math.max(1, Math.round(x * f)) : 0));
+    return `<span class="yd-town" role="img" aria-label="${esc(`The town needs ${t.need} gas bricks, ${t.offered} are offered`)}">${A().bricks('gas', n[0], { size: 'xs', decorative: true })}${A().bricks('cracked', n[1], { size: 'xs', decorative: true, cls: 'calm' })}${n[2] ? `<span class="yd-extra">${A().bricks('gas', n[2], { size: 'xs', decorative: true })}</span>` : ''}</span>`;
   }
 
   function statusPlate(ctx, M, t) {
     const st = statusOf(t, M.final);
-    const est = ctx.me.prov ? ctx.me.prov.est : null;
-    return `<section class="yd-status is-${st.k}" data-key="yd-status" aria-label="Status for ${SLOTS[t.s]}">
+    return `<section class="yd-status is-${st.k}" data-key="yd-status" aria-label="${SLOTS[t.s]}">
       <div class="yd-st-top"><span class="yd-st-slot">${A().icon(['night', 'morning', 'afternoon', 'evening'][t.s], { size: 22 })}<b>${SLOTS[t.s]}</b></span><span class="yd-st-price"><span class="yd-mut">Brick price</span> ${ui.priceChip(t.price)}</span></div>
-      <p class="yd-st-msg">${ico(st.ic, 'yd-st-i')}<span>${st.html}</span></p>
-      <div class="yd-st-foot">
-        <span class="yd-st-est">${est == null ? '' : `<span class="yd-mut">Est. profit</span> ${money(est, 's')}`}</span>
-        <button type="button" class="yd-btn" data-act="yard:autofit" data-key="autofit"><svg class="yd-i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM19.4 13a7.7 7.7 0 0 0 0-2l2-1.5-2-3.5-2.3.9a7.6 7.6 0 0 0-1.7-1L15 3.4h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.3-.9-2 3.5 2 1.5a7.7 7.7 0 0 0 0 2l-2 1.5 2 3.5 2.3-.9a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.3.9 2-3.5Z" fill="currentColor"/></svg>Auto-fit gas</button>
-      </div></section>`;
+      <p class="yd-need"><span>The town needs <b>${t.need}</b> gas</span><span>all producers offer <b>${t.offered}</b></span></p>
+      ${townBar(t)}
+      <p class="yd-st-msg">${ico(st.ic, 'yd-st-i')}<span>${esc(st.text)}.</span></p>
+      </section>`;
+  }
+
+  function topStrip(ctx, M) {
+    const done = !!ctx.me.locked;
+    const sold = sum(M.slots.map((t) => t.sold.gas));
+    const idle = sum(M.slots.map((t) => t.idle));
+    return `<section class="yd-top" aria-label="Your gas today"><div class="yd-top-m"><span class="yd-mut">Your gas now: ${sold} sold, ${idle} idle</span>${money(M.gasEur, 'l')}</div>
+      <button type="button" class="cm-lock-btn${done ? ' is-done' : ''}" data-act="${done ? 'unlock' : 'lock'}">${done ? '✅ Done' : '✓ I’m done'}</button></section>`;
   }
 
   function facilityPlaque(o) {
@@ -389,174 +286,116 @@
     return `<div class="yd-plaque ${o.cls || ''}"><h3>${o.name}</h3><p class="yd-cost">${o.cost}</p>${o.body}</div>`;
   }
 
-  function solarCard(M, t) {
-    const none = M.tot.solar === 0;
-    const on = t.sunNow > 0;
-    const rad = t.mm.f.solar < 1 && t.fl.solar > 0;
-    const body = none
-      ? `<div class="yd-bricks">${ghosts(2)}<span class="yd-note">Not in your yard</span></div>`
-      : on
-        ? `<div class="yd-bricks">${run('solar', t.fl.solar, { cap: 4, label: `${t.fl.solar} sun bricks` })}</div>`
-        : `<div class="yd-bricks">${ghosts(2)}<span class="yd-note"><i class="yd-zz">zz</i> Asleep: no sun</span></div>`;
-    const radar = rad ? `<span class="yd-rad">${ico('warn')}Radar ${tech('sun', 15)}${Math.round((t.mm.f.solar - 1) * 100)}%</span>` : '';
-    return `<article class="yd-fac yd-solar${none ? ' is-none' : on ? ' is-on' : ' is-asleep'}" data-key="fac-solar" aria-label="Solar park, ${SLOTS[t.s]}: ${none ? 'none in your fleet' : on ? t.fl.solar + ' bricks' : 'asleep'}">
-      ${facilityPlaque({ name: 'SOLAR PARK', cost: `<span>Cost: <b class="c-free">€0</b></span> <span>(Must-Run)</span>`, body: body + radar })}</article>`;
-  }
-  function windCard(M, t) {
-    const none = M.tot.wind === 0;
-    const rad = t.mm.f.wind < 1 && t.fl.wind > 0;
-    const body = none
-      ? `<div class="yd-bricks">${ghosts(2)}<span class="yd-note">Not in your yard</span></div>`
-      : t.fl.wind > 0
-        ? `<div class="yd-bricks">${run('wind', t.fl.wind, { cap: 4, label: `${t.fl.wind} wind bricks` })}</div>`
-        : `<div class="yd-bricks">${ghosts(2)}<span class="yd-note">Calm: no wind</span></div>`;
-    const radar = rad ? `<span class="yd-rad">${ico('warn')}Radar ${tech('turbine', 15)}${Math.round((t.mm.f.wind - 1) * 100)}%</span>` : '';
-    return `<article class="yd-fac yd-wind${none ? ' is-none' : t.windNow > 0 ? ' is-on' : ' is-calm'}" data-key="fac-wind" aria-label="Wind farm, ${SLOTS[t.s]}: ${none ? 'none in your fleet' : t.fl.wind + ' bricks'}">
-      ${facilityPlaque({ name: 'WIND FARM', cost: `<span>Cost: <b class="c-wind">€${WIND_RUN}</b></span> <span>(Must-Run)</span>`, body: body + radar })}</article>`;
+  // sun and wind are always offered, and always sold first: nothing to decide here
+  function skyCard(M, t, k) {
+    const sun = k === 'solar';
+    const none = M.tot[k] === 0;
+    const n = t.fl[k];
+    const body = none ? `<div class="yd-bricks">${ghosts(2)}<span class="yd-note">Not in your yard</span></div>`
+      : n ? `<div class="yd-bricks">${run(k, n, { cap: 4, label: `${n} ${sun ? 'sun' : 'wind'} bricks` })}</div>`
+        : `<div class="yd-bricks">${ghosts(2)}<span class="yd-note">${sun ? 'No sun now' : 'No wind now'}</span></div>`;
+    return `<article class="yd-fac yd-${sun ? 'sun' : 'wind'}${none ? ' is-none' : n ? ' is-on' : sun ? ' is-asleep' : ' is-calm'}" data-key="fac-${k}" aria-label="${sun ? 'Solar park' : 'Wind farm'}, ${SLOTS[t.s]}: ${n} bricks">
+      ${facilityPlaque({ name: sun ? 'SOLAR PARK' : 'WIND FARM', cost: `<span>Costs <b class="${sun ? 'c-free' : 'c-wind'}">€${sun ? 0 : WIND_RUN}</b>, always sold first</span>`, body })}</article>`;
   }
   function park(M, t) {
-    const sunOn = t.sunNow > 0;
-    const rainCloud = t.mm.f.solar < 1 && t.fl.solar > 0;
-    const cover = t.demand > 0 ? (t.renew + t.gasCommitted) / t.demand : 1;
-    return `<div class="yd-park" data-key="yd-park">${parkScene({ slot: t.s, sunOn, solarNone: M.tot.solar === 0, rainCloud, windN: t.windNow, windNone: M.tot.wind === 0, cover, lit: t.fl.gas > 0 ? t.gas / t.fl.gas : 0 })}<div class="yd-plaques">${solarCard(M, t)}${windCard(M, t)}</div></div>`;
-  }
-
-  // where Auto-fit would put the lever: today's gas + what the market still misses (null when nothing to suggest)
-  function gapTarget(M, t) {
-    if (M.final || t.need <= 0 || t.gasSrv >= t.fl.gas) return null;
-    const g = clamp(t.gasSrv + t.need, 0, t.fl.gas);
-    return g > t.gasSrv ? g : null;
+    const cover = t.demand > 0 ? (t.renew + t.offered) / t.demand : 1;
+    return `<div class="yd-park" data-key="yd-park">${parkScene({ slot: t.s, sunOn: t.fl.solar > 0, solarNone: M.tot.solar === 0, windN: t.fl.wind, windNone: M.tot.wind === 0, cover, lit: t.fl.gas > 0 ? t.gas / t.fl.gas : 0 })}<div class="yd-plaques">${skyCard(M, t, 'solar')}${skyCard(M, t, 'wind')}</div></div>`;
   }
 
   // the lever (fleet 1..4) or the compact stepper (fleet > 4: a lever with that many stops cannot hold 44 px targets)
   function controls(M, t) {
     const max = t.fl.gas;
     const n = clamp(t.gas, 0, max);
-    const gap = gapTarget(M, t);
+    const gap = M.final ? null : clamp(t.share, 0, max);
     const lab = `Gas bricks for ${SLOTS[t.s]}`;
-    if (max <= 0) return `<div class="yd-nogas"><b>No gas unit in this slot</b><span>Other producers run the gas plant for ${SLOTS[t.s]}.</span></div>`;
+    if (max <= 0) return `<div class="yd-nogas"><b>You have no gas plant</b><span>Other producers offer the gas for the ${SLOTS[t.s]}.</span></div>`;
     if (max <= 4) {
       let lv = A().lever({ value: n, max, act: 'yard:gas', data: { slot: t.s }, label: lab, size: max <= 2 ? 's' : max === 3 ? undefined : 'l' });
-      lv = lv.replace(/class="gl-lv-stop"([^>]*?)aria-label="(\d+)"([^>]*?)data-value="(\d+)"/g, (m, a, v, b, dv) => `class="gl-lv-stop"${a}aria-label="${v === '0' ? 'Gas off' : `Light ${v} gas ${v === '1' ? 'brick' : 'bricks'}${gap != null && +v === gap ? ', fills the gap' : ''}`}"${b}data-value="${dv}"${gap != null && +dv === gap && n !== gap ? ' data-hint="1"' : ''}`);
-      return `<div class="yd-lever lv-${max}">${lv}<p class="yd-lv-read"><b>${n}</b> of ${max} lit${gap != null && n !== gap ? ` <span class="yd-lv-gap">· pull to <b>${gap}</b></span>` : ''}</p></div>`;
+      lv = lv.replace(/class="gl-lv-stop"([^>]*?)aria-label="(\d+)"([^>]*?)data-value="(\d+)"/g, (m, a, v, b, dv) => `class="gl-lv-stop"${a}aria-label="${v === '0' ? 'Gas off' : `Light ${v} gas ${v === '1' ? 'brick' : 'bricks'}${gap != null && +v === gap ? ', your equal share' : ''}`}"${b}data-value="${dv}"${gap != null && +dv === gap && n !== gap ? ' data-hint="1"' : ''}`);
+      return `<div class="yd-lever lv-${max}">${lv}<p class="yd-lv-read"><b>${n}</b> of ${max} ready${gap != null ? ` <span class="yd-lv-gap">· equal share: <b>${gap}</b></span>` : ''}</p></div>`;
     }
     const b = (val, txt, aria, dis, cls) => `<button type="button" class="yd-sb${cls ? ' ' + cls : ''}" data-act="yard:gas" data-slot="${t.s}" data-value="${clamp(val, 0, max)}" aria-label="${esc(aria)}"${dis ? ' disabled' : ''}>${txt}</button>`;
     const chips = [b(0, 'Off', 'Turn gas off', n <= 0)];
-    if (gap != null && n !== gap) chips.push(b(gap, `Fill gap`, `Fill the gap: light ${gap} gas bricks`, false, 'is-gap'));
+    if (gap != null && n !== gap) chips.push(b(gap, 'My share', `Your equal share: ${gap} gas bricks`, false, 'is-gap'));
     if (max >= 10) chips.push(b(n - 5, '−5', 'Five gas bricks less', n <= 0), b(n + 5, '+5', 'Five gas bricks more', n >= max));
     chips.push(b(max, 'Max', 'All gas bricks on', n >= max));
     return `<div class="yd-stepper" role="group" aria-label="${esc(lab)}">
-      <div class="yd-sp-main">${b(n - 1, '−', 'One gas brick less', n <= 0)}<output class="yd-sp-val" aria-live="off"><b>${n}</b><small>of ${max} lit</small></output>${b(n + 1, '+', 'One gas brick more', n >= max)}</div>
+      <div class="yd-sp-main">${b(n - 1, '−', 'One gas brick less', n <= 0)}<output class="yd-sp-val" aria-live="off"><b>${n}</b><small>of ${max} ready</small></output>${b(n + 1, '+', 'One gas brick more', n >= max)}</div>
       <div class="yd-sp-q c${chips.length}">${chips.join('')}</div></div>`;
   }
 
-  function gasCard(M, t, fuel) {
+  function gasCard(M, t) {
     const max = t.fl.gas;
     const n = clamp(t.gas, 0, max);
     const bricks = max <= 0 ? `<div class="yd-bricks">${ghosts(2)}<span class="yd-note">Nothing to light</span></div>` : `<div class="yd-bricks">${n > 0 ? run('gas', n, { cap: 4, label: `${n} gas bricks lit`, anim: 'pop' }) : ''}${n < Math.min(max, 4) ? ghosts(Math.min(max, 4) - Math.max(n, 0)) : ''}${max > 4 ? `<span class="yd-note">${n} of ${max}</span>` : ''}</div>`;
-    const v = max >= 1 && max <= 3 ? 'side' : 'stack';
-    return `<article class="yd-fac yd-gas${n > 0 ? ' is-lit' : ''}${max <= 0 ? ' is-none' : ''}" data-key="fac-gas" data-v="${v}" aria-label="Gas plant, ${SLOTS[t.s]}: ${n} of ${max} lit">
-      ${gasScene({ fleet: max, lit: n })}${controls(M, t)}
-      ${facilityPlaque({ name: 'GAS PLANT', cost: `<span>Run: <b class="c-gas">${Number.isFinite(fuel) ? '€' + fuel : 'fuel cost applies'}</b></span> / <span>Standby: <b class="c-sb">€${STANDBY}</b></span>`, body: bricks, cls: 'wide' })}</article>`;
-  }
-
-  function summary(M, t) {
-    const st = statusOf(t, M.final);
-    return `${SLOTS[t.s]}: gas ${t.gasSrv} of ${t.fl.gas}. ${st.text}.`;
+    return `<article class="yd-fac yd-gas${n > 0 ? ' is-lit' : ''}${max <= 0 ? ' is-none' : ''}" data-key="fac-gas" aria-label="Gas plant, ${SLOTS[t.s]}: ${n} of ${max} lit">
+      ${controls(M, t)}${M.tot.gas ? `<button type="button" class="yd-btn" data-act="yard:autofit" data-key="autofit"${M.slots.every((x) => x.gasSrv === x.share) ? ' disabled' : ''}>My equal share in all four parts</button>` : ''}
+      ${gasScene({ fleet: max, lit: n })}
+      ${facilityPlaque({ name: 'GAS PLANT', cost: `<span>Sold: <b class="c-ok">+€${Math.max(t.price, 90) - GAS_RUN}</b> each</span> <span>Idle: <b class="c-sb">−€${STANDBY}</b> each</span>`, body: bricks, cls: 'wide' })}</article>`;
   }
 
   // ═════════════════════════════════════ PLAN ═════════════════════════════════════
-  function planView(ctx) {
+  function plan(ctx) {
+    const { pub } = ctx;
     const M = model(ctx);
     const sel = pickSlot(ctx, M);
     const t = M.slots[sel];
     return `<div class="yard yd-plan sk-${sel}" data-slot="${sel}">
-      <p class="gl-sr" role="status" aria-live="polite" aria-atomic="true">${esc(summary(M, t))}</p>
-      ${ui.lockBtn(ctx, '🔒 Lock in my plan')}
-      ${weather(M, sel)}
-      ${radarChips(M)}
+      <p class="gl-sr" role="status" aria-live="polite" aria-atomic="true">${esc(`${SLOTS[sel]}: gas ${t.gasSrv} of ${t.fl.gas}. ${statusOf(t, M.final).text}.`)}</p>
+      ${GL.parts.weather(pub, pub.quiet ? '<span>⏳ last seconds</span>' : '')}
+      ${topStrip(ctx, M)}
+      ${tabs(M, sel)}
       <div class="yd-panel" id="yd-panel" role="tabpanel" aria-labelledby="yd-tab-${sel}">
         ${statusPlate(ctx, M, t)}
-        ${gasCard(M, t, ctx.pub.rules && ctx.pub.rules.gasFuel)}
+        ${gasCard(M, t)}
         ${wiresUp(t)}
         ${park(M, t)}
         ${wiresDown(t)}
-        ${substation(ctx, { slot: sel })}
+        <p class="yd-townsign">🏘️ ${plural(pub.counts.hh, 'home')} use ${plural(t.demand, 'brick')} in the ${SLOTS[sel]}</p>
       </div>
     </div>`;
   }
 
-  // ═════════════════════════════════════ CLEARING: "your promise" blueprint ═════════════════════════════════════
-  function clearingView(ctx) {
-    const { me } = ctx;
+  // ═════════════════════════════════════ CLEARING: what did I sell? ═════════════════════════════════════
+  function clearing(ctx) {
+    const { pub, me } = ctx;
     const M = model(ctx);
-    const sel = pickSlot(ctx, M);
-    const led = me.ledger || {};
-    const net = me.net || 0;
-    const idleTot = sum(M.slots.map((t) => t.idle));
-    const rows = M.slots
-      .map((t) => {
-        const a = t.mm.acc;
-        const n = a.solar + a.wind + a.gas;
-        const on = t.s === sel;
-        const cubes = n
-          ? ['solar', 'wind', 'gas'].map((k) => (a[k] ? run(k, a[k], { cap: 3, size: n > 6 ? 'xs' : 's', label: `${a[k]} ${k} bricks` }) : '')).join('')
-          : `<span class="yd-sold-none">Nothing sold</span>`;
-        const chips = [];
-        if (t.imp > 0) chips.push(`<span class="yd-bp-chip imp">${A().brick('import', { size: 'xs', decorative: true })}Market ran short: ${plural(t.imp, 'brick')} imported at €${IMPORT}</span>`);
-        if (t.cracked > 0) chips.push(`<span class="yd-bp-chip def">${A().brick('cracked', { size: 'xs', decorative: true, cls: 'calm' })}${plural(t.cracked, 'brick')} will be missing</span>`);
-        if (t.idle > 0) chips.push(`<span class="yd-bp-chip idle">${ico('idle')}Idle standby: ${t.idle} × €${STANDBY}</span>`);
-        const aria = `${SLOTS[t.s]}: ${n} bricks sold at €${t.price}${t.imp ? `, ${t.imp} imported` : ''}${t.cracked ? `, ${t.cracked} missing` : ''}${t.idle ? `, idle standby ${t.idle}` : ''}. Show its meter.`;
-        return `<button type="button" class="yd-bp-row${on ? ' is-sel' : ''}" data-act="yard:slot" data-slot="${t.s}" data-key="bp${t.s}" aria-pressed="${on}" aria-label="${esc(aria)}">
+    const day = me.past[me.past.length - 1];
+    const rows = M.slots.map((t) => {
+      const a = t.sold;
+      const n = a.solar + a.wind + a.gas;
+      const cubes = n ? ['solar', 'wind', 'gas'].map((k) => (a[k] ? run(k, a[k], { cap: 3, size: n > 6 ? 'xs' : 's', label: `${a[k]} ${k} bricks` }) : '')).join('') : '<span class="yd-sold-none">Nothing sold</span>';
+      const chips = [];
+      if (a.gas) chips.push(`<span class="yd-bp-chip">${tech('flame', 15)}Gas: ${a.gas} × (€${t.price} − €${GAS_RUN} fuel)</span>`);
+      if (t.imp) chips.push(`<span class="yd-bp-chip imp">${A().brick('import', { size: 'xs', decorative: true })}Not enough gas: the town imported ${t.imp} at €${IMPORT}</span>`);
+      if (t.idle) chips.push(`<span class="yd-bp-chip idle">${ico('idle')}Ready but not needed: ${t.idle} × €${STANDBY}</span>`);
+      return `<div class="yd-bp-row" data-key="bp${t.s}" aria-label="${esc(`${SLOTS[t.s]}: ${n} bricks sold at €${t.price}${t.idle ? `, ${t.idle} idle` : ''}`)}">
           <span class="yd-bp-sky">${A().sky(t.s, { label: false })}<b>${SLOTS[t.s]}</b></span>
           <span class="yd-bp-cubes">${cubes}</span>
           <span class="yd-bp-x">${n ? `<b>${n}</b> × ` : ''}${ui.priceChip(t.price)}</span>
           ${chips.length ? `<span class="yd-bp-chips">${chips.join('')}</span>` : ''}
-        </button>`;
-      })
-      .join('');
-    const t = M.slots[sel];
-    const sold = led.da != null ? led.da : null;
-    const fuel = led.fuel != null ? led.fuel : null;
-    return `<div class="yard yd-clear sk-${sel}" data-slot="${sel}">
-      <p class="gl-sr" role="status" aria-live="polite" aria-atomic="true">${esc(`Your promise. Day total ${eur(net)}.${idleTot ? ` Idle standby still to pay: ${idleTot} times €${STANDBY}.` : ''}`)}</p>
-      <section class="yd-bp" aria-label="Your promise"><h2 class="yd-bp-title"><span>YOUR PROMISE</span><small>What you will deliver, brick by brick</small></h2>
+        </div>`;
+    }).join('');
+    const sold = sum(M.slots.map((t) => (t.sold.solar + t.sold.wind + t.sold.gas) * t.price));
+    const idle = sum(M.slots.map((t) => t.idle));
+    return `<div class="yard yd-clear">
+      ${GL.parts.weather(pub)}
+      <section class="yd-bp" aria-label="What you sold"><h2 class="yd-bp-title"><span>WHAT YOU SOLD</span><small>Every brick gets the price of the last brick that was needed</small></h2>
         <div class="yd-bp-rows">${rows}</div>
-        <p class="yd-hint">Tap a time of day to check its meter below.</p>
         <div class="yd-bp-total">
-          ${sold != null ? `<div class="yd-bp-line"><span>Sold</span>${money(sold, 's')}</div>` : ''}
-          ${fuel != null && fuel !== 0 ? `<div class="yd-bp-line"><span>Fuel</span>${money(fuel, 's')}</div>` : ''}
-          ${idleTot > 0 ? `<div class="yd-bp-line"><span>Idle standby, paid at day's end</span>${money(-idleTot * STANDBY, 's')}</div>` : ''}
-          <div class="yd-bp-day"><b>Day total</b>${money(net, 'l')}</div>
+          <div class="yd-bp-line"><span>Sold</span>${money(sold, 's')}</div>
+          <div class="yd-bp-line"><span>Fuel for gas (€${GAS_RUN}) and wind (€${WIND_RUN})</span>${money(day.eur + idle * STANDBY - sold, 's')}</div>
+          ${idle ? `<div class="yd-bp-line"><span>Gas that nobody needed</span>${money(-idle * STANDBY, 's')}</div>` : ''}
+          <div class="yd-bp-day"><b>Day ${pub.dayNo + 1}</b>${money(day.eur, 'l')}</div>
         </div></section>
-      ${radarChips(M)}
-      ${substation(ctx, { slot: sel })}
-      <p class="yd-wait">Waiting for the host…</p>
+      ${GL.kit.waiting(pub.dayNo === 0 ? 'Next: day 2, with other weather…' : 'Next: your result…')}
     </div>`;
-  }
-
-  function plan(ctx) {
-    try {
-      return planView(ctx);
-    } catch (err) {
-      console.error('[yard.plan]', err);
-      return legacyPlan(ctx);
-    }
-  }
-  function clearing(ctx) {
-    try {
-      return clearingView(ctx);
-    } catch (err) {
-      console.error('[yard.clearing]', err);
-      return legacyClearing(ctx);
-    }
   }
 
   // ═════════════════════════════════════ actions: one message per tap ═════════════════════════════════════
   const act = (GL.actions = GL.actions || {});
   act['yard:slot'] = (d, ctx) => {
     ctx.ui.slot = slotOf(d.slot);
-    ctx.ui.slotKey = ctx.level + ':' + ctx.phase; // the player chose: stop auto-picking
     if (ctx.sfx) ctx.sfx.play('click');
   };
   act['yard:gas'] = (d, ctx, ev) => {
@@ -570,13 +409,10 @@
     if (!Number.isFinite(next) || next === cur) return false; // tapping the current stop is not an action
     ctx.send({ t: 'gas', slot: s, n: next });
     ctx.ui.opt = { slot: s, n: next, from: me.gas[s] | 0, at: Date.now() };
+    ctx.S.coachOff = `${ctx.pub.phase}:${ctx.pub.level}:${ctx.pub.dayNo}`; // the first tip has done its job
     setTimeout(() => ctx.rerender && ctx.rerender(), OPT_MS + 60);
     try {
       if (next > cur) {
-        // pulling the lever up: a "-€20 standby" coin drops into the burner (visual cue; the server bills real standby only for unused gas)
-        const from = ev && ev.target && ev.target.closest ? ev.target.closest('button') : null;
-        const to = document.querySelector('.yd-gas .yd-scene');
-        if (GL.fx && from) GL.fx.coin(from, `−€${STANDBY * (next - cur)} standby`, false, to ? { to } : undefined);
         if (ctx.sfx) ctx.sfx.play('clack');
         if (GL.fx && GL.fx.haptic) GL.fx.haptic('clack');
       } else {
@@ -608,115 +444,5 @@
     if (again) again.focus();
   });
 
-  // one-shot reaction when cracked bricks APPEAR in the meter (clearing / radar / bazaar), never on every state broadcast:
-  // keyed by level:phase:slot, fires again only when the deficit grows.  In PLAN, merely switching to a slot that already has a hole stays quiet.
-  const seenDef = {};
-  GL.onRender((root, ctx) => {
-    try {
-      if (ctx.role !== 'producer') return;
-      const el = root.querySelector('.yd-sub');
-      if (!el) return;
-      const d = +el.dataset.def || 0;
-      const key = `${ctx.level}:${ctx.phase}:${el.dataset.slot}`;
-      const prev = seenDef[key];
-      seenDef[key] = d;
-      if (d > 0 && ((prev === undefined && ctx.phase !== 'PLAN') || (prev !== undefined && d > prev))) {
-        if (GL.fx) {
-          GL.fx.shake(el, { kind: 'clack' });
-          GL.fx.burst(el.querySelector('.yd-tray') || el, 'crack');
-          if (GL.fx.haptic) GL.fx.haptic('trip');
-        }
-        if (ctx.sfx) ctx.sfx.play('zap');
-      }
-    } catch (e) {
-      /* cosmetic */
-    }
-  });
-
-  GL.widgets = GL.widgets || {};
-  GL.widgets.substation = substation;
-
-  // ═════════════════════════════════════ legacy renderers (verbatim fallback; intraday / gopacs / live stay legacy for the bazaar) ═════════════════════════════════════
-  function legacyPlan(ctx) {
-    const { pub, me } = ctx;
-    const m = pub.market;
-    const cards = [0, 1, 2, 3].map((s) => {
-      const need = m.gasNeed[s];
-      const acc = me.prov ? me.prov.acc.gas[s] : 0;
-      const idle = Math.max(0, me.gas[s] - acc);
-      const st = need > 0 ? `<span class="warnc">⚠ Market still needs +${need} gas → import ${ui.priceChip(100)}</span>` : idle > 0 ? `<span class="badc">Idle standby: ${idle} × €20</span>` : `<span class="ok">✔ Covered</span>`;
-      return `<div class="card col">
-        <div class="row"><b>${GL.SLOT_ICON[s]} ${SLOTS[s]}</b><div class="grow"></div>${ui.priceChip(m.price[s])}</div>
-        <div class="row wrap"><span>☀️ ${me.fleet.solar[s]}</span><span>🍃 ${me.fleet.wind[s]}</span><span class="mute">(always offered)</span><div class="grow"></div><span class="mute">Demand ${m.demand[s]}</span></div>
-        <div class="row"><span>🔥 Gas</span><div class="grow"></div>
-          <div class="stepper"><button data-act="gas" data-slot="${s}" data-d="-1" aria-label="Less gas">−</button><div class="val">${me.gas[s]}<span class="mute" style="font-size:.8rem">/${me.fleet.gas[s]}</span></div><button data-act="gas" data-slot="${s}" data-d="1" aria-label="More gas">+</button></div></div>
-        <div class="statusline">${st}</div>
-      </div>`;
-    }).join('');
-    return `
-      <div class="row wrap"><span class="pill">Estimated profit <b class="${me.prov && me.prov.est < 0 ? 'p-high' : 'p-low'}">${eur(me.prov ? me.prov.est : 0)}</b></span><button class="btn small" data-act="autofit">⚙️ Auto-fit gas</button></div>
-      ${cards}${ui.lockBtn(ctx)}`;
-  }
-
-  function legacyClearing(ctx) {
-    const { pub, me } = ctx;
-    const m = pub.market;
-    const body = `<div class="card col"><b>Your promise (blueprint)</b>${[0, 1, 2, 3].map((s) => `<div class="row"><span>${GL.SLOT_ICON[s]} ${SLOTS[s]}</span><div class="grow"></div><span>${GL.brick('solar', me.acc.solar[s])}${GL.brick('wind', me.acc.wind[s])}${GL.brick('gas', me.acc.gas[s])} <b>${me.accTotal[s]}</b> × €${m.price[s]}</span></div>`).join('')}
-        <div class="row"><b>Day total</b><div class="grow"></div><b>${eur(me.net)}</b></div></div>`;
-    return ui.priceStrip(ctx) + body + `<div class="center mute">Waiting for the host…</div>`;
-  }
-
-  function intraday(ctx) {
-    const { pub, me } = ctx;
-    const L = pub.listings;
-    let h = ui.eventsList(ctx);
-    h += [0, 1, 2, 3].map((s) => {
-      const hole = me.holes[s];
-      const mine = L.filter((l) => l.sellerId === me.id && l.slot === s);
-      const buyable = L.filter((l) => l.slot === s && l.sellerId !== me.id).sort((a, b) => a.price - b.price);
-      const top = hole > 0
-        ? `<div class="hole"><b>🚨 ${hole} brick${hole > 1 ? 's' : ''} missing</b> · unfixed fee ≈ ${eur(hole * (pub.market.price[s] + 100))}</div>`
-        : `<div class="solid"><b>✅ Balanced</b></div>`;
-      const buy = hole > 0 ? (buyable.length ? buyable.map((l) => `<button class="btn warn" data-act="buy" data-id="${l.id}">Buy for €${l.price} <span style="font-weight:400">(${esc(l.seller)})</span></button>`).join('') : '<div class="mute">No offers yet…</div>') : '';
-      const sell = me.spare[s] > 0 ? `<div class="mute">Spare: ${me.spare[s]} brick(s). Sell for:</div><div class="row wrap">${[30, 50, 70, 90, 110].map((p) => `<button class="btn small" data-act="list" data-slot="${s}" data-price="${p}">€${p}</button>`).join('')}</div>` : '';
-      return `<div class="card col"><b>${GL.SLOT_ICON[s]} ${SLOTS[s]}</b>${top}${buy}${sell}${mine.map((l) => `<div class="listing">Your offer €${l.price}<div class="grow"></div><button class="btn small bad" data-act="cancel" data-id="${l.id}">✕</button></div>`).join('')}</div>`;
-    }).join('');
-    return h + ui.lockBtn(ctx, '✅ Done trading');
-  }
-
-  function gopacs(ctx) {
-    const { pub, me } = ctx;
-    const g = pub.gop;
-    let h = ui.cable(ctx);
-    h += g.slots.map((x, s) => {
-      if (x.overload <= 0) return '';
-      const c = me.gopCaps[s];
-      const label = c.side === 'sponge' ? '🧽 Soak up 1 brick' : '💉 Inject 1 brick';
-      const why = c.side === 'sponge' ? 'curtail your renewables' : 'run committed spare gas';
-      return `<div class="card col"><b>${GL.SLOT_ICON[s]} ${SLOTS[s]} · you are in the ${me.region === 'E' ? 'East' : 'West'}</b><div class="mute">${why}</div>
-          <button class="btn warn big" ${c.cap < 1 ? 'disabled' : ''} data-act="gop" data-slot="${s}">${label} → +${eur(g.bounty)}</button>
-          ${c.cap < 1 ? '<div class="mute">Nothing available (or that side is already full).</div>' : ''}</div>`;
-    }).join('');
-    return h + ui.lockBtn(ctx, '✅ Done');
-  }
-
-  function live(ctx) {
-    const { pub, me } = ctx;
-    const lv = pub.live;
-    let h = ui.liveHeader(ctx);
-    const up = lv.res < 0;
-    if (!lv.active) h += `<div class="card center mute">Settling…</div>`;
-    else if (Math.abs(lv.res) < 1) h += `<div class="card center ok"><b>🟢 Balanced - nothing to do.</b></div>`;
-    else {
-      const price = pub.market.price[lv.slot];
-      const fuel = pub.rules && pub.rules.gasFuel;
-      const label = up ? `🔥 Ramp up gas +1<br><span style="font-size:.9rem;font-weight:500">Earn €${price + 100} (${Number.isFinite(fuel) ? 'fuel −€' + fuel : 'fuel cost applies'})</span>` : `✂️ Curtail surplus −1<br><span style="font-size:.9rem;font-weight:500">Earn €40</span>`;
-      const cap = me.assistCap || 0;
-      h += `<button class="btn ${up ? 'warn' : 'primary'} big" ${cap < 1 ? 'disabled' : ''} data-act="assist">${label}</button>`;
-      if (cap < 1) h += `<div class="center mute">${up ? 'No committed spare gas left.' : 'You have no surplus to curtail.'}</div>`;
-    }
-    return h;
-  }
-
-  GL.views.producer = Object.assign(GL.views.producer || {}, { plan, clearing, intraday, gopacs, live });
+  GL.views.producer = { plan, clearing };
 })();

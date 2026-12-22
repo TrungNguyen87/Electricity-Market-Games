@@ -36,10 +36,10 @@
   };
   GL.priceClass = (p) => (p <= 10 ? 'p-low' : p < 100 ? 'p-mid' : 'p-high');
   GL.priceArrow = (p) => (p <= 10 ? '▼' : p < 100 ? '◆' : '▲');
-  // Overall ranking: points only (every level gives 0 to 100), so all roles can be compared. Equal points = shared place.
-  GL.rankOf = (players, id) => {
+  // The richest player wins (key 'bank'); inside one level the points count. Equal = shared place.
+  GL.rankOf = (players, id, key = 'bank') => {
     const me = players.find((p) => p.id === id);
-    return me ? 1 + players.filter((p) => p.points > me.points).length : 0;
+    return me ? 1 + players.filter((p) => p[key] > me[key]).length : 0;
   };
 
   // ── connection with automatic reconnect + server clock offset ──

@@ -37,8 +37,8 @@ const JOBS = {
 };
 
 export class CableDay {
-  constructor({ homes, producers, guards, rng, log = () => {}, now, pace = 1, handheld = false }) {
-    Object.assign(this, { homes, producers, guards, rng, log, handheld });
+  constructor({ homes, producers, guards, rng, log = () => {}, onRound = () => {}, now, pace = 1, handheld = false }) {
+    Object.assign(this, { homes, producers, guards, rng, log, onRound, handheld });
     this.ms = { offer: L4.offerMs * pace, buy: L4.buyMs * pace, lower: L4.lowerMs * pace, test: L4.testMs * pace };
     this.players = [...homes, ...producers];
     // both groups are spread over East and West, starting at opposite sides
@@ -52,6 +52,7 @@ export class CableDay {
     this.rounds = []; // finished rounds
     this.st = new Map(this.players.map((a) => [a.id, { won: 0, earned: 0, rounds: [] }]));
     this.trips = 0;
+    this.feeTotal = 0; // what everybody pays for the help in this level
     this.decisions = 0; // how often a Guardian pressed something
     this.done = false;
     this.startRound(0, now);
@@ -59,6 +60,22 @@ export class CableDay {
 
   get practice() {
     return this.handheld && this.round === 0;
+  }
+
+  /** The round of the secret cards; null while the power flows. */
+  get roundNow() {
+    return this.done || this.stage === 'test' ? null : this.round;
+  }
+
+  /** What a pair that was never needed brings: the average price of a pair, as far as it is known. */
+  get trickPrice() {
+    if (this.stage === 'offer') return this.outcomeBefore() || L4.contract / 2;
+    return sum(this.cheapest(this.need).map((p) => p.price)) / this.need;
+  }
+
+  outcomeBefore() {
+    const last = this.rounds[this.rounds.length - 1];
+    return last && last.bought ? last.cost / last.bought : null;
   }
 
   /** Several Guardians work in shifts, one round each. */
@@ -135,10 +152,7 @@ export class CableDay {
     const actual = this.need + (this.round === this.extraIn ? 1 : 0);
     const trip = pairs.length < actual;
     if (trip) this.trips++;
-    for (const a of everybody) {
-      a.ledger.cable -= fee;
-      if (trip) a.ledger.blackout -= L4.trip;
-    }
+    this.feeTotal += fee;
     const { slot, from } = ROUNDS[this.round];
     this.outcome = { round: this.round, slot, from, need: this.need, actual, bought: pairs.length, cost, fee, trip, spare: Math.max(0, pairs.length - actual), shouted: this.shouted, duty: this.onDuty().name,
       contract: pairs.filter((p) => !p.up).length, pairs: pairs.map((p) => ({ up: p.up && p.up.id, down: p.down && p.down.id, price: p.price })) };
@@ -149,6 +163,7 @@ export class CableDay {
     this.rounds.push(this.outcome);
     this.log(trip ? '💥' : '✅', this.onDuty().name, trip ? `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'}, but ${actual} were needed: the cable tripped` : `bought ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'} for €${cost}: the cable holds`, trip ? 'bad' : 'good', { kind: trip ? 'burst' : 'restore', slot, amount: cost });
     this.setStage('test', now);
+    this.onRound({ round: this.round, slot, price: pairs.length ? cost / pairs.length : 0, dark: trip });
   }
 
   // ───────────── time ─────────────

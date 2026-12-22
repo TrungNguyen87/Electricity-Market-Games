@@ -71,7 +71,7 @@ export function habitOf(homes, priceAt) {
   return { demand, price, bill: sum(grid.map((x, s) => x * price[s])) };
 }
 
-// ───────────── Level 1: L.days = [{ weather, habit, market, homes: Map(id -> {plan, bill, pilot, placed}), prod: Map(id -> {idle}), flag }] ─────────────
+// ───────────── Level 1: L.days = [{ weather, habit, market, homes: Map(id -> {plan, bill, hems, placed}), prod: Map(id -> {idle}), flag }] ─────────────
 function level1(L) {
   const out = {};
   const days = L.days;
@@ -83,7 +83,7 @@ function level1(L) {
     const bill = sum(mine.map((x) => x.bill));
     const saved = Math.round(((habit - bill) / habit) * 100);
     const rows = days.map((d, i) => ({
-      icon: WEATHER[d.weather].icon, text: `Day ${i + 1}, ${WEATHER[d.weather].name.toLowerCase()}`, note: `${mine[i].pilot ? 'with your autopilot' : 'planned by hand'}${mine[i].fee ? `, €${mine[i].fee} of it grid fee` : ''}. The old habit costs €${d.habit.bill}`, eur: -mine[i].bill, tone: mine[i].bill < d.habit.bill ? 'good' : 'bad',
+      icon: WEATHER[d.weather].icon, text: `Day ${i + 1}, ${WEATHER[d.weather].name.toLowerCase()}`, note: `${mine[i].hems ? 'planned by your HEMS' : 'planned by hand'}${mine[i].fee ? `, €${mine[i].fee} of it grid fee` : ''}. The old habit costs €${d.habit.bill}`, eur: -mine[i].bill, tone: mine[i].bill < d.habit.bill ? 'good' : 'bad',
     }));
     const used = mine.map((x) => x.plan.bat.filter((b) => b < 0).length);
     rows.push({ icon: '🔋', text: used.every(Boolean) ? 'Your battery helped on both days' : used.some(Boolean) ? 'Your battery helped on one day' : 'Your battery was never used', value: '' });
@@ -91,7 +91,7 @@ function level1(L) {
     const placed = mine.flatMap((x) => x.placed);
     if (placed.length) rows.push({ icon: '⏰', text: 'Placed for you when the time was up', value: placed.join(', ') });
     const worst = days.map((d, i) => SLOTS4.map((s) => ({ s, i, eur: mine[i].plan.grid[s] * d.market.price[s] }))).flat().sort((a, b) => b.eur - a.eur)[0];
-    const tip = saved >= 85 ? 'Hardly possible to do better!' : !mine[1].pilot && mine[1].bill > 100 ? 'New weather, new cheap hours. The autopilot looks at that every day, so you do not have to.'
+    const tip = saved >= 85 ? 'Hardly possible to do better!' : !mine[1].hems && mine[1].bill > 100 ? 'New weather, new cheap hours. A HEMS looks at that every day, so you do not have to.'
       : worst.eur >= 90 ? `Your most expensive moment was the ${SLOT_NAMES[worst.s]} of day ${worst.i + 1}: €${worst.eur}. Use power in another part of the day, or let your battery help there.` : 'Look for the parts of the day with €0, and spread out when everybody goes there.';
     out[h.id] = pack(h, { points: grade(saved, G.home), score: saved < 0 ? `${-saved}% more expensive` : `${saved}% saved`, how: 'Points: how much you saved compared with the old evening habit', headline: saved > 0 ? `Your power became ${saved}% cheaper` : saved === 0 ? 'You paid the same as with the old habit' : `You paid ${-saved}% more than with the old habit`, rows, tip });
   }
@@ -125,12 +125,12 @@ function level1(L) {
     const share = (list) => Math.round((100 * sum(list.map((d) => d.watch.right))) / Math.max(1, sum(list.map((d) => d.watch.total))));
     const right = share(days);
     const peak = sum(days.map((d, i) => d.market.demand[top[i]] / homes)) / days.length;
-    const rows = days.map((d, i) => ({ icon: WEATHER[d.weather].icon, text: `Day ${i + 1}: your flag was in the right place`, note: `the ${SLOT_NAMES[top[i]]} was the busiest at the end, ${(d.market.demand[top[i]] / homes).toFixed(1)} bricks per home`, value: `${share([d])}% of the time`, tone: share([d]) >= 50 ? 'good' : 'bad' }));
+    const rows = days.map((d, i) => ({ icon: WEATHER[d.weather].icon, text: `Day ${i + 1}: your flag was in the right place`, note: `the ${SLOT_NAMES[top[i]]} was the busiest at the end, ${(d.market.demand[top[i]] / homes).toFixed(1)} bricks per home`, value: `${share([d])}%`, tone: share([d]) >= 50 ? 'good' : 'bad' }));
     rows.push({ icon: '🏘️', text: 'Busiest part of the day, on average', note: 'the old habit has 3 bricks per home in the Evening', value: `${peak.toFixed(1)} per home` });
     const g = L.guards[0];
     const points = grade(right, G.guardian);
     out[g.id] = pack(g, { points, score: `${right}% of the time right`, how: 'Points: how long your flag was on the busiest part of the day', headline: points >= 80 ? 'Your flag was always where it was needed!' : points >= 40 ? 'You kept an eye on the peak' : 'The peak moved, but your flag did not', rows,
-      tip: points >= 80 ? 'You cannot switch anybody off. A small fee in the right place was enough!' : 'Keep your flag on the busiest part of the day, and move it when the crowd moves. Autopilots all run to the same cheap hour!' });
+      tip: points >= 80 ? 'You cannot switch anybody off. A small fee in the right place was enough!' : 'Keep your flag on the busiest part of the day, and move it when the crowd moves. Every HEMS runs to the same cheap hour!' });
   }
   return out;
 }
@@ -153,7 +153,6 @@ function level2(L) {
       else if (b.best > b.total) parts.push(`the best choice was €${b.best - b.total} better`);
       rows.push({ icon: SLOT_ICONS[s], text: `${SLOT_NAMES[s]}: ${b.delta < 0 ? `${-b.delta} too few` : `${b.delta} too many`}`, note: parts.join(', ') || 'nothing to pay', eur: b.total, tone: tone(b.total) });
     });
-    if (p.ledger.blackout) rows.push({ icon: '🌑', text: 'Blackout damage', eur: p.ledger.blackout, tone: 'bad' });
     // euros per brick that the best choice would have saved, average over all choices
     const choices = bills.map((b, s) => ({ ...b, s, dir: day.days[s].dir, lost: b.n === null ? G.producer.noChoice : (b.best - b.total) / day.max })).filter((b) => b.dir !== 0);
     const lost = choices.length ? sum(choices.map((b) => b.lost)) / choices.length : 0;
@@ -176,7 +175,6 @@ function level2(L) {
       note: `your price tag was €${b.tag}${b.helped ? '' : b.could ? `, so you missed €${b.could}` : ', so that was right'}`, ...(b.helped ? { eur: b.total, tone: tone(b.total) } : { value: b.could ? '✗' : '✓', tone: b.could ? 'bad' : 'good' }),
     }));
     if (!rows.length) rows.push({ icon: '🔋', text: 'Nobody needed your help today', value: '' });
-    if (h.ledger.blackout) rows.push({ icon: '🌑', text: 'Blackout damage', eur: h.ledger.blackout, tone: 'bad' });
     const helps = asked.filter((b) => b.helped).length;
     const good = asked.filter(right).length;
     const missed = sum(asked.map((b) => (b.helped ? 0 : b.could)));
@@ -261,12 +259,9 @@ function level4(L) {
   const out = {};
   const day = L.day;
   const G = GRADES[4];
-  const fees = sum(day.rounds.map((r) => r.fee));
   for (const a of [...L.hh, ...L.prod]) {
     const st = day.st.get(a.id);
     const rows = st.rounds.map((r, i) => ({ icon: r.icon, text: `Round ${i + 1}: ${r.offer === null ? 'no offer' : `you asked €${r.offer}`}`, note: `your own cost was €${r.cost}`, ...(r.won ? { eur: r.offer - r.cost, tone: tone(r.offer - r.cost) } : { value: r.offer === null ? '' : 'not chosen' }) }));
-    rows.push({ icon: '🧾', text: 'Grid fee, everybody pays the same', eur: -fees });
-    if (day.trips) rows.push({ icon: '💥', text: `The cable tripped ${times(day.trips)}`, eur: -day.trips * L4.trip, tone: 'bad' });
     const lossy = st.rounds.some((r) => r.won && r.offer < r.cost);
     const greedy = st.rounds.filter((r) => r.offer !== null && !r.won && r.offer - r.cost > 45).length;
     out[a.id] = pack(a, { points: st.won ? Math.max(st.earned >= 0 ? 40 : 0, grade(st.earned, G.player)) : 0, score: `€${st.earned} profit`, how: 'Points: your profit from offers (what you asked minus your own cost)', headline: st.won ? `Chosen ${times(st.won)}, €${st.earned} profit` : st.rounds.some((r) => r.offer !== null) ? 'Your offers were not chosen' : 'You did not make an offer', rows,
@@ -284,8 +279,6 @@ function level4(L) {
     rows: [
       ...day.rounds.map((r, i) => ({ icon: SLOT_ICONS[r.slot], text: `Round ${i + 1}: ${r.bought} ${r.bought === 1 ? 'pair' : 'pairs'} bought, ${r.actual} needed`, note: `€${r.cost} in total, €${r.fee} per person`, value: r.trip ? 'tripped' : r.spare ? `${r.spare} spare` : 'exact', tone: r.trip ? 'bad' : 'good' })),
       { icon: '⚖️', text: 'Average price of a pair', value: `€${avg}` },
-      { icon: '🧾', text: 'Grid fee, everybody pays the same', eur: -fees },
-      ...(day.trips ? [{ icon: '💥', text: `The cable tripped ${times(day.trips)}`, eur: -day.trips * L4.trip, tone: 'bad' }] : []),
     ],
     tip: day.trips ? 'In one of the three rounds one brick more comes than forecast. A spare pair is cheaper than a trip, until the surprise has happened.' : spare > 1 ? `${spare} pairs were not needed. After the surprise has happened you do not need a spare pair any more.` : 'Never too little, hardly ever too much. Perfect!' });
   return out;

@@ -14,7 +14,7 @@
 //
 // The first part of the day is a practice round: no clock, the host (or everybody being ready) moves it on.
 // The class knows nothing about rooms, phones or the web. Time comes in as `now` (milliseconds), money goes out through actor.ledger.
-import { L2, EMERGENCY_PRICE, SLOT_NAMES } from './rules.js';
+import { L2, EMERGENCY_PRICE, LIGHTS_OUT, CARDS, SLOT_NAMES } from './rules.js';
 import { clamp, int, sum, SLOTS4, dealSurprises } from './market.js';
 
 // What the four hours of a day look like for the whole country, in bricks per producer and scale unit. In three of them bricks are missing, in
@@ -102,8 +102,8 @@ export function overpaid(days, homes) {
 
 export class PromiseDay {
   /** homes / producers / guards: actor objects (id, name, role, human, away, ledger); log(icon, actor, text, sev, meta) */
-  constructor({ homes, producers, guards, scale, variant = 0, rng, log = () => {}, now, pace = 1, handheld = false }) {
-    Object.assign(this, { homes, producers, guards, scale, rng, log, handheld });
+  constructor({ homes, producers, guards, scale, variant = 0, rng, log = () => {}, onRound = () => {}, now, pace = 1, handheld = false }) {
+    Object.assign(this, { homes, producers, guards, scale, rng, log, onRound, handheld });
     this.ms = { own: L2.ownMs * pace, help: L2.helpMs * pace, bill: L2.billMs * pace, step: L2.stepMs * pace, slow: L2.slowMs * pace };
     const day = surprises(producers.length, scale, variant, rng);
     const tags = dealTags(homes.length, rng);
@@ -125,6 +125,16 @@ export class PromiseDay {
   /** Several Guardians work in shifts, one part of the day each. */
   onDuty(slot = this.slot) {
     return this.guards[slot % this.guards.length];
+  }
+
+  /** The round of the secret cards; null while everybody looks at the bill. */
+  get roundNow() {
+    return this.done || this.stage === 'bill' ? null : this.slot;
+  }
+
+  /** What a brick of help that never comes brings now. Before the call for help nobody knows the price. */
+  get trickPrice() {
+    return this.stage === 'own' ? null : CARDS.bricks * this.price;
   }
 
   get practice() {
@@ -213,7 +223,7 @@ export class PromiseDay {
     this.dark = this.gap();
     if (this.dark) {
       this.blackouts++;
-      this.log('🌑', SLOT_NAMES[this.slot], 'BLACKOUT! Not enough help and no emergency power left', 'bad', { kind: 'blackout', slot: this.slot, amount: L2.blackout });
+      this.log('🌑', SLOT_NAMES[this.slot], 'BLACKOUT! Not enough help and no emergency power left', 'bad', { kind: 'blackout', slot: this.slot, amount: LIGHTS_OUT });
     }
   }
 
@@ -257,10 +267,10 @@ export class PromiseDay {
       a.ledger.help += price;
       a.ledger.work -= tag;
     }
-    if (this.dark) for (const a of [...this.homes, ...this.producers, ...this.guards]) a.ledger.blackout -= L2.blackout;
     this.bill = { slot, dir, need: this.need, started: this.started || 0, left: this.left, price, pay, fair: this.fairPrice(this.left), helps: this.helps.slice(), emergency: this.emergency, dark: this.dark, producers, duty: this.onDuty().name };
     this.days.push(this.bill);
     this.setStage('bill', now, this.ms.bill);
+    this.onRound({ round: slot, slot, price: CARDS.bricks * price, dark: this.dark });
   }
 
   // ───────────── the help ladder ─────────────

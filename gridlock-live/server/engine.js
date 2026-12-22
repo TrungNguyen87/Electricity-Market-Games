@@ -2,18 +2,20 @@
 // and the Demo on the host screen can run this same engine in the browser.
 //
 // The rules of the levels live in their own files:
-//   Level 1  market.js (the daily auction) + autopilot.js      Level 2  level2.js      Level 3  level3.js      Level 4  level4.js
+//   Level 1  market.js (the daily auction) + hems.js           Level 2  level2.js      Level 3  level3.js      Level 4  level4.js
+//   the secret cards on top of all levels (fair, dirty, generator, and the hunt): cards.js
 //   points and the itemised results: results.js                every number: rules.js   (explained in docs/ALGORITHMS.md)
 //
 // One brick = one unit of energy in one part of the day. A day has four parts. All money is whole euros.
 
-import { SLOT_NAMES, SLOT_ICONS, TECHS, COST, GAS_FUEL, STANDBY, SOC_CAP, FUSE_MAX, NAIVE, SMART, WEATHER, AUTOPILOT, FLAG_FEE, QUIET_MS, NORMAL_PRICE, GRADES, scaleOf, minHomes, minProducers } from './rules.js';
+import { SLOT_NAMES, SLOT_ICONS, TECHS, COST, GAS_FUEL, STANDBY, SOC_CAP, FUSE_MAX, NAIVE, SMART, WEATHER, HEMS, FLAG_FEE, QUIET_MS, NORMAL_PRICE, GRADES, BANK, CARDS, scaleOf, minHomes, minProducers } from './rules.js';
 import { clamp, int, sum, zeros, SLOTS4, normBat, householdPlan, fleetFor, allocate, clearSlot, priceFor } from './market.js';
-import { STRATEGIES, bestDay, placeMissing, requiredGain, describeMove } from './autopilot.js';
+import { STRATEGIES, bestDay, placeMissing, requiredGain, describeMove } from './hems.js';
 import { randomHex, randomSeed, makeRng } from './random.js';
 import { PromiseDay } from './level2.js';
 import { TradingDay } from './level3.js';
 import { CableDay } from './level4.js';
+import { SecretCards, worthOf } from './cards.js';
 import { results, netOf, habitOf } from './results.js';
 
 export * from './rules.js';
@@ -27,10 +29,11 @@ export const LEVEL_PHASES = {
   3: ['BRIEF', 'TRADE', 'RESULTS'],
   4: ['BRIEF', 'CABLE', 'RESULTS'],
 };
+// With the secret cards on, every level has a hunt before the results.
 const DAY = { LIVE: PromiseDay, TRADE: TradingDay, CABLE: CableDay }; // these phases are played by a level module
 
 // What kind of thing a ticker entry reports (the host screen uses it for sounds and flying badges).
-export const TICKER_KINDS = ['clear', 'weather', 'assist-up', 'assist-down', 'reserve', 'list', 'trade', 'blackout', 'restore', 'burst', 'fuse', 'pilot', 'flag', 'host', 'info'];
+export const TICKER_KINDS = ['clear', 'weather', 'assist-up', 'assist-down', 'reserve', 'list', 'trade', 'blackout', 'restore', 'burst', 'fuse', 'hems', 'flag', 'trick', 'tip', 'caught', 'host', 'info'];
 
 const ROLES = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
 const ROLE_WEIGHT = { HOUSEHOLD: 6, PRODUCER: 3, GUARDIAN: 1 }; // a class of 30 becomes 18 homes, 9 producers and 3 Guardians
@@ -40,6 +43,7 @@ export const PLAN_SEC = [90, 60]; // planning time of the two days in Level 1, a
 export const DEFAULTS = {
   pace: 1, // 1.5 = more time for everything, 0.7 = less
   auto: false, // the game moves on by itself when the time is up; otherwise the host leads the first round of every level by hand
+  cards: true, // the secret cards: play fair, play dirty or bet on a blackout
   allHomes: false, // Level 1: everybody runs a home, robots run the power plants
   maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0,
 };
@@ -106,6 +110,11 @@ export class Game {
     return sum(Object.values(p.scores).map((s) => s.points));
   }
 
+  /** Money in the bank after all finished levels. */
+  bankOf(p) {
+    return BANK.start + sum(Object.values(p.scores).map((s) => s.bank.eur));
+  }
+
   starsOf(p) {
     return sum(Object.values(p.scores).map((s) => s.stars));
   }
@@ -141,7 +150,7 @@ export class Game {
     if (a) {
       a.human = false; // a robot takes over the seat with its current plan
       a.locked = true;
-      if (a.pilot) a.pilot.on = true;
+      if (a.hems) a.hems.on = true;
     }
     this.touch();
   }
@@ -188,6 +197,10 @@ export class Game {
       hh, prod, guards, actors: new Map([...hh, ...prod, ...guards].map((a) => [a.id, a])),
       scale: scaleOf(hh.length, prod.length), day: null, results: null, days: [], market: null, flag: null, stats: { fuseHomes: 0, shedFuses: 0 },
     };
+    this.L.cards = new SecretCards({
+      players: [...hh, ...prod], guards, on: !!this.settings.cards, log: (...args) => this.log(...args),
+      rng: makeRng(this.seed + level * 1009 + (this.plays[level] || 0) * 7907 + 13), // its own dice: the cards never change the day itself
+    });
     if (level === 1) this.newDay(0);
     this.phase = 'BRIEF';
     this.step = 0;
@@ -206,7 +219,7 @@ export class Game {
     };
     if (role === 'HOUSEHOLD') {
       a.sched = { ...structuredClone(p ? NAIVE : SMART), bat: zeros() };
-      a.pilot = { on: !p, strategy: 'bill', moves: 0, last: null };
+      a.hems = { on: !p, strategy: 'bill', moves: 0, last: null };
     }
     if (role === 'PRODUCER') a.gas = zeros();
     return a;
@@ -227,7 +240,7 @@ export class Game {
     }
     for (const h of L.hh) {
       Object.assign(h, { fuseTrip: null, autoAllocated: null });
-      Object.assign(h.pilot, { on: !h.human, moves: 0, last: null });
+      Object.assign(h.hems, { on: !h.human, moves: 0, last: null });
     }
     L.habit = habitOf(L.hh.length, (s, d) => priceFor(L.fleet, s, d));
     L.before = SLOTS4.map((s) => this.demandOf(s));
@@ -269,7 +282,8 @@ export class Game {
 
   // ───────────────────────── phases ─────────────────────────
   phasesForLevel() {
-    return LEVEL_PHASES[this.level] || [];
+    const list = LEVEL_PHASES[this.level] || [];
+    return this.L && this.L.cards.on ? [...list.slice(0, -1), 'HUNT', 'RESULTS'] : list;
   }
 
   humanActors() {
@@ -344,6 +358,9 @@ export class Game {
       if (this.paused) this.pause(false, now);
       this.L.day.next(now);
       this.afterDay(now);
+    } else if (this.phase === 'HUNT' && this.L.cards.stage === 'point') {
+      this.L.cards.endHunt();
+      this.afterHunt(now);
     } else if (this.step + 1 < this.phasesForLevel().length) this.nextPhase(now);
     else if (this.level < 4) this.setupLevel(this.level + 1);
     else {
@@ -365,10 +382,10 @@ export class Game {
     for (const a of L.actors.values()) a.locked = !a.human;
     if (this.phase === 'PLAN') {
       if (L.market) this.newDay(L.dayNo + 1);
-      L.pilotAt = now + 3500; // robots wait a moment, so the first move belongs to the players
+      L.hemsAt = now + 3500; // robots wait a moment, so the first move belongs to the players
       L.flagAt = now + 9000;
       L.watchAt = now + GRADES[1].guardian.graceMs * Math.min(1, this.pace());
-      L.pilotTurn = 0;
+      L.hemsTurn = 0;
       this.recomputeBotGas();
       this.deadline = now + PLAN_SEC[L.dayNo] * 1000 * this.pace();
     } else if (this.phase === 'CLEARING') {
@@ -377,7 +394,13 @@ export class Game {
       this.finalizeMarket();
       this.deadline = now + 25000;
     } else if (DAY[this.phase]) this.startLevelDay(now);
-    else if (this.phase === 'RESULTS') this.bankResults();
+    else if (this.phase === 'HUNT') {
+      if (!L.cards.trickCount) this.nextPhase(now); // nobody played dirty: there is nobody to hunt
+      else {
+        L.cards.startHunt();
+        this.deadline = now + CARDS.huntMs * this.pace();
+      }
+    } else if (this.phase === 'RESULTS') this.bankResults();
   }
 
   pace() {
@@ -390,7 +413,7 @@ export class Game {
     this.plays[this.level] = variant + 1;
     L.day = new DAY[this.phase]({
       homes: L.hh, producers: L.prod, guards: L.guards, scale: L.scale, variant, rng: this.rng, now, pace: this.pace(), handheld: !this.settings.auto,
-      log: (...args) => this.log(...args),
+      log: (...args) => this.log(...args), onRound: (r) => L.cards.endRound(r),
     });
     if (this.level !== 4) for (const p of L.prod) p.ledger.da = L.day.promise * 4 * NORMAL_PRICE; // sold in yesterday's auction
     this.deadline = L.day.deadline;
@@ -410,7 +433,69 @@ export class Game {
     return err;
   }
 
-  // ───────────────────────── Level 1: robots and the autopilot ─────────────────────────
+  // ───────────────────────── the secret cards ─────────────────────────
+  /** Level 1 starts with a day without cards. In the other levels you choose during the briefing and the first round, which is clean. */
+  cardsOpen() {
+    const c = this.L && this.L.cards;
+    if (!c || !c.on) return false;
+    if (this.level === 1) return (this.phase === 'CLEARING' && this.L.dayNo === 0) || (this.phase === 'PLAN' && this.L.dayNo === 1);
+    return this.phase === 'BRIEF' || (!!DAY[this.phase] && !c.rounds.length);
+  }
+
+  /** The round in which a card can be used now, or null. */
+  trickRound() {
+    if (!this.L || !this.L.cards.on) return null;
+    const { day, dayNo } = this.L;
+    const r = this.phase === 'PLAN' ? dayNo : DAY[this.phase] && day ? day.roundNow : null;
+    return r !== null && r >= CARDS.fromRound ? r : null;
+  }
+
+  /** What a trick would bring at the prices of this moment; null = nobody knows the price yet. */
+  trickWorth() {
+    if (this.trickRound() === null) return null;
+    const price = this.level === 1 ? CARDS.bricks * Math.max(...(this.L.market || this.computeMarket()).price) : this.L.day.trickPrice;
+    return price === null ? null : worthOf(price);
+  }
+
+  chooseCard(a, card) {
+    return this.cardsOpen() ? this.L.cards.choose(a, card) : 'Too late to change your card in this level';
+  }
+
+  useCard(a, on) {
+    if (this.paused) return 'The game is paused';
+    return this.trickRound() === null ? 'Not now' : this.L.cards.use(a, !!on);
+  }
+
+  pointAt(a, id) {
+    return this.phase === 'HUNT' ? this.L.cards.point(a, String(id)) : 'Not now';
+  }
+
+  inspect(g, id, now = Date.now()) {
+    if (this.phase !== 'HUNT') return 'Not now';
+    const err = this.L.cards.inspect(g, String(id));
+    this.afterHunt(now);
+    return err;
+  }
+
+  /** The hunt is over: time to look at who was caught. */
+  afterHunt(now) {
+    if (this.L.cards.stage === 'verdict') this.deadline = this.settings.auto ? now + CARDS.verdictMs * this.pace() : null;
+  }
+
+  huntTick(now) {
+    const c = this.L.cards;
+    if (c.stage === 'verdict') return this.deadline && now >= this.deadline ? this.advance(now) : false;
+    // robot Guardians wait, so that people can point at somebody first
+    let changed = now >= this.phaseStarted + CARDS.huntMs * this.pace() * 0.5 && c.robotInspects();
+    if (c.stage === 'point' && now >= this.deadline) {
+      c.endHunt();
+      changed = true;
+    }
+    this.afterHunt(now);
+    return changed;
+  }
+
+  // ───────────────────────── Level 1: robots and the HEMS ─────────────────────────
   /** Bricks all other homes use, per part of the day. */
   othersOf(h) {
     return SLOTS4.map((s) => this.demandOf(s) - this.loadOf(h, s));
@@ -429,9 +514,9 @@ export class Game {
     }
   }
 
-  /** On the first day robot homes only move the car and the laundry, like most homes. On the second day they have an autopilot too. */
+  /** On the first day robot homes only move the car and the laundry, like most homes. On the second day they have a HEMS too. */
   strategyOf(h) {
-    return h.human || this.L.dayNo >= AUTOPILOT.fromDay ? h.pilot.strategy : 'loads';
+    return h.human || this.L.dayNo >= HEMS.fromDay ? h.hems.strategy : 'loads';
   }
 
   /** The last seconds of the planning (and everything after them, while the host has not closed the market yet). */
@@ -454,50 +539,50 @@ export class Game {
     return false;
   }
 
-  /** One smart home looks again. It only moves when that saves enough (see autopilot.js), and says what it did. */
-  pilotMove(h, first = false) {
+  /** One smart home looks again. It only moves when that saves enough (see hems.js), and says what it did. */
+  hemsMove(h, first = false) {
     if (h.fuseTrip) return false;
     const b = bestDay({ others: this.othersOf(h), fleet: this.L.fleet, sched: h.sched, strategy: this.strategyOf(h), flag: this.L.flag });
     b.from = h.sched;
     const gain = b.now - b.bill;
-    if (gain < (first ? 1 : requiredGain(h.pilot.moves))) {
-      if (first) h.pilot.last = { text: 'Your plan is already the cheapest one. I keep watching.', from: b.now, to: b.now };
+    if (gain < (first ? 1 : requiredGain(h.hems.moves))) {
+      if (first) h.hems.last = { text: 'Your plan is already the cheapest one. I keep watching.', from: b.now, to: b.now };
       return false;
     }
     if (!this.changePlan(h, b.sched)) return false;
-    h.pilot.last = { text: describeMove(b.from, b.sched), from: Number.isFinite(b.now) ? b.now : null, to: b.bill };
+    h.hems.last = { text: describeMove(b.from, b.sched), from: Number.isFinite(b.now) ? b.now : null, to: b.bill };
     h.autoAllocated = null;
-    if (!first) h.pilot.moves++;
+    if (!first) h.hems.moves++;
     return true;
   }
 
-  pilotTick(now) {
+  hemsTick(now) {
     const L = this.L;
-    if (now < L.pilotAt || (this.deadline && this.deadline - now < AUTOPILOT.freezeMs)) return false;
-    const list = L.hh.filter((h) => h.pilot.on);
+    if (now < L.hemsAt || (this.deadline && this.deadline - now < HEMS.freezeMs)) return false;
+    const list = L.hh.filter((h) => h.hems.on);
     if (!list.length) return false;
-    L.pilotAt = now + AUTOPILOT.everyMs * Math.min(1, this.pace());
+    L.hemsAt = now + HEMS.everyMs * Math.min(1, this.pace());
     for (let k = 0; k < list.length; k++) {
-      const h = list[L.pilotTurn++ % list.length];
-      if (!this.pilotMove(h)) continue; // nothing to gain for this home, let the next one look
-      if (h.human) this.log('🤖', `Autopilot of ${h.name}`, `${h.pilot.last.text.charAt(0).toLowerCase()}${h.pilot.last.text.slice(1)}`, 'info', { kind: 'pilot' });
+      const h = list[L.hemsTurn++ % list.length];
+      if (!this.hemsMove(h)) continue; // nothing to gain for this home, let the next one look
+      if (h.human) this.log('🤖', `HEMS of ${h.name}`, `${h.hems.last.text.charAt(0).toLowerCase()}${h.hems.last.text.slice(1)}`, 'info', { kind: 'hems' });
       return true;
     }
     return false;
   }
 
-  setPilot(a, on, strategy) {
+  setHems(a, on, strategy) {
     if (this.phase !== 'PLAN' || a.role !== 'HOUSEHOLD') return 'Not now';
     if (!on) {
-      a.pilot.on = false;
+      a.hems.on = false;
       return null;
     }
-    if (this.L.dayNo < AUTOPILOT.fromDay) return 'Your autopilot arrives tomorrow. Today you plan by hand';
+    if (this.L.dayNo < HEMS.fromDay) return 'Your HEMS arrives tomorrow. Today you plan by hand';
     if (a.fuseTrip) return 'Reset the main switch first';
-    a.pilot = { ...a.pilot, on: true, moves: 0, strategy: STRATEGIES.includes(strategy) ? strategy : a.pilot.strategy };
+    a.hems = { ...a.hems, on: true, moves: 0, strategy: STRATEGIES.includes(strategy) ? strategy : a.hems.strategy };
     a.locked = false;
-    this.pilotMove(a, true);
-    this.log('🤖', a.name, 'switched on the autopilot', 'info', { kind: 'pilot' });
+    this.hemsMove(a, true);
+    this.log('🤖', a.name, 'switched on the HEMS', 'info', { kind: 'hems' });
     return null;
   }
 
@@ -532,7 +617,7 @@ export class Game {
       h.ledger.da -= bill - fee;
       h.ledger.cable -= fee;
       const au = h.autoAllocated;
-      day.homes.set(h.id, { plan, bill, fee, pilot: h.pilot.on, sched: structuredClone(h.sched), placed: au ? [...au.ev.map((x) => `car ${SLOT_NAMES[x.slot]}`), ...(au.laundry === null ? [] : [`laundry ${SLOT_NAMES[au.laundry]}`])] : [] });
+      day.homes.set(h.id, { plan, bill, fee, hems: h.hems.on, sched: structuredClone(h.sched), placed: au ? [...au.ev.map((x) => `car ${SLOT_NAMES[x.slot]}`), ...(au.laundry === null ? [] : [`laundry ${SLOT_NAMES[au.laundry]}`])] : [] });
     }
     for (const p of L.prod) {
       const acc = mk.acc[p.id];
@@ -548,12 +633,13 @@ export class Game {
     const plans = L.hh.map((h) => [h, day.homes.get(h.id).plan]);
     const count = (fn) => SLOTS4.map((s) => plans.filter(([h, plan]) => fn(h, plan, s)).length);
     day.stats = {
-      homes: L.hh.length, pilots: L.hh.filter((h) => h.pilot.on).length, avgBill: Math.round(sum([...day.homes.values()].map((x) => x.bill)) / L.hh.length),
+      homes: L.hh.length, hems: L.hh.filter((h) => h.hems.on).length, avgBill: Math.round(sum([...day.homes.values()].map((x) => x.bill)) / L.hh.length),
       evBySlot: count((h, _, s) => h.sched.ev.includes(s)), laundryBySlot: count((h, _, s) => h.sched.laundry === s), batChargeBySlot: count((_, plan, s) => plan.bat[s] > 0), batUseBySlot: count((_, plan, s) => plan.bat[s] < 0),
       imports: sum(mk.stacks.map((x) => x.import)), idleGas: sum([...day.prod.values()].map((x) => x.idle)),
     };
     L.days.push(day);
     const top = mk.price.indexOf(Math.max(...mk.price));
+    L.cards.endRound({ round: L.dayNo, slot: top, price: CARDS.bricks * mk.price[top] });
     this.log('⚖️', 'Market', `day ${L.dayNo + 1} cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info', { kind: 'clear', slot: top, amount: mk.price[top] });
     if (day.stats.imports) this.log('🚢', 'Market', `${day.stats.imports} ${day.stats.imports === 1 ? 'brick' : 'bricks'} had to be imported at €${COST.import}: not enough gas was offered!`, 'warn', { kind: 'clear', slot: mk.stacks.findIndex((x) => x.import > 0), amount: day.stats.imports });
   }
@@ -588,7 +674,7 @@ export class Game {
     a.locked = false;
     if (slot >= 0) {
       a.fuseTrip = { slot, attempt: plan.attempt[slot] };
-      a.pilot.on = false;
+      a.hems.on = false;
       if (!a.fuseTrips) this.L.stats.fuseHomes++;
       a.fuseTrips = (a.fuseTrips || 0) + 1;
       this.L.stats.shedFuses++;
@@ -604,11 +690,11 @@ export class Game {
       if (au.laundry !== null && next.laundry !== au.laundry) au.laundry = null;
       if (!au.ev.length && au.laundry === null) a.autoAllocated = null;
     }
-    if (a.pilot.on) {
+    if (a.hems.on) {
       // with "battery only" the player keeps planning the car and the laundry; every other change by hand takes over the controls
       const batteryTouched = next.bat.join() !== normBat(old.bat).join();
-      if (a.pilot.strategy === 'battery' && !batteryTouched) this.pilotMove(a, true);
-      else a.pilot.on = false;
+      if (a.hems.strategy === 'battery' && !batteryTouched) this.hemsMove(a, true);
+      else a.hems.on = false;
     }
     return null;
   }
@@ -693,6 +779,12 @@ export class Game {
     const L = this.L;
     L.results = results(this.level, L);
     for (const [id, r] of Object.entries(L.results)) {
+      const a = L.actors.get(id);
+      const lines = [{ k: 'pay', icon: '💼', text: `Your work: ${r.points} points`, eur: r.points * BANK.perPoint }];
+      if (L.day && L.day.feeTotal) lines.push({ k: 'fee', icon: '🧾', text: 'Grid fee: everybody pays the help together', eur: -L.day.feeTotal });
+      lines.push(...L.cards.lines(a));
+      r.bank = { lines, eur: sum(lines.map((l) => l.eur)) };
+      r.card = { id: L.cards.card.get(id), tricks: L.cards.tricksOf(id).length, caught: L.cards.caught(id) };
       const p = this.players.get(id);
       if (p) p.scores[this.level] = { ...r, role: L.actors.get(id).role };
     }
@@ -711,13 +803,14 @@ export class Game {
         changed = true;
         this.afterDay(now);
       }
-    } else {
+    } else if (this.phase === 'HUNT') changed = this.huntTick(now);
+    else {
       if (this.phase === 'PLAN') {
         const quiet = this.isQuiet(now);
         changed = quiet !== !!L.quiet;
         L.quiet = quiet;
         this.watchFlag(now);
-        changed = this.robotFlag(now) || this.pilotTick(now) || changed;
+        changed = this.robotFlag(now) || this.hemsTick(now) || changed;
         const over = this.deadline && now >= this.deadline;
         if (!over) L.timedOut = false;
         else if (!L.timedOut) {
@@ -753,7 +846,7 @@ export class Game {
     } else {
       const gone = now - this.pausedAt;
       this.phaseStarted += gone;
-      for (const k of ['pilotAt', 'flagAt', 'watchAt', 'hurry']) if (this.L[k]) this.L[k] += gone;
+      for (const k of ['hemsAt', 'flagAt', 'watchAt', 'hurry']) if (this.L[k]) this.L[k] += gone;
       if (DAY[this.phase]) {
         this.L.day.shift(gone);
         this.deadline = this.L.day.deadline;
@@ -787,7 +880,9 @@ export class Game {
         const a = this.actorOf(p.id);
         return {
           id: p.id, name: p.name, role: a ? a.role : p.role, nextRole: p.role, connected: p.connected, pending: p.pending, locked: !!(a && a.locked),
-          points: this.pointsOf(p), stars: this.starsOf(p), byLevel: Object.fromEntries(Object.entries(p.scores).map(([l, s]) => [l, { points: s.points, stars: s.stars, role: s.role }])),
+          bank: this.bankOf(p), points: this.pointsOf(p), stars: this.starsOf(p),
+          // who had which card stays a secret until the podium
+          byLevel: Object.fromEntries(Object.entries(p.scores).map(([l, s]) => [l, { points: s.points, stars: s.stars, role: s.role, eur: s.bank.eur, ...(this.phase === 'FINAL' ? { card: s.card } : {}) }])),
         };
       }),
       ticker: this.ticker.slice(0, 25),
@@ -800,7 +895,8 @@ export class Game {
       v.promise = { perSlot: L.scale.promise, price: NORMAL_PRICE, plant: L.scale.plant };
       if (L.day) v.day = L.day.view(now);
     }
-    if (this.phase === 'RESULTS' || this.phase === 'FINAL') v.results = Object.fromEntries(Object.entries(L.results || {}).map(([id, r]) => [id, { ...r, name: L.actors.get(id).name, role: L.actors.get(id).role, human: L.actors.get(id).human }]));
+    if (L.cards.on) v.cards = { ...L.cards.view(), open: this.cardsOpen(), round: this.trickRound(), ...(L.results ? { stats: L.cards.stats() } : {}) };
+    if (this.phase === 'RESULTS' || this.phase === 'FINAL') v.results = Object.fromEntries(Object.entries(L.results || {}).map(([id, { bank, card, ...r }]) => [id, { ...r, name: L.actors.get(id).name, role: L.actors.get(id).role, human: L.actors.get(id).human }]));
     return v;
   }
 
@@ -817,13 +913,13 @@ export class Game {
     v.quiet = !!L.quiet;
     v.duty = { id: this.onDuty().id, name: this.onDuty().name, human: this.onDuty().human };
     v.habit = L.habit;
-    v.pilots = { on: L.hh.filter((h) => h.pilot.on).length, total: L.hh.length, allowed: L.dayNo >= AUTOPILOT.fromDay };
+    v.hems = { on: L.hh.filter((h) => h.hems.on).length, total: L.hh.length, allowed: L.dayNo >= HEMS.fromDay };
     v.stats = { ...L.stats };
     v.days = L.days.map((d) => ({ weather: weather(d.weather), habit: d.habit, before: d.before, flag: d.flag, demand: d.market.demand, price: d.market.price, stacks: d.market.stacks, stats: d.stats }));
     v.plans = {
       hh: L.hh.map((h) => {
         const plan = householdPlan(h.sched);
-        return { id: h.id, name: h.name, human: h.human, sched: h.sched, pilot: h.pilot, bat: plan.bat, grid: h.fuseTrip ? zeros() : plan.grid, fuseTrip: h.fuseTrip || null, fuseTrips: h.fuseTrips || 0 };
+        return { id: h.id, name: h.name, human: h.human, sched: h.sched, hems: h.hems, bat: plan.bat, grid: h.fuseTrip ? zeros() : plan.grid, fuseTrip: h.fuseTrip || null, fuseTrips: h.fuseTrips || 0 };
       }),
       prod: L.prod.map((p) => ({ id: p.id, name: p.name, human: p.human, gas: p.gas, fleet: p.fleet, acc: mk.acc[p.id] })),
     };
@@ -835,22 +931,24 @@ export class Game {
     const p = this.players.get(playerId);
     if (!p) return null;
     const a = this.actorOf(playerId);
-    const me = { id: p.id, name: p.name, role: a ? a.role : p.role, nextRole: p.role, points: this.pointsOf(p), stars: this.starsOf(p), pending: p.pending, scores: p.scores };
+    const me = { id: p.id, name: p.name, role: a ? a.role : p.role, nextRole: p.role, bank: this.bankOf(p), points: this.pointsOf(p), stars: this.starsOf(p), pending: p.pending, scores: p.scores };
     if (!a) return me;
     Object.assign(me, { locked: a.locked, ledger: a.ledger, net: netOf(a) });
+    if (L.cards.on) me.cards = { ...L.cards.viewFor(a), open: this.cardsOpen(), canUse: this.trickRound() !== null, worth: this.trickWorth() };
+    if (!L.results) me.bank += sum(L.cards.lines(a, false).map((l) => l.eur)); // what the cards did so far; the pay for good work comes at the end
     if (this.level > 1) {
       if (L.day) me.day = L.day.viewFor(a, now);
       return me;
     }
     const mk = L.market || this.computeMarket();
-    me.past = L.days.map((d) => (a.role === 'HOUSEHOLD' ? { bill: d.homes.get(a.id).bill, fee: d.homes.get(a.id).fee, habit: d.habit.bill, grid: d.homes.get(a.id).plan.grid, pilot: d.homes.get(a.id).pilot } : a.role === 'PRODUCER' ? { ...d.prod.get(a.id), acc: d.market.acc[a.id] } : { flag: d.flag }));
+    me.past = L.days.map((d) => (a.role === 'HOUSEHOLD' ? { bill: d.homes.get(a.id).bill, fee: d.homes.get(a.id).fee, habit: d.habit.bill, grid: d.homes.get(a.id).plan.grid, hems: d.homes.get(a.id).hems } : a.role === 'PRODUCER' ? { ...d.prod.get(a.id), acc: d.market.acc[a.id] } : { flag: d.flag }));
     if (a.role === 'HOUSEHOLD') {
       const plan = householdPlan(a.sched);
       if (a.fuseTrip) plan.grid = zeros();
       Object.assign(me, {
         sched: a.sched, plan, autoAllocated: a.autoAllocated || null, fuseTrip: a.fuseTrip || null, fuseMax: FUSE_MAX, socMax: SOC_CAP,
         est: sum(plan.grid.map((l, s) => l * mk.price[s])) + this.feeOf(plan.grid), habit: L.habit.bill,
-        pilot: { on: a.pilot.on, strategy: a.pilot.strategy, last: a.pilot.last, moves: a.pilot.moves, allowed: L.dayNo >= AUTOPILOT.fromDay },
+        hems: { on: a.hems.on, strategy: a.hems.strategy, last: a.hems.last, moves: a.hems.moves, allowed: L.dayNo >= HEMS.fromDay },
       });
     } else if (a.role === 'PRODUCER') {
       const acc = mk.acc[a.id];

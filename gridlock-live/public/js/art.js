@@ -238,7 +238,7 @@
     const kind = o.kind === 'plus' || o.kind === 'minus' ? o.kind : 'plain';
     const size = o.size === 's' || o.size === 'l' ? o.size : 'm';
     const t = text == null ? '' : String(text);
-    const cls = `gl-coin k-${kind} s-${size}${o.round ? ' round' : ''}${o.round && t.length > 2 ? ' long' : ''}${clsAttr(o.cls)}`;
+    const cls = `gl-coin k-${kind} s-${size}${o.round ? ' round' : ''}${o.round && t.length > 2 ? ' long' : ''}${!o.round && t.indexOf('€') >= 0 ? ' is-text' : ''}${clsAttr(o.cls)}`;
     if (o.round) return `<span class="${cls}"><b>${esc(t || '€')}</b></span>`;
     return `<span class="${cls}">${t.indexOf('€') >= 0 ? '' : '<i class="gl-coin-d" aria-hidden="true">€</i>'}<b>${esc(t)}</b></span>`;
   }

@@ -30,6 +30,8 @@
 .house-tab .lb.bat b { font-size: .75em; margin-left: -1px; color: #d9b8ff; }
 .house-tab .lb.none { opacity: .45; }
 .house-tab .ht-warn { position: absolute; bottom: 4px; right: 4px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #e0344a; color: #fff; font-style: normal; font-weight: 900; font-size: .875rem; line-height: 1; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.house-tab .ht-flag { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); padding: 1px 6px; border-radius: 7px; font-style: normal; font-size: .82rem; line-height: 1.25; font-weight: 900; white-space: nowrap; color: #fff; background: #c8232e; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.house-tab:has(.ht-flag) { padding-bottom: 24px; }
 .house-tab.is-sel { border-color: #ffe27a; transform: translateY(-2px); box-shadow: 0 0 0 2px rgba(255, 226, 122, .55), inset 0 -14px 20px rgba(0, 0, 0, .18), 0 6px 12px rgba(0, 0, 0, .35); }
 .house-tab.is-sel::after { content: ""; position: absolute; left: 50%; bottom: -1px; width: 16px; height: 8px; margin-left: -8px; background: #ffe27a; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
 .house-tab.is-shed { border-color: #ff6a6a; }
@@ -67,10 +69,6 @@
 .house-svg[data-slot="0"] .hs-win, .house-svg[data-slot="3"] .hs-win { fill: #ffd36a; } .house-svg[data-slot="1"] .hs-win { fill: #ffe9a8; }
 .house-svg .hs-dim { opacity: 0; transition: opacity .8s; pointer-events: none; }
 .house-svg[data-slot="0"] .hs-dim { opacity: .42; } .house-svg[data-slot="3"] .hs-dim { opacity: .2; } .house-svg[data-slot="1"] .hs-dim { opacity: .06; }
-
-/* while a HEMS preset flips the slots one by one the sky changes fast: keep it calm */
-.house.is-anim .house-svg .hs-sk, .house.is-anim .house-svg .hs-stars, .house.is-anim .house-svg .hs-moon, .house.is-anim .house-svg .hs-cloud, .house.is-anim .house-svg .hs-dim, .house.is-anim .house-svg .hs-win { transition-duration: .18s; }
-.house.is-anim .house-svg .hs-sun { transition-duration: .25s; }
 
 /* ---------- 4. house art states ------------------------------------------------------------------------------ */
 .house-svg .hs-lampglow { animation: hs-pulse 3.4s ease-in-out infinite; }
@@ -125,7 +123,7 @@
 .house .house-bat-card { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--panel); border: 1.5px solid var(--line); box-shadow: var(--shadow); }
 .house .hb-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .house .hb-ttl { font-size: .95rem; font-weight: 900; }
-.house .house-soc-inline { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 4px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: .84rem; font-weight: 800; }
+.house .house-soc-inline { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 4px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: .9rem; font-weight: 800; }
 .house .house-soc-inline .bk { display: inline-flex; gap: 0; }
 .house .hr-cap { margin-left: auto; font-size: .82rem; font-weight: 800; line-height: 1.15; color: #fff; padding: 3px 9px; border-radius: 999px; background: #1e2a45; white-space: nowrap; }
 .house .hr-cap.is-bad { background: #e0344a; border: 1.5px solid #fff; }
@@ -155,6 +153,7 @@
 .house .bub-chip { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 72px; min-height: 44px; padding: 4px 8px; border-radius: 12px; font-size: .84rem; font-weight: 900; color: #fff; background: linear-gradient(#4aa3ff, #2a6bd6); border: 2px solid #17306a; touch-action: manipulation; }
 .house .bub-chip svg { width: 24px; height: 24px; flex: none; }
 .house .bub-chip:active { transform: scale(.96); }
+.house .bub-chip.is-out { background: linear-gradient(#5a6a88, #38445e); border-color: #1c2436; }
 .house .bub-x { position: absolute; top: -14px; right: -14px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #2a3350; color: #fff; font-size: 1rem; font-weight: 900; border: 3px solid #fff; }
 .house .house-finger { position: absolute; transform: translate(-50%, -50%); font-size: 2.1rem; line-height: 1; z-index: 5; pointer-events: none; animation: hs-tap 1.2s ease-in-out infinite; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
 .house .house-paused { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(10, 14, 30, .55); color: #fff; font-size: 1.3rem; font-weight: 900; pointer-events: none; }
@@ -166,7 +165,6 @@
 .house .house-pill em { font-style: normal; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: #7a8599; color: #fff; }
 .house .house-pill.is-on em { background: #1f8a3a; }
 .house .robot { width: 24px; height: 24px; flex: none; }
-.house .is-working .robot .eyes, .house .house-pill.is-working .robot .eyes { animation: hs-blink .28s steps(2) infinite; }
 
 /* ---------- 6. Meterkast (docs/art/04) ---------------------------------------------------------------------------- */
 .house .house-meter.gl-panel { padding: 8px 10px 12px; --gl-panel-face: linear-gradient(180deg, #f3ead5 0%, #e5d8b6 60%, #d6c595 100%); }
@@ -196,7 +194,7 @@
 .house .house-coach.is-bad { border-color: var(--red); }
 .house .house-coach .hc-ic { font-size: 1.6rem; line-height: 1.1; }
 
-/* ---------- 7. HEMS autopilot (docs/art/04 bottom) ------------------------------------------------------------------ */
+/* ---------- 7. HEMS, the Home Energy Management System (docs/art/04 bottom) ------------------------------------------------------------------ */
 .house .house-hems { position: relative; padding: 12px; border-radius: 18px; color: #eaf2ff; background: linear-gradient(180deg, #19467a 0%, #10305a 60%, #0b2243 100%); border: 3px solid #35b4ff;
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .45), 0 0 0 2px #0b1a33, var(--shadow); display: flex; flex-direction: column; gap: 10px; }
 .house .hh-head { display: flex; align-items: center; gap: 10px; }
@@ -207,45 +205,47 @@
 .house .house-hems .gl-rocker.pill { color: #fff; padding: 2px; min-height: 48px; }
 .house .house-hems .gl-rocker.pill .gl-rk-frame { width: 92px; height: 46px; }
 .house .house-hems .gl-rk-st { font-size: .95rem; }
-.house .hh-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.house .hm-preset { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 104px; padding: 8px 5px; border-radius: 14px; border: 3px solid rgba(255, 255, 255, .85); text-align: center; touch-action: manipulation;
+.house .hh-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.house .hm-preset { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 60px; padding: 6px 8px; border-radius: 14px; border: 3px solid rgba(255, 255, 255, .85); text-align: left; touch-action: manipulation;
   box-shadow: 0 3px 0 rgba(0, 0, 0, .35), inset 0 2px 0 rgba(255, 255, 255, .45); transition: transform .14s, box-shadow .14s; }
-.house .hm-preset .pi svg { width: 44px; height: 36px; display: block; }
+.house .hm-preset .pi { flex: none; } .house .hm-preset .pi svg { width: 40px; height: 32px; display: block; }
 .house .hm-preset .pt { display: flex; flex-direction: column; line-height: 1.12; }
 .house .hm-preset .pt b { font-size: .875rem; font-weight: 900; } .house .hm-preset .pt small { font-size: .875rem; font-weight: 700; opacity: .92; }
 .house .hm-preset.p-price { background: linear-gradient(180deg, #62b4ff, #2a6bd6); color: #fff; text-shadow: 0 1px 2px rgba(0, 20, 60, .6); }
 .house .hm-preset.p-self { background: linear-gradient(180deg, #ffe073, #f2b01e); color: #3a2800; }
-.house .hm-preset.p-trader { background: linear-gradient(180deg, #7ee98b, #35b04a); color: #07310f; }
 .house .hm-preset:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
 .house .hm-preset.is-on { box-shadow: 0 0 0 3px #fff, 0 0 14px 3px rgba(120, 220, 255, .85), inset 0 2px 0 rgba(255, 255, 255, .45); }
 .house .hm-preset.is-on::after { content: "✓"; position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #0b6a2a; font-weight: 900; font-size: .95rem; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
 .house .hm-preset:disabled { opacity: .6; }
 .house .hm-preset:focus-visible, .house .house-pill:focus-visible { outline: 3px solid #ffe27a; outline-offset: 2px; }
-.house .hh-status { margin: 0; font-size: .9rem; font-weight: 700; color: #c9e4ff; line-height: 1.3; }
+.house .hh-status { margin: 0; font-size: .92rem; font-weight: 700; color: #c9e4ff; line-height: 1.3; }
+.house .hh-status b { color: #fff; } .house .hh-eur { white-space: nowrap; font-weight: 900; color: #8effb8; }
+.house .house-tomorrow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; font-size: .95rem; line-height: 1.3; color: var(--mute); background: var(--panel); border: 2px dashed var(--line); }
+.house .house-tomorrow .robot { width: 34px; height: 34px; opacity: .7; } .house .house-tomorrow b { color: var(--text); }
 .house .house-herd { display: flex; gap: 8px; align-items: center; position: relative; padding: 8px 10px; border-radius: 14px; background: #fff; color: #172036; border: 3px solid #2a3350; animation: hs-pop .3s cubic-bezier(.3, 1.6, .5, 1); }
 .house .house-herd .robot { width: 34px; height: 34px; flex: none; }
 .house .house-herd p { margin: 0; font-size: .9rem; font-weight: 700; line-height: 1.3; }
 @media (max-width: 359px) {
   .house .hh-chips { grid-template-columns: 1fr; }
-  .house .hm-preset { flex-direction: row; justify-content: flex-start; min-height: 56px; text-align: left; gap: 10px; padding: 6px 10px; }
   .house .hm-groups { grid-template-columns: 1fr; gap: 6px; }
 }
 
-/* ---------- 8. bill + lock ---------------------------------------------------------------------------------------- */
-.house .house-bill { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
-.house .hb-row { display: grid; grid-template-columns: 1.25fr 1fr auto; gap: 10px; align-items: end; }
+/* ---------- 8. what your power costs + "I'm done" ------------------------------------------------------------------- */
+.house .house-bill { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px 10px 9px 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 7px; }
+.house .hb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.house .hb-cap em { font-style: normal; opacity: .85; } .house .hb-now { display: flex; align-items: center; gap: 8px; }
 .house .hb-row > div { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
-.house .hb-cap { font-size: .875rem; font-weight: 700; color: var(--mute); line-height: 1.1; }
-.house .hb-old .gl-coin { opacity: .92; }
-.house .hb-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 900; font-size: 1.15rem; line-height: 1.2; border: 2px solid var(--line); color: var(--text); background: var(--panel2); font-variant-numeric: tabular-nums; }
+.house .hb-cap { font-size: .875rem; font-weight: 700; color: var(--mute); line-height: 1.1; white-space: nowrap; }
+.house .hb-row .cm-lock-btn { padding: 0 14px; align-self: center; white-space: nowrap; }
+.house .hb-row .gl-coin.s-l { --cs: 38px; }
+.house .hb-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 900; font-size: 1.1rem; line-height: 1.35; border: 2px solid var(--line); color: var(--text); background: var(--panel2); font-variant-numeric: tabular-nums; }
 .house .hb-badge.good { background: #1f8a3a; border-color: #0f5a24; color: #fff; } .house .hb-badge.bad { background: #c9283a; border-color: #7a0e1c; color: #fff; }
-.house .hb-meter { position: relative; height: 16px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; }
+.house .hb-meter { position: relative; height: 9px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; }
 .house .hb-meter i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #35d07f, #9be870); transition: width .5s ease; min-width: 0; }
-.house .hb-note { margin: 0; font-size: .875rem; color: var(--mute); line-height: 1.3; }
-.house .house-lock { padding: 2px 0; pointer-events: none; }
-.house .house-lock .cm-lock-bar { position: static; padding: 0; }
+.house .house-quiet { padding: 9px 12px; border-radius: 12px; font-size: .95rem; line-height: 1.3; font-weight: 800; color: #3a2500; background: linear-gradient(180deg, #ffe07a, #f0b429); box-shadow: 0 2px 0 #9a6a10; }
 .house-dock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-.house-dock-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 6px 3px; border-radius: 12px; background: var(--panel2); border: 1.5px solid var(--line); font-size: .75rem; font-weight: 800; line-height: 1.15; text-align: center; }
+.house-dock-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 6px 3px; border-radius: 12px; background: var(--panel2); border: 1.5px solid var(--line); font-size: .9rem; font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
+.house-dock-btn small { font-size: .875rem; font-weight: 700; color: var(--mute); }
 .house-dock-btn.is-on { border-color: #35d07f; background: rgba(53, 208, 127, .14); }
 .house-dock-btn.is-bad { border-color: #ff5a5f; background: rgba(255, 90, 95, .16); color: #ff8c91; }
 
@@ -271,6 +271,7 @@
 .house-clear .hc-calc i, .house-clear .hc-sum i { font-style: normal; font-weight: 900; color: var(--mute); }
 .house-clear .hc-sum { display: inline-flex; align-items: center; gap: 6px; }
 .house-clear .hc-bricks { display: inline-flex; align-items: flex-end; gap: 1px; }
+.house-clear .hc-fee { padding: 1px 7px; border-radius: 7px; font-size: .875rem; font-weight: 900; color: #fff; background: #c8232e; white-space: nowrap; }
 .house-clear .hc-total { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 2px dashed var(--line); font-size: 1.1rem; }
 .house-clear .hc-total b { flex: 1; }
 .house-clear .hc-bat { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-size: .95rem; }

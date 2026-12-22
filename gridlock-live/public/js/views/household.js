@@ -1,19 +1,17 @@
-// Household phone views (owner: house).  PLAN + CLEARING are the "Cutaway Dutch Home" (docs/art/03 + 04, spec 3.1 / Level 1).
-// INTRADAY / GOPACS / LIVE for households are owned by the 'bazaar' engineer (GL.views.bazaar overrides them); the legacy
-// renderers stay in this file as the fallback and are registered below, untouched.
+// Home, Level 1: planning the day (PLAN) and the bill (CLEARING). The "Cutaway Dutch Home": tap the car, the washing machine and the battery.
+// The screens of Levels 2, 3 and 4 are in level2.js, level3.js and level4.js.
 //
-//   GL.views.household = { plan, clearing, intraday, gopacs, live }          (merged into the registry, never replaced)
-//   GL.actions['house:*']                                                    tap handlers (slot tabs, appliances, battery rocker, HEMS ...)
-//   ctx.ui (S.ui.household) keeps: slot, bubble, chooser, anim, pend, fb, shedSeen, moved, lvl   - never in the DOM
+//   GL.views.household = { plan, clearing }
+//   GL.actions['house:*']      tap handlers (parts of the day, appliances, battery switch, HEMS, main switch)
+//   ctx.ui (S.ui.household)    keeps slot, bubble, pend, fb, shedSeen, moved, lvl - never in the DOM
 //
-// Live data only from pub / me (contract 2.4b): me.sched, me.plan{grid,shed,blocked,soc,attempt,bat}, me.est/naive/soc, pub.market{price,stacks},
-// pub.hems.  Nothing authoritative is computed here: the HEMS presets (GL.hems.plan) only PROPOSE a plan, the server sheds / prices it.
+// Every number comes from the server (pub.market, me.plan, me.est, me.habit, me.hems). The HEMS (Home Energy Management System) also runs on the
+// server (server/hems.js): the phone only switches it on, and shows what it did.
 (function () {
   const GL = window.GL;
   const { esc, eur, SLOTS, SLOT_ICON } = GL;
   const ui = GL.ui;
   const A = () => GL.art; // art.js is loaded before this file, but stay lazy-safe
-  const HEMS = () => GL.hems && typeof GL.hems.plan === 'function' ? GL.hems : null;
 
   const FUSE = 3;
   const SOC_CAP = 2;
@@ -36,29 +34,24 @@
     const eb = (b.ev || []).slice().sort();
     const ba = (a.bat || [0, 0, 0, 0]).map((x) => x | 0);
     const bb = (b.bat || [0, 0, 0, 0]).map((x) => x | 0);
-    return ea.length === 2 && ea[0] === eb[0] && ea[1] === eb[1] && a.laundry === b.laundry && ba.every((x, i) => x === bb[i]) && (a.hems || null) === (b.hems || null);
+    return ea.length === 2 && ea[0] === eb[0] && ea[1] === eb[1] && a.laundry === b.laundry && ba.every((x, i) => x === bb[i]);
   };
-  const copySched = (s) => ({ ev: (s.ev || [0, 1]).slice(), laundry: s.laundry === null ? null : s.laundry | 0, bat: (s.bat && s.bat.length === 4 ? s.bat : [0, 0, 0, 0]).map((x) => x | 0), hems: s.hems || null });
+  const copySched = (s) => ({ ev: (s.ev || [0, 1]).slice(), laundry: s.laundry === null ? null : s.laundry | 0, bat: (s.bat && s.bat.length === 4 ? s.bat : [0, 0, 0, 0]).map((x) => x | 0) });
 
   // ───────────────────────────── view model ─────────────────────────────
-  // While a HEMS preset is being flipped in (ui.anim) the draft plan is shown; the numbers for it come from GL.hems.evaluate
-  // (a mirror of the engine's householdPlan) because the server has not seen the plan yet.
   function model(ctx) {
     const { pub, me, ui: u } = ctx;
-    const fuse = me.fuseMax || FUSE;
-    let sched = me.sched;
-    let plan = me.plan;
-    if (u.anim && HEMS()) {
-      sched = u.anim.draft;
-      plan = HEMS().evaluate(sched, { soc0: SOC_CAP, fuseMax: fuse, cap: SOC_CAP });
-    }
+    const { sched, plan } = me;
     const slot = clampSlot(u.slot == null ? 2 : u.slot);
-    const price = (pub.market && pub.market.price) || [0, 0, 0, 0];
-    const stacks = (pub.market && pub.market.stacks) || [];
-    const ev = (sched.ev || []).slice().sort((a, b) => a - b);
-    const req = (sched.bat || [0, 0, 0, 0]).map((x) => x | 0);
+    const stacks = pub.market.stacks || [];
     return {
-      ctx, pub, me, u, fuse, slot, price, plan, sched, ev, req,
+      ctx, pub, me, u, slot, plan, sched,
+      fuse: me.fuseMax || FUSE,
+      price: pub.market.price,
+      flag: pub.flag,
+      fee: pub.fee,
+      ev: (sched.ev || []).slice().sort((a, b) => a - b),
+      req: (sched.bat || [0, 0, 0, 0]).map((x) => x | 0),
       eff: plan.bat,
       grid: plan.grid,
       shed: plan.shed,
@@ -78,7 +71,7 @@
   function summaryText(m) {
     const s = m.slot;
     const g = m.grid[s];
-    let t = `${SLOT_NAME[s]}: ` + (g === 0 ? 'no bricks from the street' : `${g} ${plural(g, 'brick', 'bricks')} from the street at ${eur(m.price[s])}`);
+    let t = `${SLOT_NAME[s]}: ` + (g === 0 ? 'no bricks from the street' : `${g} ${plural(g, 'brick', 'bricks')} from the street at ${eur(m.price[s])}${m.flag === s ? ` + ${eur(m.fee)} for the flag` : ''}`);
     if (m.tripped) return 'Fuse tripped: power is off. Reset the main switch to restore your previous plan.';
     if (m.shed[s]) t += '. Fuse tripped, the battery charge was cancelled';
     else if (m.blocked[s]) t += m.req[s] > 0 ? '. Battery is full' : '. Battery is empty';
@@ -104,7 +97,7 @@
     const sk = A().slotSky(s);
     const g = m.grid[s];
     const shed = m.shed[s];
-    const label = `${SLOT_NAME[s]}, price ${eur(m.price[s])}, ${g} of ${m.fuse} bricks${shed ? ', fuse tripped' : ''}${m.sun[s] ? ', sun power on the street' : ''}`;
+    const label = `${SLOT_NAME[s]}, price ${eur(m.price[s])}, ${g} of ${m.fuse} bricks${shed ? ', fuse tripped' : ''}${m.flag === s ? `, red flag: ${eur(m.fee)} extra per brick` : ''}${m.sun[s] ? ', sun power on the street' : ''}`;
     return `<button type="button" role="tab" id="house-tab-${s}" aria-selected="${sel}" aria-controls="house-panel" tabindex="${sel ? 0 : -1}" class="house-tab sk-${s}${sel ? ' is-sel' : ''}${shed ? ' is-shed' : ''}" data-key="tab${s}" data-act="house:slot" data-slot="${s}" aria-label="${esc(label)}">
       <svg class="ht-art" viewBox="194 0 66 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gl-sky-${s}" width="300" height="60"/></svg>
       <span class="ht-name"><svg class="ht-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${sk.ic}"/></svg><b>${SLOT_NAME[s]}</b></span>
@@ -112,6 +105,7 @@
       ${pipsHtml(g, shed)}
       ${loadsHtml(m, s)}
       ${shed ? '<i class="ht-warn" aria-hidden="true">!</i>' : ''}
+      ${m.flag === s ? `<i class="ht-flag" aria-hidden="true">🚩+€${m.fee}</i>` : ''}
     </button>`;
   }
   const tabsHtml = (m) => `<div class="house-tabs" role="tablist" aria-label="Time of the day">${[0, 1, 2, 3].map((s) => tab(m, s)).join('')}</div>`;
@@ -402,9 +396,9 @@
     const side = place[0] > 220 ? 'r' : place[0] < 130 ? 'l' : 'c';
     let chips = '';
     if (b.chips) {
-      chips = `<div class="bub-chips">${b.chips
-        .map((c) => `<button type="button" class="bub-chip" data-act="house:evMove" data-from="${c.from === null ? -1 : c.from}" data-key="c${c.from}" aria-label="Move the ${esc(c.from === null ? 'unassigned' : SLOT_NAME[c.from])} charge to the ${esc(SLOT_NAME[m.slot])}">${c.from === null ? '' : `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${A().slotSky(c.from).ic}"/></svg>`}<b>${esc(c.from === null ? 'Unassigned' : SLOT_NAME[c.from])}</b></button>`)
-        .join('')}</div>`;
+      chips = `<div class="bub-chips">${b.chips.map((c) => (c.out
+        ? `<button type="button" class="bub-chip is-out" data-act="house:takeOut" data-what="${c.out}" data-key="out">Take it out</button>`
+        : `<button type="button" class="bub-chip" data-act="house:evMove" data-from="${c.from === null ? -1 : c.from}" data-key="c${c.from}" aria-label="Move the ${esc(c.from === null ? 'loose' : SLOT_NAME[c.from])} charge to the ${esc(SLOT_NAME[m.slot])}">${c.from === null ? '' : `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${A().slotSky(c.from).ic}"/></svg>`}<b>${esc(c.from === null ? 'Not placed' : SLOT_NAME[c.from])}</b></button>`)).join('')}</div>`;
     }
     const close = b.chips ? '<button type="button" class="bub-x" data-act="house:closeTip" aria-label="Close">✕</button>' : '';
     return `<div class="house-bubble side-${side}" style="${at(place[0], place[1])}" role="status" data-key="bubble"><div class="bub-t">${esc(b.text)}</div>${chips}${close}</div>`;
@@ -416,13 +410,13 @@
   }
 
   function hemsPill(m) {
-    const h = m.sched.hems;
-    const meta = h && HEMS() ? HEMS().META[h] : null;
-    return `<button type="button" class="house-pill${h ? ' is-on' : ''}${m.u.anim ? ' is-working' : ''}" data-act="house:toHems" data-key="pill" aria-label="${h ? 'HEMS autopilot is on: ' + esc(meta ? meta.sub : h) : 'HEMS autopilot is off. Tap to jump to the autopilot.'}">
-      ${robot('rb-s')}<b>HEMS</b><em>${h ? 'ON' : 'OFF'}</em></button>`;
+    const { on, allowed } = m.me.hems;
+    if (!allowed) return '';
+    return `<button type="button" class="house-pill${on ? ' is-on' : ''}" data-act="house:toHems" data-key="pill" aria-label="${on ? 'Your HEMS is on' : 'Your HEMS, the Home Energy Management System, is off. Tap to go to it'}">
+      ${robot('rb-s')}<b>HEMS</b><em>${on ? 'ON' : 'OFF'}</em></button>`;
   }
 
-  // little robot head (HEMS) - the eyes blink while a preset is being flipped in
+  // little robot head: the HEMS
   function robot(cls) {
     return `<svg class="robot ${cls || ''}" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 3v4" stroke="#3a4660" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="3" r="2" fill="#ff7a6a"/><rect x="5" y="7" width="22" height="18" rx="6" fill="#d7e2f4" stroke="#3a4660" stroke-width="2"/><rect x="2" y="13" width="3" height="6" rx="1.5" fill="#8ea6d2"/><rect x="27" y="13" width="3" height="6" rx="1.5" fill="#8ea6d2"/><g class="eyes" fill="#2a6bd6"><rect x="10" y="13" width="4" height="5" rx="1.5"/><rect x="18" y="13" width="4" height="5" rx="1.5"/></g><rect x="11" y="21" width="10" height="2" rx="1" fill="#3a4660"/></svg>`;
   }
@@ -484,70 +478,61 @@
     return A().panel(inner, { title: 'Meterkast 3×25 A', cls: `parch house-meter${shed ? ' is-tripped' : ''}` });
   }
 
-  // fuse-tripped coach bubble: stays while any slot is shed (the one-shot effects fire from the render hook, once)
+  // fuse tripped: the message stays until the main switch is on again (the one-shot effects fire from the render hook, once)
   function tripHtml(m) {
-    if (m.tripped) return `<div class="house-coach is-bad" role="alert"><span class="hc-ic" aria-hidden="true">⚡</span><div><b>Fuse tripped in ${esc(SLOT_NAME[m.me.fuseTrip.slot])}!</b> Power is off and your last change was cancelled. <button type="button" class="btn" data-act="house:resetFuse"${m.paused ? ' disabled' : ''}>Reset main switch</button></div></div>`;
-    const slots = [0, 1, 2, 3].filter((s) => m.shed[s]);
-    if (!slots.length) return '';
-    const names = slots.map((s) => `${SLOT_ICON[s]} ${SLOT_NAME[s]}`).join(' and ');
-    return `<div class="house-coach is-bad" role="alert"><span class="hc-ic" aria-hidden="true">⚡</span><div><b>Fuse overload in the ${esc(names)}!</b> Your street cable can only carry 3 bricks at once. The battery charge was cancelled — move your washing or EV to another time, or let the battery discharge to help power the house!</div></div>`;
+    if (m.tripped) return `<div class="house-coach is-bad" role="alert"><span class="hc-ic" aria-hidden="true">⚡</span><div><b>Fuse tripped in the ${esc(SLOT_NAME[m.me.fuseTrip.slot])}!</b> ${m.me.fuseTrip.attempt} bricks at once is too much for your street cable. Your last change is cancelled. <button type="button" class="btn" data-act="house:resetFuse"${m.paused ? ' disabled' : ''}>Reset main switch</button></div></div>`;
+    return '';
   }
 
   // ───────────────────────────── HEMS panel (art 04 bottom) ─────────────────────────────
-  const PRESET_ICON = {
-    price: '<svg viewBox="0 0 40 32" aria-hidden="true" focusable="false"><rect x="3" y="7" width="26" height="16" rx="2" fill="#7ad07a" stroke="#1e5a2a" stroke-width="2"/><circle cx="16" cy="15" r="4" fill="#d9f5d4" stroke="#1e5a2a" stroke-width="1.5"/><circle cx="29" cy="21" r="9" fill="#f6d052" stroke="#7a5410" stroke-width="2"/><path d="M33.6 17.4A5 5 0 1 0 33.6 24.6M24.6 20H31.4M24.6 22.2H31.4" fill="none" stroke="#7a5410" stroke-width="1.9" stroke-linecap="round"/></svg>',
-    self: '<svg viewBox="0 0 40 32" aria-hidden="true" focusable="false"><g stroke="#8a5a00" stroke-width="2" stroke-linecap="round"><path d="M8 4v3M2 9h3M14 9h-3M4 5l2 2M12 5l-2 2"/></g><circle cx="8" cy="9" r="3.2" fill="#ffe45a" stroke="#8a5a00" stroke-width="1.5"/><path d="M8 17L22 6L36 17V29H8Z" fill="#fff" stroke="#8a3a22" stroke-width="2.2" stroke-linejoin="round"/><path d="M18 14L28 7L33 11L23 18Z" fill="#2f55b0" stroke="#17306a" stroke-width="1.4"/><rect x="18" y="20" width="7" height="9" fill="#c9683a"/></svg>',
-    trader: '<svg viewBox="0 0 40 32" aria-hidden="true" focusable="false"><rect x="4" y="8" width="13" height="21" rx="3" fill="#fff" stroke="#1a5a2a" stroke-width="2"/><rect x="8" y="4" width="5" height="4" rx="1" fill="#1a5a2a"/><rect x="6.5" y="19" width="8" height="8" rx="1.5" fill="#36c84a"/><path d="M9 11l4 4h-3l1 3" fill="none" stroke="#f2c230" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 12h11l-3-3M34 22H23l3 3" fill="none" stroke="#e8801a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  };
+  const HEMS_PLANS = [
+    { id: 'bill', cls: 'p-price', title: 'Lowest bill', sub: 'Moves everything', quote: 'Lowest bill',
+      icon: '<svg viewBox="0 0 40 32" aria-hidden="true" focusable="false"><rect x="3" y="7" width="26" height="16" rx="2" fill="#7ad07a" stroke="#1e5a2a" stroke-width="2"/><circle cx="16" cy="15" r="4" fill="#d9f5d4" stroke="#1e5a2a" stroke-width="1.5"/><circle cx="29" cy="21" r="9" fill="#f6d052" stroke="#7a5410" stroke-width="2"/><path d="M33.6 17.4A5 5 0 1 0 33.6 24.6M24.6 20H31.4M24.6 22.2H31.4" fill="none" stroke="#7a5410" stroke-width="1.9" stroke-linecap="round"/></svg>' },
+    { id: 'battery', cls: 'p-self', title: 'Battery only', sub: 'Car and laundry stay', quote: 'Battery only',
+      icon: '<svg viewBox="0 0 40 32" aria-hidden="true" focusable="false"><rect x="12" y="6" width="16" height="24" rx="3.5" fill="#fff" stroke="#17306a" stroke-width="2.2"/><rect x="16.5" y="2.5" width="7" height="4" rx="1.2" fill="#17306a"/><rect x="15" y="20" width="10" height="7" rx="1.5" fill="#36c84a"/><rect x="15" y="11" width="10" height="7" rx="1.5" fill="#36c84a"/></svg>' },
+  ];
 
+  /** Every home has the same HEMS, so everybody likes the same hour. */
   function herdHtml(m) {
-    const hp = m.pub.hems;
-    if (!hp || !hp.total) return '';
-    const chase = (hp.price || 0) + (hp.self || 0);
-    if (!(chase >= 2 || (hp.total > 0 && chase / hp.total >= 0.6 && chase >= 1))) return '';
-    const who = (hp.self || 0) === 0 ? "'Lowest Bill'" : (hp.price || 0) === 0 ? "'Max Self-Consumption'" : 'an autopilot that picks the cheapest hours';
-    const verb = chase === 1 ? 'runs' : 'run';
-    return `<div class="house-herd" role="note" data-key="herd">${robot('rb-m')}<p>🤖 ${chase} of ${hp.total} ${plural(hp.total, 'home', 'homes')} on your street ${verb} ${who} — they all love the same cheap hours!</p></div>`;
+    const { on, total } = m.pub.hems;
+    if (on < 3) return '';
+    return `<div class="house-herd" role="note" data-key="herd">${robot('rb-m')}<p>${on} of ${total} homes let their HEMS choose. They all like the same cheap hour, so it gets more expensive when they arrive!</p></div>`;
   }
 
   function hemsHtml(m) {
-    const h = m.sched.hems;
-    const H = HEMS();
-    const dis = m.paused || !H || !!m.u.anim;
-    const on = !!h;
-    const status = m.u.anim ? 'Setting up your day…' : on ? `Autopilot is running “${esc(H.META[h].quote)}”. Change anything by hand to take over.` : 'You are in charge. Pick an autopilot and watch it set the day.';
-    const chips = (H ? H.STRATEGIES : []).map((id) => {
-      const mt = H.META[id];
-      return `<button type="button" class="hm-preset p-${id}${h === id ? ' is-on' : ''}" data-act="house:hems" data-strategy="${id}" data-key="pre-${id}" aria-pressed="${h === id}"${dis ? ' disabled' : ''}>
-        <span class="pi">${PRESET_ICON[id]}</span><span class="pt"><b>${esc(mt.title)}</b><small>${esc(mt.sub)}</small></span></button>`;
-    }).join('');
-    const inner = `
-      <div class="hh-head"><span class="hh-bot${m.u.anim ? ' is-working' : ''}">${robot('rb-l')}</span>
-        <div class="hh-ttl"><b>Smart HEMS</b><span>Autopilot</span></div>
-        ${A().rocker({ on, style: 'pill', label: '', aria: on ? 'HEMS autopilot: on. Tap to switch off and keep the plan by hand' : 'HEMS autopilot: off. Tap to switch on', act: 'house:hemsToggle', disabled: dis, cls: 'hh-rk' })}</div>
-      ${herdHtml(m)}
-      <div class="hh-chips" role="group" aria-label="Autopilot presets">${chips}</div>
-      <p class="hh-status" aria-live="polite">${status}</p>`;
-    return `<section class="house-hems" id="house-hems" aria-label="Smart HEMS Autopilot">${inner}</section>`;
+    const { on, strategy, last, allowed } = m.me.hems;
+    if (!allowed) return `<div class="house-tomorrow">${robot('rb-m')}<span><b>Your HEMS arrives tomorrow,</b> the Home Energy Management System. Today you do it by hand.</span></div>`;
+    const dis = m.paused || m.tripped;
+    const cur = HEMS_PLANS.find((p) => p.id === strategy) || HEMS_PLANS[0];
+    const did = last && on ? `<b>It chose:</b> ${esc(last.text)} <span class="hh-eur">${eur(last.from)} → ${eur(last.to)}</span>` : '';
+    const status = on ? did || `“${esc(cur.quote)}” is on. It keeps looking, and moves only when that is really cheaper.` : 'It looks at every part of the day and also counts what your own bricks do to the price.';
+    const chips = HEMS_PLANS.map((p) => `<button type="button" class="hm-preset ${p.cls}${on && strategy === p.id ? ' is-on' : ''}" data-act="house:hems" data-strategy="${p.id}" data-key="pre-${p.id}" aria-pressed="${on && strategy === p.id}"${dis ? ' disabled' : ''}>
+        <span class="pi">${p.icon}</span><span class="pt"><b>${esc(p.title)}</b><small>${esc(p.sub)}</small></span></button>`).join('');
+    return `<section class="house-hems" id="house-hems" aria-label="HEMS, your Home Energy Management System">
+      <div class="hh-head"><span class="hh-bot">${robot('rb-l')}</span>
+        <div class="hh-ttl"><b>HEMS</b><span>Home Energy Management System</span></div>
+        ${A().rocker({ on, style: 'pill', label: '', aria: on ? 'HEMS: on. Tap to switch it off and keep this plan' : 'HEMS: off. Tap to switch it on', act: 'house:hemsToggle', disabled: dis, cls: 'hh-rk' })}</div>
+      <div class="hh-chips" role="group" aria-label="What should your HEMS do?">${chips}</div>
+      <p class="hh-status" aria-live="polite">${status}</p>
+      ${herdHtml(m)}</section>`;
   }
 
-  // ───────────────────────────── bill card ─────────────────────────────
-  function billHtml(m) {
-    const { me } = m;
+  // ───────────────────────────── what your power costs: always on top, with the "I'm done" button ─────────────────────────────
+  function savings(me) {
     const est = Math.round(me.est || 0);
-    const naive = Math.round(me.naive || 0);
-    const saved = naive > 0 ? Math.round(((naive - est) / naive) * 100) : 0;
-    const diff = naive - est;
-    const meter = Math.max(0, Math.min(100, saved));
-    const badge = saved > 0 ? `<span class="hb-badge good">−${saved}%</span>` : saved < 0 ? `<span class="hb-badge bad">+${Math.abs(saved)}%</span>` : `<span class="hb-badge">±0%</span>`;
-    return `<section class="house-bill" aria-label="Your bill">
+    const habit = Math.round(me.habit || 0);
+    const saved = habit > 0 ? Math.round(((habit - est) / habit) * 100) : 0;
+    return { est, habit, saved, badge: `<span class="hb-badge ${saved > 0 ? 'good' : saved < 0 ? 'bad' : ''}">${saved > 0 ? '−' + saved : saved < 0 ? '+' + -saved : '±0'}%</span>` };
+  }
+  function billHtml(m) {
+    const { est, habit, saved, badge } = savings(m.me);
+    const done = m.locked;
+    return `<section class="house-bill" aria-label="What your power costs today">
       <div class="hb-row">
-        <div class="hb-main"><span class="hb-cap">Your bill today</span>${A().coin(String(est), { size: 'l' })}</div>
-        <div class="hb-old"><span class="hb-cap">Old habit</span>${A().coin(String(naive), { size: 'm' })}</div>
-        <div class="hb-pct"><span class="hb-cap">${saved >= 0 ? 'Saving' : 'Extra'}</span>${badge}</div>
+        <div class="hb-main"><span class="hb-cap">Costs you now <em>· habit ${eur(habit)}</em></span><span class="hb-now">${A().coin(String(est), { size: 'l' })}${badge}</span></div>
+        <button type="button" class="cm-lock-btn${done ? ' is-done' : ''}" data-act="${done ? 'unlock' : 'lock'}">${done ? '✅ Done' : '✓ I’m done'}</button>
       </div>
-      <div class="hb-meter" role="img" aria-label="${saved >= 0 ? 'Saving' : 'Extra cost'} ${Math.abs(saved)} percent, ${diff >= 0 ? 'you keep' : 'you pay'} ${eur(Math.abs(diff))}"><i style="width:${meter}%"></i><em></em></div>
-      <p class="hb-note">Prices move live as everybody else changes their plan.</p>
+      <div class="hb-meter" role="img" aria-label="${saved >= 0 ? `${saved} percent cheaper` : `${-saved} percent more expensive`} than the old habit"><i style="width:${Math.max(0, Math.min(100, saved))}%"></i></div>
     </section>`;
   }
 
@@ -576,84 +561,66 @@
 
   function plan(ctx) {
     const { pub, me } = ctx;
-    if (!me.plan || !me.sched || !pub.market || !A().dial) return legacyPlan(ctx);
     const u = ctx.ui;
-    if (u.lvl !== ctx.level) resetUi(u, ctx.level);
+    if (u.lvl !== `${pub.level}:${pub.dayNo}`) resetUi(u, `${pub.level}:${pub.dayNo}`);
     // an optimistic "pending" plan is only used to build the NEXT message; the view always shows the server truth
     if (u.pend && (sameSched(u.pend.sched, me.sched) || Date.now() > u.pend.until)) {
       if (u.fb && sameSched(u.pend.sched, me.sched)) u.fb.ready = true;
       u.pend = null;
     }
-    if (u.anim && u.anim.sent && (sameSched(u.anim.draft, me.sched) || Date.now() > u.anim.until)) u.anim = null;
     const m = model(ctx);
-    return `<section class="house${u.anim ? ' is-anim' : ''}" data-slot="${m.slot}" aria-label="Your home">
+    const loose = m.ev.includes(null) || m.sched.laundry === null;
+    const auto = m.me.hems.allowed ? hemsHtml(m) : '';
+    return `<section class="house" data-slot="${m.slot}" aria-label="Your home">
+      ${GL.parts.weather(pub, pub.flag == null ? '' : `<span>🚩 ${esc(SLOTS[pub.flag])} +€${pub.fee} per brick</span>`)}
+      ${pub.quiet ? '<div class="house-quiet" role="status">⏳ Last seconds: only changes that do not make power more expensive for others.</div>' : ''}
       ${tripHtml(m)}
-      <div class="house-lock">${ui.lockBtn(ctx)}</div>
-      ${(m.ev.includes(null) || m.sched.laundry === null) ? '<div class="house-coach" role="status">Unassigned loads will be placed safely at the deadline or when planning closes.</div>' : ''}
-      ${me.autoAllocated ? '<div class="house-coach" role="status">Some loads were automatically placed. You can still move them while planning is open.</div>' : ''}
+      ${billHtml(m)}
+      ${auto}
+      ${loose ? '<div class="house-coach" role="status">Something has no place yet. When the time is up it gets the cheapest safe place.</div>' : me.autoAllocated ? '<div class="house-coach" role="status">Something was placed for you.</div>' : ''}
       ${tabsHtml(m)}
       <div role="tabpanel" id="house-panel" aria-labelledby="house-tab-${m.slot}" class="house-panel">
         ${summaryHtml(m)}
         ${stageHtml(m)}
         ${dockHtml(m)}
-        <div class="row">
-          ${evHere(m, m.slot) ? '<button type="button" class="btn small" data-act="house:unassignEv">Unassign one EV brick</button>' : ''}
-          ${m.sched.laundry === m.slot ? '<button type="button" class="btn small" data-act="house:unassignLaundry">Unassign laundry</button>' : ''}
-        </div>
         ${rockerHtml(m)}
         ${meterHtml(m)}
       </div>
-      ${hemsHtml(m)}
-      ${billHtml(m)}
+      ${auto ? '' : hemsHtml(m)}
     </section>`;
   }
 
   // ───────────────────────────── CLEARING ─────────────────────────────
   function clearing(ctx) {
     const { pub, me } = ctx;
-    if (!me.plan || !pub.market || !A().coin) return legacyClearing(ctx);
     const m = pub.market;
     const p = me.plan;
-    const est = Math.round(me.est || 0);
-    const naive = Math.round(me.naive || 0);
-    const saved = naive > 0 ? Math.round(((naive - est) / naive) * 100) : 0;
-    const diff = naive - est;
+    const { est, habit, saved, badge } = savings(me);
     const rows = [0, 1, 2, 3].map((s) => {
       const g = p.grid[s];
-      const t = tier(m.price[s]);
+      const each = m.price[s] + (pub.flag === s ? pub.fee : 0);
       const sk = A().slotSky(s);
-      const bricks = g > 0 ? A().bricks(t.k, g, { size: 's', decorative: true }) : A().brick('ghost', { size: 's', decorative: true });
-      return `<div class="hc-row${p.shed[s] ? ' is-bad' : ''}" data-key="r${s}">
+      const bricks = g > 0 ? A().bricks(tier(m.price[s]).k, g, { size: 's', decorative: true }) : A().brick('ghost', { size: 's', decorative: true });
+      return `<div class="hc-row" data-key="r${s}">
         <span class="hc-sky sk-${s}" role="img" aria-label="${SLOTS[s]}"><svg viewBox="194 0 66 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gl-sky-${s}" width="300" height="60"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${sk.ic}"/></svg><b>${SLOTS[s]}</b></span>
-        <span class="hc-calc" aria-label="${g} ${plural(g, 'brick', 'bricks')} times ${eur(m.price[s])}"><span class="hc-bricks">${bricks}</span><i aria-hidden="true">×</i>${ui.priceChip(m.price[s])}</span>
-        <span class="hc-sum"><i aria-hidden="true">=</i>${A().coin(String(g * m.price[s]), { size: 'm' })}</span>
+        <span class="hc-calc" aria-label="${g} ${plural(g, 'brick', 'bricks')} times ${eur(each)}"><span class="hc-bricks">${bricks}</span><i aria-hidden="true">×</i>${ui.priceChip(m.price[s])}${pub.flag === s && g ? `<span class="hc-fee">🚩 +€${pub.fee}</span>` : ''}</span>
+        <span class="hc-sum"><i aria-hidden="true">=</i>${A().coin(String(g * each), { size: 'm' })}</span>
       </div>`;
     }).join('');
-    const shedSlots = [0, 1, 2, 3].filter((s) => p.shed[s]);
-    const shedHtml = shedSlots.length
-      ? `<div class="house-coach is-bad" role="note"><span class="hc-ic" aria-hidden="true">⚡</span><div><b>Your fuse tripped</b> in the ${esc(shedSlots.map((s) => SLOT_ICON[s] + ' ' + SLOTS[s]).join(' and '))}: ${shedSlots.map((s) => p.attempt[s]).join(' and ')} bricks at once, but the street cable carries ${me.fuseMax || FUSE}. The battery charge was cancelled.</div></div>`
-      : '';
-    const charged = p.bat.filter((x) => x > 0).length;
-    const used = p.bat.filter((x) => x < 0).length;
-    const end = me.soc != null ? me.soc : p.socEnd;
-    const batBricks = [0, 1].map((i) => A().brick(i < end ? 'battery' : 'ghost', { size: 's', decorative: true })).join('');
-    const batHtml = `<div class="hc-bat"><span class="bk">${batBricks}</span><div><b>Battery</b><span>${charged ? `charged ${charged}` : 'not charged'} · ${used ? `used ${used}` : 'not used'} · ${end} of ${SOC_CAP} left</span></div></div>`;
-    const hero = pub.level === 2
-      ? `<div class="hc-hero" role="status"><span class="hc-medal" aria-hidden="true">🤖</span><div><b>Your day was prepared automatically.</b><span>Get ready to balance the live grid.</span></div></div>`
-      : saved > 0
-      ? `<div class="hc-hero good" role="status"><span class="hc-medal" aria-hidden="true">🎉</span><div><b>You saved ${saved}% vs your old habit!</b><span>Old habit: ${eur(naive)}</span></div>${A().coin('+' + eur(diff), { kind: 'plus', size: 'l' })}</div>`
-      : saved < 0
-        ? `<div class="hc-hero bad" role="status"><span class="hc-medal" aria-hidden="true">🤔</span><div><b>${Math.abs(saved)}% more than your old habit.</b><span>Old habit: ${eur(naive)}</span></div>${A().coin('−' + eur(Math.abs(diff)), { kind: 'minus', size: 'l' })}</div>`
-        : `<div class="hc-hero" role="status"><span class="hc-medal" aria-hidden="true">🏠</span><div><b>Same as your old habit - try shifting next time.</b><span>Old habit: ${eur(naive)}</span></div></div>`;
-    return `<section class="house house-clear" aria-label="Your bill">
-      ${hero}
-      <div class="hc-card"><div class="hc-head">${A().plaque('Your bill')}</div>
+    const used = -p.bat.filter((x) => x < 0).reduce((a, x) => a + x, 0);
+    const bat = used ? `Your battery gave ${used} ${plural(used, 'brick', 'bricks')} back to your home.` : 'Your battery did nothing. Use it in an expensive part of the day!';
+    const yesterday = me.past && me.past.length > 1 ? me.past[0] : null;
+    const y = yesterday && Math.round(((yesterday.habit - yesterday.bill) / yesterday.habit) * 100);
+    const hero = saved > 0 ? ['good', '🎉', `${saved}% cheaper than the old habit!`] : saved < 0 ? ['bad', '🤔', `${-saved}% more expensive than the old habit.`] : ['', '🏠', 'Just as expensive as the old habit.'];
+    return `<section class="house house-clear" aria-label="What your power cost">
+      ${GL.parts.weather(pub)}
+      <div class="hc-hero ${hero[0]}" role="status"><span class="hc-medal" aria-hidden="true">${hero[1]}</span><div><b>${hero[2]}</b><span>Old habit: ${eur(habit)}${yesterday ? `. Yesterday you were ${y >= 0 ? `${y}% cheaper` : `${-y}% more expensive`}` : ''}</span></div></div>
+      <div class="hc-card"><div class="hc-head">${A().plaque('Your power today')}</div>
         <div class="hc-rows">${rows}</div>
-        <div class="hc-total"><b>Total</b><span class="hc-tot">${A().coin(String(est), { size: 'l' })}</span><span class="hb-badge ${saved > 0 ? 'good' : saved < 0 ? 'bad' : ''}">${saved > 0 ? '−' + saved : saved < 0 ? '+' + Math.abs(saved) : '±0'}%</span></div>
+        <div class="hc-total"><b>Total</b><span class="hc-tot">${A().coin(String(est), { size: 'l' })}</span>${badge}</div>
       </div>
-      ${shedHtml}
-      ${batHtml}
-      <div class="center mute">Waiting for the host…</div>
+      <div class="hc-bat"><span class="bk">${[0, 1].map((i) => A().brick(i < used ? 'battery' : 'ghost', { size: 's', decorative: true })).join('')}</span><div><b>${esc(bat)}</b>${me.hems.on ? '<span>Your HEMS planned this day.</span>' : ''}</div></div>
+      ${GL.kit.waiting(pub.dayNo === 0 ? 'Next: day 2, with other weather…' : 'Next: your result…')}
     </section>`;
   }
 
@@ -667,14 +634,13 @@
   function sendSched(ctx, next, node) {
     const u = ctx.ui;
     next = copySched(next);
-    ctx.send({ t: 'sched', ev0: next.ev[0], ev1: next.ev[1], laundry: next.laundry, bat: next.bat.slice(), hems: next.hems });
+    ctx.send({ t: 'sched', ev0: next.ev[0], ev1: next.ev[1], laundry: next.laundry, bat: next.bat.slice() });
     u.pend = { sched: next, until: Date.now() + 2500 };
     u.moved = true;
     u.fb = { est0: ctx.me.est, node: node || null, at: Date.now(), ready: false };
-    if (node !== 'hems') {
-      if (GL.sfx) GL.sfx.play('click');
-      if (GL.fx) GL.fx.haptic('tap');
-    }
+    ctx.S.coachOff = `${ctx.pub.phase}:${ctx.pub.level}:${ctx.pub.dayNo}`; // the first tip has done its job
+    if (GL.sfx) GL.sfx.play('click');
+    if (GL.fx) GL.fx.haptic('tap');
   }
   function say(ctx, at, text, ms, chips) {
     const u = ctx.ui;
@@ -683,7 +649,6 @@
     if (!chips) setTimeout(() => { if (u.bubble && u.bubble.id === id) { u.bubble = null; ctx.rerender(); } }, ms || 3600);
   }
   const phaseOk = (ctx) => ctx.pub && ctx.pub.phase === 'PLAN' && ctx.me && ctx.me.sched && !ctx.me.fuseTrip && !ctx.pub.paused;
-  const busy = (ctx) => !!ctx.ui.anim;
 
   const TIPS = {
     pv: (m) => (m.sun[m.slot] ? `Sun power is on the street in the ${SLOT_NAME[m.slot]}. That is why it is cheap.` : `No sun power on the street in the ${SLOT_NAME[m.slot]}.`),
@@ -695,13 +660,11 @@
   Object.assign(GL.actions, {
     'house:slot'(d, ctx) {
       const u = ctx.ui;
-      if (busy(ctx)) return false;
       u.slot = clampSlot(d.slot);
       u.bubble = null;
       if (GL.sfx) GL.sfx.play('click');
     },
     'house:tip'(d, ctx) {
-      if (busy(ctx)) return false;
       const f = TIPS[d.tip];
       if (!f) return false;
       say(ctx, d.tip, f(model(ctx)), 3800);
@@ -715,41 +678,37 @@
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior: GL.fx && GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' });
       return false;
     },
-    'house:toHems'(d, ctx) {
+    'house:toHems'() {
       const el = document.getElementById('house-hems');
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior: GL.fx && GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' });
       return false;
     },
     'house:laundry'(d, ctx) {
-      if (!phaseOk(ctx) || busy(ctx)) return false;
+      if (!phaseOk(ctx)) return false;
       const u = ctx.ui;
       const s = clampSlot(u.slot);
       const cur = curSched(ctx);
       if (cur.laundry === s) {
-        say(ctx, 'wash', `The laundry already runs in the ${SLOT_NAME[s]}. Pick another time to move it.`, 3800);
+        if (u.bubble && u.bubble.chips) { u.bubble = null; return; }
+        say(ctx, 'wash', 'The laundry is here. Pick another part of the day to move it.', 0, [{ out: 'wash' }]);
         return;
       }
       u.bubble = null;
       cur.laundry = s;
-      cur.hems = null;
       sendSched(ctx, cur, 'wash');
     },
     'house:ev'(d, ctx) {
-      if (!phaseOk(ctx) || busy(ctx)) return false;
+      if (!phaseOk(ctx)) return false;
       const u = ctx.ui;
       const s = clampSlot(u.slot);
       const cur = curSched(ctx);
-      if (cur.ev.every((x) => x === s)) {
-        u.bubble = null;
-        say(ctx, 'ev', `Both charging bricks are already in the ${SLOT_NAME[s]}.`, 3800);
-        return;
-      }
       if (u.bubble && u.bubble.chips) { u.bubble = null; return; } // tap the car again = close the chooser
       const chips = [...new Set(cur.ev.filter((x) => x !== s))].sort((a, b) => a - b).map((x) => ({ from: x }));
-      say(ctx, 'ev', 'Move which charge here?', 0, chips);
+      const here = cur.ev.includes(s);
+      say(ctx, 'ev', chips.length ? (here ? 'One brick charges here. Move the other one here too?' : 'Which charge do you move here?') : 'Both charges are here. Pick another part of the day to move them.', 0, here ? [...chips, { out: 'ev' }] : chips);
     },
     'house:evMove'(d, ctx) {
-      if (!phaseOk(ctx) || busy(ctx)) return false;
+      if (!phaseOk(ctx)) return false;
       const u = ctx.ui;
       const s = clampSlot(u.slot);
       const from = Number(d.from) === -1 ? null : clampSlot(d.from);
@@ -758,28 +717,21 @@
       u.bubble = null;
       if (i < 0 || from === s) return;
       cur.ev[i] = s;
-      cur.hems = null;
       sendSched(ctx, cur, 'ev');
     },
-    'house:unassignEv'(d, ctx) {
-      if (!phaseOk(ctx) || busy(ctx)) return false;
+    // a load without a place gets the cheapest safe one when the time is up
+    'house:takeOut'(d, ctx) {
+      if (!phaseOk(ctx)) return false;
+      const s = clampSlot(ctx.ui.slot);
       const cur = curSched(ctx);
-      const i = cur.ev.indexOf(clampSlot(ctx.ui.slot));
-      if (i < 0) return false;
-      cur.ev[i] = null;
-      cur.hems = null;
-      sendSched(ctx, cur, 'ev');
-    },
-    'house:unassignLaundry'(d, ctx) {
-      if (!phaseOk(ctx) || busy(ctx)) return false;
-      const cur = curSched(ctx);
-      if (cur.laundry !== clampSlot(ctx.ui.slot)) return false;
-      cur.laundry = null;
-      cur.hems = null;
-      sendSched(ctx, cur, 'wash');
+      ctx.ui.bubble = null;
+      if (d.what === 'wash' && cur.laundry === s) cur.laundry = null;
+      else if (d.what === 'ev' && cur.ev.includes(s)) cur.ev[cur.ev.indexOf(s)] = null;
+      else return;
+      sendSched(ctx, cur, d.what);
     },
     'house:bat'(d, ctx) {
-      if (!phaseOk(ctx) || busy(ctx)) return false;
+      if (!phaseOk(ctx)) return false;
       const u = ctx.ui;
       const s = clampSlot(u.slot);
       const v = Math.max(-2, Math.min(2, Number(d.v) | 0));
@@ -790,11 +742,10 @@
       }
       u.bubble = null;
       cur.bat[s] = v;
-      cur.hems = null;
       sendSched(ctx, cur, 'bat');
     },
     'house:batCycle'(d, ctx) {
-      if (!phaseOk(ctx) || busy(ctx)) return false;
+      if (!phaseOk(ctx)) return false;
       const u = ctx.ui;
       const s = clampSlot(u.slot);
       const cur = curSched(ctx);
@@ -802,7 +753,6 @@
       const next = order[(order.indexOf(cur.bat[s] | 0) + 1) % order.length];
       u.bubble = null;
       cur.bat[s] = next;
-      cur.hems = null;
       sendSched(ctx, cur, 'bat');
     },
     'house:grp'(d, ctx) {
@@ -811,23 +761,18 @@
       if (g === 0 && ctx.me.fuseTrip) return GL.actions['house:resetFuse'](d, ctx);
       if (g === 2) return GL.actions['house:ev'](d, ctx);
       if (g === 3) return GL.actions['house:laundry'](d, ctx);
-      if (busy(ctx)) return false;
       const m = model(ctx);
       say(ctx, 'meter', g === 1 ? 'Kitchen and home always need 1 brick.' : m.shed[m.slot] ? 'The main switch tripped. Move a load to another time and it comes back.' : 'The main switch is on. It trips above 3 bricks.', 3800);
     },
     'house:hemsToggle'(d, ctx) {
-      if (!phaseOk(ctx) || busy(ctx)) return false;
-      const cur = curSched(ctx);
-      if (cur.hems) { // OFF: keep the plan, hand it to the player
-        cur.hems = null;
-        sendSched(ctx, cur, 'hems');
-        return;
-      }
-      runPreset(ctx, ctx.ui.lastPreset || 'price');
+      if (!phaseOk(ctx)) return false;
+      setHems(ctx, !ctx.me.hems.on, ctx.me.hems.strategy);
     },
     'house:hems'(d, ctx) {
-      if (!phaseOk(ctx) || busy(ctx)) return false;
-      runPreset(ctx, d.strategy);
+      if (!phaseOk(ctx)) return false;
+      const { on, strategy } = ctx.me.hems;
+      if (on && strategy === d.strategy) return false;
+      setHems(ctx, true, d.strategy);
     },
     // swipe left / right on the house = next / previous time slot (object form: pointer events, never a click)
     'house:swipe': {
@@ -839,7 +784,7 @@
         const u = ctx.ui;
         const sw = u.sw;
         u.sw = null;
-        if (!sw || busy(ctx)) return false;
+        if (!sw) return false;
         const dx = ev.clientX - sw.x;
         const dy = ev.clientY - sw.y;
         if (Math.abs(dx) < 56 || Math.abs(dy) > 44 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - sw.t > 900) return false;
@@ -852,64 +797,15 @@
     },
   });
 
-  // ── HEMS preset: read the CURRENT provisional prices, compute the plan, flip the switches one by one (~140 ms apart), then ONE message ──
-  const STEP_MS = 140;
-  function runPreset(ctx, strategy) {
-    const H = HEMS();
-    const u = ctx.ui;
-    if (!H || H.STRATEGIES.indexOf(strategy) < 0) return;
-    const { pub, me } = ctx;
-    const cur = curSched(ctx);
-    const target = H.plan(strategy, { price: pub.market.price, soc0: SOC_CAP, fuseMax: me.fuseMax || FUSE, current: cur });
-    if (!target) { ctx.toast('No fuse-safe autopilot plan is available.'); return; }
-    u.lastPreset = strategy;
-    const curEv = cur.ev.slice().sort((a, b) => a - b);
-    const tEv = target.ev.slice().sort((a, b) => a - b);
-    const steps = [];
-    for (let i = 0; i < 2; i++) if (curEv[i] !== tEv[i]) steps.push({ kind: 'ev', i, slot: tEv[i] });
-    if (cur.laundry !== target.laundry) steps.push({ kind: 'wash', slot: target.laundry });
-    for (let s = 0; s < 4; s++) if (cur.bat[s] !== target.bat[s]) steps.push({ kind: 'bat', slot: s, v: target.bat[s] });
-    if (!steps.length && cur.hems === strategy) {
-      say(ctx, 'meter', 'The autopilot is already running this plan.', 3000);
-      return;
-    }
-    u.bubble = null;
-    const slot0 = clampSlot(u.slot);
-    const lockedAtStart = !!me.locked;
-    // locking in while the autopilot is still flipping switches must NOT end with a late plan message (a plan unlocks the player)
-    const lockedNow = () => { const S = GL.player && GL.player.S; return !lockedAtStart && !!(S && S.me && S.me.locked); };
-    u.anim = { strategy, draft: { ev: curEv.slice(), laundry: cur.laundry, bat: cur.bat.slice(), hems: cur.hems }, i: 0, sent: false, until: Infinity };
-    const A0 = u.anim;
-    const finish = () => {
-      if (u.anim !== A0 || A0.sent) return;
-      const pubNow = GL.player && GL.player.S && GL.player.S.pub;
-      if (!pubNow || pubNow.phase !== 'PLAN' || lockedNow()) { u.anim = null; ctx.rerender(); return; }
-      A0.draft = { ev: tEv.slice(), laundry: target.laundry, bat: target.bat.slice(), hems: strategy };
-      A0.sent = true;
-      A0.until = Date.now() + 2500;
-      u.slot = slot0;
-      sendSched(ctx, A0.draft, 'hems');
-      if (GL.sfx) GL.sfx.play('ding');
-      ctx.rerender();
-    };
-    const tick = () => {
-      if (u.anim !== A0) return;
-      const pubNow = GL.player && GL.player.S && GL.player.S.pub;
-      if (!pubNow || pubNow.phase !== 'PLAN' || lockedNow()) { u.anim = null; ctx.rerender(); return; }
-      if (A0.i >= steps.length) return finish();
-      const st = steps[A0.i++];
-      const d = A0.draft;
-      if (st.kind === 'ev') d.ev[st.i] = st.slot;
-      else if (st.kind === 'wash') d.laundry = st.slot;
-      else d.bat[st.slot] = st.v;
-      u.slot = st.slot; // show the slot that is being flipped
-      if (GL.sfx) GL.sfx.play('click');
-      if (GL.fx) GL.fx.haptic(8);
-      ctx.rerender();
-      setTimeout(A0.i >= steps.length ? finish : tick, STEP_MS);
-    };
-    ctx.rerender(); // robot starts blinking immediately
-    setTimeout(tick, steps.length ? 90 : 0);
+  /** The HEMS runs on the server. The phone switches it, and shows how much its first move saved. */
+  function setHems(ctx, on, strategy) {
+    ctx.send({ t: 'hems', on, strategy });
+    ctx.S.coachOff = `${ctx.pub.phase}:${ctx.pub.level}:${ctx.pub.dayNo}`;
+    ctx.ui.bubble = null;
+    ctx.ui.moved = true;
+    if (on) ctx.ui.fb = { est0: ctx.me.est, node: null, at: Date.now(), hems: ctx.me.hems.on ? -1 : 0 };
+    if (GL.sfx) GL.sfx.play(on ? 'ding' : 'click');
+    if (GL.fx) GL.fx.haptic('tap');
   }
 
   // ───────────────────────────── post-render effects (once per transition, never per broadcast) ─────────────────────────────
@@ -937,6 +833,7 @@
         });
       }
       // coin feedback: how much my own tap moved the bill (fires once, only for my own action)
+      if (u.fb && u.fb.hems != null && S.me.hems.on && S.me.est !== u.fb.est0) u.fb.ready = true;
       if (u.fb && u.fb.ready) {
         const fb = u.fb;
         u.fb = null;
@@ -1000,95 +897,5 @@
     if (first && first.scrollIntoView && !(GL.fx && GL.fx.reduced())) { /* keep the player where they are: the Meterkast reading is part of the stage */ }
   }
 
-  // ───────────────────────────── legacy renderers (fallback; intraday / gopacs / live also live here until bazaar replaces them) ─────────────────────────────
-  function legacyPlan(ctx) {
-    const { S, pub, me } = ctx;
-    const m = pub.market;
-    const sched = me.sched;
-    const tokens = (s) => {
-      let h = '';
-      sched.ev.forEach((x, i) => { if (x === s) h += `<button class="token ${S.sel === 'ev' + i ? 'sel' : ''}" data-act="tok" data-id="ev${i}" aria-label="Electric car charge ${i + 1}">🚗</button>`; });
-      if (sched.laundry === s) h += `<button class="token ${S.sel === 'laundry' ? 'sel' : ''}" data-act="tok" data-id="laundry" aria-label="Laundry">🧺</button>`;
-      return h;
-    };
-    const hint = pub.level === 1 && !S.moved && !S.sel;
-    const saved = me.naive > 0 ? Math.round(((me.naive - me.est) / me.naive) * 100) : 0;
-    const slots = [0, 1, 2, 3].map((s) => `
-      <div class="slot ${S.sel ? 'target' : ''} ${hint && s === 2 ? 'hint' : ''}" data-act="place" data-slot="${s}" role="button" aria-label="${SLOTS[s]}">
-        <div class="ic">${SLOT_ICON[s]}</div><div class="nm">${SLOTS[s]}</div>
-        ${ui.priceChip(m.price[s])}
-        <div class="token base" aria-hidden="true">🏠</div>
-        ${tokens(s)}
-        <div class="meter" style="width:90%"><i style="width:${(me.loads[s] / 3) * 100}%;${me.loads[s] >= 3 ? 'background:var(--amber)' : ''}"></i></div>
-        <div class="fuse">${me.loads[s]}/3 🔌</div>
-      </div>`).join('');
-    return `
-      <div class="row wrap"><span class="pill">🚗 EV 2/2 ✓</span><span class="pill">🧺 Laundry 1/1 ✓</span><span class="pill">🔋 Battery ${me.soc}/2</span></div>
-      <div class="card col">
-        <b>${S.sel ? '👆 Now tap the time you want' : hint ? '👆 Tap the 🚗, then tap the cheap ☀️ slot' : 'Tap an appliance, then a time slot'}</b>
-        <div class="slotgrid">${slots}</div>
-      </div>
-      <div class="card col">
-        <div class="row"><div>Your bill today<br><b style="font-size:1.8rem" class="${saved > 0 ? 'p-low' : 'p-high'}">${eur(me.est)}</b></div>
-        <div class="grow"></div><div class="center mute">Old habit<br><b>${eur(me.naive)}</b></div>
-        <div class="center">${saved >= 0 ? 'Saving' : 'Extra'}<br><b class="${saved > 0 ? 'p-low' : 'p-high'}">${Math.abs(saved)}%</b></div></div>
-        <div class="meter"><i style="width:${Math.max(0, Math.min(100, saved))}%"></i></div>
-        <div class="mute" style="font-size:.85rem">Prices move live as everybody else changes their plan.</div>
-      </div>
-      ${ui.lockBtn(ctx)}`;
-  }
-
-  function legacyClearing(ctx) {
-    const { pub, me } = ctx;
-    const m = pub.market;
-    const saved = me.naive > 0 ? Math.round(((me.naive - me.est) / me.naive) * 100) : 0;
-    const body = `<div class="card col"><b>Your bill</b>${[0, 1, 2, 3].map((s) => `<div class="row"><span>${SLOT_ICON[s]} ${SLOTS[s]}</span><div class="grow"></div><span>${me.loads[s]} × €${m.price[s]} = <b>${eur(me.loads[s] * m.price[s])}</b></span></div>`).join('')}
-        <hr style="border-color:var(--line);width:100%"><div class="row"><b>Total</b><div class="grow"></div><b>${eur(me.est)}</b></div><div class="${saved > 0 ? 'ok' : 'badc'}"><b>${saved > 0 ? '🎉 You saved ' + saved + '% vs your old habit!' : 'Same as your old habit - try shifting next time.'}</b></div></div>`;
-    return ui.priceStrip(ctx) + body + `<div class="center mute">Waiting for the host…</div>`;
-  }
-
-  function intraday(ctx) {
-    const { S, pub, me } = ctx;
-    const L = pub.listings;
-    const mine = L.filter((l) => l.sellerId === me.id);
-    return ui.eventsList(ctx) + `<div class="card col"><b>🔋 Sell battery power</b><div class="mute">Battery: ${me.soc}/2 bricks. Producers with holes may buy it.</div>
-        <div class="slotgrid">${[0, 1, 2, 3].map((s) => `<button class="slot ${S.sellSlot === s ? 'target' : ''}" style="min-height:0" data-act="sellslot" data-slot="${s}"><div class="ic">${SLOT_ICON[s]}</div><div class="nm">${SLOTS[s]}</div></button>`).join('')}</div>
-        <div class="row wrap">${[30, 50, 70, 90, 110].map((p) => `<button class="btn" ${me.soc - mine.length < 1 ? 'disabled' : ''} data-act="list" data-slot="${S.sellSlot}" data-price="${p}">€${p}</button>`).join('')}</div>
-        ${mine.map((l) => `<div class="listing">${SLOT_ICON[l.slot]} ${SLOTS[l.slot]} · €${l.price}<div class="grow"></div><button class="btn small bad" data-act="cancel" data-id="${l.id}">✕</button></div>`).join('')}</div>` + ui.lockBtn(ctx, '✅ Done trading');
-  }
-
-  function gopacs(ctx) {
-    const { pub, me } = ctx;
-    const g = pub.gop;
-    let h = ui.cable(ctx);
-    h += g.slots.map((x, s) => {
-      if (x.overload <= 0) return '';
-      const c = me.gopCaps[s];
-      const label = c.side === 'sponge' ? '🧽 Soak up 1 brick' : '💉 Inject 1 brick';
-      const why = c.side === 'sponge' ? 'charge your battery' : 'discharge your battery';
-      return `<div class="card col"><b>${SLOT_ICON[s]} ${SLOTS[s]} · you are in the ${me.region === 'E' ? 'East' : 'West'}</b><div class="mute">${why}</div>
-          <button class="btn warn big" ${c.cap < 1 ? 'disabled' : ''} data-act="gop" data-slot="${s}">${label} → +${eur(g.bounty)}</button>
-          ${c.cap < 1 ? '<div class="mute">Nothing available (or that side is already full).</div>' : ''}</div>`;
-    }).join('');
-    return h + ui.lockBtn(ctx, '✅ Done');
-  }
-
-  function live(ctx) {
-    const { pub, me } = ctx;
-    const lv = pub.live;
-    let h = ui.liveHeader(ctx);
-    const up = lv.res < 0;
-    if (!lv.active) h += `<div class="card center mute">Settling…</div>`;
-    else if (Math.abs(lv.res) < 1) h += `<div class="card center ok"><b>🟢 Balanced - nothing to do.</b></div>`;
-    else {
-      const price = pub.market.price[lv.slot];
-      const label = up ? `🔋 Discharge battery +1<br><span style="font-size:.9rem;font-weight:500">Earn €${price + 100}</span>` : `🔌 Charge battery −1<br><span style="font-size:.9rem;font-weight:500">Earn €40</span>`;
-      const cap = me.assistCap || 0;
-      h += `<button class="btn ${up ? 'warn' : 'primary'} big" ${cap < 1 ? 'disabled' : ''} data-act="assist">${label}</button>`;
-      if (cap < 1) h += `<div class="center mute">${up ? 'Battery empty.' : 'Battery full.'}</div>`;
-    }
-    return h;
-  }
-
-  GL.views.household = Object.assign(GL.views.household || {}, { plan, clearing, intraday, gopacs, live });
+  GL.views.household = { plan, clearing };
 })();

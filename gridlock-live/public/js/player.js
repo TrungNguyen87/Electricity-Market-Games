@@ -1,9 +1,10 @@
 // Phone SHELL. It owns the connection, the store (S), join/rejoin, ctx building, rendering (via GL.morph),
 // delegated events, timers and side-effects (vibration, coin float). Everything the player SEES lives in js/views/*.js.
 //
-//   GL.views.<household|producer|guardian>.<plan|clearing|intraday|gopacs|live>(ctx) -> html
-//   GL.views.common.<join|lobby|brief|pending|results|final|header|coach>(ctx)        -> html   (+ optional paused(ctx))
-//   GL.views.bazaar[roleKey][phase] | GL.views.bazaar[phase]   take precedence for intraday / gopacs / live (not guardian shared)
+//   GL.views.<household|producer|guardian>.<plan|clearing>(ctx)                 -> html   Level 1
+//   GL.views.<level2|level3|level4>.<household|producer|guardian>(ctx)          -> html   phase LIVE, TRADE and CABLE
+//   GL.views.cards.<choose|bar|hunt|money>(ctx)                                 -> html   the secret cards, in every level
+//   GL.views.common.<join|lobby|brief|pending|results|final|header|coach>(ctx)  -> html   (+ optional paused(ctx))
 //
 //   ctx = { S, pub, me, role:'household'|'producer'|'guardian', ROLE, phase, level, ui, send, toast, store, rerender,
 //           esc, eur, signed, SLOTS, SLOT_ICON, sfx, fx, art, now }
@@ -12,10 +13,9 @@
 // Actions: elements carry data-act="ns:name" (+ data-*). click / input / change / pointerdown / pointerup are delegated to
 //   GL.actions[act](dataset, ctx, ev)        bare function = a TAP: fires on click (and on input/change for form controls only)
 //   or GL.actions[act] = { click(d, ctx, ev), input(...), pointerdown(...) }   (explicit per-event form, for drag/long-press)
-// After a handler returns the shell re-renders (return false to skip). Acts without a registered handler fall through
-// to the legacy click switch below (join, role, coachoff, tok, place, gas, autofit, predict, lock, unlock, sellslot,
-// list, cancel, buy, prebuy, bounty, gop, assist, reserve). Namespaces map to a ctx.ui view: house -> household,
-// yard -> producer, desk -> guardian, bazaar -> bazaar, common -> common; anything else -> the player's role view.
+// After a handler returns the shell re-renders (return false to skip). The four acts that every screen shares (join, role, lock,
+// unlock) and coachoff are handled below. Namespaces map to a ctx.ui view: house -> household, yard -> producer, desk -> guardian,
+// l2 / l3 / l4 -> level2 / level3 / level4, card -> cards, tut -> tutorial, common -> common; anything else -> the player's role view.
 (function () {
   const { signed } = GL;
   const root = document.getElementById('root');
@@ -23,7 +23,7 @@
 
   const IS_SIM = GL.params.get('sim') === '1';
 
-  const S = { pub: null, me: null, id: null, code: null, sel: null, sellSlot: 2, moved: false, coachOff: null, lastHtml: '', prevNet: null, prevSlot: null, error: null, joined: false, ui: {} };
+  const S = { pub: null, me: null, id: null, code: null, coachOff: null, lastHtml: '', prevNet: null, prevBank: null, prevSlot: null, error: null, joined: false, ui: {} };
   let api;
 
   // With ?slot=p1 the store lives in sessionStorage and 'gl.name' becomes 'gl.p1.name', so several phones can play in ONE browser
@@ -55,7 +55,7 @@
     else if (navigator.vibrate) navigator.vibrate(60);
   }
 
-  const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', bazaar: 'bazaar', common: 'common', tut: 'tutorial' };
+  const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', l2: 'level2', l3: 'level3', l4: 'level4', card: 'cards', common: 'common', tut: 'tutorial' };
   const uiFor = (name) => S.ui[name] || (S.ui[name] = {});
 
   function join(name, code, role) {
@@ -77,6 +77,7 @@
       const d = ev.data;
       if (!d || typeof d !== 'object') return;
       if (d.glSim === 'state') {
+        GL.offset = d.pub.serverNow - Date.now();
         S.pub = d.pub;
         S.me = d.me;
         S.id = d.me && d.me.id;
@@ -87,7 +88,6 @@
         render();
       } else if (d.glSim === 'resetUi') {
         S.ui = {};
-        S.sel = null;
         S.coachOff = null;
         S.lastHtml = '';
       } else if (d.glSim === 'toast' && d.msg) {
@@ -148,21 +148,26 @@
 
   setTimeout(() => { if (!S.pub) render(); }, 0);
 
+  // money floats up when it changes during play (first what the market brought, then what the secret cards did to your bank), and the phone
+  // buzzes when a new problem starts
+  const PLAY = ['LIVE', 'TRADE', 'CABLE'];
   function sideEffects() {
-    const me = S.me;
-    if (me && me.net != null) {
-      if (S.prevNet != null && me.net !== S.prevNet && S.pub && ['INTRADAY', 'GOPACS', 'LIVE'].includes(S.pub.phase)) {
-        const d = me.net - S.prevNet;
-        if (Math.abs(d) >= 1) GL.floatText(signed(d), d > 0);
-      }
+    const { pub, me } = S;
+    if (!pub || !me) return;
+    const playing = PLAY.includes(pub.phase);
+    if (me.net != null) {
+      const d = me.net - S.prevNet;
+      if (S.prevNet != null && playing && Math.abs(d) >= 1) GL.floatText(signed(d), d > 0);
       S.prevNet = me.net;
     }
-    const lv = S.pub && S.pub.live;
-    if (lv && lv.active && lv.slot !== S.prevSlot) {
-      S.prevSlot = lv.slot;
-      if (Math.abs(lv.res) >= 1 && navigator.vibrate) navigator.vibrate([120, 60, 120]);
+    if (me.bank != null) {
+      const d = me.bank - S.prevBank;
+      if (S.prevBank != null && playing && Math.abs(d) >= 1) setTimeout(() => GL.floatText(`🏦 ${signed(d)}`, d > 0), 900);
+      S.prevBank = me.bank;
     }
-    if (S.pub && S.pub.phase !== 'LIVE') S.prevSlot = null;
+    const at = playing && pub.day ? `${pub.phase}:${pub.day.kind === 'cable' ? pub.day.round : pub.day.kind === 'live' ? pub.day.slot : pub.day.open}` : null;
+    if (at && S.prevSlot && at !== S.prevSlot && GL.fx && GL.fx.haptic) GL.fx.haptic('alarm');
+    S.prevSlot = at;
   }
 
   const send = (o) => api.send(o);
@@ -198,16 +203,13 @@
     }
   }
 
-  // intraday / gopacs / live: bazaar views win, then the role's own view
+  // Level 1 has one screen per role and phase; in Levels 2, 3 and 4 the level decides which screen a role sees
+  const LEVEL_VIEW = { LIVE: 'level2', TRADE: 'level3', CABLE: 'level4' };
   function pickView(role, phase) {
-    const key = phase.toLowerCase();
-    const bz = GL.views.bazaar;
-    if (bz && (key === 'intraday' || key === 'gopacs' || key === 'live')) {
-      const f = (bz[role] && bz[role][key]) || (role !== 'guardian' && bz[key]);
-      if (typeof f === 'function') return { name: 'bazaar', fn: f };
-    }
+    const lv = LEVEL_VIEW[phase];
+    if (lv) return { name: lv, fn: GL.views[lv] && GL.views[lv][role] };
     const rv = GL.views[role];
-    return { name: role, fn: rv && rv[key] };
+    return { name: role, fn: rv && rv[phase.toLowerCase()] };
   }
 
   function build(ctx) {
@@ -219,13 +221,12 @@
     if (pub.phase === 'LOBBY') body = run(ctx, 'common', C.lobby, 'common.lobby');
     else if (me.pending) body = run(ctx, 'common', C.pending, 'common.pending');
     else if (pub.phase === 'BRIEF') body = run(ctx, 'common', C.brief, 'common.brief');
-    else if (pub.phase === 'PLAN' && pub.level === 2) {
-      body = '<div class="card center"><h2>Day prepared automatically</h2><p>HEMS has scheduled the homes and reserved battery power. Producers have spare gas ready.</p><p>The host will clear the market. Your challenge begins on the Live Grid.</p></div>';
-    }
-    else if (['PLAN', 'CLEARING', 'INTRADAY', 'GOPACS', 'LIVE'].includes(pub.phase)) {
+    else if (['PLAN', 'CLEARING', 'LIVE', 'TRADE', 'CABLE'].includes(pub.phase)) {
       const v = pickView(ctx.role, pub.phase);
       body = v.fn ? run(ctx, v.name, v.fn, v.name + '.' + pub.phase.toLowerCase()) : '<div class="card center mute">…</div>';
-    } else if (pub.phase === 'RESULTS') body = run(ctx, 'common', C.results, 'common.results');
+      if (pub.phase === 'CLEARING') body += run(ctx, 'cards', V.cards.choose, 'cards.choose'); // Level 1: a card for tomorrow
+    } else if (pub.phase === 'HUNT') body = run(ctx, 'cards', V.cards.hunt, 'cards.hunt');
+    else if (pub.phase === 'RESULTS') body = run(ctx, 'common', C.results, 'common.results');
     else body = run(ctx, 'common', C.final, 'common.final');
     if (GL.tutorial && typeof GL.tutorial.sync === 'function') {
       run(ctx, 'tutorial', GL.tutorial.sync, 'tutorial.sync');
@@ -233,20 +234,26 @@
     const paused = pub.paused ? (C.paused ? run(ctx, 'common', C.paused, 'common.paused') : '<div class="card center warnc"><b>⏸ Paused by host</b></div>') : '';
     const tutModal = GL.tutorial && typeof GL.tutorial.render === 'function' ? run(ctx, 'tutorial', GL.tutorial.render, 'tutorial.render') : '';
     const coach = me.pending || pub.phase === 'LOBBY' ? '' : run(ctx, 'common', C.coach, 'common.coach');
-    return run(ctx, 'common', C.header, 'common.header') + `<div class="ph-main">${paused}${coach}${body}</div>` + tutModal;
+    return run(ctx, 'common', C.header, 'common.header') + `<div class="ph-main">${paused}${coach}${body}</div>` + (me.pending ? '' : run(ctx, 'cards', V.cards.bar, 'cards.bar')) + tutModal;
   }
 
-  let l2Screen = '';
+  // a new phase, or a new step of a level, starts at the top of the page; anything else keeps the scroll position
+  const screenKey = () => {
+    const { pub } = S;
+    if (!pub) return '';
+    const d = pub.day;
+    return `${pub.level}:${pub.step}:${pub.phase}:${d && d.kind === 'live' ? `${d.slot}${d.stage}` : d && d.kind === 'cable' ? `${d.round}${d.stage}` : ''}`;
+  };
+  let lastScreen = '';
   function render() {
     const ctx = makeCtx('common');
     const html = build(ctx);
     if (html === S.lastHtml) return;
     GL.morph(root, html); // in place: keeps focus, scroll, running animations and an input that is being dragged
     S.lastHtml = html;
-    const screen = S.pub && S.pub.level === 2 ? `${S.pub.phase}:${S.pub.live ? S.pub.live.slot : ''}` : '';
-    if (screen && screen !== l2Screen) window.scrollTo(0, 0);
-    l2Screen = screen;
-    GL.animateSeesaw(root);
+    const screen = screenKey();
+    if (screen !== lastScreen) window.scrollTo(0, 0);
+    lastScreen = screen;
     ctx.ui = uiFor('common');
     GL.hooks.render.forEach((fn) => {
       try { fn(root, ctx); } catch (err) { console.error('[onRender]', err); }
@@ -255,7 +262,6 @@
 
   const planningCountdown = GL.planningCountdown();
   setInterval(() => {
-    GL.updateDispatch();
     const el = document.getElementById('tmr');
     if (!IS_SIM) planningCountdown(S.pub);
     if (el && S.pub) {
@@ -266,9 +272,8 @@
   }, 250);
 
   // ───────────────────────── actions ─────────────────────────
-  function legacyClick(b) {
+  function sharedClick(b) {
     const d = b.dataset;
-    const me = S.me;
     switch (d.act) {
       case 'join': {
         const code = (document.getElementById('code').value || '').trim().toUpperCase();
@@ -280,39 +285,9 @@
         break;
       }
       case 'role': send({ t: 'role', role: d.role }); break;
-      case 'coachoff': S.coachOff = S.pub.phase + ':' + S.pub.level; rerender(); break;
-      case 'tok': S.sel = S.sel === d.id ? null : d.id; rerender(); break;
-      case 'place': {
-        if (!S.sel || !me.sched) return;
-        const s = Number(d.slot);
-        let ev = me.sched.ev.slice();
-        let laundry = me.sched.laundry;
-        if (S.sel === 'laundry') laundry = s;
-        else {
-          const i = Number(S.sel.slice(2));
-          const j = 1 - i;
-          if (ev[j] === s) ev[j] = ev[i]; // swap
-          ev[i] = s;
-        }
-        S.sel = null;
-        S.moved = true;
-        send({ t: 'sched', ev0: ev[0], ev1: ev[1], laundry });
-        break;
-      }
-      case 'gas': send({ t: 'gas', slot: Number(d.slot), n: me.gas[Number(d.slot)] + Number(d.d) }); break;
-      case 'autofit': send({ t: 'autofit' }); break;
-      case 'predict': send({ t: 'predict', slot: Number(d.slot) }); break;
+      case 'coachoff': S.coachOff = `${S.pub.phase}:${S.pub.level}:${S.pub.dayNo}`; rerender(); break;
       case 'lock': send({ t: 'lock', v: true }); break;
       case 'unlock': send({ t: 'lock', v: false }); break;
-      case 'sellslot': S.sellSlot = Number(d.slot); rerender(); break;
-      case 'list': send({ t: 'list', slot: Number(d.slot), price: Number(d.price) }); break;
-      case 'cancel': send({ t: 'cancel', id: d.id }); break;
-      case 'buy': send({ t: 'buy', id: d.id }); break;
-      case 'prebuy': send({ t: 'prebuy', slot: Number(d.slot) }); break;
-      case 'bounty': send({ t: 'bounty', v: Number(d.v) }); break;
-      case 'gop': send({ t: 'gop', slot: Number(d.slot) }); break;
-      case 'assist': send({ t: 'assist' }); break;
-      case 'reserve': send({ t: 'reserve' }); break;
     }
   }
 
@@ -345,7 +320,7 @@
       if (r !== false) render();
       return;
     }
-    if (e.type === 'click') legacyClick(b);
+    if (e.type === 'click') sharedClick(b);
   }
   ['click', 'input', 'change', 'pointerdown', 'pointerup'].forEach((type) => root.addEventListener(type, dispatch));
 

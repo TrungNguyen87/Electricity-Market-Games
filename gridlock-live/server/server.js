@@ -37,10 +37,10 @@ const MIME = {
 };
 
 const BUNDLES = {
-  '/bundle/host.css': ['css/style.css', 'css/art.css', 'css/host-board.css', 'css/host-floor.css', 'css/host-levels.css', 'css/reveal.css'],
-  '/bundle/host.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/host/board.js', 'js/host/floor.js', 'js/host/levels.js', 'js/host/reveal.js', 'js/host/demo.js', 'js/host.js'],
-  '/bundle/player.css': ['css/style.css', 'css/art.css', 'css/phone-common.css', 'css/house.css', 'css/yard.css', 'css/desk.css', 'css/levels.css', 'css/tutorial.css'],
-  '/bundle/player.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/views/common.js', 'js/views/household.js', 'js/views/producer.js', 'js/views/guardian.js', 'js/views/level2.js', 'js/views/level3.js', 'js/views/level4.js', 'js/views/tutorial.js', 'js/player.js'],
+  '/bundle/host.css': ['css/style.css', 'css/art.css', 'css/parts.css', 'css/host-board.css', 'css/host-floor.css', 'css/host-levels.css', 'css/reveal.css'],
+  '/bundle/host.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/parts.js', 'js/host/board.js', 'js/host/floor.js', 'js/host/levels.js', 'js/host/reveal.js', 'js/host/demo.js', 'js/host.js'],
+  '/bundle/player.css': ['css/style.css', 'css/art.css', 'css/parts.css', 'css/phone-common.css', 'css/house.css', 'css/yard.css', 'css/desk.css', 'css/levels.css', 'css/cards.css', 'css/tutorial.css'],
+  '/bundle/player.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/parts.js', 'js/views/common.js', 'js/views/household.js', 'js/views/producer.js', 'js/views/guardian.js', 'js/views/cards.js', 'js/views/level2.js', 'js/views/level3.js', 'js/views/level4.js', 'js/views/tutorial.js', 'js/player.js'],
 };
 const bundleCache = new Map();
 
@@ -289,7 +289,7 @@ function hostAction(ws, g, m) {
       break;
     case 'h:setting': {
       const lim = { pace: [0.5, 2], maxPlayers: [0, MAX_PLAYERS], cpuHousehold: [0, 10], cpuProducer: [0, 10], cpuGuardian: [0, 3] };
-      if (m.key === 'auto' || m.key === 'allHomes') g.settings[m.key] = !!m.value;
+      if (['auto', 'allHomes', 'cards'].includes(m.key)) g.settings[m.key] = !!m.value;
       else if (Object.hasOwn(lim, m.key)) {
         const [lo, hi] = lim[m.key];
         const raw = Number(m.value);
@@ -344,8 +344,8 @@ function playerAction(ws, g, id, m) {
     case 'fuse:reset':
       err = g.resetFuse(a);
       break;
-    case 'pilot':
-      err = g.setPilot(a, m.on !== false, m.strategy);
+    case 'hems':
+      err = g.setHems(a, m.on !== false, m.strategy);
       break;
     case 'gas':
       err = g.setGas(a, m.slot, m.n);
@@ -358,6 +358,19 @@ function playerAction(ws, g, id, m) {
       break;
     case 'lock':
       err = g.setLock(a, m.v !== false);
+      break;
+    // The secret cards, in every level
+    case 'card':
+      err = g.chooseCard(a, m.card);
+      break;
+    case 'use':
+      err = g.useCard(a, m.on !== false);
+      break;
+    case 'point':
+      err = g.pointAt(a, m.id);
+      break;
+    case 'inspect':
+      err = g.inspect(a, m.id);
       break;
     // Levels 2 to 4: { t: 'act', kind, ... }, see level2.js, level3.js and level4.js
     case 'act':

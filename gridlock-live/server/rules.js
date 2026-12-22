@@ -29,8 +29,8 @@ export const WEATHER = [
 export const GAS_PER_HOME = 3; // gas plants can always serve the full old habit
 export const FLAG_FEE = 20; // the Guardian's flag: grid fee per brick in that part of the day, on top of the auction price
 export const QUIET_MS = 12000; // in the last seconds of the planning nobody can make power more expensive, and the flag stays where it is
-export const AUTOPILOT = {
-  fromDay: 1, // the autopilot arrives on the second day (0 = first day)
+export const HEMS = {
+  fromDay: 1, // the HEMS (Home Energy Management System) arrives on the second day (0 = first day)
   minGain: 10, // it only moves something if that saves at least this much ...
   gainPerMove: 5, // ... plus this for every move it already made today, so the town always calms down
   everyMs: 1200, // one home at a time looks again
@@ -58,6 +58,39 @@ export function scaleOf(homes, producers) {
 export const minHomes = (producers) => Math.max(4, Math.ceil((producers * 2) / 3));
 export const minProducers = (homes) => Math.max(2, Math.ceil(homes / 5));
 
+// ── Money: the richest player wins ──
+export const BANK = {
+  start: 1000, // everybody starts with this
+  perPoint: 5, // good work pays: €5 for every point, so €0 to €500 per level
+};
+export const LIGHTS_OUT = 100; // everybody loses this when the grid collapses, for whatever reason
+
+// ── The secret cards (cards.js): fair, dirty or generator ──
+export const CARDS = {
+  fromRound: 1, // the first round of every level is clean
+  limitShare: 0.2, // this many tricks per round, as a share of all homes and producers, is what the grid can take
+  limitMin: 2,
+  bricks: 2, // a trick is about this many bricks (in Level 4: one pair), at the price of the moment
+  worthMin: 60, // what one trick brings always lies between these two amounts
+  worthMax: 200,
+  generator: 75, // rent for one round
+  generatorWin: 100, // what it earns when the lights go out in that round (and its owner loses nothing)
+  fine: 200, // caught: all trick money of this level back, and this on top
+  reward: 100, // for the Guardian, per cheat that is caught
+  wrong: 50, // an innocent player who gets inspected receives this from the Guardian
+  finder: 25, // for everybody who pointed at a cheat that is caught
+  clean: 50, // for everybody, when nobody played a single trick
+  hush: 200, // a Guardian with the dirty card asks this for keeping quiet
+  scandal: 300, // ... and loses this when it is in the newspaper
+  scandalChance: 1 / 3,
+  tipNames: [3, 5], // names in one tip, at least one of them did it: about one in five players, between these two numbers
+  peoplePerPick: 12, // one inspection per level for every so many homes and producers
+  afterCollapse: 2, // ... and this many times as many inspections when dirty tricks made the lights go out
+  huntMs: 25000, // point at somebody, and inspect
+  verdictMs: 9000,
+  robots: { dirty: 0.25, generator: 0.1, play: 0.6, afraid: 0.2, start: 0.5 }, // shares of the robots; chance that a dirty robot plays its trick, also when the last round was close to the limit; chance that a robot starts its generator
+};
+
 // ── Level 2: live balance ──
 export const L2 = {
   ownMs: 18000, // step 1: every producer chooses (ends as soon as everybody has chosen)
@@ -71,7 +104,6 @@ export const L2 = {
   stepMs: 3500, // a robot Guardian moves the price this often
   slowMs: 10000, // ... and when a human Guardian does nothing for this long, the price moves by itself (much too slow for a storm)
   raiseMs: 2000, // every price stands at least this long, so people can react to it
-  blackout: 100, // everybody loses this
 };
 
 // ── Level 3: the trading day ──
@@ -99,7 +131,7 @@ export const L4 = {
   step: 5,
   contract: 160, // the big factory has a contract: it always helps with as many pairs as the Guardian wants, for this price per pair
   share: 0.5, // about this share of the players on the smaller side is needed
-  trip: 100, // everybody loses this when the cable trips
+  trip: LIGHTS_OUT, // a tripped cable means that the lights go out
   shouts: 1, // how often the Guardians can say "Too expensive!" in the whole level
 };
 

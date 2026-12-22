@@ -5,9 +5,10 @@
 //   GL.views.common = { join, lobby, brief, pending, results, final, header, coach, paused }
 //   GL.actions['common:sound']      tap  -> GL.sfx.toggle()                       (header speaker button)
 //   GL.actions.role                 tap  -> send({t:'role'}) once; same role again is a no-op (lobby cards, data-act="role")
-//   data-act="join" / "coachoff" are the shell's legacy acts (kept as they are: one WebSocket frame per tap).
+//   data-act="join" / "coachoff" are handled by the shell (one WebSocket frame per tap).
+//   GL.kit                          the helpers below, for the other views (screen, ribbon, svgUse, coin, waiting, ...)
 //
-// Every legacy renderer is kept below (legacy*) and used ONLY as a fallback when a new one throws (the error is logged to the console).
+// All wording about the rules comes from js/content.js; results come from server/results.js.
 (function () {
   const GL = window.GL;
   const { esc, signed, ROLE } = GL;
@@ -250,7 +251,7 @@
     if (pub.phase === 'BRIEF') return `Level ${pub.level}: ${pub.levelName}. Briefing.`;
     if (pub.phase === 'RESULTS') {
       const r = pub.results && pub.results[me.id];
-      return r ? `Level ${pub.level} is over. ${r.stars} of 3 stars. This level ${signed(r.net)}.` : `Level ${pub.level} is over. Waiting for results.`;
+      return r ? `Level ${pub.level} is over. ${r.stars} of 3 stars, ${r.points} points.` : `Level ${pub.level} is over. Waiting for results.`;
     }
     if (pub.phase === 'FINAL') return 'The game is over. Final standings are on screen.';
     return `Level ${pub.level}. ${ph}.`;
@@ -260,26 +261,26 @@
     const { pub, me } = ctx;
     const k = me.role;
     const lvl = pub.level || 0;
-    const playing = !me.pending && lvl > 0 && pub.phase !== 'LOBBY';
+    const running = lvl > 0 && pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
+    // The big coin is your bank: that is what the game is about. What a level brought so far is small: at the end it becomes points, and the
+    // points become money. Level 1 is about a bill, the screen itself shows it.
+    const bank = Math.round(me.bank == null ? GL.MONEY.start : me.bank);
+    const market = running && lvl > 1 && !me.pending && ['LIVE', 'TRADE', 'CABLE'].includes(pub.phase) && me.net != null;
     const net = Math.round(me.net || 0);
-    const total = Math.round(me.total || 0);
     const secs = GL.secsLeft(pub);
     const muted = !!(GL.sfx && GL.sfx.muted);
-    const reg = lvl >= 4 && (k === 'HOUSEHOLD' || k === 'PRODUCER') && (me.region === 'E' || me.region === 'W') ? me.region : null;
-    const phaseName = GL.PHASE[pub.phase] || pub.phase || '';
+    const reg = lvl === 4 && running && me.day && me.day.side;
+    const phaseName = GL.PHASE_SHORT[pub.phase] || GL.PHASE[pub.phase] || pub.phase || '';
     let tab = '';
     if (pub.phase === 'FINAL') tab = `<b class="cm-lv cm-lv-ic">${svgUse('trophy')}</b>`;
-    else if (lvl > 0 && pub.phase !== 'LOBBY') tab = `<b class="cm-lv" aria-hidden="true">L${lvl}</b>`;
-    const pillLabel = lvl > 0 && pub.phase !== 'LOBBY' && pub.phase !== 'FINAL' ? `Level ${lvl}, ${phaseName}` : phaseName;
+    else if (running) tab = `<b class="cm-lv" aria-hidden="true">L${lvl}</b>`;
     const tmr = secs != null ? `<b id="tmr" class="cm-tmr${pub.paused ? ' is-paused' : ''}${secs <= 5 && !pub.paused ? ' low' : ''}" role="timer" aria-label="Time left">${GL.clock(secs)}</b>` : '';
-    const marketMe = lvl === 2 && (pub.marketRanks || []).find((p) => p.id === me.id);
-    const marketRank = marketMe ? `<span class="cm-market-rank" title="Euro rank within your role">🏆 € #${GL.marketRank(pub.marketRanks, marketMe)}</span>` : '';
     return `<div class="ph-top cm-head" data-key="head">
       <span class="cm-av" role="img" aria-label="${esc(me.name)}, ${esc(roleOf(k).name)}" style="--rc:${rcol(k)}"><span class="cm-av-disc">${meepleOf(k, 'm', { shadow: false })}</span>${svgUse(ROLE_TOY[k] || 'house', 'cm-av-toy')}<i class="cm-dot" aria-hidden="true"></i></span>
       <div class="cm-name"><b class="who" title="${esc(me.name)}">${esc(me.name)}</b><span class="cm-role-w">${esc(ROLE_SHORT[k] || '')}</span>${reg ? `<span class="cm-reg cm-reg-${reg === 'E' ? 'e' : 'w'}">${svgUse(reg === 'E' ? 'east' : 'west')}<span class="cm-reg-t">${reg === 'E' ? 'East' : 'West'}</span></span>` : ''}</div>
-      ${playing ? `<div class="wallet cm-wallet" role="group" aria-label="This level ${esc(signed(net))}"><span class="cm-net" data-v="${net}">${coin(net, 'm')}</span></div>` : '<div class="wallet cm-wallet cm-wallet-off"></div>'}
-      <div class="cm-row2"><span class="cm-pill" aria-label="${esc(pillLabel)}">${tab}<span class="cm-ph">${esc(phaseName)}</span></span>${tmr}${marketRank}${playing && total !== 0 ? `<span class="cm-total" role="group" aria-label="Running total ${esc(signed(total))}">${svgUse('coins', 'cm-total-ic')}<b>${esc(signed(total))}</b></span>` : ''}</div>
-      <button type="button" class="cm-help" data-act="tut:open" aria-label="Open interactive role tutorial">?</button>
+      <div class="wallet cm-wallet" role="group" aria-label="Your bank: ${esc(GL.eur(bank))}"><span class="cm-net" data-v="${bank}">${art('coin', GL.eur(bank), { kind: bank < 0 ? 'minus' : 'plain', size: 'm' })}</span></div>
+      <div class="cm-row2"><span class="cm-pill" aria-label="${esc(running ? `Level ${lvl}, ${phaseName}` : phaseName)}">${tab}<span class="cm-ph">${esc(phaseName)}</span></span>${tmr}${market ? `<span class="cm-total" role="group" aria-label="In this level ${esc(signed(net))}">${svgUse('coins', 'cm-total-ic')}<b>${esc(net ? signed(net) : '€0')}</b></span>` : ''}</div>
+      <button type="button" class="cm-help" data-act="tut:open" aria-label="Open the guide of your role">?</button>
       <button class="cm-snd${muted ? ' is-muted' : ''}" data-act="common:sound" aria-label="${muted ? 'Sound is off. Tap to turn it on' : 'Sound is on. Tap to mute'}">${svgUse(muted ? 'sndoff' : 'sndon')}</button>
       <div class="gl-sr" role="status" aria-live="polite">${esc(summaryText(ctx))}</div>
     </div>`;
@@ -288,16 +289,9 @@
   // ───────────────────────────── 3. COACH (Spark) ─────────────────────────────
   function coach(ctx) {
     const { S, pub, me } = ctx;
-    const key = pub.phase + ':' + pub.level;
-    if (S.coachOff === key) return '';
-    if (pub.phase === 'BRIEF' || pub.phase === 'RESULTS') return ''; // the mission card / the medals already say it
-    let txt = (GL.COACH[me.role] || {})[pub.phase];
-    if (pub.level === 2 && pub.phase === 'PLAN' && me.role !== 'GUARDIAN') txt = 'The day is prepared for you. Get ready to help balance the live grid.';
-    if (pub.level === 2 && pub.phase === 'LIVE' && me.role === 'HOUSEHOLD') txt = 'Use your battery or move a flexible load to help the grid.';
-    if (me.role === 'GUARDIAN' && pub.level > 1) {
-      if (pub.phase === 'PLAN') txt = 'Get ready: your job is to keep the grid steady when delivery starts.';
-      if (pub.phase === 'CLEARING') txt = 'Prices are set. Get ready to balance the grid during delivery.';
-    }
+    if (S.coachOff === `${pub.phase}:${pub.level}:${pub.dayNo}`) return '';
+    const tips = ((GL.COACH[pub.level] || {})[me.role] || {})[pub.phase];
+    const txt = Array.isArray(tips) ? tips[pub.dayNo || 0] : tips; // Level 1 has another tip for every day
     if (!txt) return '';
     return `<aside class="coach cm-coach" role="note" data-key="coach" aria-label="Tip from Spark">
       ${svgUse('spark', 'cm-spark')}
@@ -313,9 +307,9 @@
 
   // ───────────────────────────── 5. LOBBY ─────────────────────────────
   const ROLE_CARD = {
-    HOUSEHOLD: { pitch: 'Shift your car and laundry to the cheap hours.', toy: 'Meterkast + battery' },
-    PRODUCER: { pitch: 'Pull the gas lever, fix gaps, trade bricks.', toy: 'Brass lever + bricks' },
-    GUARDIAN: { pitch: 'Keep the needle at 50 Hz and guard the vault.', toy: 'Frequency dial + vault' },
+    HOUSEHOLD: { pitch: 'You choose when you use power, and your battery can help the whole country.', duty: 'Your own bill' },
+    PRODUCER: { pitch: 'You sell sun, wind and gas. What you promise, you have to deliver.', duty: 'Your promise' },
+    GUARDIAN: { pitch: 'You keep the grid in balance. You have no power plant, so you need others.', duty: 'The balance and the cables' },
   };
 
   function roster(pub) {
@@ -334,13 +328,13 @@
     const cards = Object.keys(ROLE)
       .map((k) => {
         const r = ROLE[k];
-        const c = ROLE_CARD[k] || { pitch: '', toy: '' };
+        const c = ROLE_CARD[k];
         const sel = me.role === k;
         return `<button class="cm-role${sel ? ' is-sel' : ''}" role="radio" aria-checked="${sel}" data-act="role" data-role="${k}" data-key="role-${k}" style="--rc:${r.color}">
           <span class="cm-role-art"><span class="cm-art-bg"></span>${toyArt(k)}<span class="cm-role-pawn">${meepleOf(k, 'm')}</span></span>
           <span class="cm-role-body"><span class="cm-role-top"><b class="cm-role-name">${esc(r.name)}</b><span class="cm-here">${per[k] || 0} here</span></span>
             <span class="cm-role-pitch">${esc(c.pitch)}</span>
-            <span class="cm-role-toy"><span class="cm-toy-lab">Toy</span><span>${esc(c.toy)}</span></span>${k === 'GUARDIAN' ? `<span class="cm-role-l1">${(pub.settings && pub.settings.disableL1Guardian) ? '🚫 Disabled in L1 · Active L2–L4' : '👀 L1: Forecast only · L2–L4: Active'}</span>` : ''}</span>
+            <span class="cm-role-toy"><span class="cm-toy-lab">Responsible for</span><span>${esc(c.duty)}</span></span></span>
           <span class="cm-role-tag">${sel ? `${svgUse('check')} Your role` : 'Tap to pick'}</span>
         </button>`;
       })
@@ -349,31 +343,14 @@
       'cm-lobby',
       'lobby',
       'cm-bg-wood',
-      `<div class="cm-welcome">${svgUse('spark', 'cm-welcome-spark')}<div class="cm-welcome-t"><span class="gl-plaque cm-plq cm-plq-l">Welcome, ${esc(me.name)}!</span><p class="cm-sign">Pick your character. The host can still balance the teams.</p></div></div>
+      `<div class="cm-welcome">${svgUse('spark', 'cm-welcome-spark')}<div class="cm-welcome-t"><span class="gl-plaque cm-plq cm-plq-l">Welcome, ${esc(me.name)}!</span><p class="cm-sign">Everybody starts with ${GL.eur(GL.MONEY.start)}. After four levels the richest player wins. Pick your role!</p></div></div>
       <div class="cm-roles" role="radiogroup" aria-label="Choose your role">${cards}</div>
       <div class="tut-cta-row"><button type="button" class="tut-open-btn" data-act="tut:open"><span class="tut-open-btn-ic" aria-hidden="true">?</span><span>How to play as ${esc(roleOf(me.role).name)}</span></button></div>
       <div class="cm-table-foot">${roster(pub)}<p class="cm-sign cm-wait" role="status"><span class="cm-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${n} ${n === 1 ? 'player' : 'players'} connected · waiting for the host</span></p></div>`
     );
   }
 
-  // ───────────────────────────── 6. BRIEF (the level card) ─────────────────────────────
-  const LEVEL_CARD = {
-    1: { intro: 'Plan the whole day before it starts. The forecast is perfect.', toy: 'Four glass buckets', desc: 'Night, morning, afternoon, evening. Sunny hours are cheap!', art: 'lv1' },
-    2: { intro: 'The weather can surprise you. Keep the grid steady while the day plays out.', toy: 'The 50 Hz seesaw', desc: 'Too few bricks and it tips down, too many and it tips up. Keep the needle in the green.', art: 'lv2' },
-    3: { intro: 'A radar warns you about trouble hours ahead. Fix it before it hits.', toy: 'The Fix-It Bazaar', desc: 'Swap bricks with other players to repair your plan before delivery.', art: 'lv3' },
-    4: { intro: 'Power cannot teleport. The cable between East and West has a limit.', toy: 'The east–west cable', desc: 'It carries only a few bricks at once. Ease the squeeze and earn the bounty.', art: 'lv4' },
-  };
-  // the toys of each role, as little chips: bricks where the toy is made of bricks, a tiny drawing where it is a machine
-  const ROLE_TOYS = {
-    HOUSEHOLD: [{ icon: 'fuse', t: 'Meterkast fuse' }, { brick: 'battery', t: 'Home battery' }, { brick: 'solar', t: 'Sunny hours' }],
-    PRODUCER: [{ icon: 'lever', t: 'Gas lever' }, { brick: 'solar', t: 'Solar' }, { brick: 'wind', t: 'Wind' }],
-    GUARDIAN: [{ icon: 'dial', t: '50 Hz dial' }, { brick: 'import', t: 'Reserve vault' }],
-  };
-  const toyChips = (k) =>
-    `<ul class="cm-chips" aria-label="Your toys">${(ROLE_TOYS[k] || [])
-      .map((c) => `<li class="cm-chip">${c.brick ? art('brick', c.brick, { size: 'xs', decorative: true }) : svgUse(c.icon, 'cm-chip-ic')}<span>${esc(c.t)}</span></li>`)
-      .join('')}</ul>`;
-
+  // ───────────────────────────── 6. BRIEF (the level card, your mission, who does what, and when this happens) ─────────────────────────────
   function track(level) {
     return `<ol class="cm-track" aria-label="Level ${level} of 4">${[1, 2, 3, 4]
       .map((i) => `<li class="${i < level ? 'is-done' : i === level ? 'is-now' : ''}"${i === level ? ' aria-current="step"' : ''}><b>${i < level ? svgUse('check') : i}</b><span class="gl-sr">${i < level ? 'done' : i === level ? 'now' : 'later'}</span></li>`)
@@ -383,33 +360,28 @@
   function brief(ctx) {
     const { pub, me } = ctx;
     const k = me.role;
-    const L = LEVEL_CARD[pub.level] || LEVEL_CARD[1];
-    const reg = pub.level >= 4 && (k === 'HOUSEHOLD' || k === 'PRODUCER') && (me.region === 'E' || me.region === 'W') ? me.region : null;
-    const quick = {
-      HOUSEHOLD: ['Goal: lead the Household € ranking and keep the grid safe.', 'Tools: battery, EV charging and laundry.', 'Help: inject in a shortage or absorb/move load in a surplus.', 'Gamble: save battery for later; your choice can affect the grid.'],
-      PRODUCER: ['Goal: lead the Producer € ranking and keep the grid safe.', 'Tools: committed spare gas and surplus generation.', 'Help: ramp gas in a shortage or curtail your surplus.', 'Gamble: wait for others, but missing delivery and fuel cost money.'],
-      GUARDIAN: ['Goal: keep the grid safe and limit reserve spending.', 'Tools: upward and downward backup reserve.', 'Help: use the appropriate reserve before a blackout.', 'Gamble: wait for players or spend backup early.'],
-    };
-    const quickCard = pub.level === 2 ? `<div class="cm-l2quick"><b>Round ${pub.settings.l2Round || 'Custom'} · Your quick start</b><ul>${(quick[k] || []).map((line) => `<li>${esc(line)}</li>`).join('')}</ul><small>Safety stars and € ranks are separate. € ranks compare players in the same role.</small></div>` : '';
+    const L = GL.LEVELS[pub.level] || GL.LEVELS[1];
+    const M = L[k];
     const mission = `<div class="cm-mission-top">${meepleOf(k, 'l')}<div><div class="cm-mission-you">You are the</div><b class="cm-mission-name">${esc(roleOf(k).name)}</b></div>${toyArt(k, 'is-sm')}</div>
-      <p class="cm-mission-txt">${esc((pub.level === 2 && GL.LEVEL2_BRIEF[k]) || (GL.COACH[k] || {}).BRIEF || '')}</p>
-      ${quickCard}
-      ${toyChips(k)}
-      ${pub.level === 1 && k === 'GUARDIAN' ? `<div class="cm-l1-switch"><p>${(pub.settings && pub.settings.disableL1Guardian) ? '🚫 Grid Guardian is disabled in Level 1. Pick Household or Producer to play this round!' : '👀 In Level 1, Guardian is an observer (forecast only). Want to play actively right away?'}</p><div class="cm-l1-btns"><button type="button" class="btn small" data-act="role" data-role="HOUSEHOLD">🏠 Switch to Household</button><button type="button" class="btn small" data-act="role" data-role="PRODUCER">⚡ Switch to Producer</button></div></div>` : ''}
-      ${reg ? `<p class="cm-mission-reg cm-reg cm-reg-${reg === 'E' ? 'e' : 'w'}">${svgUse(reg === 'E' ? 'east' : 'west')}${reg === 'E' ? 'You live in the East: sunny countryside.' : 'You live in the West: the busy city.'}</p>` : ''}`;
+      <p class="cm-goal"><span>Goal</span>${esc(M.goal)}</p>
+      <ol class="cm-steps">${M.steps.map((t) => `<li><span>${esc(t)}</span></li>`).join('')}</ol>
+      <p class="cm-goal cm-rival"><span>Against you</span>${esc(GL.RIVALS[pub.level][k])}</p>
+      <p class="cm-pts">${svgUse('star', 'cm-ni')}<span>${esc(M.points)} Every point is worth ${GL.eur(GL.MONEY.perPoint)}.</span></p>`;
     return screen(
       'cm-brief',
-      'brief:' + pub.level,
+      `brief:${pub.level}:${k}`,
       'cm-bg-wood',
       `<article class="cm-card gl-panel cm-level">
         ${ribbon('Level ' + pub.level, 'red')}
-        <h2 class="cm-level-name">${esc(pub.levelName)}</h2>
+        <h2 class="cm-level-name">${esc(L.name)}</h2>
         <p class="cm-level-intro">${esc(L.intro)}</p>
-        <div class="cm-toy" data-lv="${esc(pub.level)}"><span class="cm-toy-ic">${svgUse(L.art, '', '')}</span><div class="cm-toy-body"><span class="cm-toy-tag">New toy</span><b class="cm-toy-name">${esc(L.toy)}</b><span class="cm-toy-d">${esc(L.desc)}</span></div></div>
+        <div class="cm-toy" data-lv="${esc(pub.level)}"><span class="cm-toy-ic">${svgUse('lv' + pub.level, '', '')}</span><div class="cm-toy-body"><span class="cm-toy-tag">New</span><b class="cm-toy-name">${esc(L.toy)}</b><span class="cm-toy-d">${esc(L.toyText)}</span></div></div>
         ${track(pub.level)}
       </article>
       ${art('panel', mission, { cls: 'cm-mission', title: 'Your mission' })}
-      <div class="tut-cta-row"><button type="button" class="tut-open-btn" data-act="tut:open"><span class="tut-open-btn-ic" aria-hidden="true">?</span><span>Interactive ${esc(roleOf(k).name)} guide</span></button></div>
+      ${GL.views.cards.choose(ctx)}
+      ${art('panel', GL.parts.who(pub.level), { cls: 'cm-extra', title: 'Who does what?' })}
+      ${art('panel', GL.parts.when(pub.level), { cls: 'cm-extra', title: 'When in real life?' })}
       ${waiting('Waiting for the host to start the level…')}`
     );
   }
@@ -433,103 +405,62 @@
   }
 
   // ───────────────────────────── 8. RESULTS ─────────────────────────────
-  const RE = {
-    habit: /^Naive habit bill: €(-?\d+)$/,
-    bill: /^Your bill: €(-?\d+)$/,
-    saved: /^Saved (-?\d+)%$/,
-    bat: /^Battery: charged (\d+)x, used (\d+)x \((saved|cost) €(-?\d+) compared with leaving it idle\)$/,
-    idle: /^Battery: left idle$/,
-    fuse: /^Fuse trips: (\d+)/,
-    imp: /^Imports needed: (\d+)$/,
-    standby: /^Idle standby gas: (\d+) brick/,
-    fees: /^Imbalance fees: €(-?\d+)$/,
-    black: /^Blackouts: (\d+)$/,
-    dev: /^Worst frequency deviation: ([\d.]+) Hz$/,
-    spend: /^Reserve \+ bounty spend: €(-?\d+)$/,
-    pipe: /^(?:Pipe|Cable) trips: (\d+)$/,
-    help: /^Live help actions: (\d+)$/,
-    sharedReserve: /^Shared reserve cost: €(\d+)$/,
-    guess: /^You predicted (\w+) - the peak price was in (\w+)/,
-  };
-  const eurChip = (n, kind) => art('coin', '€' + Math.abs(n).toLocaleString('en-US') + (n < 0 ? '' : ''), { kind: kind || 'plain', size: 's' });
-  const brk = (kind) => art('brick', kind, { size: 'xs', decorative: true });
-  const cnt = (n) => `<b class="cm-nv">${n}</b>`;
-  // One server note -> { ic: html, t: text, v: html }. Unknown notes fall back to a plain row, the text is always escaped.
-  function noteRow(note) {
-    const s = String(note == null ? '' : note);
-    let m;
-    const row = (ic, t, v, sub) => ({ ic, t, v: v || '', sub: sub || '' });
-    if ((m = RE.habit.exec(s))) return row(svgUse('coins', 'cm-ni'), 'Your old habit would cost', eurChip(+m[1]));
-    if ((m = RE.bill.exec(s))) return row(svgUse('coins', 'cm-ni'), 'Your bill today', eurChip(+m[1]));
-    if ((m = RE.saved.exec(s))) return row(svgUse('star', 'cm-ni'), 'You saved', `<b class="cm-pct${+m[1] > 0 ? ' is-good' : ''}">${+m[1]}%</b>`);
-    if ((m = RE.bat.exec(s))) {
-      const g = m[3] === 'saved' ? +m[4] : -+m[4];
-      return row(brk('battery'), `Battery: charged ${m[1]}×, used ${m[2]}×`, art('coin', (g > 0 ? '+€' : g < 0 ? '−€' : '€') + Math.abs(g), { kind: coinKind(g), size: 's' }), 'compared with leaving it idle');
-    }
-    if (RE.idle.test(s)) return row(brk('battery'), 'Battery sat idle', '');
-    if ((m = RE.fuse.exec(s))) return row(brk('cracked'), `Fuse tripped ${m[1]}×`, '', 'An overloaded change was cancelled.');
-    if ((m = RE.imp.exec(s))) return row(brk('import'), 'Bricks we had to import', +m[1] === 0 ? '<b class="cm-pct is-good">None</b>' : cnt(m[1]));
-    if ((m = RE.standby.exec(s))) return row(brk('gas'), 'Gas kept warm but unused', cnt(m[1]));
-    if ((m = RE.fees.exec(s))) return row(brk('cracked'), 'Fines for missing bricks', +m[1] > 0 ? art('coin', '−€' + m[1], { kind: 'minus', size: 's' }) : eurChip(0));
-    if ((m = RE.black.exec(s))) return row(svgUse('warn', 'cm-ni'), 'Blackouts', +m[1] === 0 ? '<b class="cm-pct is-good">None</b>' : cnt(m[1]));
-    if ((m = RE.help.exec(s))) return row(svgUse('star', 'cm-ni'), 'Live help actions', cnt(m[1]));
-    if ((m = RE.sharedReserve.exec(s))) return row(svgUse('coins', 'cm-ni'), 'Your share of reserve costs', art('coin', '−€' + m[1], { kind: 'minus', size: 's' }));
-    if ((m = RE.dev.exec(s))) return row(svgUse('star', 'cm-ni'), 'Biggest wobble', `<b class="cm-nv">${esc(m[1])} Hz</b>`);
-    if ((m = RE.spend.exec(s))) return row(svgUse('coins', 'cm-ni'), 'Reserve and bounty spend', +m[1] > 0 ? art('coin', '−€' + m[1], { kind: 'minus', size: 's' }) : eurChip(0));
-    if ((m = RE.pipe.exec(s))) return row(brk('cracked'), 'Cable trips', +m[1] === 0 ? '<b class="cm-pct is-good">None</b>' : cnt(m[1]));
-    if ((m = RE.guess.exec(s))) return row(svgUse('star', 'cm-ni'), `You guessed ${esc(m[1])}`, '', `The peak price was in ${m[2]}`);
-    return row(svgUse('arrow', 'cm-ni'), esc(s), '');
+  const eurCoin = (n) => art('coin', `${n > 0 ? '+' : n < 0 ? '−' : ''}€${Math.abs(n).toLocaleString('en-US')}`, { kind: coinKind(n), size: 's' });
+  const resultRow = (r, i) => `<li class="cm-note${r.tone ? ' is-' + r.tone : ''}" data-key="n${i}"><span class="cm-note-ic" aria-hidden="true">${esc(r.icon)}</span><span class="cm-note-t">${esc(r.text)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span><span class="cm-note-v">${r.eur != null ? eurCoin(r.eur) : r.value ? `<b class="cm-nv">${esc(r.value)}</b>` : ''}</span></li>`;
+
+  /** Other role for the next level? The seat of this level is not touched. Not shown after the last level. */
+  function nextRole(ctx) {
+    const { pub, me } = ctx;
+    if (pub.level >= 4 && !pub.replayLevel) return '';
+    const pick = me.nextRole || me.role;
+    return `<article class="cm-card gl-panel cm-next"><b class="cm-next-t">${pub.replayLevel ? 'Your role when you play again' : `Your role in Level ${pub.level + 1}`}</b>
+      <div class="cm-next-r" role="radiogroup" aria-label="Your next role">${Object.keys(ROLE).map((k) => `<button type="button" role="radio" aria-checked="${pick === k}" class="cm-next-b${pick === k ? ' is-sel' : ''}" data-act="role" data-role="${k}" style="--rc:${rcol(k)}">${meepleOf(k, 's')}<span>${esc(ROLE_SHORT[k])}</span></button>`).join('')}</div></article>`;
   }
 
   function results(ctx) {
     const { pub, me } = ctx;
     const r = pub.results && pub.results[me.id];
-    if (!r) return screen('cm-results', 'res-wait', 'cm-bg-wood', `<article class="cm-card gl-panel cm-pend">${ribbon('Day over', 'teal')}<div class="cm-pend-scene" aria-hidden="true"><span class="cm-pend-stool"></span><span class="cm-pend-pawn">${meepleOf(me.role, 'l')}</span><span class="cm-pend-glass">${svgUse('glass')}</span></div><p class="cm-pend-p">Counting the bricks…</p></article>`);
+    if (!r) return screen('cm-results', 'res-wait', 'cm-bg-wood', `<article class="cm-card gl-panel cm-pend">${ribbon('Level over', 'teal')}<div class="cm-pend-scene" aria-hidden="true"><span class="cm-pend-stool"></span><span class="cm-pend-pawn">${meepleOf(me.role, 'l')}</span><span class="cm-pend-glass">${svgUse('glass')}</span></div><p class="cm-pend-p">Counting the bricks…</p></article>`);
     const stars = clamp(Math.round(r.stars || 0), 0, 3);
-    const net = Math.round(r.net || 0);
-    const total = Math.round(me.total || 0);
-    const peers = Object.entries(pub.results || {}).map(([id, result]) => ({ id, ...result }))
-      .filter((p) => p.role === me.role && (pub.level === 2 || !(pub.actors || []).some((a) => a.id === p.id && a.co)));
-    const mine = peers.find((p) => p.id === me.id);
-    const rank = mine ? (pub.level === 2 ? GL.marketRank(peers, mine) : GL.scoreRank(peers, mine, 'net')) : 0;
     const medals = [0, 1, 2]
       .map((i) => `<span class="cm-medal ${i < stars ? 'is-on' : 'is-off'}" style="--i:${i}" data-medal="${i}">${svgUse(i < stars ? 'medalon' : 'medaloff')}</span>`)
       .join('');
-    const notes = (Array.isArray(r.notes) ? r.notes : [])
-      .slice(0, 8)
-      .map(noteRow)
-      .map((n, i) => `<li class="cm-note" data-key="n${i}"><span class="cm-note-ic">${n.ic}</span><span class="cm-note-t">${n.t}${n.sub ? `<small>${esc(n.sub)}</small>` : ''}</span><span class="cm-note-v">${n.v}</span></li>`)
-      .join('');
-    const lastLevel = pub.level >= 4;
     return screen(
       'cm-results',
       'res:' + pub.level,
       'cm-bg-wood',
       `<article class="cm-card gl-panel cm-res" data-stars="${stars}">
-        ${ribbon('Level ' + pub.level + ' · day over', 'teal')}
-        ${pub.level === 2 && pub.drama ? `<div class="cm-l2quick"><b>What just happened?</b><ul>${pub.drama.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>` : ''}
+        ${ribbon('Level ' + pub.level + ' · your result', 'teal')}
         <div class="cm-medals" role="img" aria-label="${stars} of 3 stars">${medals}</div>
-        <p class="cm-star-line"><b>${stars}</b> of 3 ${pub.level === 2 ? 'safety and participation stars' : 'stars'}</p>
-        ${r.headline ? `<h2 class="cm-res-h">${esc(r.headline)}</h2>` : ''}
-        ${notes ? `<ul class="cm-notes">${notes}</ul>` : ''}
-        <div class="cm-coins">
-          <div class="cm-coinbox"><span class="cm-coin-lab">This level</span><span class="cm-countup" data-countup="${net}">${coin(net, 'l')}</span></div>
-          <div class="cm-coinbox"><span class="cm-coin-lab">Running total</span><span>${coin(total, 'l')}</span><span class="cm-starsum">${svgUse('star', 'cm-ni')}<b>${Math.round(me.stars || 0)}</b> ${Math.round(me.stars || 0) === 1 ? 'star' : 'stars'} so far</span></div>
-        </div>
-        ${mine ? `<div class="cm-rank"><span class="cm-rank-n${rank === 1 ? ' is-first' : ''}">${rank}</span><div><b>${peers.length === 1 ? `You are the only ${esc(roleOf(me.role).name)}` : `${ordinal(rank)} of ${peers.length}`}</b><span>${peers.length === 1 ? 'Nobody to race this time' : `among the ${esc(ROLE_PLURAL[me.role] || 'players')}`}</span></div>${meepleOf(me.role, 'm')}</div>` : ''}
+        <p class="cm-star-line"><b class="cm-pts-up" data-countup="${r.points}">${r.points}</b> points · ${esc(r.score)}</p>
+        <h2 class="cm-res-h">${esc(r.headline)}</h2>
+        <ul class="cm-notes">${r.rows.map(resultRow).join('')}</ul>
+        <p class="cm-tip">${svgUse('spark', 'cm-tip-ic')}<span>${esc(r.tip)}</span></p>
+        <p class="cm-how">${esc(r.how)}.</p>
       </article>
-      ${waiting(lastLevel ? 'Waiting for the host to show the podium…' : 'Waiting for the host to continue…')}`
+      ${GL.views.cards.money(ctx)}
+      ${nextRole(ctx)}
+      ${waiting(pub.level >= 4 ? 'Waiting for the host to show the podium…' : 'Look at the big screen: how does this work in real life?')}`
     );
   }
 
   // ───────────────────────────── 9. FINAL (podium) ─────────────────────────────
   function standing(pub, me) {
-    const all = players(pub).slice().sort((a, b) => b.stars - a.stars || b.total - a.total);
-    const m = all.find((p) => p.id === me.id) || { id: me.id, stars: me.stars || 0, total: me.total || 0, role: me.role, name: me.name };
-    const rank = GL.scoreRank(all, m, 'total');
-    return { all, mine: m, rank };
+    const all = players(pub).slice().sort((a, b) => b.bank - a.bank || b.stars - a.stars);
+    const mine = all.find((p) => p.id === me.id) || { id: me.id, stars: me.stars || 0, bank: me.bank || 0, role: me.role, name: me.name };
+    return { all, mine, rank: GL.rankOf(all, me.id) || all.length };
   }
   const PLACE = ['first', 'second', 'third'];
+
+  /** What you did in every level: role, secret card, stars and money. */
+  function journey(me) {
+    const done = [1, 2, 3, 4].filter((l) => me.scores && me.scores[l]);
+    if (!done.length) return '';
+    return `<article class="cm-card gl-panel cm-board"><h2 class="cm-board-h">Your game</h2><ul class="cm-rows">${done.map((l) => {
+      const x = me.scores[l];
+      return `<li class="cm-row"><b class="cm-rk">${l}</b>${art('meeple', rcol(x.role), { size: 's', label: roleOf(x.role).name })}<span class="cm-row-nm is-wrap">${esc(GL.LEVELS[l].name)} ${x.card ? `<span title="${esc(GL.CARDS[x.card.id].name)}">${GL.CARDS[x.card.id].icon}</span>` : ''}</span><span class="cm-row-st">${svgUse('star', 'cm-ni')}<b>${x.stars}</b></span><b class="cm-row-pt ${x.bank.eur < 0 ? 't-bad' : ''}">${signed(x.bank.eur)}</b></li>`;
+    }).join('')}</ul></article>`;
+  }
 
   function podiumStep(p, i, meId, rank) {
     const place = PLACE[i];
@@ -537,7 +468,7 @@
     const you = p.id === meId;
     return `<div class="cm-pod-col is-${place}${you ? ' is-me' : ''}" data-key="pod-${esc(p.id)}">
       <div class="cm-pod-top">${i === 0 ? svgUse('crown', 'cm-pod-crown') : ''}${art('meeple', rcol(p.role), { size: 'l', shadow: true })}${you ? '<span class="cm-you">You</span>' : ''}</div>
-      <div class="cm-pod-step"><b class="cm-pod-n">${rank}</b><span class="cm-pod-nm" title="${esc(p.name)}">${esc(p.name)}</span><span class="cm-pod-st">${svgUse('star', 'cm-ni')}<b>${Number(p.stars) || 0}</b></span><span class="cm-pod-co">${coin(p.total, 's')}</span></div>
+      <div class="cm-pod-step"><b class="cm-pod-n">${rank}</b><span class="cm-pod-nm" title="${esc(p.name)}">${esc(p.name)}</span><span class="cm-pod-pt"><b>${GL.eur(p.bank)}</b></span><span class="cm-pod-st">${svgUse('star', 'cm-ni')}<b>${Number(p.stars) || 0}</b></span></div>
     </div>`;
   }
 
@@ -548,7 +479,7 @@
     const idx = [1, 0, 2];
     const board = all
       .slice(0, 6)
-      .map((p) => { const place = GL.scoreRank(all, p, 'total'); return `<li class="cm-row${p.id === me.id ? ' is-me' : ''}" data-key="b-${esc(p.id)}"${p.id === me.id ? ' aria-current="true"' : ''}><b class="cm-rk r${place}">${place}</b>${art('meeple', rcol(p.role), { size: 's' })}<span class="cm-row-nm" title="${esc(p.name)}">${esc(p.name)}${p.id === me.id ? ' <i class="cm-you">You</i>' : ''}</span><span class="cm-row-st">${svgUse('star', 'cm-ni')}<b>${Number(p.stars) || 0}</b></span><span class="cm-row-co">${coin(p.total, 's')}</span></li>`; })
+      .map((p) => { const place = GL.rankOf(all, p.id); return `<li class="cm-row${p.id === me.id ? ' is-me' : ''}" data-key="b-${esc(p.id)}"${p.id === me.id ? ' aria-current="true"' : ''}><b class="cm-rk r${place}">${place}</b>${art('meeple', rcol(p.role), { size: 's' })}<span class="cm-row-nm" title="${esc(p.name)}">${esc(p.name)}${p.id === me.id ? ' <i class="cm-you">You</i>' : ''}</span><span class="cm-row-st">${svgUse('star', 'cm-ni')}<b>${Number(p.stars) || 0}</b></span><b class="cm-row-pt">${GL.eur(p.bank)}</b></li>`; })
       .join('');
     const onPodium = rank <= 3;
     return screen(
@@ -557,15 +488,16 @@
       'cm-bg-wood',
       `<article class="cm-card gl-panel cm-fin">
         ${ribbon('Game over', 'red')}
-        <div class="cm-pod" role="group" aria-label="First three players, with shared ranks for ties">${top.map((p, j) => podiumStep(p, idx[j], me.id, p ? GL.scoreRank(all, p, 'total') : idx[j] + 1)).join('')}</div>
+        <div class="cm-pod" role="group" aria-label="First three players, with shared ranks for ties">${top.map((p, j) => podiumStep(p, idx[j], me.id, p ? GL.rankOf(all, p.id) : idx[j] + 1)).join('')}</div>
       </article>
       <article class="cm-card gl-panel cm-me ${onPodium ? 'is-podium' : ''}">
         <div class="cm-me-rank"><span class="cm-me-n">${rank}</span><small>${esc(ordinal(rank).replace(/^\d+/, ''))}</small></div>
-        <div class="cm-me-body"><b>${onPodium ? 'Top-three rank!' : 'Great game!'}</b><span>You finished ${ordinal(rank)} of ${Math.max(1, all.length)} ${all.length === 1 ? 'player' : 'players'}.</span>
-          <span class="cm-me-st">${svgUse('star', 'cm-ni')}<b>${Number(mine.stars) || 0}</b> ${Number(mine.stars) === 1 ? 'star' : 'stars'} ${coin(mine.total, 'm')}</span></div>
+        <div class="cm-me-body"><b>${onPodium ? 'On the podium!' : 'Great game!'}</b><span>You finished ${ordinal(rank)} of ${Math.max(1, all.length)} ${all.length === 1 ? 'player' : 'players'}.</span>
+          <span class="cm-me-st"><b>${GL.eur(mine.bank)}</b> and ${svgUse('star', 'cm-ni')}<b>${Number(mine.stars) || 0}</b> of 12 stars</span></div>
         ${meepleOf(me.role, 'l')}
       </article>
-      <article class="cm-card gl-panel cm-board"><h2 class="cm-board-h">Top ${Math.min(6, all.length)}</h2><ol class="cm-rows">${board}</ol></article>`
+      <article class="cm-card gl-panel cm-board"><h2 class="cm-board-h">Top ${Math.min(6, all.length)}</h2><ol class="cm-rows">${board}</ol></article>
+      ${journey(me)}`
     );
   }
 
@@ -576,9 +508,9 @@
         GL.sfx.toggle();
       } catch (e) { /* no audio: the icon still flips below */ }
     },
-    // lobby cards keep data-act="role" (the harness relies on it); registering the act here only skips the no-op "same role again"
+    // a tap on the role that is already chosen sends nothing
     role(d, ctx) {
-      if (!d.role || (ctx.me && ctx.me.role === d.role)) return false;
+      if (!d.role || (ctx.me && (ctx.me.nextRole || ctx.me.role) === d.role)) return false;
       ctx.send({ t: 'role', role: d.role });
       return false;
     },
@@ -623,7 +555,7 @@
 
   // ───────────────────────────── post-render: counting coins + one-shot results/final flourishes ─────────────────────────────
   const rafs = new WeakMap();
-  function countTo(el, from, to, ms) {
+  function countTo(el, from, to, ms, show = sgn) {
     try {
       const b = el.querySelector('.gl-coin > b') || el;
       const prev = rafs.get(b);
@@ -633,11 +565,11 @@
         const p = clamp((t - t0) / ms, 0, 1);
         const e = 1 - Math.pow(1 - p, 3);
         const v = Math.round(from + (to - from) * e);
-        if (b.isConnected) b.textContent = sgn(v);
+        if (b.isConnected) b.textContent = show(v);
         if (p < 1 && b.isConnected) rafs.set(b, requestAnimationFrame(step));
-        else if (b.isConnected) b.textContent = sgn(to);
+        else if (b.isConnected) b.textContent = show(to);
       };
-      b.textContent = sgn(from);
+      b.textContent = show(from);
       rafs.set(b, requestAnimationFrame(step));
     } catch (e) { /* cosmetic */ }
   }
@@ -650,7 +582,7 @@
     if (net) {
       const v = Number(net.getAttribute('data-v'));
       if (ui.walletNet != null && ui.walletNet !== v && !reduced()) {
-        countTo(net, ui.walletNet, v, 650);
+        countTo(net, ui.walletNet, v, 650, GL.eur);
         try {
           net.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' });
         } catch (e) { /* no WAAPI */ }
@@ -658,15 +590,15 @@
       ui.walletNet = v;
     } else ui.walletNet = null;
 
-    // results: count the level coin up once, ding + sparks once per level
-    const cu = root.querySelector('.cm-countup');
+    // results: count the points up once, ding + sparks once per level
+    const cu = root.querySelector('.cm-pts-up');
     if (cu && !counted.has(cu)) {
       counted.add(cu);
-      if (!reduced()) countTo(cu, 0, Number(cu.getAttribute('data-countup')) || 0, 900);
+      if (!reduced()) countTo(cu, 0, Number(cu.getAttribute('data-countup')) || 0, 900, String);
     }
     const res = root.querySelector('.cm-res');
     if (res && ctx.pub && ctx.pub.phase === 'RESULTS') {
-      const key = 'res:' + ctx.pub.level;
+      const key = `res:${ctx.pub.level}:${ctx.pub.phaseStarted}`;
       if (ui.celebrated !== key) {
         ui.celebrated = key;
         const stars = Number(res.getAttribute('data-stars')) || 0;
@@ -711,95 +643,15 @@
     });
   }
 
-  // ───────────────────────────── legacy renderers (fallback only) ─────────────────────────────
-  function legacyJoin(ctx) {
-    const { S } = ctx;
-    const saved = ctx.store.get('gl.name') || GL.params.get('name') || '';
-    return `<div class="ph-main"><div class="card join-card col">
-      <h1>⚡ GridLock Live</h1>
-      <p class="mute">Join the electricity market game. Enter the 4-letter code from the big screen.</p>
-      ${S.error ? `<div class="badc" role="alert"><b>${esc(S.error)}</b></div>` : ''}
-      <label class="mute" for="code">Room code</label>
-      <input id="code" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(S.code)}" placeholder="ABCD">
-      <label class="mute" for="name">Your name</label>
-      <input id="name" maxlength="16" autocomplete="off" value="${esc(saved)}" placeholder="e.g. Sanne">
-      <button class="btn primary big" data-act="join">Join game →</button>
-    </div></div>`;
-  }
-  function legacyHeader(ctx) {
-    const { pub, me } = ctx;
-    const r = ROLE[me.role];
-    const secs = GL.secsLeft(pub);
-    return `<div class="ph-top">
-      <div style="font-size:1.8rem">${r.icon}</div>
-      <div><div class="who">${esc(me.name)}</div><div class="mute" style="font-size:.8rem">${r.name}${me.region ? ' · ' + (me.region === 'E' ? 'East' : 'West') : ''}</div></div>
-      <div class="wallet"><div class="mute" style="font-size:.7rem">${pub.level ? 'Level ' + pub.level + ' · ' + esc(GL.PHASE[pub.phase]) : esc(GL.PHASE[pub.phase])}</div>
-      <b class="${(me.net || 0) < 0 ? 'p-high' : 'p-low'}">${pub.level ? signed(me.net || 0) : ''}</b>
-      <div id="tmr" class="timer ${secs != null && secs <= 5 ? 'low' : ''}" style="font-size:1rem">${secs != null ? GL.clock(secs) : ''}</div></div>
-    </div>`;
-  }
-  function legacyCoach(ctx) {
-    const { S, pub, me } = ctx;
-    const key = pub.phase + ':' + pub.level;
-    if (S.coachOff === key) return '';
-    const txt = (GL.COACH[me.role] || {})[pub.phase];
-    if (!txt) return '';
-    return `<div class="coach" role="note"><span class="bubble-icon">💡</span><div>${esc(txt)}</div><button data-act="coachoff" aria-label="Hide tip">✕</button></div>`;
-  }
-  function legacyLobby(ctx) {
-    const { pub, me } = ctx;
-    return `<div class="card col"><h2>You're in, ${esc(me.name)}! 🎉</h2><p class="mute">Pick your role. The host may re-balance the team.</p>
-      <div class="role-pick">${Object.entries(ROLE).map(([k, r]) => `<button class="btn ${me.role === k ? 'sel' : ''}" data-act="role" data-role="${k}"><span style="font-size:1.8rem">${r.icon}</span><span><b>${r.name}</b></span></button>`).join('')}</div>
-      <div class="center mute">${pub.players.length} player(s) connected · waiting for the host to start</div></div>`;
-  }
-  function legacyBrief(ctx) {
-    const { pub, me } = ctx;
-    return `<div class="card col center"><div class="mute">LEVEL ${pub.level}</div><h1>${esc(pub.levelName)}</h1></div>
-      <div class="card col"><b>${ROLE[me.role].icon} You are the ${ROLE[me.role].name}</b><div>${esc(GL.COACH[me.role].BRIEF)}</div></div>
-      <div class="center mute">Waiting for the host to start the level…</div>`;
-  }
-  function legacyPending(ctx) {
-    return `<div class="card col center"><h2>👋 You're in!</h2><p>The game is already running. You'll join as <b>${ROLE[ctx.me.role].name}</b> at the start of the next level.</p><p class="mute">Watch the big screen meanwhile.</p></div>`;
-  }
-  function legacyResults(ctx) {
-    const { pub, me } = ctx;
-    const r = pub.results && pub.results[me.id];
-    if (!r) return '<div class="card center">Waiting for results…</div>';
-    const peers = pub.players.filter((p) => p.role === me.role).sort((a, b) => b.total - a.total);
-    const rank = peers.findIndex((p) => p.id === me.id) + 1;
-    return `<div class="card col center"><div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= r.stars ? '' : 'off'}">⭐</span>`).join('')}</div>
-      <h2>${esc(r.headline)}</h2>${r.notes.map((n) => `<div class="mute">${esc(n)}</div>`).join('')}
-      <div>This level <b class="${r.net < 0 ? 'p-high' : 'p-low'}">${signed(r.net)}</b></div>
-      <div>Running total <b>${signed(me.total)}</b> · ⭐ ${me.stars}</div>
-      <div class="pill">${ROLE[me.role].icon} Rank ${rank}/${peers.length} among ${ROLE[me.role].name}s</div></div>
-      <div class="center mute">Waiting for the host to continue…</div>`;
-  }
-  function legacyFinal(ctx) {
-    const { pub, me } = ctx;
-    const all = pub.players.slice().sort((a, b) => b.stars - a.stars || b.total - a.total);
-    const rank = all.findIndex((p) => p.id === me.id) + 1;
-    return `<div class="card col center"><h1>🏁 Game over</h1><div class="stars">⭐ ${me.stars}</div><div>Total <b>${signed(me.total)}</b></div><div class="pill">Overall rank ${rank}/${all.length}</div></div>
-      <div class="card col">${all.slice(0, 6).map((p, i) => `<div class="row"><b>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'}</b><span>${ROLE[p.role].icon} ${esc(p.name)}</span><div class="grow"></div><span>⭐ ${p.stars}</span></div>`).join('')}</div>`;
-  }
-  const safe = (name, fn, legacy) =>
-    function (ctx) {
-      try {
-        return fn(ctx);
-      } catch (err) {
-        console.error('[common.' + name + ']', err);
-        return legacy ? legacy(ctx) : '';
-      }
-    };
+  // helpers for the other views
+  /** Draw this phone again at time `at` (server clock), once: for buttons that open by themselves. */
+  let laterAt = 0;
+  const later = (ctx, at) => {
+    if (at === laterAt) return;
+    laterAt = at;
+    setTimeout(ctx.rerender, Math.max(0, at - GL.now()) + 30);
+  };
 
-  GL.views.common = Object.assign(GL.views.common || {}, {
-    join: safe('join', join, legacyJoin),
-    lobby: safe('lobby', lobby, legacyLobby),
-    brief: safe('brief', brief, legacyBrief),
-    pending: safe('pending', pending, legacyPending),
-    results: safe('results', results, legacyResults),
-    final: safe('final', final, legacyFinal),
-    header: safe('header', header, legacyHeader),
-    coach: safe('coach', coach, legacyCoach),
-    paused: safe('paused', paused, () => '<div class="card center warnc"><b>⏸ Paused by host</b></div>'),
-  });
+  GL.kit = { screen, ribbon, svgUse, waiting, later, coin, eurCoin, toyArt, meepleOf, ordinal, track };
+  GL.views.common = Object.assign(GL.views.common || {}, { join, lobby, brief, pending, results, final, header, coach, paused });
 })();

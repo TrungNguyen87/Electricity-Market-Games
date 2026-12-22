@@ -1,13 +1,17 @@
-// Pieces that the phones AND the host screen draw: the 50 Hz dial, the tray with missing bricks, the East-West cable, the four parts of
-// the day, timer bars, and the "who does what" strip. Styles: css/parts.css (all .pt-*). Every function returns an HTML string.
+// Pieces that the phones AND the host screen draw: the 50 Hz dial, the tray with missing bricks, the help ladder, the East-West cable, the
+// four parts of the day, timer bars, "who does what" and "when does this happen". Styles: css/parts.css (all .pt-*). Every function
+// returns an HTML string.
 //
-//   GL.parts.hzDial(day, size)            brass frequency dial for Level 2 (day = pub.day)
-//   GL.parts.tray(day, size)              one brick per missing (or spare) brick; repaired and helped bricks are filled in
-//   GL.parts.cable(day, size)             the cable between East and West with what is on it
-//   GL.parts.days(fn, cls)                four sky tiles; fn(s) -> { cls, top, bottom }
-//   GL.parts.bar(from, to, label)         a bar that runs empty; to = null means "no clock, the host decides"
+//   GL.parts.hzDial(day, size)            Level 2: brass frequency dial (day = pub.day)
+//   GL.parts.tray(day, size, max)         Level 2: one place per brick that is missing (or too many); solved bricks are filled in
+//   GL.parts.ladder(day, { mine, alone, cls })   Level 2: the four prices, how many homes have each price tag and how many of them joined
+//   GL.parts.cable(day, { cls })          Level 4: the cable between East and West with what is on it
+//   GL.parts.days(fn, cls)                four sky tiles; fn(s) -> { cls, top, bottom, badge, act, disabled, aria }
+//   GL.parts.steps(labels, index, cls)    the steps of a round, with the current one lit
+//   GL.parts.bar(from, to, label, mark)   a bar that runs empty; to = null means "no clock, the host decides"; mark = a moment to point out
 //   GL.parts.who(level, cls)              responsible / can help / pays
-//   GL.parts.weather(pub)                 day and weather of Level 1
+//   GL.parts.when(level, cls)             the four problems in the order of a real day, with this one lit
+//   GL.parts.weather(pub, extra)          day and weather of Level 1
 (function () {
   const GL = window.GL;
   const { esc, SLOTS } = GL;
@@ -54,17 +58,19 @@
 
   // ───────────── the four parts of the day ─────────────
   function days(fn, cls = '') {
-    return `<div class="pt-days ${cls}" role="list">${[0, 1, 2, 3].map((s) => {
+    return `<div class="pt-days ${cls}" role="group" aria-label="Parts of the day">${[0, 1, 2, 3].map((s) => {
       const d = fn(s) || {};
       const tag = d.act ? 'button' : 'div';
-      return `<${tag}${d.act ? ` type="button" data-act="${d.act}" data-slot="${s}"${d.disabled ? ' disabled' : ''}` : ''} class="pt-day sk-${s} ${d.cls || ''}" role="listitem" data-key="d${s}"${d.aria ? ` aria-label="${esc(d.aria)}"` : ''}>${skyArt(s)}<b class="pt-day-n">${SLOTS[s]}</b>${d.top ? `<span class="pt-day-t">${d.top}</span>` : ''}${d.bottom ? `<span class="pt-day-b">${d.bottom}</span>` : ''}${d.badge ? `<i class="pt-day-x">${d.badge}</i>` : ''}</${tag}>`;
+      return `<${tag}${d.act ? ` type="button" data-act="${d.act}" data-slot="${s}"${d.disabled ? ' disabled' : ''}` : ''} class="pt-day sk-${s} ${d.cls || ''}" data-key="d${s}"${d.aria ? ` aria-label="${esc(d.aria)}"` : ''}>${skyArt(s)}<b class="pt-day-n">${SLOTS[s]}</b>${d.top ? `<span class="pt-day-t">${d.top}</span>` : ''}${d.bottom ? `<span class="pt-day-b">${d.bottom}</span>` : ''}${d.badge ? `<i class="pt-day-x">${d.badge}</i>` : ''}</${tag}>`;
     }).join('')}</div>`;
   }
 
+  const steps = (labels, at, cls = '') => `<ol class="pt-steps ${cls}">${labels.map((x, i) => `<li class="${i < at ? 'is-done' : i === at ? 'is-now' : ''}"${i === at ? ' aria-current="step"' : ''}><i>${i < at ? '✓' : i + 1}</i>${esc(x)}</li>`).join('')}</ol>`;
+
   // ───────────── timer bars: updated by one interval, so the HTML does not change while a clock runs ─────────────
-  function bar(from, to, label = '') {
+  function bar(from, to, label = '', mark = null) {
     if (!to) return `<div class="pt-bar is-free"><i></i><span>${esc(label || 'No clock: the host decides when to go on')}</span></div>`;
-    return `<div class="pt-bar" data-from="${Math.round(from)}" data-to="${Math.round(to)}"><i></i><span>${esc(label)}<b></b></span></div>`;
+    return `<div class="pt-bar" data-from="${Math.round(from)}" data-to="${Math.round(to)}"><i></i>${mark ? `<u style="left:${(((to - mark) / (to - from)) * 100).toFixed(1)}%" aria-hidden="true"></u>` : ''}<span>${esc(label)}<b></b></span></div>`;
   }
   function tickBars() {
     const S = GL.player ? GL.player.S : GL.hostState;
@@ -86,11 +92,13 @@
     });
   }
   setInterval(tickBars, 200);
+  GL.onRender(tickBars); // a new drawing has empty clocks: fill them in before anybody sees it
+  GL.onHostRender(tickBars);
 
-  // ───────────── Level 2: the dial and the tray ─────────────
+  // ───────────── Level 2: the dial, the tray and the ladder ─────────────
   const hzText = (hz) => `${hz.toFixed(2)} Hz`;
   function hzDial(day, size) {
-    const word = day.dark ? 'Lights out' : day.net === 0 ? 'In balance' : day.net < 0 ? `${bricks(-day.net)} too few` : `${bricks(day.net)} too many`;
+    const word = day.dark ? 'Lights out' : !day.gap ? 'In balance' : day.dir < 0 ? `${bricks(day.gap)} too few` : `${bricks(day.gap)} too many`;
     return A.dial({
       min: 49.5, max: 50.5, value: day.hz, face: 'parch', size, label: '', valueText: hzText(day.hz), sublabel: word, cls: 'pt-hz',
       zones: [{ from: 49.5, to: 49.7, cls: 'bad' }, { from: 49.7, to: 49.95, cls: 'warn' }, { from: 49.95, to: 50.05, cls: 'ok' }, { from: 50.05, to: 50.3, cls: 'warn' }, { from: 50.3, to: 50.5, cls: 'bad' }],
@@ -98,23 +106,33 @@
     });
   }
 
-  /** What is missing at the start, one place per brick. Repairs first, then the helpers in the order in which they joined. */
-  function tray(day, size = 's', max = 14) {
-    const total = Math.abs(day.startNet);
-    if (!total) return '<p class="pt-tray-none">✓ Nothing is missing</p>';
-    const repaired = day.producers.reduce((n, p) => n + (day.dir < 0 ? p.gas - p.helped : p.off), 0);
+  /** What was wrong at the start, one place per brick. First what the producers solved, then the helpers in the order in which they joined. */
+  function tray(day, size = 's', max = 40) {
+    if (!day.need) return '<p class="pt-tray-none">✓ Nothing is missing</p>';
+    const short = day.dir < 0;
     const fill = [];
-    for (let i = 0; i < repaired; i++) fill.push({ kind: day.dir < 0 ? 'gas' : 'ghost', who: 'Repaired by a producer' });
-    for (const h of day.helps) fill.push({ kind: h.kind === 'battery' ? 'battery' : h.kind === 'car' ? 'battery' : 'gas', who: h.name, car: h.kind === 'car' });
+    for (let i = 0; i < Math.min(day.need, day.started || 0); i++) fill.push({ kind: 'gas', by: 'p', who: short ? 'Started by a producer' : 'Switched off by a producer' });
+    for (const h of day.helps) fill.push({ kind: 'battery', by: 'h', who: h.name });
+    for (let i = 0; i < day.emergency; i++) fill.push({ kind: 'import', by: 'e', who: short ? 'Emergency power' : 'Switched off by force' });
     const places = [];
-    for (let i = 0; i < Math.min(total, max); i++) {
+    for (let i = 0; i < Math.min(day.need, max); i++) {
       const f = fill[i];
-      places.push(f ? `<span class="pt-place is-full" data-key="f${i}" title="${esc(f.who)}">${f.car ? '<i class="pt-car" aria-hidden="true">🚗</i>' : A.brick(day.dir > 0 ? 'ghost' : f.kind, { size, decorative: true })}<em>✓</em></span>`
-        : `<span class="pt-place is-open" data-key="o${i}">${A.brick(day.dir < 0 ? 'cracked' : 'solar', { size, decorative: true, glow: day.dir > 0 })}</span>`);
+      places.push(f ? `<span class="pt-place is-full by-${f.by}" data-key="f${i}" title="${esc(f.who)}">${A.brick(short ? f.kind : 'ghost', { size, decorative: true })}<em aria-hidden="true">${f.by === 'p' ? '⚡' : f.by === 'h' ? '🏠' : '🚨'}</em></span>`
+        : `<span class="pt-place is-open" data-key="o${i}">${A.brick(short ? 'cracked' : 'solar', { size, decorative: true, glow: !short, cls: 'calm' })}</span>`);
     }
-    const more = total > max ? `<span class="pt-more">+${total - max}</span>` : '';
-    const done = Math.min(total, fill.length);
-    return `<div class="pt-tray ${day.dir < 0 ? 'is-short' : 'is-long'}" role="img" aria-label="${done} of ${total} bricks solved">${places.join('')}${more}</div>`;
+    const done = Math.min(day.need, fill.length);
+    return `<div class="pt-tray ${short ? 'is-short' : 'is-long'}" role="img" aria-label="${done} of ${day.need} bricks solved">${places.join('')}${day.need > max ? `<span class="pt-more">+${day.need - max}</span>` : ''}</div>`;
+  }
+
+  /** The help ladder as a staircase. `mine` = the price tag of this home; `alone` = in step 1, mark where the price ends when nobody starts gas. */
+  function ladder(day, o = {}) {
+    if (!day.ladder.length) return '';
+    const asking = day.stage !== 'own';
+    return `<ol class="pt-ladder ${day.dir < 0 ? 'is-short' : 'is-long'} ${o.cls || ''}" aria-label="What helpers want for one brick">${day.ladder.map((x, i) => {
+      const state = !asking ? (o.alone && day.alone === x.price ? 'is-alone' : '') : x.price === day.price ? 'is-now' : x.price < day.price ? 'is-past' : 'is-next';
+      const pips = Array.from({ length: Math.min(x.homes, 8) }, (_, k) => `<i class="${k < x.joined ? 'on' : ''}"></i>`).join('');
+      return `<li class="${state}${o.mine === x.price ? ' is-mine' : ''}" style="--n:${i}" data-key="l${i}"><b>€${x.price}</b><span class="pt-pips" aria-hidden="true">${pips}</span><small>${x.homes} ${x.homes === 1 ? 'home' : 'homes'}${asking && x.joined ? `<span class="gl-sr">, ${x.joined} joined</span>` : ''}</small>${o.mine === x.price ? '<em>your tag</em>' : ''}</li>`;
+    }).join('')}</ol>`;
   }
 
   // ───────────── Level 4: the cable ─────────────
@@ -141,10 +159,15 @@
     return `<ul class="pt-who ${cls}" aria-label="Who does what">${rows.map((r) => `<li class="k-${r.k}"><i aria-hidden="true">${r.icon}</i><span><b>${esc(r.label)}</b><small>${esc(r.text)}</small></span></li>`).join('')}</ul>`;
   }
 
+  /** The order of a real day. The levels are played in another order, so every level shows where it belongs. */
+  function when(level, cls = '') {
+    return `<ol class="pt-when ${cls}" aria-label="When does this happen in real life?">${GL.WHEN.map((x) => `<li class="${x.level === level ? 'is-now' : ''}"${x.level === level ? ' aria-current="step"' : ''}><i aria-hidden="true">${x.icon}</i><b>${esc(x.when)}</b><small>${esc(x.what)}</small><em>Level ${x.level}</em></li>`).join('')}</ol>`;
+  }
+
   function weather(pub, extra = '') {
     if (!pub.weather) return '';
     return `<div class="pt-weather"><b>Day ${pub.dayNo + 1} of 2</b><span>${pub.weather.icon} ${esc(pub.weather.name)}</span>${extra}</div>`;
   }
 
-  GL.parts = { days, bar, tickBars, hzDial, tray, cable, who, weather, skyArt, bricks, sym };
+  GL.parts = { days, steps, bar, tickBars, hzDial, tray, ladder, cable, who, when, weather, skyArt, bricks, sym };
 })();

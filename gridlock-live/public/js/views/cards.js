@@ -1,0 +1,253 @@
+// The secret cards on the phone (rules: server/cards.js, texts: GL.CARDS, GL.TRICKS and GL.RIVALS in js/content.js, styles: css/cards.css, all .cd-*).
+//
+//   GL.views.cards.choose(ctx)   the three cards, on the briefing (Level 1: on the bill of day 1)
+//   GL.views.cards.bar(ctx)      the bar at the bottom during play. It opens the sheet where you use your card
+//   GL.views.cards.hunt(ctx)     phase HUNT: point at somebody; the Guardian inspects
+//   GL.views.cards.money(ctx)    the result page: what happened to your bank
+//
+// The bar and the sheet look the same for everybody, whatever card they have: a neighbour must not be able to see it. That is why playing
+// fair also has a button.
+(function () {
+  const GL = window.GL;
+  const { esc, signed } = GL;
+  const K = GL.kit;
+  const panel = (inner, o) => GL.art.panel(inner, o);
+  const sum = (l) => l.reduce((a, b) => a + b, 0);
+  const euro = (n) => (n ? signed(n) : '€0');
+  const tricks = (n) => `${n} dirty ${n === 1 ? 'trick' : 'tricks'}`;
+  const isGuard = (ctx) => ctx.me.role === 'GUARDIAN';
+  const trickOf = (ctx) => (isGuard(ctx) ? GL.TRICKS.GUARDIAN : GL.TRICKS[ctx.pub.level][ctx.me.role]);
+  const face = (id, cls) => `<span class="cd-face is-${id} ${cls || ''}" aria-hidden="true">${GL.CARDS[id].icon}</span>`;
+  const nameOf = (pub, id) => (pub.cards.hunt.suspects.find((s) => s.id === id) || {}).name || '';
+
+  /** One place per trick that the grid can take, and what was played in the last round. */
+  function meter(count, limit) {
+    const n = Math.max(count, limit);
+    return `<span class="cd-meter${count > limit ? ' is-over' : ''}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < count ? 'is-on' : ''}${i >= limit ? ' is-over' : ''}"></i>`).join('')}</span>`;
+  }
+
+  // ───────────── choosing ─────────────
+  function option(ctx, id) {
+    const { me, pub } = ctx;
+    const E = pub.cards.eur;
+    const c = GL.CARDS[id];
+    const t = trickOf(ctx);
+    const sel = me.cards.chosen && me.cards.card === id;
+    const more = isGuard(ctx) && c.guard ? c.guard(E) : c.plus(E);
+    return `<button type="button" role="radio" aria-checked="${sel}" class="cd-opt is-${id}${sel ? ' is-sel' : ''}" data-act="card:pick" data-card="${id}" data-key="cd-${id}">
+      ${face(id)}<span class="cd-opt-t"><b>${c.name}${id === 'dirty' ? `: <em>${esc(t.name)}</em>` : ''}</b><span>${esc(c.text(E, t))} ${esc(more)}</span></span>
+      <span class="cd-tick" aria-hidden="true">${sel ? K.svgUse('check') : ''}</span></button>`;
+  }
+  const swap = (m) => `<div class="cd-swap" role="radiogroup" aria-label="Take another card">${['fair', 'dirty', 'generator'].map((id) => `<button type="button" role="radio" aria-checked="${m.card === id}" class="${m.card === id ? 'is-sel' : ''}" data-act="card:pick" data-card="${id}"><i aria-hidden="true">${GL.CARDS[id].icon}</i>${GL.CARDS[id].name}</button>`).join('')}</div>`;
+  const options = (ctx) => `<div class="cd-opts" role="radiogroup" aria-label="Your secret card">${['fair', 'dirty', 'generator'].map((id) => option(ctx, id)).join('')}</div>`;
+  const danger = (pub) => `<p class="cd-danger"><i aria-hidden="true">⚠️</i><span>The grid can take <b>${tricks(pub.cards.limit)}</b> per round. One more, and the lights go out: everybody loses €${pub.cards.eur.loss}, and no trick pays.</span></p>`;
+
+  function choose(ctx) {
+    const { pub, me } = ctx;
+    if (!me.cards || !me.cards.open) return '';
+    const until = pub.level === 1 ? 'until the market closes tomorrow' : 'until the first round is over';
+    return panel(`<p class="cd-lead">How do you want to earn money${pub.level === 1 ? ' tomorrow' : ' in this level'}? Nobody can see your choice.</p>
+      ${options(ctx)}${danger(pub)}
+      <p class="cd-foot">${me.cards.chosen ? `✓ Chosen. You can change it ${until}.` : 'No choice? Then you play fair.'}</p>`, { cls: 'cd-choose', title: 'Your secret card' });
+  }
+
+  // ───────────── the bar and the sheet ─────────────
+  const lastRound = (pub) => pub.cards.rounds.filter((r) => r.round > 0).pop();
+  const roundKey = (pub) => `${pub.level}:${pub.cards.round}`;
+
+  function status(pub) {
+    const last = lastRound(pub);
+    if (!last) return `Limit: ${tricks(pub.cards.limit)} per round`;
+    return last.collapse ? `Lights out! ${tricks(last.count)}, limit ${pub.cards.limit}` : `Last round: ${tricks(last.count)}, limit ${pub.cards.limit}`;
+  }
+
+  /** What you can do with your card now. Everybody gets a button, so nobody can see who plays dirty. */
+  function action(ctx) {
+    const { pub, me, ui } = ctx;
+    const m = me.cards;
+    const E = pub.cards.eur;
+    const c = GL.CARDS[m.card];
+    const t = trickOf(ctx);
+    const btn = (cls, text, small, attrs = 'data-act="card:use"') => `<button type="button" class="cd-use ${cls}" ${attrs}><b>${text}</b><small>${small}</small></button>`;
+    const busy = `data-act="card:busy"`;
+    const wait = '<p class="cd-lead">The first round is clean. After that you can use your card in every round.</p>';
+    if (m.card === 'dirty' && isGuard(ctx)) return `<p class="cd-lead">${esc(t.text)} You use this card in the hunt, when the level is over.</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
+    if (m.card === 'fair') return `<p class="cd-lead">${esc(isGuard(ctx) ? c.guard(E) : `${c.text()} ${c.plus()}`)}</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
+    if (!m.canUse) return `<p class="cd-lead">${esc(c.text(E, t))}</p>${pub.cards.rounds.length ? '' : wait}`;
+    if (m.card === 'generator') return `<p class="cd-lead">${esc(c.plus(E))}</p>${m.armed ? btn('is-on', 'Your generator is ready', 'tap to cancel') : btn('', 'Rent it for this round', `costs €${E.rent}`)}`;
+    const worth = m.worth == null ? 'you get two times the help price' : `brings €${m.worth} at the price of now`;
+    return `<p class="cd-lead">${t.icon} ${esc(t.text)}</p>${m.armed ? btn('is-on', 'Your trick is on', `${worth} · tap to cancel`) : btn('', 'Play the trick this round', worth)}`;
+  }
+
+  /** What your card and the tricks of others did to your money in this level. */
+  function sofar(ctx) {
+    const { me, pub } = ctx;
+    const m = me.cards;
+    const E = pub.cards.eur;
+    const rows = [];
+    const saved = m.runs.filter(Boolean).length;
+    const dark = pub.cards.rounds.filter((r) => r.dark).length - saved;
+    if (m.tricks.length) rows.push(['😈', tricks(m.tricks.length), sum(m.tricks)]);
+    if (m.runs.length) rows.push(['🛢️', 'Your generator', saved * E.win - m.runs.length * E.rent]);
+    if (dark) rows.push(['🌑', 'Lights out', -dark * E.loss]);
+    if (m.cost) rows.push(['💸', 'Dirty tricks of others', -m.cost]);
+    return rows.length ? `<ul class="cd-rows">${rows.map(([i, t, n]) => `<li><i aria-hidden="true">${i}</i><span>${t}</span><b class="${n > 0 ? 't-good' : n < 0 ? 't-bad' : ''}">${euro(n)}</b></li>`).join('')}</ul>` : '';
+  }
+
+  function bar(ctx) {
+    const { pub, me, ui } = ctx;
+    if (!me.cards || !['PLAN', 'LIVE', 'TRADE', 'CABLE'].includes(pub.phase) || (pub.phase === 'PLAN' && pub.dayNo === 0)) return '';
+    const m = me.cards;
+    const must = m.open && !m.chosen;
+    const fresh = must || (m.canUse && ui.seen !== roundKey(pub)); // the same light for everybody
+    const last = lastRound(pub);
+    const c = GL.CARDS[m.card];
+    const t = trickOf(ctx);
+    const sheet = ui.open ? `<div class="cd-shade" data-act="card:close" data-key="cd-shade"></div>
+      <section class="cd-sheet gl-panel" data-key="cd-sheet" role="dialog" aria-label="Your secret card">
+        <header class="cd-sheet-h">${face(m.card)}<h2>${must ? 'Choose your secret card' : m.card === 'dirty' ? esc(t.name) : c.name}</h2><button type="button" class="cd-x" data-act="card:close" aria-label="Close">${K.svgUse('x')}</button></header>
+        ${must ? '' : `<div class="cd-act">${action(ctx)}</div>`}
+        ${sofar(ctx)}
+        <p class="cd-last">${last ? meter(last.count, pub.cards.limit) : ''}<span>${esc(status(pub))}</span></p>
+        ${m.open ? `<div class="cd-change">${must ? options(ctx) + danger(pub) : swap(m)}</div>` : ''}
+      </section>` : '';
+    return `<div class="cd-dock" data-key="cd-dock">${sheet}
+      <button type="button" class="cd-bar${fresh ? ' is-fresh' : ''}" data-act="card:toggle" aria-expanded="${!!ui.open}"><span class="cd-back" aria-hidden="true">${K.svgUse('spark')}</span><span class="cd-bar-t"><b>${must ? 'Choose your secret card' : 'Your secret card'}</b><small>${esc(status(pub))}</small></span>${fresh ? '<span class="cd-dot"><span class="gl-sr">You can use it now</span></span>' : ''}<span class="cd-chev" aria-hidden="true">${ui.open ? '▾' : '▴'}</span></button></div>`;
+  }
+
+  // ───────────── the hunt ─────────────
+  const SEEN = (n) => (n ? `<span class="cd-n" title="named in ${n} tips">👀 ${n}<span class="gl-sr"> times in a tip</span></span>` : '');
+  const VOTE = (n) => (n ? `<span class="cd-n is-vote">👉 ${n}<span class="gl-sr"> players point here</span></span>` : '');
+
+  function verdict(p) {
+    return `<li class="${p.caught ? 'is-caught' : ''}" data-key="vd-${esc(p.id)}"><i aria-hidden="true">${p.caught ? '🚨' : '🔎'}</i><span><b>${esc(p.name)}</b>${p.caught ? ` is caught! ${tricks(p.tricks)}.` : ': nothing found.'}</span>${p.caught ? `<b class="t-bad">${euro(-p.eur)}</b>` : ''}</li>`;
+  }
+
+  /** Your own part in the hunt. Only you can see it. */
+  function mine(ctx) {
+    const { me, pub } = ctx;
+    const m = me.cards;
+    const E = pub.cards.eur;
+    const over = pub.cards.hunt.stage === 'verdict';
+    const out = m.picks.map((p) => (p.result === 'caught' ? ['good', '🕵️', `You caught ${p.name}: +€${E.reward}.`] : p.result === 'hush' ? ['good', '🤫', `${p.name} is a cheat, and pays you €${E.hush}. Nobody knows.`] : ['bad', '🙈', `${p.name} did nothing wrong: −€${E.wrong}.`]));
+    if (m.inspected === 'caught') out.push(['bad', '🚨', 'You are caught. All your trick money is gone, and you pay the fine.']);
+    if (m.inspected === 'hush') out.push(['bad', '🤫', `The Guardian found out, and keeps quiet for €${E.hush}. The trick money is yours.`]);
+    if (m.inspected === 'innocent') out.push(['good', '😇', `The Guardian inspected you, and found nothing: +€${E.wrong}.`]);
+    const right = m.pointed && pub.cards.hunt.picks.some((p) => p.id === m.pointed && p.caught);
+    if (right) out.push(['good', '👉', `You pointed at a cheat: +€${E.finder}.`]);
+    if (over && m.tricks.length && !m.inspected) out.push(sum(m.tricks) ? ['good', '😈', `You got away with it: ${euro(sum(m.tricks))}.`] : ['', '😈', 'Nobody caught you, but the lights went out, so your trick earned nothing.']);
+    if (over && !out.length) out.push(['', '🏦', m.card === 'fair' ? 'You played fair, and you share the fines.' : 'Nobody looked at you.']);
+    return out.map(([tone, icon, text]) => `<p class="cd-say${tone ? ` is-${tone}` : ''}"><i aria-hidden="true">${icon}</i><span>${esc(text)}</span></p>`).join('');
+  }
+
+  function hunt(ctx) {
+    const { pub, me, ui } = ctx;
+    const h = pub.cards.hunt;
+    if (!h) return '';
+    const guard = isGuard(ctx);
+    const left = me.cards.left;
+    const over = h.stage === 'verdict';
+    const total = sum(pub.cards.rounds.map((r) => r.count));
+    const done = (id) => h.picks.some((p) => p.id === id);
+    const sel = guard ? (ui.pick && !done(ui.pick) ? ui.pick : null) : me.cards.pointed;
+    const role = (r) => GL.art.meeple(GL.ROLE[r].color, { size: 's' });
+    const tile = (s) => {
+      const off = over || s.id === me.id || done(s.id) || (guard && !left);
+      return `<button type="button" class="cd-who${s.id === sel ? ' is-sel' : ''}" data-act="card:point" data-id="${esc(s.id)}" data-key="who-${esc(s.id)}" aria-pressed="${s.id === sel}"${off ? ' disabled' : ''}>${role(s.role)}<span class="cd-who-t">${esc(s.name)}${s.id === me.id ? ' <em>(you)</em>' : ''}</span><span class="cd-ns">${SEEN(s.tips)}${VOTE(s.votes)}</span></button>`;
+    };
+    const tips = pub.cards.tips.length ? `<ul class="cd-tips">${pub.cards.tips.map((t, i) => `<li data-key="tip${i}"><b>👀 ${esc(GL.SLOTS[t.slot])}</b><span>${t.names.map((n) => `<em class="${n === nameOf(pub, sel) ? 'is-sel' : ''}">${esc(n)}</em>`).join(', ')}</span></li>`).join('')}</ul>` : '';
+    const how = guard
+      ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. An innocent player gets €${pub.cards.eur.wrong} from you.` : 'No inspections left.'
+      : `Point at somebody. Is that one caught? Then you earn €${pub.cards.eur.finder}. The Guardian decides who is inspected.`;
+    return K.screen('cd-hunt', `hunt:${pub.level}`, 'cm-bg-wood', `<div class="lvl">
+      ${panel(`<p class="cd-big">${tricks(total)} in this level.</p>${over ? '' : `<p class="cd-lead">${how}</p>`}
+        ${over ? '' : GL.parts.bar(pub.phaseStarted, pub.deadline, guard ? 'time to inspect' : 'time to point')}
+        ${h.picks.length ? `<ul class="cd-verdicts">${h.picks.map(verdict).join('')}</ul>` : ''}${h.scandal ? '<p class="cd-say is-bad"><i aria-hidden="true">📰</i><span>In the newspaper: a Guardian took hush money!</span></p>' : ''}
+        ${mine(ctx)}`, { cls: 'navy lv-card', title: over ? 'The hunt is over' : guard ? 'Who will you inspect?' : 'Who did it?' })}
+      ${over ? '' : panel(`${tips ? `<p class="cd-lead">In every tip, <b>at least one</b> of the names is right.</p>${tips}` : ''}<div class="cd-whos">${h.suspects.map(tile).join('')}</div>`, { cls: 'navy lv-card', title: 'Suspects' })}
+      ${guard && left && !over ? `<div class="cd-go-wrap"><button type="button" class="cd-use is-go" data-act="card:inspect"${sel ? '' : ' disabled'}><b>${sel ? `Inspect ${esc(nameOf(pub, sel))}` : 'Tap on a suspect'}</b></button></div>` : ''}
+    </div>`);
+  }
+
+  // ───────────── the money of a level ─────────────
+  function money(ctx) {
+    const { pub, me } = ctx;
+    const s = me.scores[pub.level];
+    if (!s) return '';
+    const row = (l) => `<li class="cm-note is-${l.eur < 0 ? 'bad' : 'good'}" data-key="m-${esc(l.k)}"><span class="cm-note-ic" aria-hidden="true">${esc(l.icon)}</span><span class="cm-note-t">${esc(l.text)}</span><span class="cm-note-v">${K.eurCoin(l.eur)}</span></li>`;
+    const list = (pub.players || []).filter((p) => !p.pending);
+    const rank = GL.rankOf(list, me.id);
+    return `<article class="cm-card gl-panel cm-res cd-money">${K.ribbon('Your bank', 'red')}
+      <ul class="cm-notes">${s.bank.lines.map(row).join('')}</ul>
+      <p class="cd-total"><span>This level</span><b class="${s.bank.eur < 0 ? 't-bad' : 't-good'}">${euro(s.bank.eur)}</b></p>
+      <div class="cm-rank"><span class="cm-rank-n${rank === 1 ? ' is-first' : ''}">${rank}</span><div><b>You have ${GL.eur(me.bank)}</b><span>${list.length === 1 ? 'You are the only player' : `${K.ordinal(rank)} of ${list.length}, the richest player wins`}</span></div>${K.meepleOf(me.role, 'm')}</div></article>`;
+  }
+
+  // ───────────── actions ─────────────
+  const seen = (ctx) => { ctx.ui.seen = roundKey(ctx.pub); };
+  Object.assign(GL.actions, {
+    'card:pick'(d, ctx) {
+      ctx.send({ t: 'card', card: d.card });
+      ctx.fx.haptic('clack');
+      ctx.sfx.play('click');
+      return false;
+    },
+    'card:use'(d, ctx) {
+      seen(ctx);
+      ctx.send({ t: 'use', on: !ctx.me.cards.armed });
+      ctx.fx.haptic('clack');
+      ctx.sfx.play('click');
+    },
+    'card:busy'(d, ctx) { // nothing happens, except that it looks the same from the outside
+      seen(ctx);
+      ctx.ui.open = false;
+      ctx.fx.haptic('clack');
+      ctx.sfx.play('click');
+    },
+    'card:toggle'(d, ctx) {
+      ctx.ui.open = !ctx.ui.open;
+      if (ctx.me.cards.canUse) seen(ctx);
+      ctx.fx.haptic('tap');
+    },
+    'card:close'(d, ctx) {
+      ctx.ui.open = false;
+    },
+    'card:point'(d, ctx) {
+      ctx.fx.haptic('tap');
+      if (isGuard(ctx)) ctx.ui.pick = d.id;
+      else ctx.send({ t: 'point', id: d.id });
+    },
+    'card:inspect'(d, ctx) {
+      if (!ctx.ui.pick) return;
+      ctx.send({ t: 'inspect', id: ctx.ui.pick });
+      ctx.fx.haptic('clack');
+      ctx.ui.pick = null;
+    },
+  });
+
+  // ───────────── lights out, and what the tricks of others cost: once per round ─────────────
+  let shown = '';
+  GL.onRender((root, ctx) => {
+    const { pub, me } = ctx;
+    if (!pub || !me || !pub.cards || me.pending) return;
+    const r = pub.cards.rounds[pub.cards.rounds.length - 1];
+    const key = r ? `${pub.level}:${r.round}` : `${pub.level}:-`;
+    if (shown === key) return;
+    const first = !shown;
+    shown = key;
+    if (first || !r || !r.dark) return; // the first state after a reload is old news
+    const run = me.cards.runs[me.cards.runs.length - 1] === true;
+    const E = pub.cards.eur;
+    const el = document.createElement('div');
+    el.className = `cd-dark${run ? ' is-run' : ''}`;
+    el.setAttribute('role', 'alert');
+    el.innerHTML = `<div><i aria-hidden="true">${run ? '🛢️' : '🌑'}</i><b>LIGHTS OUT!</b><span>${r.collapse ? `${tricks(r.count)}. The grid can take ${pub.cards.limit}.` : 'There was not enough power.'}</span><em>${run ? `Your generator runs: +€${E.win}` : `You lose €${E.loss}`}</em></div>`;
+    el.addEventListener('click', () => el.remove());
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4200);
+    ctx.fx.haptic('trip');
+    ctx.sfx.play('buzz');
+  });
+
+  GL.views.cards = { choose, bar, hunt, money };
+})();
