@@ -174,7 +174,7 @@ await check('the big button tells who goes on, the clock or the host, and names 
         assert.equal(new Set(texts).size, 4, 'every page has its own question');
         const go = big.buttons().find((x) => /hb-go/.test(x.cls));
         assert.match(go.text, pub.level < 4 ? new RegExp(`^Level ${pub.level + 1}`) : /^The podium/);
-        assert.deepEqual(big.tap(go).map((m) => m.t), ['h:next']);
+        assert.deepEqual(big.tap(go).map((m) => [m.t, m.seen]), [['h:next', pub.stepKey]], 'with the step that the host was looking at');
       }
       t.next();
       if (/Start the hunt/.test(b.text)) assert.equal(t.g.phase, 'HUNT', where);
@@ -184,6 +184,62 @@ await check('the big button tells who goes on, the clock or the host, and names 
     }
     assert.ok(says.has('🖐') && says.has('⏱'), [...says].join());
   }
+});
+await check('a double click is one press, and a press just after a new step does nothing: nobody misses a page or a bill', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(2).to('LIVE');
+  const go = () => big.buttons().find((x) => /hb-go/.test(x.cls));
+  big.show(t.pub());
+  assert.equal(big.tap(go()).length, 1);
+  assert.equal(big.tap(go(), { tired: true }).length, 0, 'the second press of a double click');
+  big.GL.hostState.restUntil = 0;
+  t.next();
+  big.show(t.pub());
+  assert.equal(big.tap(go(), { tired: true }).length, 0, 'the step had just ended by itself');
+  assert.equal(big.tap(go()).length, 1, 'a moment later it works');
+  t.to('RESULTS');
+  big.show(t.pub());
+  big.tap(go());
+  big.tap(go(), { tired: true });
+  assert.equal(big.GL.host.reveal.state.page, 0, 'one page at a time in the debrief too');
+});
+await check('after a replay the big button and the phones name the level that really comes next', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start();
+  for (const level of [1, 2, 3]) t.to('RESULTS', level).to('BRIEF', level + 1);
+  t.g.jumpToLevel(1);
+  t.to('RESULTS');
+  const phone = new Phone();
+  assert.match(big.show(t.pub()).side, /and then Level 4[^]*Skip to Level 4/);
+  assert.match(phone.show(t.pub(), t.me(t.homes[0])), /Your role in Level 4/);
+  t.next().to('RESULTS');
+  t.g.jumpToLevel(3);
+  t.to('RESULTS');
+  assert.match(big.show(t.pub()).side, /and then the podium[^]*Skip to the podium/);
+  const html = phone.show(t.pub(), t.me(t.homes[0]));
+  assert.doesNotMatch(html, /Your role in/);
+  assert.match(html, /show the podium/);
+});
+await check('the money of the cards is a secret between you and your phone, until the podium', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start(2).to('LIVE');
+  const cheater = t.homes[0];
+  t.say(cheater, { t: 'card', card: 'dirty' });
+  while (t.g.phase !== 'RESULTS') {
+    t.say(cheater, { t: 'use', on: true });
+    t.next();
+  }
+  const phone = new Phone();
+  const open = t.pub().players.find((p) => p.id === cheater.id).bank;
+  const me = t.me(cheater);
+  assert.notEqual(open, me.bank);
+  const own = phone.show(t.pub(), me);
+  assert.ok(own.includes(`You have ${big.GL.eur(me.bank)}`) && own.includes(`The others see ${big.GL.eur(open)}`), own.slice(own.indexOf('You have'), own.indexOf('You have') + 300));
+  const { side } = big.show(t.pub());
+  assert.match(side, /Without the money of the secret cards/);
+  assert.ok(side.includes(big.GL.eur(open)));
+  t.g.jumpToLevel(4);
+  t.to('RESULTS').next();
+  const { side: end, stage } = big.show(t.pub());
+  assert.doesNotMatch(end, /Without the money/);
+  assert.match(stage, /from cards</);
 });
 await check('the call for help: while bricks are missing the big button is not golden, and tells what stopping costs', () => {
   const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start(2).to('LIVE');

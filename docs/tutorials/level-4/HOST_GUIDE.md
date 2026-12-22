@@ -108,9 +108,9 @@ Click on a helper who earned a lot, and on one who was never chosen. Compare the
 
 ![The podium, with numbers 1 to 4](../img/screen-podium.webp)
 
-1. The three richest players. The little faces show which cards they played: now everybody can see it!
+1. The three richest players. The little faces show which cards they played: now everybody can see it! Below their money: how much of it came from the cards.
 2. What paid best in the whole game: playing fair, playing dirty, or betting on the dark.
-3. The best player of every role, the richest honest player, and who was never caught.
+3. The best player of every role, who climbed most now that the money of the cards is counted, the richest honest player, and who was never caught.
 4. Everybody else.
 
 **You ask:** *"Four problems, four ways to solve them. Which one was which?"*

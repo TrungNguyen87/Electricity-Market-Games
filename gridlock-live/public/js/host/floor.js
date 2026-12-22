@@ -168,7 +168,7 @@
   function finalStage(pub) {
     const all = pub.players.filter((p) => !p.pending).sort((a, b) => b.bank - a.bank);
     const rank = (p) => GL.rankOf(all, p.id);
-    const step = (p, i) => (p ? `<div class="hf-step r${i + 1}" data-key="st-${esc(p.id)}"><div class="hf-who">${i ? '' : '<svg class="hf-crown" viewBox="0 0 48 34" aria-hidden="true" focusable="false"><use href="#hf-crown"/></svg>'}${meeple(p.role, 'l')}<b title="${esc(p.name)}">${esc(p.name)}</b>${masks(p)}<strong>${eur(p.bank)}</strong></div><div class="hf-block"><b>${rank(p)}</b></div></div>` : `<div class="hf-step r${i + 1} is-empty"><div class="hf-block"><b>${i + 1}</b></div></div>`);
+    const step = (p, i) => (p ? `<div class="hf-step r${i + 1}" data-key="st-${esc(p.id)}"><div class="hf-who">${i ? '' : '<svg class="hf-crown" viewBox="0 0 48 34" aria-hidden="true" focusable="false"><use href="#hf-crown"/></svg>'}${meeple(p.role, 'l')}<b title="${esc(p.name)}">${esc(p.name)}</b>${masks(p)}<strong>${eur(p.bank)}</strong>${p.secret ? `<small>${GL.signed(p.secret)} from cards</small>` : ''}</div><div class="hf-block"><b>${rank(p)}</b></div></div>` : `<div class="hf-step r${i + 1} is-empty"><div class="hf-block"><b>${i + 1}</b></div></div>`);
 
     const played = all.flatMap((p) => levelsOf(p).map((x) => ({ ...x, p })));
     const cards = played.filter((x) => x.card && x.card.id);
@@ -182,13 +182,15 @@
     const free = all.map((p) => ({ p, n: sum(cards.filter((x) => x.p === p && !x.card.caught).map((x) => x.card.tricks)) }));
     const crook = best(free.filter((x) => x.n), (x) => x.n);
     const quiet = played.find((x) => x.card && x.card.hush && x.card.hush.length); // a Guardian with the dirty card: nobody could know this until now
-    const awards = [...ofRole, quiet ? award('🤫', 'The secret of the hunt', quiet.p, `found ${esc(quiet.card.hush[0])} in Level ${quiet.level}, and kept quiet for money`) : '', honest ? award('😇', 'Richest honest player', honest, `always fair, ${eur(honest.bank)}`) : '', crook ? award('😈', 'Never got caught', crook.p, `${plural(crook.n, 'dirty trick')}. Really!`) : ''].join('');
+    // the place in the list of the whole evening, and the place now that the money of the cards is counted
+    const jump = best(all.map((p) => ({ p, from: GL.placeWithout(all, p.id), to: rank(p) })).filter((x) => x.from > x.to), (x) => x.from - x.to);
+    const awards = [...ofRole, jump ? award('🎭', 'Biggest surprise', jump.p, `from place ${jump.from} to place ${jump.to} with the masks off`) : '', quiet ? award('🤫', 'The secret of the hunt', quiet.p, `found ${esc(quiet.card.hush[0])} in Level ${quiet.level}, and kept quiet for money`) : '', honest ? award('😇', 'Richest honest player', honest, `always fair, ${eur(honest.bank)}`) : '', crook ? award('😈', 'Never got caught', crook.p, `${plural(crook.n, 'dirty trick')}. Really!`) : ''].join('');
 
     const kinds = Object.entries(pub.paid || {}).map(([id, x]) => ({ id, ...x })).filter((x) => x.n);
     const top = Math.max(...kinds.map((x) => x.avg));
     const paid = kinds.length > 1 ? `<section class="hf-paid" aria-label="What did every card pay?"><h2>What paid best?</h2>${kinds.map((x) => `<p class="${x.avg === top ? 'is-best' : ''}"><i aria-hidden="true">${GL.CARDS[x.id].icon}</i><span>${GL.CARDS[x.id].name}<small>${plural(x.n, 'time')}</small></span><b>${x.avg ? GL.signed(x.avg) : '€0'}</b></p>`).join('')}<small>Only the card, on average per level</small></section>` : '';
     const rest = all.slice(3);
-    return wrap('hf-fin', `<header class="hf-fhero"><div class="hf-fttl"><h1 class="hf-title gl-brass-text">The podium</h1><p class="hf-sub">The richest player wins. And now the masks come off: these are the cards you played.</p>${paid}</div>
+    return wrap('hf-fin', `<header class="hf-fhero"><div class="hf-fttl"><h1 class="hf-title gl-brass-text">The podium</h1><p class="hf-sub">The richest player wins. And now the masks come off: all secret cards, and the money they brought.</p>${paid}</div>
         <section class="hf-podium" aria-label="Podium">${all.length ? [1, 0, 2].map((i) => step(all[i], i)).join('') : '<p class="hf-wait">Nobody played this time.</p>'}</section>${confetti()}</header>
       <section class="hf-awards" aria-label="Prizes">${awards}</section>
       ${rest.length ? `<section class="hf-rest" aria-label="Everybody else"><ol>${rest.map((p) => `<li data-key="rk-${esc(p.id)}"><b>${rank(p)}</b>${meeple(p.role, 'xs')}<span title="${esc(p.name)}">${esc(p.name)}</span>${masks(p)}<strong>${eur(p.bank)}</strong></li>`).join('')}</ol></section>` : ''}`, rest.length > 27 ? 'is-full is-over' : rest.length > 12 ? 'is-full' : '');

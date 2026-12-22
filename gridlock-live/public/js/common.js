@@ -41,6 +41,8 @@
     const me = players.find((p) => p.id === id);
     return me ? 1 + players.filter((p) => p[key] > me[key]).length : 0;
   };
+  // On the podium: the place somebody would have without the money of the secret cards.
+  GL.placeWithout = (players, id) => GL.rankOf(players.map((p) => ({ id: p.id, bank: p.bank - (p.secret || 0) })), id);
 
   // ── connection with automatic reconnect + server clock offset ──
   GL.offset = 0;

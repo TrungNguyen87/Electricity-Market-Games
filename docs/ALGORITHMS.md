@@ -90,15 +90,17 @@ homes. So a class of 8 and a class of 30 face the same question: about 60% to 13
 All chance comes from one small random generator with a seed (mulberry32, `random.js`). The same seed gives exactly the same day. That makes every
 situation repeatable in a test. Each level, each replay and the secret cards have their own seed, so:
 
-* playing a level again brings a different day;
+* playing a level again brings a different day, and other robots that cheat;
 * the cards can never change the weather or the surprises of a level.
+
+After a replay the game goes on with the first level that has no result yet, or with the podium. The results of all other levels stay.
 
 ## 1.4 Clock
 
 The game looks at the clock a few times per second (`tick`). Robots, the HEMS, price steps and closing gates all happen in a tick. A pause moves every planned moment by the
 length of the pause. The host can press the big button at any moment to finish the current step.
 
-**The clock runs while players choose. Every result waits for the host**, so there is always time to talk about it. The first round of Levels 2, 3 and 4 has no clock at all, because everything is new then.
+**The clock runs while players choose. Every result waits for the host**, so there is always time to talk about it. The first round of Levels 2, 3 and 4 has no clock at all, because everything is new then. That also means: no hidden clock. In the Night of Level 2 the price stands still until the Guardian moves it, and nobody is hurried to bet.
 
 | Level | Step | Time (*Normal* speed) | Ends when |
 |---|---|---|---|
@@ -111,7 +113,14 @@ length of the pause. The host can press the big button at any moment to finish t
 | all | The hunt | 40 s. The first hunt of a game has no clock | Everybody has pointed and no inspection is left, or the time is up |
 | all | Briefing, bills, results, debrief | No clock | The host goes on |
 
-*Speed* multiplies all times: *Calm* × 1.5, *Fast* × 0.7. With *Go on by itself* every step has a clock, and only the briefing and the results wait for the host.
+*Speed* multiplies all times: *Calm* × 1.5, *Fast* × 0.7. With *Go on by itself* every step has a clock, and only the briefing and the results wait for the host. This setting can be switched at any moment: the step that is running gets a new clock, or waits for the host from then on.
+
+Three small protections:
+
+* **One press, one step.** The big button sends along which step was on the screen (`stepKey`), and the server ignores a press for a step that is over. After every press and every new step the button also rests for 0.6 seconds. So a double click, or a press just after a step ended by itself, does not
+  take a bill away before anybody has seen it.
+* **During a pause nobody can play.** You can only still pick a secret card.
+* **A laptop that slept** closes one gate or ends one step, never several at once.
 
 ---
 
@@ -368,7 +377,7 @@ good bet brings €25 at the end of the level, and a wrong bet costs nothing. So
 **Step 2 · Help (20 s).** What is still wrong has to be solved by homes. The price starts on the first step of the ladder. The Guardian moves it up, and every price stands for at least 2 seconds. A home
 that joins gives (or takes) one brick. The step ends as soon as there is enough help.
 
-If the Guardian does nothing for 10 seconds the price moves by itself. That is much too slow for a storm.
+If the Guardian does nothing for 10 seconds the price moves by itself (not in the Night, which has no clock). That is much too slow for a storm.
 
 **Step 3 · The bill.** There is **one price**: the price at which the last helper joined. Every helper gets it, also those who joined earlier at a lower price. So joining early never costs you anything.
 
@@ -777,6 +786,9 @@ bank = bank + €5 × points + everything that the cards brought
             + €25 × good bets (Level 2) − the grid fee (Level 4)
 ```
 
+**What the others see.** Until the podium the money of the cards stays a secret. The big screen and all other phones show everybody's bank *without* it: €1,000 + €5 × points + good bets − grid fees. Only your own phone knows your real bank. Otherwise "few points, but a lot of money" would give every cheat away
+after Level 1. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely.
+
 The euros inside a level (your power bill, your trades) are not added directly, because a home that always pays a bill can never beat a producer that always sells. They decide your points, and the points are paid. So every role has the same chance to win.
 
 Results between the borders are calculated in proportion (`grade`): 40% saved lies halfway between 25% (40 points) and 55% (60 points), so it gives 50 points.
@@ -858,12 +870,12 @@ cd gridlock-live && npm install && npm test
 | `hems.test.js` | The HEMS finds the cheapest day of all, checked in 60 random towns by trying every possible plan in the real auction. Every town of 4 to 30 homes comes to rest, and then nobody can still save anything alone |
 | `level1.test.js` to `level4.test.js` | All rules of each level, every refusal, every amount of money, small and large classes |
 | `level2-conflict.test.js` | No choice of a producer always wins. Too fast and too slow both cost a Guardian points. Nobody helps: the lights go out |
-| `cards.test.js` | The cards, the limit, tips, the hunt, the class that inspects, hush money, and all money. No card is always the best. No screen ever shows who has which card |
-| `engine.test.js` | Phases, pause, extra time, replay, players who come late, leave or change roles, and every message with every kind of nonsense |
+| `cards.test.js` | The cards, the limit, tips, the hunt, the class that inspects, hush money, and all money. No card is always the best. No screen ever shows who has which card, and the money does not give it away either |
+| `engine.test.js` | Phases, pause, extra time, "go on by itself", replay, players who come late, leave or change roles, and every message with every kind of nonsense |
 | `game.test.js` | Complete games with a scripted class: how long they take, that sensible people hardly ever hear "no", that no role gets rich or poor by itself |
 | `reveal.test.js`, `ranking.test.js`, `countdown.test.js` | The numbers of the debrief counted again by hand, the podium, and the clocks on the screens |
 | `screens.test.js` | Phone and big screen, drawn during complete games: no errors, no empty texts, no button that does nothing |
-| `wire.test.js`, `simulate.js` | A real server with real connections: a complete game with a host and 7 phones, a lost connection, a page that is reloaded, cheating attempts, a flood of messages |
+| `wire.test.js`, `simulate.js` | A real server with real connections: a complete game with a host and 7 phones, a lost connection, a page that is reloaded, a double click, two taps on *Join*, cheating attempts, a flood of messages |
 | `content.test.js`, `jargon.test.js` | The texts match the rules, the name HEMS is used everywhere, and no market jargon appears before the explanation |
 
 Two more checks use real browsers:
@@ -877,6 +889,6 @@ cd gridlock-live && npm run shoot    # a picture of every screen, with a check f
 ```
 
 **Looking for loopholes.** One round of tests had only one goal: earn more than is fair. What we found and closed: a home that blew its own fuse to make power look cheap for others, producers who sold more because they joined first, a Guardian who protected a friend,
-and a hunt in which honest Guardians lost money. See [`GAME_REVIEW_AND_REDESIGN.md`](./GAME_REVIEW_AND_REDESIGN.md#43-loopholes-that-were-found-and-closed).
+a hunt in which honest Guardians lost money, and a list of players in which "few points, but a lot of money" gave every cheat away. See [`GAME_REVIEW_AND_REDESIGN.md`](./GAME_REVIEW_AND_REDESIGN.md#43-loopholes-that-were-found-and-closed).
 
 The numbers in this document were measured with the real rules: the same engine, played by simulated players. They are averages. A real class will surprise you.

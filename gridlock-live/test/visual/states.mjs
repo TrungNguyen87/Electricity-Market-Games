@@ -82,7 +82,8 @@ function level2(out) {
     if (helper) t.do(helper, act('help')).wait(300).shot('L2-1night-joined-home', helper);
     t.shot('L2-1night-raised-guardian', t.guard());
   }
-  t.until(() => d().stage === 'bill', 60000).all('L2-1night-bill');
+  while (d().stage !== 'bill') t.next(); // the Night has no clock
+  t.wait(150).all('L2-1night-bill');
   ['2morning', '3afternoon', '4evening'].forEach((name, i) => {
     while (d().slot < i + 1) t.next();
     t.wait(300).all(`L2-${name}-own`);

@@ -32,6 +32,15 @@ await check('the first forecast of the Afternoon and the Evening is wrong, by th
     }
   }
 });
+await check('nobody can know from the seat which way the forecast is wrong, and still half of the producers get the good news first', () => {
+  const up = range(6).map(() => 0);
+  for (const seed of range(200)) {
+    const signs = forecasts(6, scaleOf(12, 6), makeRng(seed)).map((f) => f.change[2] > 0);
+    assert.equal(signs.filter(Boolean).length, 3);
+    signs.forEach((x, i) => (up[i] += x));
+  }
+  assert.ok(up.every((n) => n > 70 && n < 130), `good news in 200 games, per seat: ${up}`);
+});
 await check('first the Night alone, then always two parts of the day; every gate closes one after the other', () => {
   const t = trade({ settings: { auto: true } });
   const seen = [];
@@ -165,6 +174,15 @@ await check('the robot shop always sells, for €120', () => {
 });
 
 console.log('Level 3: the gate and the money');
+await check('a laptop that slept closes one gate, not all of them, and the next part of the day gets its full time', () => {
+  const t = trade();
+  t.next();
+  assert.equal(t.day.open, 1);
+  t.now += 600000; // nobody played for ten minutes
+  t.g.tick(t.now);
+  assert.equal(t.day.open, 2);
+  assert.equal(t.g.deadline - t.now, L3.gateMs);
+});
 await check('a brick that is still missing costs €200, a spare brick is worth nothing', () => {
   const t = trade();
   const before = t.plants.map((p) => ({ p, pos: t.day.pos(t.seat(p), 0), promise: t.seat(p).ledger.promise }));

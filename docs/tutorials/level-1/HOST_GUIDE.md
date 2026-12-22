@@ -118,7 +118,7 @@ The weather is different, but yesterday's plan is still in place. So at the begi
 1. All players per role, with stars and points. **Click on a name** to see what that player did. Good for: *"How did you do that?"*
 2. **🎭 In real life ▶** opens the curtain. The same button then takes you through four pages, and after that to Level 2. You can also use the arrow keys. No time? Press **Skip to Level 2**.
 3. What the secret cards brought on average. Was cheating worth it?
-4. Who is the richest now.
+4. Who is the richest now. The money of the secret cards is not in this list: that stays a secret until the podium.
 
 ![The page "In real life" on the big screen, with numbers 1 to 5](./img/screen-real-life.webp)
 

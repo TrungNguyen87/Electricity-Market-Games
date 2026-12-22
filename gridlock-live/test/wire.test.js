@@ -41,8 +41,36 @@ try {
     assert.equal(thief.pub, null);
   });
 
-  host.send({ t: 'h:next' });
-  await until(() => host.pub.phase === 'BRIEF', 'the briefing');
+  await check('tapping Join twice gives one seat, and the seat is empty when that phone leaves', async () => {
+    const J = await server.client('Joy').open();
+    for (let i = 0; i < 3; i++) J.send({ t: 'join', code, name: 'Joy' });
+    const joys = () => host.pub.players.filter((p) => /^Joy/.test(p.name));
+    await until(() => joys().length, 'Joy');
+    await sleep(200);
+    assert.deepEqual(joys().map((p) => [p.name, p.connected]), [['Joy', true]]);
+    J.ws.close();
+    await until(() => joys()[0].connected === false, 'the empty seat');
+    host.send({ t: 'h:kick', id: J.id });
+    await until(() => !joys().length, 'the kick');
+  });
+  await check('a phone that opens its own room leaves this one, and hears nothing more from it', async () => {
+    const X = await sit('Xavi', 'HOUSEHOLD');
+    X.send({ t: 'host:create' });
+    await until(() => X.code && X.code !== code, 'the other room');
+    await until(() => host.pub.players.find((p) => p.id === X.id).connected === false, 'the empty seat');
+    X.raw.length = 0;
+    host.send({ t: 'h:kick', id: X.id });
+    await until(() => !host.pub.players.some((p) => p.id === X.id), 'the kick');
+    await sleep(200);
+    assert.ok(!X.raw.some((text) => text.includes(`"code":"${code}"`)), 'news from the old room');
+  });
+  await check('a double click on the big button is one step', async () => {
+    const seen = host.pub.stepKey;
+    for (let i = 0; i < 3; i++) host.send({ t: 'h:next', seen });
+    await until(() => host.pub.phase !== 'LOBBY', 'the briefing');
+    await sleep(200);
+    assert.equal(host.pub.phase, 'BRIEF');
+  });
   host.send({ t: 'h:next' });
   await until(() => phones.every((c) => c.pub.phase === 'PLAN'), 'the first day');
 

@@ -12,7 +12,7 @@
   const { esc } = GL;
   const root = document.getElementById('root');
   const connEl = document.getElementById('conn');
-  const H = { pub: null, code: null, info: null, last: { stage: '', side: '', top: '' }, joinBase: null, phaseEnteredAt: 0, phaseSeq: 0, prevPhase: null };
+  const H = { pub: null, code: null, info: null, last: { stage: '', side: '', top: '' }, joinBase: null, phaseEnteredAt: 0, phaseSeq: 0, prevPhase: null, restUntil: 0 };
   GL.hostState = H; // the timer bars of js/parts.js read the clock from here
   let api;
 
@@ -133,6 +133,7 @@
             window.parent.postMessage({ type: 'gl:room', code: m.code }, '*');
           }
         } else if (m.t === 'state') {
+          if (H.pub && H.pub.stepKey !== m.pub.stepKey) rest();
           H.pub = m.pub;
           trackPhase(m.pub);
           render();
@@ -237,6 +238,14 @@
   }, 250);
 
   // ───────────────────────── actions ─────────────────────────
+  /**
+   * One press, one step. After every press and after every new step the big button rests for a moment. Otherwise the second press of a double
+   * click, or a press just after a step ended by itself, takes away the next step before anybody saw it. The server checks it too (`seen`).
+   */
+  function rest() {
+    H.restUntil = Date.now() + 600;
+  }
+
   function extra(e) {
     const b = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b) return false;
@@ -253,12 +262,16 @@
     if (e.target.dataset.act === 'setting') api.send({ t: 'h:setting', key: e.target.dataset.key, value: e.target.checked });
   });
   root.addEventListener('click', (e) => {
+    if (e.target.closest('.hb-go, [data-act="next"]')) {
+      if (Date.now() < H.restUntil) return;
+      rest();
+    }
     if (extra(e)) return;
     const b = e.target.closest('[data-act]');
     if (!b || b.tagName === 'INPUT') return;
     const d = b.dataset;
     switch (d.act) {
-      case 'next': api.send({ t: 'h:next' }); break;
+      case 'next': api.send({ t: 'h:next', seen: H.pub && H.pub.stepKey }); break;
       case 'reset':
         hostDialog({ title: 'Back to lobby?', message: 'Go back to the lobby and start again? Everybody begins with the same money.', confirmLabel: 'Back to lobby', onConfirm: () => api.send({ t: 'h:reset' }) });
         break;

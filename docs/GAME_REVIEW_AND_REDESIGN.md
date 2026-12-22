@@ -199,6 +199,7 @@ After each level the debrief shows the same roles with their real names.
 * Good work gives **0 to 100 points** per level. 40, 60 and 80 points are one, two and three stars.
 * Everybody starts with **€1,000**. Every point pays **€5**. The secret cards and the bets add or take money.
 * **The richest player wins.** So there are two ways to get rich: do your job well, or play your cards well.
+* **The money of the cards stays secret until the podium.** During the game everybody sees only what the others earned with their work. On the podium the masks come off, all money is counted, and the order can still turn around.
 
 What you have to do for each star is in [`ALGORITHMS.md`](./ALGORITHMS.md#7-points-stars-and-money). The borders were set with complete games of simulated players: a careless player gets 0 or 1 star, a sensible player about 2, a very good player 3.
 
@@ -268,6 +269,7 @@ A third test reader had only one goal: earn more than is fair, alone or with fri
 | **Who joined first sold more gas.** The brick that was left over always went to the first producers | In a class of 30: 100 points for the first producer, 47 for the last | Another producer is first in every part of the day. In a class of 30 all seats get 91 to 100 points |
 | **A Guardian could protect a friend.** The friend cheated in every level, and the Guardian found "nothing" | The friend won 70 to 75% of all games | The class can inspect a player itself, and then the hush money comes out. The friend wins 7 to 17% |
 | **A tripped fuse was sabotage.** The bricks of that home disappeared from the town, the neighbours moved into the free room, and then the old plan came back | Every other home lost about 35 points | The plan of before keeps counting while the power is off |
+| **The list of players gave every cheat away.** Few points but a lot of money: that is somebody who plays dirty | The right card for 92 to 100% of the players, after every level | The big screen and the other phones show the money without the cards. The rest comes on the podium |
 | **Honest Guardians lost money in the hunt.** An inspection of an innocent player cost €50, and about two in three were innocent | Doing nothing was the best strategy | €25. One cheat makes up for two mistakes |
 
 Also tried, and no problem: price agreements in Level 4 (even a complete side of the cable earns less with an agreement than without), friends who pass money to each other on the board in Level 3, homes in Level 2 who refuse to help, and changes in the last second of Level 1.

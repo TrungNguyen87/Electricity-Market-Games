@@ -66,7 +66,7 @@ Your battery is full in the morning: that is 2 bricks for free.
 
 1. **Switch your HEMS on or off.**
 2. **What may it do?** *Lowest bill* plans the car, the laundry and the battery. *Battery only* leaves the car and the laundry to you.
-3. **What it did**, and how much that saves you.
+3. **What it did**, and how much that saves you. Do the prices change after that, because the neighbours move too? Then you also see your new bill.
 4. **Why it stays away** from a part of the day that looks cheaper. Here the Afternoon costs €0, but it is full: one brick more makes it €90.
 5. The plan that it made.
 6. Your secret card. More about that [below](#card).

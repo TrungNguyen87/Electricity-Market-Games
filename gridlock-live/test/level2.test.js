@@ -314,6 +314,26 @@ await check('when the host leads, the first round has no clock: it waits for the
   while (t.day.slot === 0) t.next();
   assert.ok(t.pub().deadline > t.now, 'after that the clock runs');
 });
+await check('and it has no hidden clock either: the price stands still, the bets can wait, and no emergency power is bought while the host explains', () => {
+  const t = new Table({ homes: 6, producers: 3 }).start(2).to('LIVE');
+  t.plants.forEach((p) => assert.equal(t.say(p, act('choose', { n: 0 })), null));
+  assert.equal(t.say(t.homes[0], act('bet', { price: 100 })), null);
+  t.wait(120000);
+  assert.equal(t.day.stage, 'own', 'five homes can still bet, and nobody hurries them');
+  t.next();
+  const { price, gap } = t.pub().day;
+  assert.ok(gap > 0);
+  t.wait(120000);
+  assert.deepEqual([t.day.stage, t.pub().day.price, t.day.slow], ['help', price, 0], 'only the Guardian moves the price');
+  for (let i = 0; i < 100 && !t.day.atLimit; i++) {
+    t.say(t.guards[0], act('price'));
+    t.wait(300);
+  }
+  t.wait(120000);
+  assert.deepEqual([t.day.atLimit, t.day.stage], [true, 'help'], 'also at the end of the ladder');
+  t.next();
+  assert.equal(t.day.stage, 'bill');
+});
 await check('with only robots the day is over in about three minutes, and the lights stay on', () => {
   for (const seed of range(6)) {
     const t = new Table({ homes: 0, producers: 0, guardians: 0, seed, settings: { auto: true, cpuHousehold: 12, cpuProducer: 6 } }).start(2).to('LIVE');

@@ -192,13 +192,16 @@
     const s = me.scores[pub.level];
     if (!s) return '';
     const row = (l) => `<li class="cm-note is-${l.eur < 0 ? 'bad' : 'good'}" data-key="m-${esc(l.k)}"><span class="cm-note-ic" aria-hidden="true">${esc(l.icon)}</span><span class="cm-note-t">${esc(l.text)}</span><span class="cm-note-v">${K.eurCoin(l.eur)}</span></li>`;
+    // The others see your bank without the money of the secret cards (pub.masked). So your place counts that money, and the podium can still surprise you.
     const list = (pub.players || []).filter((p) => !p.pending);
     const rank = GL.rankOf(list, me.id);
-    const shared = list.filter((p) => p.bank === me.bank).length > 1 ? 'shared ' : '';
+    const open = (list.find((p) => p.id === me.id) || me).bank;
+    const place = `${list.filter((p) => p.bank === open).length > 1 ? 'shared ' : ''}${K.ordinal(rank)} of ${list.length}`;
+    const text = list.length < 2 ? 'You are the only player' : pub.masked ? `The others see ${GL.eur(open)}: ${place}. The money of your cards stays secret until the podium` : `${place}, the richest player wins`;
     return `<article class="cm-card gl-panel cm-res cd-money">${K.ribbon('Your bank', 'red')}
       <ul class="cm-notes">${s.bank.lines.map(row).join('')}</ul>
       <p class="cd-total"><span>This level</span><b class="${s.bank.eur < 0 ? 't-bad' : 't-good'}">${euro(s.bank.eur)}</b></p>
-      <div class="cm-rank"><span class="cm-rank-n${rank === 1 ? ' is-first' : ''}">${rank}</span><div><b>You have ${GL.eur(me.bank)}</b><span>${list.length === 1 ? 'You are the only player' : `${shared}${K.ordinal(rank)} of ${list.length}, the richest player wins`}</span></div>${K.meepleOf(me.role, 'm')}</div></article>`;
+      <div class="cm-rank"><span class="cm-rank-n${rank === 1 ? ' is-first' : ''}">${rank}</span><div><b>You have ${GL.eur(me.bank)}</b><span>${text}</span></div>${K.meepleOf(me.role, 'm')}</div></article>`;
   }
 
   // ───────────── actions ─────────────

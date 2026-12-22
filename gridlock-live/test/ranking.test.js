@@ -19,6 +19,7 @@ await check('the podium on the big screen and on every phone: the same three peo
   const pub = t.pub();
   pub.players.forEach((p, i) => {
     p.bank = 1000 + ((i * 377) % 1000);
+    p.secret = p.bank - 1500 - i; // without the cards the last one would win
     p.stars = 12 - i;
   });
   const order = pub.players.slice().sort((a, b) => b.bank - a.bank);
@@ -32,5 +33,10 @@ await check('the podium on the big screen and on every phone: the same three peo
     const board = [...own.matchAll(/class="cm-row[^"]*" data-key="b-([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(board, order.slice(0, 6).map((x) => x.id));
     assert.match(own, new RegExp(`You finished ${i + 1}(st|nd|rd|th) of 9 players`));
+    const without = 9 - pub.players.indexOf(p);
+    if (without === i + 1) assert.doesNotMatch(own, /Without the secret cards/);
+    else assert.match(own, new RegExp(`Without the secret cards: ${without}(st|nd|rd|th)\\.`));
   });
+  const jumps = order.map((p, i) => ({ p, from: 9 - pub.players.indexOf(p), to: i + 1 })).sort((a, b) => b.from - b.to - (a.from - a.to));
+  assert.match(html, new RegExp(`Biggest surprise</small><b>${jumps[0].p.name}</b><span>from place ${jumps[0].from} to place ${jumps[0].to}`));
 });

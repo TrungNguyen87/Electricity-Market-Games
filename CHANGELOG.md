@@ -18,7 +18,8 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
 - **Level 4 is new: The Full Cable** with secret offers, pairs, a factory with a contract, and a grid fee that everybody pays.
 - **Secret cards** in all levels: play fair, play dirty, or bet that the lights go out. Too many tricks, and the grid collapses for everybody. Then comes the
   hunt.
-- **The richest player wins.** Everybody starts with €1,000, and good work in your own role pays up to €500 per level.
+- **The richest player wins.** Everybody starts with €1,000, and good work in your own role pays up to €500 per level. What the cards bring stays secret until
+  the podium, so the list of players can still turn around at the end.
 - **After every level a debrief** in four pages: your numbers, the real market and who does what, the game theory, and a true case of cheating with its source.
 
 **Repaired**

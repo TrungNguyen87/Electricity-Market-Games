@@ -110,6 +110,12 @@ export class CableDay {
     this.log('🔌', SLOT_NAMES[slot], `the cable from ${SIDE_NAME[from]} to ${SIDE_NAME[from === 'E' ? 'W' : 'E']} is ${this.need} ${this.need === 1 ? 'brick' : 'bricks'} too full`, 'warn', { kind: 'weather', slot, amount: this.need });
   }
 
+  /** The host changed "go on by itself" during the level. */
+  auto(on, now) {
+    this.handheld = !on;
+    if (!this.done) this.setStage(this.stage, now);
+  }
+
   setStage(stage, now) {
     this.stage = stage;
     this.stageAt = now;
@@ -174,7 +180,7 @@ export class CableDay {
 
   // ───────────── time ─────────────
   stamp() {
-    return `${this.round}${this.stage}${this.offers.size}|${this.buyWish}`;
+    return `${this.round}${this.stage}${this.offers.size}|${this.buyWish}|${sum([...this.offers.values()].map((o) => o.price))}`;
   }
 
   tick(now) {
@@ -230,11 +236,9 @@ export class CableDay {
     if (m.kind === 'offer') return this.offer(a, m.price, now);
     if (a.role !== 'GUARDIAN') return 'You cannot do that';
     if (a !== this.onDuty() && !this.onDuty().away) return `${this.onDuty().name} is on duty now`;
-    this.decisions++;
-    if (m.kind === 'wish') return this.wish(m.n);
-    if (m.kind === 'buy') return this.confirm(now);
-    if (m.kind === 'shout') return this.shout(a, now);
-    return 'You cannot do that';
+    const err = m.kind === 'wish' ? this.wish(m.n) : m.kind === 'buy' ? this.confirm(now) : m.kind === 'shout' ? this.shout(a, now) : 'You cannot do that';
+    if (!err) this.decisions++;
+    return err;
   }
 
   offer(a, price, now) {

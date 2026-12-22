@@ -321,9 +321,9 @@
       }
       case 'RESULTS': {
         const { state, PAGES } = GL.host.reveal;
-        const go = pub.level < 4 ? `Level ${pub.level + 1}` : 'The podium';
-        if (state.page === PAGES.length - 1) return { text: `${go} ▶`, act: 'next', note };
-        return { text: state.page === null ? '🎭 In real life ▶' : `${PAGES[state.page + 1]} ▶`, act: 'reveal:next', note: state.page === null ? `🖐 Four short pages, and then ${pub.level < 4 ? go : 'the podium'}` : note, skip: `Skip to ${pub.level < 4 ? go : 'the podium'}` };
+        const go = pub.todo ? `Level ${pub.todo}` : 'the podium'; // after a replay: the first level that still has no result
+        if (state.page === PAGES.length - 1) return { text: `${pub.todo ? go : 'The podium'} ▶`, act: 'next', note };
+        return { text: state.page === null ? '🎭 In real life ▶' : `${PAGES[state.page + 1]} ▶`, act: 'reveal:next', note: state.page === null ? `🖐 Four short pages, and then ${go}` : note, skip: `Skip to ${go}` };
       }
       default: return { text: '↺ Back to the lobby', act: 'reset' };
     }
@@ -353,6 +353,7 @@
     const players = pub.players.slice().sort((a, b) => b.bank - a.bank);
     const even = players.every((p) => p.bank === players[0].bank);
     const roster = pub.phase === 'LOBBY' || !players.length ? '' : even ? `<section class="hb-roster is-even" aria-label="Players" data-key="roster"><h3><span>🏦 Everybody has</span><b>${eur(players[0].bank)}</b></h3>${pub.level === 1 ? '<small>New money comes at the end of every level</small>' : ''}</section>` : `<section class="hb-roster" aria-label="Players" data-key="roster"><h3><span>🏦 Richest players</span><small>${pub.phase === 'FINAL' ? 'the end' : `after Level ${pub.phase === 'RESULTS' ? pub.level : pub.level - 1}`}</small></h3>
+      ${pub.masked ? '<p class="hb-roster-mask"><span aria-hidden="true">🎭</span> Without the money of the secret cards. That comes on the podium!</p>' : ''}
       <ol class="hb-roster-list">${players.map((p) => `<li class="hb-rp${p.connected ? '' : ' is-off'}" data-key="rp-${esc(p.id)}"><span class="hb-rp-r">${p.pending ? '' : GL.rankOf(players, p.id)}</span>${A.meeple(roleColor(p.role), { size: 's' })}<span class="hb-rp-n">${esc(p.name)}${p.pending ? ' <small>(next level)</small>' : p.connected ? '' : ' <small>(away)</small>'}</span><b class="hb-rp-s">${eur(p.bank)}</b></li>`).join('')}</ol></section>`;
     const news = `<section class="hb-cause" aria-label="News" data-key="news"><h3><span>📜 News</span></h3>
       <div class="hb-cause-list">${pub.ticker.map((t) => `<div class="hb-ce sev-${esc(t.sev)}" data-key="ce-${t.id}"><span aria-hidden="true">${esc(t.icon)}</span> <b>${esc(t.actor)}</b> ${esc(t.text)}</div>`).join('') || '<span class="mute">Nothing yet</span>'}</div></section>`;

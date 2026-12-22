@@ -195,6 +195,7 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
 .hb-roster h3, .hb-cause h3 { display: flex; align-items: center; gap: 8px; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; color: #f4e3b0; margin-bottom: 6px; }
 .hb-roster h3 b { color: #ffd870; font-size: 20px; } .hb-roster h3 small { margin-left: auto; font-size: 18px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #cfd8f0; }
 .hb-roster { flex-grow: 1.35; } .hb-roster.is-even { flex: none; } .hb-roster.is-even > small { font-size: 18px; color: #cfd8f0; }
+.hb-roster-mask { margin: -2px 0 6px; font-size: 18px; line-height: 1.2; color: #cfd8f0; }
 .hb-roster-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 2px; list-style: none; scrollbar-width: none; }
 .hb-rp { flex: none; display: flex; align-items: center; gap: 8px; padding: 1px 6px; min-height: 32px; border-radius: 8px; font-size: 18px; }
 .hb-rp:nth-child(odd) { background: rgba(255, 255, 255, .05); }

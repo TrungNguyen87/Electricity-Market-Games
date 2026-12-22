@@ -356,7 +356,7 @@ export class SecretCards {
       tips: this.tips.map((t) => ({ slot: t.slot, names: t.ids.map(name) })),
       hunt: this.stage && {
         stage: this.stage, suspects: this.suspects().map((s) => ({ ...s, name: name(s.id), role: this.actor(s.id).role, human: this.actor(s.id).human })),
-        pointed: this.points.size, people: this.pointers.length, fingers: this.fingers, left: this.left, guards: this.guards.map((g) => ({ id: g.id, name: g.name, human: g.human, left: this.picksLeft(g) })),
+        pointed: this.pointers.filter((a) => this.points.has(a.id)).length, people: this.pointers.length, fingers: this.fingers, left: this.left, guards: this.guards.map((g) => ({ id: g.id, name: g.name, human: g.human, left: this.picksLeft(g) })),
         // "nothing found" can also be hush money: nobody can tell, until the class inspects the same player
         picks: this.picks.map((p) => ({ by: p.by === CLASS ? null : name(p.by), id: p.id, name: name(p.id), caught: p.caught, tricks: p.caught ? this.tricksOf(p.id).length : 0, eur: p.eur })), scandal: this.scandal,
       },

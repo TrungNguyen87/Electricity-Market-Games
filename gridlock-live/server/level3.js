@@ -28,8 +28,9 @@ const nearest = (price) => L3.prices.reduce((best, x) => (Math.abs(x - price) < 
  */
 export function forecasts(producers, scale, rng) {
   const c = Math.max(1, scale.plant);
+  const later = rng.shuffle(Array.from({ length: producers }, (_, i) => i % 2)); // who has the good news first? Not always the same seats
   return dealSurprises(producers, scale.trade, scale.k, TARGET, rng).map((final, i) => {
-    const change = i % 2 ? [0, 0, c, -c] : [0, 0, -c, c];
+    const change = later[i] ? [0, 0, c, -c] : [0, 0, -c, c];
     return { final, change, first: final.map((x, s) => x - change[s]) };
   });
 }
@@ -61,6 +62,12 @@ export class TradingDay {
     this.openedAt = now;
     this.gateAt = this.noClock ? null : now + this.ms.first;
     this.bots = new Map([...homes, ...producers, ...guards].map((a) => [a.id, { at: now + rng.int(5000, 11000), buy: rng.pick([20, 20, 40]), sell: rng.pick([60, 60, 80]) }]));
+  }
+
+  /** The host changed "go on by itself" during the level. */
+  auto(on, now) {
+    this.handheld = !on;
+    this.gateAt = this.noClock ? null : this.gateAt ?? now + this.ms.first;
   }
 
   /** The gate of the Night waits for the host. */
@@ -286,7 +293,7 @@ export class TradingDay {
       this.log('⏳', SLOT_NAMES[this.open], 'too late to start a gas plant: only the board and the robot shop are left', 'warn', { kind: 'info', slot: this.open });
       this.tidy(); // offers that needed own gas disappear
     }
-    while (!this.done && this.gateAt !== null && now >= this.gateAt) this.closeGate(this.gateAt);
+    if (this.gateAt !== null && now >= this.gateAt) this.closeGate(now);
     return before !== this.stamp();
   }
 

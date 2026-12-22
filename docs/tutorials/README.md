@@ -45,9 +45,9 @@ In all levels there are **[secret cards](./SECRET_CARDS.md)**: play fair, play d
 * Everybody starts with **€1,000** in the bank.
 * Every level gives 0 to 100 **points**. Every point is worth **€5**. So a perfect level brings €500.
 * 40, 60 and 80 points are one, two and three stars.
-* The **secret cards** bring extra money, or cost it.
+* The **secret cards** bring extra money, or cost it. That part stays secret: during the game the list of players shows everybody's money *without* the cards. Only your own phone shows what you really have.
 * Your points depend on *your own choices*. The weather is not your fault, and does not cost you points. The guides tell for every role how you get them.
-* After Level 4 the **podium** shows who is the richest, and which cards everybody played.
+* After Level 4 comes the **podium**: all cards are open, all money is counted, and the list can still turn around.
 
 ![The podium at the end of the game](./img/screen-podium.webp)
 

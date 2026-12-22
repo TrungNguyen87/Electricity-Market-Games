@@ -119,6 +119,48 @@ await check('after the first round the clock runs while people choose, and every
     assert.deepEqual([two.day.slot, two.day.stage, four.day.round, four.day.stage], [1, 'bill', 1, 'test']);
   }
 });
+await check('"Go on by itself" works at any moment, also in the middle of a level or a hunt, and so does switching it off', () => {
+  const at = (t) => [t.g.phase, t.day.slot ?? t.day.round ?? t.day.open, t.day.stage, t.cards.stage].join();
+  for (const [level, phase] of [[2, 'LIVE'], [3, 'TRADE'], [4, 'CABLE']]) {
+    const t = new Table({ homes: 4, producers: 2, settings: { cards: false } }).start(level).to(phase).wait(120000);
+    const first = at(t);
+    assert.equal(t.g.deadline, null, `Level ${level}: the first round waits for the host`);
+    t.g.settings.auto = true;
+    t.until(() => at(t) !== first, 90000);
+    t.until(() => t.g.phase === 'RESULTS', 900000); // and now the whole level goes by itself, every bill too
+    const back = new Table({ homes: 4, producers: 2, settings: { cards: false, auto: true } }).start(level).to(phase).wait(300);
+    assert.ok(back.g.deadline, `Level ${level}: everything has a clock`);
+    back.g.settings.auto = false;
+    const now = at(back);
+    back.wait(200000);
+    assert.deepEqual([at(back), back.g.deadline], [now, null], `Level ${level}: now it waits for the host again`);
+  }
+  const t = new Table({ homes: 4, producers: 2 }).start(2).to('LIVE');
+  t.say(t.homes[0], { t: 'card', card: 'dirty' });
+  while (t.day.slot === 0) t.next();
+  assert.equal(t.say(t.homes[0], { t: 'use' }), null);
+  t.to('HUNT').wait(200000);
+  assert.deepEqual([t.cards.stage, t.g.deadline], ['point', null], 'the first hunt waits for the host');
+  t.g.settings.auto = true;
+  t.until(() => t.cards.stage === 'verdict', 60000);
+  t.g.settings.auto = false;
+  t.wait(100000);
+  assert.deepEqual([t.g.phase, t.cards.stage], ['HUNT', 'verdict']);
+  t.g.settings.auto = true;
+  t.until(() => t.g.phase === 'RESULTS', 30000);
+});
+await check('every step has its own key, so a press on the big button can never count for the next step', () => {
+  const t = new Table({ homes: 5, producers: 3 }).start();
+  const keys = [];
+  while (t.g.phase !== 'FINAL') {
+    keys.push(t.pub().stepKey);
+    assert.ok(keys.length < 200, 'stuck');
+    if (t.g.phase === 'PLAN') t.say(t.homes[0], { t: 'sched', ev0: 1, ev1: 0, laundry: 2, bat: [0, 0, 0, 0] });
+    assert.equal(t.pub().stepKey, keys[keys.length - 1], 'what players do does not change it');
+    t.next();
+  }
+  assert.equal(new Set(keys).size, keys.length);
+});
 
 console.log('engine: the clock');
 await check('a pause stops everything, and afterwards exactly the same time is left', () => {
@@ -137,11 +179,25 @@ await check('a pause stops everything, and afterwards exactly the same time is l
     assert.equal(t.g.deadline - t.now, left);
   }
 });
-await check('during a pause nobody can play', () => {
-  const t = new Table().start(2).to('LIVE');
-  t.g.pause(true, t.now);
-  assert.equal(t.say(t.plants[0], { t: 'act', kind: 'choose', n: 1 }), 'The game is paused');
-  assert.equal(t.say(t.homes[0], { t: 'use' }), 'The game is paused');
+await check('during a pause nobody can play, in no level and not during the hunt', () => {
+  const t = new Table({ homes: 4, producers: 2 }).start().to('PLAN');
+  const [home, plant, guard] = [t.homes[0], t.plants[0], t.guards[0]];
+  const nobody = (list) => {
+    t.g.pause(true, t.now);
+    for (const [p, m] of list) assert.equal(t.say(p, m), 'The game is paused', JSON.stringify(m));
+    t.g.pause(false, t.now);
+  };
+  nobody([[home, { t: 'sched', ev0: 1, ev1: 0, laundry: 2, bat: [0, 0, 0, 0] }], [plant, { t: 'gas', slot: 1, n: 1 }], [guard, { t: 'flag', slot: 3 }], [home, { t: 'lock', v: true }], [home, { t: 'use' }]]);
+  assert.equal(t.say(guard, { t: 'flag', slot: 3 }), null, 'and after the pause everybody can go on');
+  t.g.jumpToLevel(2);
+  t.to('LIVE');
+  assert.equal(t.say(home, { t: 'card', card: 'dirty' }), null);
+  nobody([[plant, { t: 'act', kind: 'choose', n: 1 }]]);
+  while (t.day.slot === 0) t.next();
+  assert.equal(t.say(home, { t: 'use' }), null);
+  t.to('HUNT').wait(15000);
+  nobody([[plant, { t: 'point', id: home.id }], [guard, { t: 'inspect', id: home.id }]]);
+  assert.equal(t.say(plant, { t: 'point', id: home.id }), null);
 });
 await check('the big button ends a pause, also during the hunt', () => {
   const t = new Table({ homes: 4, producers: 2 }).start(2).to('LIVE');
@@ -198,6 +254,44 @@ await check('playing a level again: the old result does not count any more, and 
   assert.ok(p.scores[2], 'another level keeps it');
   t.g.jumpToLevel(2);
   assert.equal(p.scores[2], undefined, 'and jumping back starts it again');
+});
+await check('Level 1 again is another day too: other robots play dirty', () => {
+  const t = new Table({ homes: 4, producers: 2, settings: { cpuHousehold: 10 } }).start();
+  const dirty = () => [...t.g.L.actors.values()].filter((a) => !a.human && t.cards.card.get(a.id) === 'dirty').map((a) => a.id).join();
+  const days = [];
+  for (let i = 0; i < 4; i++) {
+    t.to('PLAN');
+    days.push(dirty());
+    t.to('RESULTS').g.restartLevel();
+  }
+  assert.ok(days.every(Boolean) && new Set(days).size > 1, JSON.stringify(days));
+});
+await check('after a replay the results of later levels stay: the big button goes to the first level without a result, or to the podium', () => {
+  const t = new Table().start();
+  for (const level of [1, 2, 3]) t.to('RESULTS', level).to('BRIEF', level + 1);
+  t.g.jumpToLevel(1);
+  t.to('RESULTS');
+  assert.equal(t.pub().todo, 4);
+  const three = t.homes[0].scores[3];
+  t.next();
+  assert.deepEqual([t.g.phase, t.g.level], ['BRIEF', 4]);
+  assert.equal(t.homes[0].scores[3], three);
+  t.to('RESULTS');
+  assert.equal(t.pub().todo, null);
+  t.g.jumpToLevel(2);
+  t.to('RESULTS').next();
+  assert.equal(t.g.phase, 'FINAL');
+  assert.deepEqual(Object.keys(t.homes[0].scores), ['1', '2', '3', '4']);
+});
+await check('a level that is played again without the secret cards leaves nothing of its old cards on the podium', () => {
+  const t = new Table({ homes: 4, producers: 2 }).start(4).to('RESULTS');
+  assert.ok(t.g.cardsPaid());
+  assert.equal(t.pub().masked, true);
+  t.g.settings.cards = false;
+  t.g.restartLevel();
+  t.to('RESULTS');
+  assert.equal(t.pub().masked, false);
+  assert.equal(t.next().g.cardsPaid(), null);
 });
 await check('after the podium the last level can be played again, without counting it twice', () => {
   const t = new Table().start(4).to('RESULTS').next();

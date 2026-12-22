@@ -254,7 +254,7 @@
         { title: 'Day 1 is sold', say: ['From cheap to expensive: sun, wind, gas, and power from abroad. The last brick sets the price for all bricks.'], ask: 'Who made gas in the evening? Who paid the gas price? Is that the same person?', tip: 'Ask a home that saved a lot what it did. Then go on to day 2.' },
         { title: 'Day 2 is sold', say: ['Other weather, other cheap hours. Compare with yesterday.'], ask: 'Who had less work today, and who still did it by hand?', tip: 'It was other weather, so you cannot simply compare the two days.' },
       ],
-      RESULTS: { title: 'After Level 1', say: ['Using power at the right moment is cheaper for you, and it needs less gas.'], ask: 'The weather was exactly as forecast. What if it is not?', tip: 'Look at the money list together: who is rich with few points? Then the big button opens four short pages about real life.' },
+      RESULTS: { title: 'After Level 1', say: ['Using power at the right moment is cheaper for you, and it needs less gas.'], ask: 'The weather was exactly as forecast. What if it is not?', tip: 'Look at the money list together: who is the richest so far? Then the big button opens four short pages about real life.' },
     },
     2: {
       BRIEF: { title: 'Level 2 · The Broken Promise', say: ['Yesterday the producers sold their power. That is a promise. Today the weather is different.', 'First every producer chooses: repair it myself, or wait for help? What is still missing, the Guardian finds with a price.'], ask: 'If the sun does not shine, is that the producer’s fault? And who should pay?', tip: 'The Night has no clock: you decide when it goes on. It counts, like all other parts of the day.' },
@@ -265,7 +265,7 @@
         bill: { title: 'Step 3: the bill', say: ['Who broke the promise pays. Who helped gets the money. Everybody can see for what.'], ask: 'Who made the best choice this time, and why?', tip: 'Let one producer read the bill on the phone aloud, with the line “the best choice”. The game waits for you.' },
         calm: { title: 'In balance', say: ['One producer made too much, another one too little. Together it fits exactly, so nobody has to pay.'], ask: 'Would you rather be lucky together, or repair it alone?', tip: 'Nothing to do here. Go on with the big button.' },
       },
-      RESULTS: { title: 'After Level 2', say: ['Nobody could do anything about the weather. But every promise had an owner, and every helper got paid.'], ask: 'What if you could have repaired it earlier, before it was urgent?', tip: 'That question is Level 3. And look at the money list again: who got rich without many points?' },
+      RESULTS: { title: 'After Level 2', say: ['Nobody could do anything about the weather. But every promise had an owner, and every helper got paid.'], ask: 'What if you could have repaired it earlier, before it was urgent?', tip: 'That question is Level 3. First the big button shows how this works in real life.' },
     },
     3: {
       BRIEF: { title: 'Level 3 · The Fix-It Shop', say: ['Same promises, same problem. But now you know it earlier, and you can trade with each other.', 'Every part of the day has a gate. When it closes, it is too late to repair.'], ask: 'Why would a spare brick be worth less, the closer the gate is?', tip: 'The Night has no clock. The board counts who has made an offer or a deal: is it nearly everybody? Then close the gate with the big button. It counts, like all other gates.' },

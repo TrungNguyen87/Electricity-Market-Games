@@ -114,9 +114,14 @@ export class Game {
     return sum(Object.values(p.scores).map((s) => s.points));
   }
 
-  /** Money in the bank after all finished levels. */
+  /** Money in the bank after all finished levels, also what the secret cards brought. Only the player knows this, until the podium. */
   bankOf(p) {
     return BANK.start + sum(Object.values(p.scores).map((s) => s.bank.eur));
+  }
+
+  /** The money that everybody can see during the game. Few points next to a lot of money would tell who played dirty, so the money of the cards stays out. */
+  openBankOf(p) {
+    return BANK.start + sum(Object.values(p.scores).map((s) => s.bank.eur - s.bank.secret));
   }
 
   starsOf(p) {
@@ -156,6 +161,7 @@ export class Game {
       a.locked = true;
       a.fuseTrip = null;
       if (a.hems) a.hems.on = true;
+      if (a.role === 'GUARDIAN') this.L.cards.card.set(a.id, 'fair');
     }
     this.touch();
   }
@@ -163,6 +169,12 @@ export class Game {
   touch() {
     this.touched = Date.now();
     this.version++;
+  }
+
+  /** The step that is on the screens. The host sends it back with the big button, so a press never counts for the next step. */
+  get stepKey() {
+    const d = this.L && this.L.day;
+    return [this.level, this.phase, this.step, d ? [d.slot ?? d.round ?? d.open, d.stage] : '', this.L ? this.L.cards.stage : ''].join();
   }
 
   /** meta = { kind, slot?, amount? }; kind is one of TICKER_KINDS (default 'info'). */
@@ -341,6 +353,8 @@ export class Game {
   /** Forget the results of a level that will be played again. */
   dropScores(level) {
     for (const p of this.players.values()) delete p.scores[level];
+    delete this.repair[level];
+    delete this.cardPay[level];
   }
 
   /** Back to the lobby with the same players and no scores. */
@@ -373,7 +387,7 @@ export class Game {
       this.L.cards.endHunt();
       this.afterHunt(now);
     } else if (this.step + 1 < this.phasesForLevel().length) this.nextPhase(now);
-    else if (this.level < 4) this.setupLevel(this.level + 1);
+    else if (this.todo) this.setupLevel(this.todo);
     else {
       this.phase = 'FINAL';
       this.deadline = null;
@@ -381,6 +395,11 @@ export class Game {
     }
     this.touch();
     return true;
+  }
+
+  /** The next level without a result; none: the podium. So after a replay the results of the later levels stay. */
+  get todo() {
+    return [1, 2, 3, 4].slice(this.level).find((l) => ![...this.players.values()].some((p) => p.scores[l]));
   }
 
   nextPhase(now) {
@@ -393,6 +412,7 @@ export class Game {
     for (const a of L.actors.values()) a.locked = !a.human;
     if (this.phase === 'PLAN') {
       if (L.market) this.newDay(L.dayNo + 1);
+      else this.plays[1] = (this.plays[1] || 0) + 1;
       L.hemsAt = now + 3500; // robots wait a moment, so the first move belongs to the players
       L.flagAt = now + 9000;
       L.watchAt = now + GRADES[1].guardian.graceMs * Math.min(1, this.pace());
@@ -437,6 +457,7 @@ export class Game {
 
   /** One message from the phone of seat `a`. Returns null when it worked, or a short friendly reason why not. */
   play(a, m, now = Date.now()) {
+    if (this.paused && m.t !== 'card') return 'The game is paused';
     switch (m.t) {
       // Level 1
       case 'sched': return this.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry, bat: m.bat });
@@ -500,7 +521,7 @@ export class Game {
   }
 
   pointAt(a, id, now = Date.now()) {
-    if (this.phase !== 'HUNT') return 'Not now';
+    if (this.phase !== 'HUNT' || this.L.cards.stage !== 'point') return 'The hunt is over';
     const err = this.L.cards.point(a, String(id));
     this.afterHunt(now);
     return err;
@@ -512,7 +533,7 @@ export class Game {
   }
 
   inspect(g, id, now = Date.now()) {
-    if (this.phase !== 'HUNT') return 'Not now';
+    if (this.phase !== 'HUNT' || this.L.cards.stage !== 'point') return 'The hunt is over';
     if (now < this.inspectAt) return 'Wait a moment: first see who the others point at';
     const err = this.L.cards.inspect(g, String(id));
     if (!err) this.timeForClass(now);
@@ -534,7 +555,12 @@ export class Game {
 
   huntTick(now) {
     const c = this.L.cards;
+    if (c.stage === 'verdict' && !!this.settings.auto !== !!this.deadline) {
+      this.deadline = this.settings.auto ? now + CARDS.verdictMs * this.pace() : null;
+      return true;
+    }
     if (c.stage === 'verdict') return this.deadline && now >= this.deadline ? this.advance(now) : false;
+    if (this.settings.auto && !this.deadline) this.deadline = now + CARDS.huntMs * this.pace();
     const mayInspect = now >= this.inspectAt;
     let changed = mayInspect !== this.L.mayInspect; // the button of the Guardians comes on
     this.L.mayInspect = mayInspect;
@@ -809,9 +835,9 @@ export class Game {
       const a = L.actors.get(id);
       const lines = [{ k: 'pay', icon: '💼', text: `Your work: ${r.points} points × €${BANK.perPoint}`, eur: r.points * BANK.perPoint }];
       if (L.day && L.day.bankLines) lines.push(...L.day.bankLines(a));
-      const extra = L.cards.lines(a);
+      const extra = L.cards.lines(a).map((l) => ({ ...l, secret: L.cards.on })); // without the secret cards there is nothing to hide
       lines.push(...extra);
-      r.bank = { lines, eur: sum(lines.map((l) => l.eur)) };
+      r.bank = { lines, eur: sum(lines.map((l) => l.eur)), secret: sum(extra.filter((l) => l.secret).map((l) => l.eur)) };
       // open on the podium only: the card, and for a Guardian who kept quiet about somebody: about whom
       r.card = { id: L.cards.card.get(id), eur: sum(extra.map((l) => l.eur)), tricks: L.cards.tricksOf(id).length, caught: L.cards.caught(id), hush: L.cards.picks.filter((x) => x.by === id && x.hush).map((x) => L.cards.actor(x.id).name) };
       const p = this.players.get(id);
@@ -838,6 +864,7 @@ export class Game {
     let changed = false;
     for (const a of L.actors.values()) if (a.human) a.away = !(this.players.get(a.id) || {}).connected;
     if (DAY[this.phase]) {
+      if (L.day.handheld === !!this.settings.auto) L.day.auto(!!this.settings.auto, now); // the host changed the checkbox during the level
       changed = L.day.tick(now);
       if (changed || L.day.done || this.deadline !== L.day.deadline) {
         changed = true;
@@ -911,17 +938,19 @@ export class Game {
   /** For everybody. `plans` is only for the host; the server takes it out for players. */
   publicView(now = Date.now()) {
     const L = this.L;
+    const podium = this.phase === 'FINAL'; // who had which card, and what it brought, stays a secret until the podium
     const v = {
       code: this.code, phase: this.phase, step: this.step, phases: this.phasesForLevel(), level: this.level, levelName: LEVEL_NAMES[this.level] || '', replayLevel: this.replayLevel,
       deadline: this.paused ? null : this.deadline, pausedLeft: this.paused ? this.pausedLeft : null, paused: this.paused, serverNow: now, phaseStarted: this.phaseStarted,
-      settings: this.settings,
+      settings: this.settings, stepKey: this.stepKey, todo: this.todo || null,
+      masked: !podium && Object.keys(this.cardPay).length > 0, // `bank` below is without the money of the secret cards
       players: [...this.players.values()].map((p) => {
         const a = this.actorOf(p.id);
         return {
           id: p.id, name: p.name, role: a ? a.role : p.role, nextRole: p.role, connected: p.connected, pending: p.pending, locked: !!(a && a.locked),
-          bank: this.bankOf(p), points: this.pointsOf(p), stars: this.starsOf(p),
-          // who had which card stays a secret until the podium
-          byLevel: Object.fromEntries(Object.entries(p.scores).map(([l, s]) => [l, { points: s.points, stars: s.stars, role: s.role, eur: s.bank.eur, ...(this.phase === 'FINAL' ? { card: s.card } : {}) }])),
+          bank: podium ? this.bankOf(p) : this.openBankOf(p), points: this.pointsOf(p), stars: this.starsOf(p),
+          ...(podium ? { secret: this.bankOf(p) - this.openBankOf(p) } : {}),
+          byLevel: Object.fromEntries(Object.entries(p.scores).map(([l, s]) => [l, { points: s.points, stars: s.stars, role: s.role, ...(podium ? { eur: s.bank.eur, card: s.card } : { eur: s.bank.eur - s.bank.secret }) }])),
         };
       }),
       ticker: this.ticker.slice(0, 25),

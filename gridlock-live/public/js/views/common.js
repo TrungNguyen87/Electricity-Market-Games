@@ -409,9 +409,9 @@
   /** Other role for the next level? The seat of this level is not touched. Not shown after the last level. */
   function nextRole(ctx) {
     const { pub, me } = ctx;
-    if (pub.level >= 4 && !pub.replayLevel) return '';
+    if (!pub.todo && !pub.replayLevel) return '';
     const pick = me.nextRole || me.role;
-    return `<article class="cm-card gl-panel cm-next"><b class="cm-next-t">${pub.replayLevel ? 'Your role when you play again' : `Your role in Level ${pub.level + 1}`}</b>
+    return `<article class="cm-card gl-panel cm-next"><b class="cm-next-t">${pub.replayLevel ? 'Your role when you play again' : `Your role in Level ${pub.todo}`}</b>
       <div class="cm-next-r" role="radiogroup" aria-label="Your next role">${Object.keys(ROLE).map((k) => `<button type="button" role="radio" aria-checked="${pick === k}" class="cm-next-b${pick === k ? ' is-sel' : ''}" data-act="role" data-role="${k}" style="--rc:${rcol(k)}">${meepleOf(k, 's')}<span>${esc(ROLE_SHORT[k])}</span></button>`).join('')}</div></article>`;
   }
 
@@ -438,7 +438,7 @@
       </article>
       ${GL.views.cards.money(ctx)}
       ${nextRole(ctx)}
-      ${waiting(pub.level >= 4 ? 'Waiting for the host to show the podium…' : 'Look at the big screen: how does this work in real life?')}`
+      ${waiting(!pub.todo ? 'Waiting for the host to show the podium…' : 'Look at the big screen: how does this work in real life?')}`
     );
   }
 
@@ -446,7 +446,7 @@
   function standing(pub, me) {
     const all = players(pub).slice().sort((a, b) => b.bank - a.bank || b.stars - a.stars);
     const mine = all.find((p) => p.id === me.id) || { id: me.id, stars: me.stars || 0, bank: me.bank || 0, role: me.role, name: me.name };
-    return { all, mine, rank: GL.rankOf(all, me.id) || all.length };
+    return { all, mine, rank: GL.rankOf(all, me.id) || all.length, unmasked: GL.placeWithout(all, me.id) };
   }
   const PLACE = ['first', 'second', 'third'];
 
@@ -472,7 +472,7 @@
 
   function final(ctx) {
     const { pub, me } = ctx;
-    const { all, mine, rank } = standing(pub, me);
+    const { all, mine, rank, unmasked } = standing(pub, me);
     const top = [all[1], all[0], all[2]]; // 2nd | 1st | 3rd
     const idx = [1, 0, 2];
     const board = all
@@ -490,7 +490,7 @@
       </article>
       <article class="cm-card gl-panel cm-me ${onPodium ? 'is-podium' : ''}">
         <div class="cm-me-rank"><span class="cm-me-n">${rank}</span><small>${esc(ordinal(rank).replace(/^\d+/, ''))}</small></div>
-        <div class="cm-me-body"><b>${onPodium ? 'On the podium!' : 'Great game!'}</b><span>You finished ${ordinal(rank)} of ${Math.max(1, all.length)} ${all.length === 1 ? 'player' : 'players'}.</span>
+        <div class="cm-me-body"><b>${onPodium ? 'On the podium!' : 'Great game!'}</b><span>You finished ${ordinal(rank)} of ${Math.max(1, all.length)} ${all.length === 1 ? 'player' : 'players'}.${unmasked && unmasked !== rank ? ` Without the secret cards: ${ordinal(unmasked)}.` : ''}</span>
           <span class="cm-me-st"><b>${GL.eur(mine.bank)}</b> and ${svgUse('star', 'cm-ni')}<b>${Number(mine.stars) || 0}</b> of 12 stars</span></div>
         ${meepleOf(me.role, 'l')}
       </article>

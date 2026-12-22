@@ -95,9 +95,10 @@ export function tappable(html) {
   }
   return out;
 }
-function tapOn(root, { data, tag }) {
+function tapOn(root, { data, tag, cls = '' }) {
   const el = Object.assign(new FakeElement(tag), { dataset: { ...data } });
-  el.closest = (what) => (what === '[data-act]' ? el : null);
+  const fits = (what) => what === '[data-act]' || what === `[data-act="${data.act}"]` || (what[0] === '.' && cls.split(' ').includes(what.slice(1)));
+  el.closest = (what) => (what.split(', ').some(fits) ? el : null);
   for (const type of ['pointerdown', 'pointerup', 'click']) for (const fn of root.on[type] || []) fn({ type, target: el, currentTarget: root, clientX: 0, clientY: 0, preventDefault() {}, stopPropagation() {} });
 }
 
@@ -160,8 +161,12 @@ export class BigScreen {
     return tappable(Object.values(this.html).join(''));
   }
 
-  /** Click on a button. The big ones ask "Are you sure?" in a window that does not exist here, so they are only good for looking. */
-  tap(button) {
+  /**
+   * Click on a button. The ones that ask "Are you sure?" do that in a window that does not exist here, so they are only good for looking.
+   * After every press and every new step the big button rests for a moment. `tired` = click without waiting for that, like a double click.
+   */
+  tap(button, { tired = false } = {}) {
+    if (!tired) this.GL.hostState.restUntil = 0;
     this.GL.sent.length = 0;
     tapOn(this.$('root'), button);
     return [...this.GL.sent];

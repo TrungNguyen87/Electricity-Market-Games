@@ -299,6 +299,27 @@ await check('one inspection per twelve players, shared by the Guardians, and twi
   cheat(g, g.c.limit + 1);
   assert.equal(g.c.perGuard, 2);
 });
+await check('who leaves the game takes the finger along: never more fingers than people', () => {
+  const g = group(8, 1);
+  cheat(g, 1);
+  g.c.startHunt();
+  for (const p of g.players.slice(0, 6)) g.c.point(p, p.id === 'p7' ? 'p6' : 'p7');
+  for (const p of g.players.slice(0, 2)) p.human = false; // the host removed them: robots do not point
+  const { hunt } = g.c.view();
+  assert.deepEqual([hunt.pointed, hunt.people], [4, 6]);
+});
+await check('a robot that takes the seat of a dirty Guardian is honest, like every robot Guardian', () => {
+  const t = new Table({ homes: 4, producers: 2, guardians: 1 }).start(2).to('LIVE');
+  assert.equal(t.say(t.guards[0], { t: 'card', card: 'dirty' }), null);
+  assert.equal(t.say(t.homes[0], { t: 'card', card: 'dirty' }), null);
+  while (t.day.slot === 0) t.next();
+  assert.equal(t.say(t.homes[0], { t: 'use' }), null);
+  t.to('HUNT');
+  t.g.kick(t.guards[0].id);
+  t.next(); // the host ends the hunt: the robot inspects at once
+  assert.deepEqual(t.cards.picks.map((p) => [p.hush, p.caught]), t.cards.picks.map((p) => [false, p.guilty]), JSON.stringify(t.cards.picks));
+  assert.equal(t.cards.card.get(t.guards[0].id), 'fair');
+});
 await check('two Guardians cannot inspect the same player', () => {
   const g = group(20, 2);
   cheat(g, 1);
@@ -375,6 +396,51 @@ await check('in a real game: no phone and not the big screen gets to know a card
   t.to('RESULTS').next();
   assert.equal(t.g.phase, 'FINAL');
   assert.equal(t.pub().players.find((p) => p.id === t.homes[1].id).byLevel[2].card.id, 'dirty', 'on the podium all cards are open');
+});
+await check('the money tells nothing either: until the podium everybody sees only the money without the cards', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start();
+  const [cheater, owner] = t.homes;
+  const seen = (p, pub = t.pub()) => pub.players.find((x) => x.id === p.id);
+  let hidden = 0;
+  for (const level of [1, 2, 3, 4]) {
+    t.to(level === 1 ? 'CLEARING' : 'BRIEF', level);
+    t.say(cheater, { t: 'card', card: 'dirty' });
+    t.say(owner, { t: 'card', card: 'generator' });
+    while (t.g.phase !== 'RESULTS') {
+      for (const p of [cheater, owner]) t.say(p, { t: 'use', on: true });
+      t.next();
+    }
+    const pub = t.pub();
+    assert.equal(pub.masked, true);
+    assert.ok(!/"secret"/.test(JSON.stringify(pub)));
+    for (const p of t.g.players.values()) {
+      const { lines } = p.scores[level].bank;
+      const work = total(lines.filter((l) => ['pay', 'bet', 'fee'].includes(l.k)).map((l) => l.eur)); // points, good bets and the grid fee
+      assert.equal(seen(p, pub).byLevel[level].eur, work, `${p.name} in Level ${level}`);
+      assert.equal(seen(p, pub).bank, 1000 + total(Object.values(seen(p, pub).byLevel).map((x) => x.eur)));
+      assert.equal(t.me(p).bank, 1000 + total(Object.values(p.scores).map((s) => s.bank.eur)), 'your own phone knows everything');
+      hidden += seen(p, pub).bank !== t.me(p).bank;
+    }
+  }
+  assert.ok(hidden > 20, String(hidden));
+  t.next();
+  assert.equal(t.g.phase, 'FINAL');
+  assert.equal(t.pub().masked, false);
+  for (const p of t.g.players.values()) {
+    assert.equal(seen(p).bank, t.me(p).bank, 'the podium counts all money');
+    assert.equal(seen(p).secret, total(Object.values(p.scores).flatMap((s) => s.bank.lines.filter((l) => !['pay', 'bet', 'fee'].includes(l.k)).map((l) => l.eur))));
+  }
+});
+await check('without the secret cards there is nothing to hide: the lights-out money is in the open too', () => {
+  const t = new Table({ homes: 6, producers: 3, seed: 5, settings: { cards: false } }).start(4).to('CABLE');
+  while (t.g.phase === 'CABLE') {
+    if (t.day.stage === 'buy') t.say(t.guards[0], { t: 'act', kind: 'wish', n: 0 }); // no help at all: the cable trips
+    t.next();
+  }
+  assert.ok(t.day.trips > 0);
+  const pub = t.pub();
+  assert.equal(pub.masked, false);
+  for (const p of t.g.players.values()) assert.equal(pub.players.find((x) => x.id === p.id).bank, t.me(p).bank);
 });
 
 console.log('cards: in the four levels');
@@ -489,6 +555,20 @@ await check('a Guardian first sees who the others point at: 12 seconds, or until
   const late = hunt();
   late.wait(CARDS.listenMs + 300);
   assert.equal(late.say(late.guards[0], { t: 'inspect', id: late.homes[0].id }), null);
+});
+await check('a phone that keeps pointing after the verdict cannot stop a game that goes on by itself', () => {
+  const t = new Table({ homes: 4, producers: 2, settings: { auto: true } }).start(2).to('LIVE');
+  t.say(t.homes[0], { t: 'card', card: 'dirty' });
+  while (t.day.slot === 0) t.next();
+  t.say(t.homes[0], { t: 'use' });
+  t.to('HUNT').next();
+  assert.equal(t.cards.stage, 'verdict');
+  for (let i = 0; i < 12 && t.g.phase === 'HUNT'; i++) {
+    assert.equal(t.say(t.homes[1], { t: 'point', id: t.homes[0].id }), 'The hunt is over');
+    assert.equal(t.say(t.guards[0], { t: 'inspect', id: t.homes[0].id }), 'The hunt is over');
+    t.wait(1500);
+  }
+  assert.equal(t.g.phase, 'RESULTS');
 });
 await check('robot Guardians wait for the people, and the host can always end the hunt: then they inspect at once', () => {
   const t = hunt({ guardians: 0 });

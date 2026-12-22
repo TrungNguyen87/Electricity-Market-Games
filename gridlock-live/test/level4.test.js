@@ -142,8 +142,25 @@ await check('"Too expensive!" works once: everybody may lower the price, nobody 
   assert.equal(t.day.stage, 'buy');
   assert.match(t.say(t.guards[0], act('shout')), /only do that once/);
 });
-await check('a Guardian who does nothing buys what the wheel shows, and gets few points for it', () => {
+await check('a robot that lowers its price: the screens hear it at once', () => {
+  const t = cable({ homes: 1, producers: 1, settings: { cpuHousehold: 6, cpuProducer: 4 } });
+  t.until(() => t.day.offers.size >= 8, 30000);
+  t.next();
+  assert.equal(t.say(t.guards[0], act('shout')), null);
+  const sum = () => total([...t.day.offers.values()].map((o) => o.price));
+  let lowered = 0;
+  for (let i = 0; i < 60 && t.day.stage === 'lower'; i++) {
+    const [before, version] = [sum(), t.g.version];
+    t.wait(150);
+    if (sum() === before) continue;
+    lowered++;
+    assert.ok(t.g.version > version, 'a new state for everybody');
+  }
+  assert.ok(lowered >= 3, String(lowered));
+});
+await check('a Guardian who does nothing buys what the wheel shows, and gets few points for it; a button that does not work is not a decision', () => {
   const t = cable({ settings: { auto: true } });
+  for (const kind of ['buy', 'nonsense']) assert.ok(t.say(t.guards[0], act(kind)), 'not now');
   t.until(() => t.day.done);
   assert.equal(t.day.decisions, 0);
   assert.ok(t.day.rounds.every((r) => r.bought === r.need));

@@ -201,22 +201,22 @@ wss.on('connection', (ws, req) => {
       send(ws, { t: 'err', msg: 'Server error - please try again' });
     }
   });
-  ws.on('close', () => {
-    const c = ws.ctx;
-    if (!c) return;
-    const r = rooms.get(c.room);
-    if (!r) return;
-    r.sockets.delete(ws);
-    if (c.kind === 'player') {
-      const p = r.game.players.get(c.id);
-      const stillThere = [...r.sockets].some((s) => s.ctx && s.ctx.kind === 'player' && s.ctx.id === c.id);
-      if (p && !stillThere) {
-        p.connected = false;
-        r.game.touch();
-      }
-    }
-  });
+  ws.on('close', () => leave(ws));
 });
+
+/** This socket is not in its room any more: closed, or it goes to another room. */
+function leave(ws) {
+  const c = ws.ctx;
+  const r = c && rooms.get(c.room);
+  ws.ctx = null;
+  if (!r) return;
+  r.sockets.delete(ws);
+  if (c.kind !== 'player') return;
+  const p = r.game.players.get(c.id);
+  if (!p || [...r.sockets].some((s) => s.ctx && s.ctx.kind === 'player' && s.ctx.id === c.id)) return;
+  p.connected = false;
+  r.game.touch();
+}
 
 function handle(ws, m) {
   // ── host session ──
@@ -239,8 +239,9 @@ function handle(ws, m) {
     const r = rooms.get(code);
     if (!r) return send(ws, { t: 'err', fatal: true, msg: `No room "${code}". Check the code on the big screen.`, gone: true });
     const g = r.game;
-    let p = null;
-    if (m.token) p = [...g.players.values()].find((x) => safeEq(x.token, m.token));
+    if (ws.ctx && (ws.ctx.kind !== 'player' || ws.ctx.room !== code)) leave(ws);
+    let p = ws.ctx ? g.players.get(ws.ctx.id) || null : null;
+    if (!p && m.token) p = [...g.players.values()].find((x) => safeEq(x.token, m.token));
     if (!p) {
       const maxP = Number.isFinite(Number(g.settings.maxPlayers)) ? Number(g.settings.maxPlayers) : MAX_PLAYERS;
       const playerCap = Math.min(MAX_PLAYERS, Math.max(0, maxP));
@@ -268,6 +269,7 @@ function handle(ws, m) {
 
 function bindHost(ws, code, hostToken) {
   const r = rooms.get(code);
+  leave(ws);
   ws.ctx = { room: code, kind: 'host' };
   r.sockets.add(ws);
   send(ws, { t: 'host:ok', code, hostToken });
@@ -277,6 +279,7 @@ function bindHost(ws, code, hostToken) {
 function hostAction(ws, g, m) {
   switch (m.t) {
     case 'h:next':
+      if (m.seen !== undefined && m.seen !== g.stepKey) break; // a double click, or the step had just ended by itself: the press was for the step before
       if (g.phase === 'LOBBY') {
         if (!g.start()) send(ws, { t: 'err', msg: 'Wait for at least one player to join' });
       } else g.advance();

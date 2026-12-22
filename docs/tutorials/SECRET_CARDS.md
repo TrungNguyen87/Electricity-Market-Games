@@ -17,7 +17,7 @@
 
 ## The three cards
 
-In every level you choose **one** of these cards. Nobody can see your card. All cards are shown at the end of the game, on the podium.
+In every level you choose **one** of these cards. Nobody can see your card. The money that it brings is a secret too: only your own phone shows what you really have. On the podium, at the end of the game, all cards are open and all money is counted.
 
 <table>
 <tr>
@@ -221,9 +221,9 @@ So cheating pays best when *some* players cheat, but not too many. And nobody kn
 
 | | |
 |---|---|
-| 🎯 **What for?** | Real electricity markets have cheats, fines and watchdogs. And your students feel why *everybody* loses when everybody thinks only of himself |
+| 🎯 **What for?** | Real electricity markets have cheats, fines and watchdogs. And your students feel why *everybody* loses when everybody thinks only of themselves |
 | ⏱️ **Time** | About one extra minute per level, for the hunt and the verdict |
-| 🖥️ **What do you see?** | Only what the class sees: how many tricks there were, the tips, and the fingers. The game does not tell you who cheats. All cards are open on the podium |
+| 🖥️ **What do you see?** | Only what the class sees: how many tricks there were, the tips, and the fingers. The game does not tell you who cheats, and the list of players shows everybody's money *without* the cards. All cards are open on the podium |
 | 🃏 **On or off?** | In the lobby, before you start. Normally they are on |
 
 <a id="say"></a>
@@ -263,7 +263,7 @@ Three reasons are possible, and they need different talks:
 
 **The verdict.** Who is caught pays. The game waits for you. Say to the cheats who were *not* caught: *"You do not have to raise your hand. But was it worth it?"*
 
-**The podium.** Now all cards are open. The big screen also shows what every card paid in your class, on average. This is the best moment to ask: *"What would you do next time? And what if we play this game every week?"*
+**The podium.** Now all cards are open and their money is counted, so somebody from the middle of the list can suddenly be in the top three. Look for the prize *Biggest surprise*. The big screen also shows what every card paid in your class, on average. This is the best moment to ask: *"What would you do next time? And what if we play this game every week?"*
 
 <a id="expect"></a>
 

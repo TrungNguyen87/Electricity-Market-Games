@@ -152,7 +152,14 @@ export class PromiseDay {
   setStage(stage, now, ms) {
     this.stage = stage;
     this.stageAt = now;
+    this.stageMs = ms;
     this.stageEnd = this.noClock || (this.handheld && stage === 'bill') ? null : now + ms;
+  }
+
+  /** The host changed "go on by itself" during the level. */
+  auto(on, now) {
+    this.handheld = !on;
+    if (!this.done) this.setStage(this.stage, now, this.stageMs);
   }
 
   startSlot(slot, now) {
@@ -318,9 +325,9 @@ export class PromiseDay {
   tick(now) {
     if (this.done) return false;
     const before = this.stamp();
-    if (this.stage === 'help' && !this.atLimit) {
+    const g = this.onDuty();
+    if (this.stage === 'help' && !this.atLimit && !(this.noClock && !this.robotic(g))) {
       const waited = now - this.priceAt;
-      const g = this.onDuty();
       const nobodyLeft = this.ladder().slice(0, this.rung + 1).every((x) => x.joined >= x.homes); // everybody with this tag has joined
       if (waited >= (this.robotic(g) ? (nobodyLeft ? L2.raiseMs : this.ms.step) : this.ms.slow)) {
         if (!this.robotic(g)) this.slow++;
@@ -338,7 +345,7 @@ export class PromiseDay {
       if (over || (this.dir !== 0 && !this.undecided().length && this.betsIn(now))) this.reveal(now);
     } else if (this.stage === 'help') {
       const everybody = this.helps.length >= this.homes.length;
-      const stuck = this.atLimit && now - this.priceAt >= this.ms.slow;
+      const stuck = !this.noClock && this.atLimit && now - this.priceAt >= this.ms.slow;
       if (over || everybody || stuck) this.closeHelp();
       if (over || everybody || stuck || !this.gap()) this.settle(now);
     } else if (over) this.nextSlot(now);
@@ -384,7 +391,7 @@ export class PromiseDay {
 
   /** Quick producers do not end step 1 at once: the others get a moment for their bet. */
   betsIn(now) {
-    return now - this.stageAt >= this.ms.bet || ![...this.homes, ...this.guards].some((a) => !this.robotic(a) && this.canBet(a) && !this.bets.has(a.id));
+    return (!this.noClock && now - this.stageAt >= this.ms.bet) || ![...this.homes, ...this.guards].some((a) => !this.robotic(a) && this.canBet(a) && !this.bets.has(a.id));
   }
 
   // ───────────── what players can do ─────────────
