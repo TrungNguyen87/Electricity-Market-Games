@@ -1,7 +1,7 @@
 # Game review and redesign (December 2026)
 
 [Part 1](#part-1--what-was-wrong) lists what was wrong and how it was found. [Part 2](#part-2--how-every-flaw-was-solved) says how every flaw was solved.
-[Part 3](#part-3--the-new-design) is the new design. [Part 4](#part-4--what-was-tested) says what was tested, and what still has to be tried in a real class.
+[Part 3](#part-3--the-new-design) is the new design. [Part 4](#part-4--what-was-tested) says what was tested, what the tests found, and what still has to be tried in a real class.
 
 The exact formulas are in [`ALGORITHMS.md`](./ALGORITHMS.md), the real market behind the game is in [`DUTCH_MARKET_RESEARCH.md`](./DUTCH_MARKET_RESEARCH.md), and a guide per level
 for hosts and players is in [`tutorials/`](./tutorials/README.md).
@@ -31,7 +31,7 @@ Every item marked **measured** was reproduced by running the old engine. The oth
 | 2.2 | Repairing your own shortage did not lower your own fine. The repair counted as help for "the grid", the fine stayed. | **Measured.** |
 | 2.3 | Who got the fine depended on the order in which people joined. Even seats got solar (hit by the storm), odd seats got wind. | **Measured.** |
 | 2.4 | The wind producer paid for *too much* wind, under the title "Fines for missing bricks". | Seen on the phone. |
-| 2.5 | Idle gas the producer never chose cost another €120 to €160. | **Measured.** |
+| 2.5 | Gas that stood ready without being used cost another €120 to €160, and the producer never chose it. | **Measured.** |
 | 2.6 | Level 2 consisted of three "rounds" with five rule switches that the host had to understand. | Read in the code. |
 | 2.7 | Five cards stood above the action button, so it was below the bottom of the screen. | Seen on a 390 × 844 phone. |
 
@@ -75,7 +75,7 @@ Every item marked **measured** was reproduced by running the old engine. The oth
 | 2.4 | Wind producer paid for too much under the wrong title | With too much power the bill says so: *"2 too many"*. | Pictures of all screens |
 | 2.5 | Paying for gas that you did not choose | You pay only for what you choose yourself. | Test |
 | 2.6 | Three rounds, five switches | Four parts of the day, always the same three steps: own plant, help, bill. | Browser game |
-| 2.7 | Action button below the screen | Every phone screen shows one question, with the buttons in reach of the thumb. | 176 phone screens drawn and checked for texts that do not fit |
+| 2.7 | Action button below the screen | Every phone screen shows one question, with the buttons in reach of the thumb. | About 180 phone screens drawn and checked for texts that do not fit |
 | 3.1, 3.2 | Hardly anything to trade in Level 3 | Every producer has bricks missing or to spare in every part of the day. Homes trade with their battery, the Guardian buys on the same board. About 2 to 3 deals per player. | Simulation |
 | 4.1 | Overload did not depend on players | Three rounds with a clear reason, and the full side changes, so everybody is on both sides. | Test |
 | 4.2 | Producers fined for the cable | Producers are never fined for a full cable. Everybody pays the help together, as in reality. | Test |
@@ -117,8 +117,8 @@ Every item marked **measured** was reproduced by running the old engine. The oth
 * **Day 1 is sunny, and everybody plans by hand**: the car (2 bricks), the laundry (1 brick) and the battery (2 bricks). More than 3 bricks at once trips the fuse.
 * **Day 2 is grey and windy.** Yesterday's clever plan is still in place, and now it is expensive. The HEMS arrives. So players first feel the problem and then get the tool.
 * **Cheap bricks run out.** There is enough sun and wind for everybody, but never in one part of the day. The lesson: if everybody runs to the cheap hour it is not cheap any more.
-* **Producers** decide how much gas stands ready. Sold gas earns €20 per brick, idle gas costs €20.
-* **The Guardian** puts a flag on the busiest part of the day: €20 extra per brick.
+* **Producers** decide how much gas stands ready. Sold gas earns €20 per brick, gas that nobody uses costs €20.
+* **The Guardian** puts a flag on the busiest part of the day: €20 extra per brick. When the crowd moves, the flag has to move too.
 
 ## 3.3 Level 2 · The Broken Promise
 
@@ -126,9 +126,9 @@ Every item marked **measured** was reproduced by running the old engine. The oth
 
 Every producer promised the same number of bricks. Reality is different: three parts of the day are short, one has too much.
 
-1. **Own plant (18 s).** Producers choose in secret and at the same time: start own gas for €90 per brick, or wait for help? With too much power: switch off for €50, or wait?
+1. **Own plant (25 s).** Producers choose in secret and at the same time: start own gas for €90 per brick, or wait for help? With too much power: switch off for €50, or wait? In the meantime the homes bet on the price of the help. A good bet brings €25, a wrong one costs nothing.
 2. **Help (20 s).** The Guardian calls for help and raises the price: €60, €80, €100, €120. Every home has its own price tag and joins when the price is good enough. Everybody gets the last price.
-3. **The bill (12 s).** Who made the problem pays, who helped receives. The phone shows what every other choice would have cost.
+3. **The bill.** Who made the problem pays, who helped receives. The phone shows what every other choice would have cost. The host goes on when the class has understood it.
 
 No help left? Then emergency power for €200. Nothing left? Then the lights go out.
 
@@ -168,7 +168,7 @@ In every level everybody secretly picks one of three cards:
 The tricks are different per level and copy real fraud: a meter that "forgets" bricks, a plant that is "broken", ghost help, selling air, a fake traffic jam.
 
 **The grid can take only so many tricks per round**: about one for every five homes and producers. One more and the lights go out for everybody: no trick pays, and everybody loses €100. After the level there is a **hunt**: tips, pointing at suspects, and a few
-inspections by the Guardians. A Guardian can be dirty too, and take hush money.
+inspections by the Guardians. A Guardian can be dirty too, and take hush money. That is why the class can inspect one player itself, when enough people point at the same one.
 
 So everybody has to guess what the others do, and there is no card that always wins. In simulations players who learn keep mixing all three cards, and together they are poorer than an honest class. The debrief uses that for a talk about the tragedy of the commons, free
 riding and supervision, with a true case per level.
@@ -197,7 +197,7 @@ After each level the debrief shows the same roles with their real names.
 ## 3.9 Money, points and stars
 
 * Good work gives **0 to 100 points** per level. 40, 60 and 80 points are one, two and three stars.
-* Everybody starts with **€1,000**. Every point pays **€5**. The secret cards add or take money.
+* Everybody starts with **€1,000**. Every point pays **€5**. The secret cards and the bets add or take money.
 * **The richest player wins.** So there are two ways to get rich: do your job well, or play your cards well.
 
 What you have to do for each star is in [`ALGORITHMS.md`](./ALGORITHMS.md#7-points-stars-and-money). The borders were set with complete games of simulated players: a careless player gets 0 or 1 star, a sensible player about 2, a very good player 3.
@@ -207,11 +207,16 @@ What you have to do for each star is in [`ALGORITHMS.md`](./ALGORITHMS.md#7-poin
 The host opens the curtain on the big screen. Four pages: **Your numbers** (what this class did), **In real life** (the real names, who does what, and what is different from the game), **The game behind it** (one idea from game theory, and what the secret cards paid) and **Cheating in real life** (a
 true case with its source). The host can also click on a name, to see what that player did.
 
-## 3.11 Robots and small groups
+## 3.11 The clock and the host
+
+**The clock runs while players choose. Every result waits for the host.** So a teacher can stop at every bill and ask *why?*, and nobody misses the most important screen because the clock went on. The first round of Levels 2, 3 and 4 has no clock at all, because
+everything is new then. For a group without a teacher there is a setting *Go on by itself*.
+
+## 3.12 Robots and small groups
 
 Robots fill empty roles, so the game works from 1 player to a whole class. There are always at least 4 homes, 2 producers and 1 Guardian. Robots play by the same rules, and a little slower than people.
 
-## 3.12 Ideas that were tested and rejected
+## 3.13 Ideas that were tested and rejected
 
 | Idea | Why not |
 |---|---|
@@ -220,8 +225,10 @@ Robots fill empty roles, so the game works from 1 player to a whole class. There
 | Private witnesses who know a cheat | One phone knew the answer, the others had nothing to discuss |
 | A cheat has to skip a round ("jail") | A player with nothing to do gets bored |
 | The lights can go out only once per level | After that everybody could cheat without risk |
+| The class inspects a player in every hunt, also without agreement | A lone cheat was caught nearly always. In a small class nobody dared to play dirty any more |
+| More inspections per Guardian | The same, and there was less to discuss before an inspection |
 
-## 3.13 Kept on purpose
+## 3.14 Kept on purpose
 
 The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping to a level, one phone per player without installing anything, and no market jargon until the debrief.
 
@@ -229,14 +236,45 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 
 # Part 4 · What was tested
 
+## 4.1 The tests
+
 | What | Result |
 |---|---|
 | Automatic tests, 18 files | All pass |
 | Complete game in seven real browsers (one big screen, six phones), played by a script | Works, without errors |
-| 176 phone screens and 65 to 75 big-screen pages, drawn for classes from 1 to 40 players | No text is cut off or too small |
+| About 180 phone screens and 75 big-screen pages, drawn for classes from 1 to 40 players | No text is cut off or too small |
 | 47,000 random taps on every screen | No crash |
-| Complete games with a scripted class (sensible, greedy, lazy and clever players) | 21 to 25 minutes of play, plus talking: about 50 minutes |
+| Complete games with a scripted class (sensible, greedy, lazy and clever players) | 21 to 24 minutes with only the page *In real life* after each level, about 40 minutes with all four pages. With joining and talking: 50 to 60 minutes |
 | Every strategy against every other one: producers in Level 2, Guardians, all secret cards | No choice always wins |
+| 1,300 complete games to see which role gets richest | In a class of 20 or 30 every role wins about as often as you expect from its number |
+
+## 4.2 Read as a student, and as a teacher
+
+Two critical test readers went through every screen and every guide: one as a first-year student who has never seen an energy market, and one as a teacher with 28 students and one lesson. The most important changes after that:
+
+* **A teacher needs time to talk.** In the first version of the redesign the clock ran on during the bills. Now every result waits for the host.
+* **Nobody may wait with nothing to do.** In Level 2 the homes had to watch while the producers were choosing. Now they bet on the price.
+* **"Why did the lights go out?"** Every blackout now tells its reason: too many tricks, not enough power, or a full cable.
+* **"How did I get 63 points?"** Every result shows the sum. A test calculates all of them again.
+* **Nobody may see who plays dirty.** The secret card has the same bar at the bottom of every phone, whatever you choose.
+
+## 4.3 Loopholes that were found and closed
+
+A third test reader had only one goal: earn more than is fair, alone or with friends. Thousands of simulated games later:
+
+| What was found | How bad was it? | Now |
+|---|---|---|
+| **The Guardian was too rich.** The flag in Level 1 gave 95 points to a Guardian who looked at the screen once every 20 seconds, and catching a cheat paid €100 | Guardians are 8 to 10% of the class, but won 42 to 60% of all games | Stricter borders for the flag, and €50 for a cheat. Guardians win 9% of the games in a class of 30, 11% with 20 and 24% with 13 |
+| **Who joined first sold more gas.** The brick that was left over always went to the first producers | In a class of 30: 100 points for the first producer, 47 for the last | Another producer is first in every part of the day. In a class of 30 all seats get 91 to 100 points |
+| **A Guardian could protect a friend.** The friend cheated in every level, and the Guardian found "nothing" | The friend won 70 to 75% of all games | The class can inspect a player itself, and then the hush money comes out. The friend wins 7 to 17% |
+| **A tripped fuse was sabotage.** The bricks of that home disappeared from the town, the neighbours moved into the free room, and then the old plan came back | Every other home lost about 35 points | The plan of before keeps counting while the power is off |
+| **Honest Guardians lost money in the hunt.** An inspection of an innocent player cost €50, and about two in three were innocent | Doing nothing was the best strategy | €25. One cheat makes up for two mistakes |
+
+Also tried, and no problem: price agreements in Level 4 (even a complete side of the cable earns less with an agreement than without), friends who pass money to each other on the board in Level 3, homes in Level 2 who refuse to help, and changes in the last second of Level 1.
+
+**Left as it is, on purpose:** a group of friends that cheats exactly at the limit gets rich, as long as nobody else cheats. That is the lesson of the cards. One more cheat, and the whole group loses.
+
+## 4.4 What still has to be tried
 
 **Not tested yet: a real class.** Simulated players do not laugh, do not whisper and do not get bored. Things to watch in the first real lesson:
 

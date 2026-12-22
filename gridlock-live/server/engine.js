@@ -623,7 +623,7 @@ export class Game {
       return null;
     }
     if (this.L.dayNo < HEMS.fromDay) return 'Your HEMS arrives tomorrow. Today you plan by hand';
-    if (a.fuseTrip) return 'Reset the main switch first';
+    if (a.fuseTrip) return 'First switch the power on again';
     a.hems = { ...a.hems, on: true, moves: 0, strategy: STRATEGIES.includes(strategy) ? strategy : a.hems.strategy };
     a.locked = false;
     this.hemsMove(a, true);
@@ -716,7 +716,7 @@ export class Game {
 
   resetFuse(a) {
     if (this.phase !== 'PLAN' || a.role !== 'HOUSEHOLD') return 'Not now';
-    if (!a.fuseTrip) return 'The main switch is already on';
+    if (!a.fuseTrip) return 'The power is already on';
     a.fuseTrip = null;
     this.recomputeBotGas();
     return null;
@@ -794,7 +794,7 @@ export class Game {
 
   setLock(a, v) {
     if (this.phase !== 'PLAN') return 'Not now';
-    if (a.fuseTrip && v) return 'Reset the main switch before locking your plan';
+    if (a.fuseTrip && v) return 'First switch the power on again';
     a.locked = !!v;
     if (v) a.acted = true; // "nothing is needed" is a decision too
     return null;
