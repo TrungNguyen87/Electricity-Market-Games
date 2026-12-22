@@ -10,7 +10,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
-import { Game, LEVEL2_RULE_KEYS } from './engine.js';
+import { Game } from './engine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, '..', 'public');
@@ -37,10 +37,10 @@ const MIME = {
 };
 
 const BUNDLES = {
-  '/bundle/host.css': ['css/style.css', 'css/art.css', 'css/host-board.css', 'css/host-floor.css', 'css/reveal.css'],
-  '/bundle/host.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/hems.js', 'js/host/board.js', 'js/host/floor.js', 'js/host/reveal.js', 'js/host/sim.js', 'js/host.js'],
-  '/bundle/player.css': ['css/style.css', 'css/art.css', 'css/phone-common.css', 'css/house.css', 'css/yard.css', 'css/desk.css', 'css/bazaar.css', 'css/tutorial.css'],
-  '/bundle/player.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/hems.js', 'js/views/common.js', 'js/views/household.js', 'js/views/producer.js', 'js/views/guardian.js', 'js/views/bazaar.js', 'js/views/tutorial.js', 'js/player.js'],
+  '/bundle/host.css': ['css/style.css', 'css/art.css', 'css/host-board.css', 'css/host-floor.css', 'css/host-levels.css', 'css/reveal.css'],
+  '/bundle/host.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/host/board.js', 'js/host/floor.js', 'js/host/levels.js', 'js/host/reveal.js', 'js/host/demo.js', 'js/host.js'],
+  '/bundle/player.css': ['css/style.css', 'css/art.css', 'css/phone-common.css', 'css/house.css', 'css/yard.css', 'css/desk.css', 'css/levels.css', 'css/tutorial.css'],
+  '/bundle/player.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/views/common.js', 'js/views/household.js', 'js/views/producer.js', 'js/views/guardian.js', 'js/views/level2.js', 'js/views/level3.js', 'js/views/level4.js', 'js/views/tutorial.js', 'js/player.js'],
 };
 const bundleCache = new Map();
 
@@ -279,7 +279,7 @@ function hostAction(ws, g, m) {
     case 'h:next':
       if (g.phase === 'LOBBY') {
         if (!g.start()) send(ws, { t: 'err', msg: 'Wait for at least one player to join' });
-      } else if (!g.advance()) send(ws, { t: 'err', msg: 'Wait for the dispatch wave to settle before skipping' });
+      } else g.advance();
       break;
     case 'h:pause':
       g.pause(!!m.v);
@@ -288,39 +288,17 @@ function hostAction(ws, g, m) {
       g.addTime(Math.max(-60, Math.min(120, Number(m.sec) || 0)));
       break;
     case 'h:setting': {
-      const lim = {
-        planSec: [20, 600],
-        intradaySec: [15, 300],
-        gopacsSec: [15, 300],
-        liveSlotSec: [6, 60],
-        maxPlayers: [0, MAX_PLAYERS],
-        cpuHousehold: [0, 10],
-        cpuProducer: [0, 10],
-        cpuGuardian: [0, 3],
-      };
-      if (LEVEL2_RULE_KEYS.includes(m.key)) {
-        if (g.phase !== 'LOBBY' && !(g.level === 2 && g.phase === 'BRIEF')) {
-          send(ws, { t: 'err', msg: 'Level 2 rules can only be changed in the lobby or Level 2 briefing' });
-          break;
-        }
-        g.settings[m.key] = !!m.value;
-        g.settings.l2Round = 0;
-      } else if (m.key === 'auto') g.settings.auto = !!m.value;
-      else if (m.key === 'disableL1Guardian') g.settings.disableL1Guardian = !!m.value;
+      const lim = { pace: [0.5, 2], maxPlayers: [0, MAX_PLAYERS], cpuHousehold: [0, 10], cpuProducer: [0, 10], cpuGuardian: [0, 3] };
+      if (m.key === 'auto' || m.key === 'allHomes') g.settings[m.key] = !!m.value;
       else if (Object.hasOwn(lim, m.key)) {
+        const [lo, hi] = lim[m.key];
         const raw = Number(m.value);
-        const val = Number.isFinite(raw) ? Math.round(raw) : lim[m.key][0];
-        g.settings[m.key] = Math.max(lim[m.key][0], Math.min(lim[m.key][1], val));
+        const val = Number.isFinite(raw) ? (m.key === 'pace' ? Math.round(raw * 100) / 100 : Math.round(raw)) : lo;
+        g.settings[m.key] = Math.max(lo, Math.min(hi, val));
       }
       g.touch();
       break;
     }
-    case 'h:l2round':
-      if ((g.phase !== 'LOBBY' && !(g.level === 2 && g.phase === 'BRIEF')) || !g.setLevel2Round(Number(m.round))) send(ws, { t: 'err', msg: 'Choose a valid round in the lobby or Level 2 briefing' });
-      break;
-    case 'h:l2escalate':
-      if (!g.escalateLevel2()) send(ws, { t: 'err', msg: 'Escalation is only available after Round 1 or 2' });
-      break;
     case 'h:level':
       if (g.phase !== 'LOBBY') g.jumpToLevel(Number(m.level));
       break;
@@ -337,10 +315,7 @@ function hostAction(ws, g, m) {
       g.kick(String(m.id));
       break;
     case 'h:role':
-      if (g.setRole(String(m.id), String(m.role)) && g.phase !== 'LOBBY') {
-        const p = g.players.get(String(m.id));
-        if (p) p.pending = true; // takes effect next level
-      }
+      g.setRole(String(m.id), String(m.role)); // outside the lobby it takes effect at the next level
       break;
     case 'h:note':
       g.log('📣', 'Host', String(m.text || '').slice(0, 140), 'info', { kind: 'host' });
@@ -355,27 +330,22 @@ function playerAction(ws, g, id, m) {
   const p = g.players.get(id);
   if (!p) return send(ws, { t: 'err', fatal: true, msg: 'You were removed from the room', gone: true });
   if (m.t === 'role') {
-    const role = String(m.role);
-    if (g.phase === 'LOBBY') {
-      g.setRole(id, role);
-      return;
-    }
-    if (g.level === 1 && (g.phase === 'BRIEF' || g.phase === 'PLAN') && p.role === 'GUARDIAN' && (role === 'HOUSEHOLD' || role === 'PRODUCER')) {
-      g.switchRoleInLevel1(id, role);
-      return;
-    }
-    return send(ws, { t: 'err', msg: 'Roles can only be changed in the lobby (or Level 1 for Guardian)' });
+    g.setRole(id, String(m.role)); // during a level the player keeps the seat; the new role starts at the next level
+    return;
   }
-  const a = g.L ? g.L.actors.get(id) : null;
+  const a = g.actorOf(id);
   if (!a || p.pending) return send(ws, { t: 'err', msg: 'You will join at the next level' });
-  const target = a.co ? g.L.guardian : a; // co-guardians act through the lead guardian
   let err = null;
   switch (m.t) {
+    // Level 1
     case 'sched':
-      err = g.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry, bat: m.bat, hems: m.hems }); // bat/hems optional (old clients)
+      err = g.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry, bat: m.bat });
       break;
     case 'fuse:reset':
       err = g.resetFuse(a);
+      break;
+    case 'pilot':
+      err = g.setPilot(a, m.on !== false, m.strategy);
       break;
     case 'gas':
       err = g.setGas(a, m.slot, m.n);
@@ -383,41 +353,15 @@ function playerAction(ws, g, id, m) {
     case 'autofit':
       err = g.autoFit(a);
       break;
-    case 'predict':
-      err = g.predict(target, m.slot);
+    case 'flag':
+      err = g.setFlag(a, m.slot);
       break;
     case 'lock':
       err = g.setLock(a, m.v !== false);
       break;
-    case 'list':
-      err = g.list(a, m.slot, m.price);
-      break;
-    case 'cancel':
-      err = g.cancelListing(a, String(m.id));
-      break;
-    case 'buy':
-      err = g.buy(a, String(m.id));
-      break;
-    case 'prebuy':
-      err = g.prebuy(target, m.slot);
-      break;
-    case 'bounty':
-      err = g.setBounty(target, m.v);
-      break;
-    case 'gop':
-      err = g.gop(a, m.slot);
-      break;
-    case 'assist':
-      err = g.level === 2 ? g.queueLiveAction(a, 'assist', m.intent) : g.assist(a, m.intent);
-      break;
-    case 'live:shift':
-      err = g.queueLiveAction(a, 'shift', m.intent);
-      break;
-    case 'live:evening':
-      err = g.queueLiveAction(a, 'evening');
-      break;
-    case 'reserve':
-      err = g.level === 2 ? g.queueLiveAction(a, 'reserve') : g.reserve(target);
+    // Levels 2 to 4: { t: 'act', kind, ... }, see level2.js, level3.js and level4.js
+    case 'act':
+      err = g.act(a, m);
       break;
     default:
       return;

@@ -1,0 +1,128 @@
+// GridLock Live - every number of the game in one place. docs/ALGORITHMS.md explains where each one is used.
+// One brick = one unit of energy in one part of the day. All money is whole euros, so players can check every sum in their heads.
+
+export const SLOT_NAMES = ['Night', 'Morning', 'Afternoon', 'Evening'];
+export const SLOT_ICONS = ['🌙', '🌅', '☀️', '🌆'];
+export const TECHS = ['solar', 'wind', 'gas'];
+
+// ── What things cost, the same in every level ──
+export const COST = { solar: 0, wind: 10, gas: 90, import: 100 }; // the price each kind of brick asks for in the daily auction
+export const GAS_FUEL = 70; // fuel for one gas brick
+export const BATTERY_VALUE = 40; // what one brick in a home battery is worth to its owner (Level 3)
+export const EMERGENCY_PRICE = 200; // the last way out, per brick: emergency power, or switching off by force (Levels 2-3)
+
+// ── The home ──
+export const SOC_CAP = 2; // battery size (bricks)
+export const BAT_START = SOC_CAP; // Level 1: the battery is full at the beginning of the day
+export const FUSE_MAX = 3; // bricks per part of the day through the Meterkast (3 x 25 A)
+export const NAIVE = { ev: [3, 0], laundry: 3 }; // the old habit, "everything in the evening": loads [2, 1, 1, 3]
+export const SMART = { ev: [2, 0], laundry: 1 }; // spread over the cheap hours of a sunny day: loads [2, 2, 2, 1]
+export const CROWD = { ev: [2, 1], laundry: 2 }; // everything into the sunny afternoon: loads [1, 2, 3, 1]
+
+// ── Level 1: the daily auction, two days with different weather ──
+export const STANDBY = 20; // per gas brick that was promised but not needed
+/** Cheap bricks per home and part of the day. A home needs 5 bricks a day from the street (7 minus a full battery). */
+export const WEATHER = [
+  { id: 'sunny', icon: '☀️', name: 'Sunny', solar: [0, 1.2, 2, 0], wind: [2, 0.8, 0, 0.35] },
+  { id: 'windy', icon: '💨', name: 'Grey and windy', solar: [0, 0, 1, 0], wind: [2.4, 1.6, 0, 0.35] },
+];
+export const GAS_PER_HOME = 3; // gas plants can always serve the full old habit
+export const FLAG_FEE = 20; // the Guardian's flag: grid fee per brick in that part of the day, on top of the auction price
+export const QUIET_MS = 12000; // in the last seconds of the planning nobody can make power more expensive, and the flag stays where it is
+export const AUTOPILOT = {
+  fromDay: 1, // the autopilot arrives on the second day (0 = first day)
+  minGain: 10, // it only moves something if that saves at least this much ...
+  gainPerMove: 5, // ... plus this for every move it already made today, so the town always calms down
+  everyMs: 1200, // one home at a time looks again
+  freezeMs: 4000, // no moves in the last seconds, so producers can react
+};
+
+// ── Levels 2-4: the promise of every producer ──
+export const NORMAL_PRICE = 40; // what an average brick costs in the daily auction; also the price when nobody has to help
+/**
+ * How big promises and surprises are. A class with many homes per producer gets bigger surprises, so about the same share of the homes is
+ * needed at every class size.
+ *   k        scale: 1 when there are few homes per producer, 1.4 for the normal mix (two homes per producer)
+ *   promise  bricks that every producer sold for every part of the day
+ *   plant    bricks one producer can start (or switch off) per part of the day; together about as many as there are homes
+ *   live / trade   the four surprises that EVERY producer gets in Level 2 / 3, in a different order:
+ *                  big surplus, small surplus, shortage, big shortage
+ */
+export function scaleOf(homes, producers) {
+  const k = Math.max(1, (0.7 * homes) / producers);
+  const r = Math.round;
+  const [small, short, big] = [Math.max(1, r(0.5 * k)), -r(2 * k), -r(3 * k)];
+  return { k, promise: Math.max(4, r(4 * k)), plant: r(k / 0.7), live: [Math.max(1, -r(2.86 * k) - small - short - big), small, short, big], trade: [r(3 * k), r(k), short, big] };
+}
+/** At least four homes (one per price tag of Level 2) and two producers, and robots keep the two groups in proportion. */
+export const minHomes = (producers) => Math.max(4, Math.ceil((producers * 2) / 3));
+export const minProducers = (homes) => Math.max(2, Math.ceil(homes / 5));
+
+// ── Level 2: live balance ──
+export const L2 = {
+  ownMs: 18000, // step 1: every producer chooses (ends as soon as everybody has chosen)
+  helpMs: 20000, // step 2: help wanted
+  billMs: 12000, // step 3: the bill
+  // The help ladder: what a helper gets per brick, step by step. Every home has one of these as its own price tag. With too much power
+  // homes TAKE a brick and get money for it: on the real market that is a price below zero.
+  prices: { short: [60, 80, 100, 120], long: [20, 40, 60, 80] },
+  gas: 90, // starting your own gas plant in a hurry, per brick (planned in time it is GAS_FUEL). Halfway the ladder, so it is a gamble
+  off: 50, // switching off your own plant, per brick (lost income). Halfway the other ladder
+  stepMs: 3500, // a robot Guardian moves the price this often
+  slowMs: 10000, // ... and when a human Guardian does nothing for this long, the price moves by itself (much too slow for a storm)
+  raiseMs: 2000, // every price stands at least this long, so people can react to it
+  blackout: 100, // everybody loses this
+};
+
+// ── Level 3: the trading day ──
+export const L3 = {
+  firstMs: 50000, // the first gate (Night), when the host does not lead it by hand
+  gateMs: 38000, // then one gate after the other
+  gasMs: 12000, // a gas plant needs time to start: this long before the gate it is too late
+  prices: [20, 40, 60, 80, 100], // what players can ask or offer, one tap each
+  shop: 120, // the robot shop always has a brick for this price
+  fee: EMERGENCY_PRICE, // per brick that is still missing when the gate closes: nobody can help any more
+  emergency: EMERGENCY_PRICE, // per emergency brick that the Guardian did not buy in advance
+  reserveMax: 3, // the most a sealed envelope can hold
+  boardMax: 3, // orders of one player on the board, per part of the day and side
+};
+
+// ── Level 4: the full cable ──
+export const L4 = {
+  offerMs: 25000, // write your secret offer (ends as soon as everybody is ready)
+  buyMs: 20000, // the Guardian buys pairs
+  lowerMs: 12000, // "Too expensive!": everybody may lower the offer once
+  testMs: 11000, // the power flows
+  costs: [20, 40, 60], // every player gets each of these once, in a random order
+  spread: 5, // small personal difference on top
+  maxOffer: 200,
+  step: 5,
+  contract: 160, // the big factory has a contract: it always helps with as many pairs as the Guardian wants, for this price per pair
+  share: 0.5, // about this share of the players on the smaller side is needed
+  trip: 100, // everybody loses this when the cable trips
+  shouts: 1, // how often the Guardians can say "Too expensive!" in the whole level
+};
+
+// ── Points: every level gives 0 to 100 points, and 40 / 60 / 80 points are 1 / 2 / 3 stars. `at` = the results that earn exactly
+//    40, 60 and 80 points, `zero` = the result that earns nothing (see docs/ALGORITHMS.md for the simulations behind them). ──
+export const GRADES = {
+  1: {
+    home: { zero: 0, at: [25, 55, 80] }, // % saved over both days compared with the old habit
+    producer: { base: 1, passive: 30 }, // your gas bricks (sold minus idle) compared with an equal share for every producer; `base` is added on both sides, so a day without gas is not a disaster. Who never touched the plant gets `passive` at most
+    guardian: { zero: 0, at: [20, 35, 50], near: 0.9, graceMs: 9000 }, // % of the time that the flag was on the busiest part of the day (90% as busy also counts; the first seconds do not count)
+  },
+  2: {
+    producer: { perEuro: 2, noChoice: 50 }, // 100 points minus 2 per euro per brick that the best choice would have saved; not choosing counts as €50
+    home: { lucky: 60 }, // % of right decisions; a home that could not win anything and did not lose anything gets this
+    guardian: { perEuro: 2, slow: 10, blackout: 30, passive: 30 }, // 100 points minus 2 per euro per brick above the cheapest possible help, 10 every time the price had to move by itself, and 30 per blackout. Who never moved the price while it had to move gets `passive` at most
+  },
+  3: {
+    producer: { zero: -40, at: [0, 25, 50] }, // % cheaper than repairing alone (own gas and the robot shop)
+    home: { zero: 0, at: [10, 40, 80] }, // euros earned by trading
+    guardian: { zero: 1200, at: [900, 770, 650] }, // total spent on safety (lower is better)
+  },
+  4: {
+    player: { zero: 0, at: [1, 25, 50] }, // euros earned with offers
+    guardian: { trip: 50, spare: 10, fair: 100, perEuro: 0.5, passive: 30 }, // 100 points minus 50 per trip, 10 per pair that was not needed, and half a point per euro above €100 for an average pair. Who never pressed anything gets `passive` at most
+  },
+};
