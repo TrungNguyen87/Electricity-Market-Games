@@ -163,7 +163,8 @@ await check('caught: all trick money back and €200 on top; the Guardian earns 
   assert.match(g.c.point(g.players[1], 'p4'), /caught already. Well done/, 'one finger, one reward');
   assert.match(g.c.point(g.players[3], 'p0'), /caught already: point at somebody else/, 'that money would be too easy');
 });
-await check('an innocent player gets €50 from the Guardian who inspected it', () => {
+await check('an innocent player gets €25 from the Guardian who inspected it; one cheat pays for two of those mistakes, so inspecting is worth it', () => {
+  assert.ok(CARDS.reward >= 2 * CARDS.wrong);
   const g = group(9);
   cheat(g, 1);
   g.c.startHunt();
@@ -220,14 +221,14 @@ await check('one third of the homes and producers points at the same player: the
     assert.deepEqual(g.c.view().hunt.picks.map((p) => [p.by, p.name, p.caught]), [[null, 'P0', true]]);
   }
 });
-await check('the class is wrong: the innocent player gets €50, and everybody who pointed there pays that together', () => {
+await check('the class is wrong: the innocent player gets €25, and everybody who pointed there pays that together', () => {
   const g = group(12);
   cheat(g, 1);
   g.c.startHunt();
   everybodyAt(g, 'p5', 5);
   assert.equal(line(g.c, g.players[5], 'innocent'), CARDS.wrong);
-  assert.deepEqual(g.players.map((p) => line(g.c, p, 'accused')), [0, -10, -10, -10, -10, 0, -10, 0, 0, 0, 0, 0]);
-  assert.equal(g.c.viewFor(g.players[1]).accused, 10);
+  assert.deepEqual(g.players.map((p) => line(g.c, p, 'accused')), [0, -5, -5, -5, -5, 0, -5, 0, 0, 0, 0, 0]);
+  assert.equal(g.c.viewFor(g.players[1]).accused, 5);
 });
 await check('a draw goes to who is in more tips; still a draw: the class does not agree, and inspects nobody', () => {
   const draw = (tips) => {

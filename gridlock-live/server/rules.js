@@ -77,7 +77,7 @@ export const CARDS = {
   generatorWin: 100, // what it earns when the lights go out in that round (and its owner loses nothing)
   fine: 200, // caught: all trick money of this level back, and this on top
   reward: 50, // for the Guardian, per cheat that is caught
-  wrong: 50, // an innocent player who gets inspected receives this from the Guardian (or from all who pointed there, when the class inspected)
+  wrong: 25, // an innocent player who gets inspected receives this from the Guardian (or from all who pointed there, when the class inspected). Half the reward: a Guardian finds a cheat about one time in three, and doing the job has to pay
   finder: 25, // for everybody who pointed at a cheat that is caught
   clean: 50, // for everybody, when nobody played a single trick
   hush: 200, // a Guardian with the dirty card asks this for keeping quiet

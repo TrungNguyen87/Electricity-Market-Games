@@ -49,7 +49,7 @@ const PHONE = [
   { to: 'cards-choose', of: 'C4-must-choose', hide: [COACH], marks: ['.cd-opt.is-fair', '.cd-opt.is-dirty', '.cd-opt.is-generator', '.cd-danger'] },
   { to: 'cards-dirty', of: 'C4-dirty', hide: [COACH], marks: ['.cd-act .cd-lead', '.cd-use', '.cd-last', '.cd-swap', '.cd-bar'] },
   { to: 'cards-lights-out', of: 'C5-lights-out-home', dark: 'C4-dirty', marks: [] },
-  { to: 'cards-hunt-home', of: 'C6-hunt-home', until: LAST_CARD, marks: ['.pt-bar', '.cd-tips', '.cd-whos'] },
+  { to: 'cards-hunt-home', of: 'C6-hunt-home', until: LAST_CARD, marks: ['.cd-lead', '.cd-tips', '.cd-whos'] },
   { to: 'cards-hunt-guardian', of: 'C6-pick-guardian', until: '.cd-go-wrap', marks: ['.cd-lead', '.cd-tips', '.cd-whos', '.cd-go-wrap'] },
   { to: 'cards-verdict', of: 'C7-verdict-home', until: LAST_CARD, marks: [] },
 ];
