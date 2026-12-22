@@ -275,14 +275,16 @@
     if (V.key !== key) Object.assign(V, { key, page: null, who: null });
     if (V.page !== null) return curtain(pub);
     const all = Object.entries(pub.results).map(([id, r]) => ({ id, ...r })).sort((a, b) => b.points - a.points || b.net - a.net);
+    const wide = (role) => Math.min(3, Math.ceil(all.filter((r) => r.role === role).length / 9)); // nine names fit under each other
+    const dense = ROLES.reduce((n, role) => n + Math.max(1, wide(role)), 0) > 4; // a very large class: no stars, or there is no room for the names
     const col = (role) => {
       const l = all.filter((r) => r.role === role);
-      return `<section class="rv-col gl-panel parch${l.length > 10 ? ' is-long' : ''}" style="--rc:${ROLE[role].color}"><h3><i aria-hidden="true">${ROLE[role].icon}</i> ${ROLE[role].name}</h3>${l[0] ? `<small>${esc(l[0].how)}</small>` : ''}
+      return `<section class="rv-col gl-panel parch${wide(role) > 1 ? ' is-long' : ''}" style="--rc:${ROLE[role].color};--cols:${wide(role)}"><h3><i aria-hidden="true">${ROLE[role].icon}</i> ${ROLE[role].name}</h3>${l[0] ? `<small>${esc(l[0].how)}</small>` : ''}
         <ol>${l.map((r) => `<li data-key="rs-${esc(r.id)}"><button type="button" data-act="reveal:who" data-id="${esc(r.id)}" class="${r.human ? '' : 'is-robot'}">${meeple(r.role, 's')}<b>${esc(r.name)}</b>${stars(r.stars)}<span>${esc(r.score)}</span><strong>${r.points}</strong></button></li>`).join('')}</ol></section>`;
     };
     return `<div class="rv-stage" data-key="rv-list-${V.key}">
       <header class="rv-head"><div><h1>${esc(pub.levelName)}</h1><p>Level ${pub.level} is over. Click on a name to see what somebody did.</p></div><button type="button" class="btn hb-btn rv-open" data-act="reveal:go" data-i="0">🎭 How does this work in real life?</button></header>
-      <div class="rv-cols">${ROLES.map(col).join('')}</div>
+      <div class="rv-cols${dense ? ' is-dense' : ''}" style="--rv-cols:${ROLES.map((role) => `minmax(0, ${[1, 1, 1.75, 2.4][wide(role)]}fr)`).join(' ')}">${ROLES.map(col).join('')}</div>
       ${paidHtml(pub, 'is-strip')}${person(pub)}</div>`;
   }
 

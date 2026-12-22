@@ -79,7 +79,7 @@
     const chosen = d.producers.filter((p) => p.chosen).length;
     const wait = d.alone ? `If nobody does it, help will cost <b>€${d.alone} per brick</b>.` : `If nobody does it, there is not enough help. Emergency power costs <b>€${d.emergencyPrice} per brick</b>.`;
     return `<h3>${chosen} of ${d.producers.length} producers have chosen</h3>
-      <ul class="hl-list is-wide">${cut(d.producers, 12, (p) => `<li class="hl-tag${p.chosen ? ' is-ok' : ''}" data-key="ow-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span class="${p.delta ? (p.delta < 0 ? 't-bad' : 't-warn') : 't-good'}">${p.delta < 0 ? `${-p.delta} missing` : p.delta > 0 ? `${p.delta} too many` : 'exact'}</span><i aria-label="${p.chosen ? 'has chosen' : 'is thinking'}">${p.chosen ? '✓' : '…'}</i></li>`)}</ul>
+      <ul class="hl-list is-wide${d.producers.length > 6 ? ' is-many' : ''}">${cut(d.producers, 12, (p) => `<li class="hl-tag${p.chosen ? ' is-ok' : ''}" data-key="ow-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span class="${p.delta ? (p.delta < 0 ? 't-bad' : 't-warn') : 't-good'}">${p.delta < 0 ? `${-p.delta} missing` : p.delta > 0 ? `${p.delta} too many` : 'exact'}</span><i aria-label="${p.chosen ? 'has chosen' : 'is thinking'}">${p.chosen ? '✓' : '…'}</i></li>`)}</ul>
       <div class="hl-duel"><p><b>€${d.unit}</b><span>${short ? 'Own gas' : 'Switch off'}: that is certain</span></p><i>or</i><p class="is-risk"><b>€?</b><span>${wait}</span></p></div>`;
   }
 
@@ -97,11 +97,11 @@
     if (!b.dir) return '<h3>Nobody has to pay</h3><p class="hl-note">What was too much at one producer was missing at another one.</p>';
     const own = d.unit;
     const tile = (cls, eur, text, best) => `<p class="${cls}${best ? ' is-best' : ''}"><b>€${eur}</b><span>${text}</span>${best ? '<em>cheapest</em>' : ''}</p>`;
-    const duel = b.left ? `<div class="hl-duel">${tile('', own, short ? 'Own gas' : 'Switched off yourself', own < b.pay)}<i>or</i>${tile('is-risk', b.pay, 'Waited for help', b.pay < own)}</div>` : '';
+    const duel = b.left ? `<div class="hl-duel">${tile('', own, short ? 'Own gas' : 'Switched off', own < b.pay)}<i>or</i>${tile('is-risk', b.pay, 'Waited', b.pay < own)}</div>` : '';
     const what = (p) => [p.n ? `${p.n} ${short ? 'own gas' : 'switched off'}` : '', p.pos * b.dir > 0 ? `${Math.abs(p.pos)} waited` : p.pos * b.dir < 0 ? `${Math.abs(p.pos)} helped` : ''].filter(Boolean).join(', ') || 'kept the promise';
-    const few = b.producers.length > 6 ? 2 : 6; // names of helpers: a long list of producers leaves one line
-    return `${duel}<ul class="hl-list is-rows${b.producers.length > 6 ? ' is-many' : ''}">${cut(b.producers.slice().sort((x, y) => y.total - x.total), 9, (p) => `<li class="hl-tag" data-key="bl-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span>${what(p)}</span><strong class="${tone(p.total)}">${money(p.total)}</strong></li>`)}</ul>
-      ${b.helps.length ? `<p class="hl-note">🏠 ${many(b.helps.length, 'home')} helped, and got €${b.price} each: ${esc(b.helps.slice(0, few).map((h) => h.name).join(', '))}${b.helps.length > few ? ` and ${b.helps.length - few} more` : ''}.</p>` : ''}`;
+    const few = b.producers.length > 6 ? 0 : 6; // names of helpers: a long list of producers leaves no room for them
+    return `${duel}<ul class="hl-list is-rows${b.producers.length > 6 ? ' is-many' : ''}">${cut(b.producers.slice().sort((x, y) => y.total - x.total), b.producers.length > 9 ? 8 : 9, (p) => `<li class="hl-tag" data-key="bl-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span>${what(p)}</span><strong class="${tone(p.total)}">${money(p.total)}</strong></li>`)}</ul>
+      ${b.helps.length ? `<p class="hl-note">🏠 ${many(b.helps.length, 'home')} helped, and got €${b.price} each${few ? `: ${esc(b.helps.slice(0, few).map((h) => h.name).join(', '))}${b.helps.length > few ? ` and ${b.helps.length - few} more` : ''}` : ''}.</p>` : ''}`;
   }
 
   function live(pub) {
@@ -113,7 +113,7 @@
       cls: 'live', icon: SLOT_ICON[d.slot], title: SLOTS[d.slot], pill: d.practice ? 'Practice round' : '', text: liveText(d),
       steps: P.steps(LIVE_STEPS, at, 'is-big'), bar: P.bar(d.stageAt, d.stageEnd, LIVE_STEPS[at]),
       main: `<section class="hl-dial">${P.hzDial(d, 'l')}${P.tray(d, 'm', 48)}
-          <p class="hl-note">${solved.length ? `Solved by ${solved.map(([n, i, t]) => `${i} <b>${n}</b> ${t}`).join(' · ')}` : d.dir ? 'Every open place is one brick that somebody has to solve.' : ''}</p></section>
+          <p class="hl-note">${solved.length ? `Solved by ${solved.map(([n, i, t]) => `${i} <b>${n}</b> ${t}`).join(' · ')}` : d.dir ? 'One open place = one brick to solve.' : ''}</p></section>
         <section class="hl-side" data-key="st-${d.stage}">${[ownStep, helpStep, billStep][at](d)}</section>`,
       foot: P.days((s) => {
         const x = d.days[s];
@@ -204,7 +204,7 @@
       ${show.map((r, i) => `<div class="hl-pair${i < want ? ' is-in' : ''}" data-key="pr-${esc(r.w.id)}-${esc(r.e.id)}">${cell(r.w)}${cell(r.e)}<strong>€${r.price}</strong></div>`).join('')}
       ${pairs.length > show.length ? `<p class="hl-more">+ ${many(pairs.length - show.length, 'more pair', 'more pairs')}</p>` : ''}
       <div class="hl-pair is-factory${extra ? ' is-in' : ''}"><span class="hl-off"><i aria-hidden="true">🏭</i><b>The factory with a contract</b></span><span class="hl-off">${extra ? `<b>${many(extra, 'pair')}</b>` : ''}</span><strong>€${d.contract}</strong></div></div>
-      ${dear && !o ? `<p class="hl-note">${many(dear, 'pair')} asked more than the factory, so nobody buys ${dear === 1 ? 'it' : 'them'}.</p>` : ''}
+      ${dear && !o ? `<p class="hl-note">${many(dear, 'pair')} asked more than the factory: not sold.</p>` : ''}
       ${o ? `<p class="hl-note">Everybody pays this together: <b>€${o.fee} per person</b>.</p>` : ''}`;
   }
 
