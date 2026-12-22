@@ -97,9 +97,9 @@ These numbers come from simulated classes that make normal human mistakes.
 | | 6 students | 13 students | 30 students |
 |---|---|---|---|
 | Deals per player | 2 to 3 | 2 to 3 | 2 to 3 |
-| Average price between players | €56 | €55 | €51 |
-| A producer pays for all repairs (alone it would be €640) | €326 | €329 | €462 |
-| A missing brick in advance (at the last minute: €80 to €90) | €77 | €73 | €85 |
+| Average price between players | €56 | €55 | €53 |
+| A producer pays for all repairs (alone it would be €640) | €340 | €315 | €445 |
+| A missing brick in advance (at the last minute: €80 to €90) | €78 | €71 | €84 |
 
 * **At the beginning nobody dares to put up a card.** That is normal. Ask everybody to put up one card in the Night.
 * **In the Night and the Afternoon** there is too much power, in the Morning and the Evening too little. A clever home buys in the Afternoon and sells in the Evening.

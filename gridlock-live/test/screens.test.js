@@ -250,7 +250,7 @@ await check('the call for help: while bricks are missing the big button is not g
   assert.ok(gap > 0);
   const { side } = big.show(t.pub());
   assert.match(big.buttons().find((x) => /hb-go/.test(x.cls)).cls, /is-calm/);
-  if (gap <= emergencyLeft) assert.match(side, new RegExp(`If you stop now: ${gap} bricks? of emergency power, €200 each`));
+  if (gap <= emergencyLeft) assert.match(side, new RegExp(`If you stop now: ${gap} bricks? of emergency power, €200${gap > 1 ? ' each' : ''}`));
   else assert.match(side, /and the lights go out/);
 });
 await check('the call for help without a clock: at the highest price the big screen tells the host to end it, so a class never waits for nothing', () => {

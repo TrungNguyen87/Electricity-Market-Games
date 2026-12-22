@@ -109,7 +109,7 @@
       : `<div class="hl-duel">${tile('', own, short ? 'Own gas' : 'Switched off')}<i>or</i><p class="is-risk"><b>–</b><span>Waited: nobody needed help, so there is no price</span></p></div>`;
     const what = (p) => [p.n ? `${p.n} ${short ? 'own gas' : 'switched off'}` : '', p.pos * b.dir > 0 ? `${Math.abs(p.pos)} waited` : p.pos * b.dir < 0 ? `${Math.abs(p.pos)} extra` : ''].filter(Boolean).join(', ') || 'kept the promise';
     const few = b.producers.length > 3 ? 0 : 6; // names of helpers: a long list of producers leaves no room for them
-    const notes = [b.helps.length ? `🏠 ${many(b.helps.length, 'home')} helped for €${b.price} each${few ? `: ${esc(b.helps.slice(0, few).map((h) => h.name).join(', '))}${b.helps.length > few ? ` and ${b.helps.length - few} more` : ''}` : ''}.` : '',
+    const notes = [b.helps.length ? `🏠 ${many(b.helps.length, 'home')} helped for €${b.price}${GL.each(b.helps.length)}${few ? `: ${esc(b.helps.slice(0, few).map((h) => h.name).join(', '))}${b.helps.length > few ? ` and ${b.helps.length - few} more` : ''}` : ''}.` : '',
       b.bets ? `🎯 <b>${b.winners} of ${many(b.bets, 'bet')}</b> ${b.winners === 1 ? 'was' : 'were'} right${crowd ? '' : `: ${b.end ? `the price ended at €${b.end}` : 'nobody had to help'}`}.` : ''].filter(Boolean);
     return `${duel}<ul class="hl-list is-rows${crowd ? ' is-many' : ''}">${cut(b.producers.slice().sort((x, y) => y.total - x.total), b.producers.length > 9 ? 8 : 9, (p) => `<li class="hl-tag" data-key="bl-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span>${what(p)}</span><strong class="${tone(p.total)}">${money(p.total)}</strong></li>`)}</ul>
       ${notes.length ? `<p class="hl-note">${notes.join(' ')}</p>` : ''}`;

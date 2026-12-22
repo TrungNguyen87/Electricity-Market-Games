@@ -76,7 +76,7 @@ await check('no other amounts are hidden in the texts', () => {
 });
 await check('the amounts of the debrief are the ones of the rules', () => {
   const src = fs.readFileSync(path.join(ROOT, 'public/js/host/reveal.js'), 'utf8');
-  says(src, `const own = ${L2.gas};`, `['Own gas, in time', ${GAS_FUEL}, '€${GAS_FUEL}', '']`, `['The robot shop', ${L3.shop}, '€${L3.shop}', '']`, `for €${EMERGENCY_PRICE} each`);
+  says(src, `const own = ${L2.gas};`, `['Own gas, in time', ${GAS_FUEL}, '€${GAS_FUEL}', '']`, `['The robot shop', ${L3.shop}, '€${L3.shop}', '']`, `for €${EMERGENCY_PRICE}\${GL.each(x.needed)}`);
 });
 
 console.log('texts: nothing is missing');

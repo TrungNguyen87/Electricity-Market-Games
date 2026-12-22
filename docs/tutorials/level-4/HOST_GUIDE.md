@@ -129,8 +129,8 @@ These numbers come from simulated classes that make normal human mistakes.
 | | 6 students | 13 students | 30 students |
 |---|---|---|---|
 | Pairs per round | 3 | 4 | 7 or 8 |
-| Average price of a pair | €124 | €121 | €121 |
-| Bought from the factory | 1 of 7 pairs | 1 of 14 pairs | 1 of 12 pairs |
+| Average price of a pair | €124 | €121 | €122 |
+| Bought from the factory | 1 of 7 pairs | 1 of 14 pairs | 1 of 16 pairs |
 
 * **In round 1 the prices are all over the place.** Some students ask €200. They are not chosen, and they learn quickly.
 * **In rounds 2 and 3 the prices come closer together.** Everybody saw what the highest chosen price was.

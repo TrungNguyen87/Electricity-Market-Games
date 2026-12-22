@@ -163,7 +163,7 @@
       wrong > 0 ? row('⚠️', `${short ? 'Still missing' : 'Still too many'}: ${n} × €${b.each}`, signed(b.settle), 'bad') : wrong < 0 ? row('🍀', `${short ? 'Extra bricks' : 'Bricks less'} that helped: ${n} × €${b.each}`, signed(b.settle), 'good') : row('✅', 'Promise kept, nothing left to pay', '€0'),
     ].join('');
     const to = wrong > 0 ? (bill.helps.length ? `Your money goes to the ${bill.helps.length === 1 ? 'home' : 'homes'} and producers that helped.` : 'Your money goes to who solved it for you.') : '';
-    const more = bill.pay > bill.price && wrong > 0 ? say('🚨', `Not enough homes helped, so ${bricks(bill.emergency + bill.dark)} cost €${day.emergencyPrice} each (${short ? 'emergency power' : 'switched off by force'}). That made it €${bill.pay} instead of €${bill.price}.`, 'bad') : '';
+    const more = bill.pay > bill.price && wrong > 0 ? say('🚨', `Not enough homes helped, so ${bricks(bill.emergency + bill.dark)} cost €${day.emergencyPrice}${GL.each(bill.emergency + bill.dark)} (${short ? 'emergency power' : 'switched off by force'}). That made it €${bill.pay} instead of €${bill.price}.`, 'bad') : '';
     const chosen = b.n === null ? 0 : b.n;
     const all = b.options.map((v) => sold + v);
     const lo = Math.min(...all, 0);
@@ -257,7 +257,7 @@
     if (!bill.left) return card(`After the ${SLOTS[bill.slot]}`, `<p class="lv-big-t">🔥 No help needed</p><p class="lv-mute">The producers repaired everything themselves.</p>${betDone(day, me.bet)}`);
     const extra = bill.fair === null ? 0 : bill.price - bill.fair;
     const verdict = bill.dark ? `🌑 Lights out: ${bricks(bill.dark)} too few for the country.` : bill.emergency ? '⌛ Too few homes answered in time.' : extra > 0 ? `€${bill.fair} would have been enough. That is €${extra} per brick too much.` : '🎯 Exactly the lowest price that works!';
-    return card(`After the ${SLOTS[bill.slot]}`, `<ul class="lv-rows">${row('🤝', `${bricks(bill.helps.length)} of help`, bill.helps.length ? `${eur(bill.price)} each` : '–')}${bill.emergency ? row(bill.dir < 0 ? '🚨' : '✂️', force(day, bill.emergency), `${eur(day.emergencyPrice)} each`, 'bad') : ''}${row('🎯', 'Lowest price that works', bill.fair === null ? 'too few homes' : eur(bill.fair))}</ul>
+    return card(`After the ${SLOTS[bill.slot]}`, `<ul class="lv-rows">${row('🤝', `${bricks(bill.helps.length)} of help`, bill.helps.length ? `${eur(bill.price)}${GL.each(bill.helps.length)}` : '–')}${bill.emergency ? row(bill.dir < 0 ? '🚨' : '✂️', force(day, bill.emergency), `${eur(day.emergencyPrice)}${GL.each(bill.emergency)}`, 'bad') : ''}${row('🎯', 'Lowest price that works', bill.fair === null ? 'too few homes' : eur(bill.fair))}</ul>
       <p class="lv-verdict ${!bill.dark && !bill.emergency && extra <= 0 ? 'is-good' : ''}">${verdict}</p>${betDone(day, me.bet)}<p class="lv-mute">The producers who broke their promise pay this.${bill.dark ? ' But the dark costs everybody €100, you too.' : ' Not you.'}</p>`);
   }
 

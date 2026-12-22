@@ -307,7 +307,7 @@
         if (d.stage === 'bill') return { text: d.slot < 3 ? `${SLOTS[d.slot + 1]} ▶` : after, act: 'next', note };
         if (d.stage === 'own') return { text: '⏭ Show the choices', act: 'next', note };
         const spare = Math.min(d.gap, d.dir < 0 ? d.emergencyLeft : d.gap);
-        const cost = d.gap - spare ? `${P.bricks(d.gap - spare)} short, and the lights go out` : `${P.bricks(spare)} ${d.dir < 0 ? 'of emergency power' : 'switched off by force'}, €${d.emergencyPrice} each`;
+        const cost = d.gap - spare ? `${P.bricks(d.gap - spare)} short, and the lights go out` : `${P.bricks(spare)} ${d.dir < 0 ? 'of emergency power' : 'switched off by force'}, €${d.emergencyPrice}${GL.each(spare)}`;
         // the price cannot go up any more: only homes that said no before can still help. Without a clock the host has to end this
         const top = d.atLimit ? '⛰️ This is the highest price. Nobody any more? Then stop' : '⚠️ If you stop now';
         return { text: '⏭ Stop the call for help', act: 'next', calm: d.gap > 0 && !(d.atLimit && !clock), note: d.gap ? `${top}: ${cost}` : note };
