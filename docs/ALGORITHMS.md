@@ -477,7 +477,7 @@ The same kind of problem as in Level 2, but now everybody knows about it *before
 Again every producer gets the same four surprises in a different order: +4, +1, −3 and −4 bricks with the normal mix. The country has too much in the Night and the Afternoon, and too little in the Morning and the Evening. So a
 battery always has something to do.
 
-The first forecast for the Afternoon and the Evening is **wrong**. For every producer one of them turns out better and the other one worse, by 2 bricks with the normal mix. The news comes when that part of the day is the next to close. Who repaired everything
+The first forecast for the Afternoon and the Evening is **wrong**. For every producer one of them turns out better and the other one worse, by 2 bricks with the normal mix. Half of the producers get the good news in the Afternoon, the other half in the Evening, and chance decides who. So the news helps some and hurts others, and the problem of the country stays about the same size. The news comes when that part of the day is the next to close. Who repaired everything
 early now has too much or too little. Who waited knows more, but has less time. That is the choice in the intraday market: *now, or wait for a better forecast?*
 
 ## 4.2 The board: matching offers and requests
