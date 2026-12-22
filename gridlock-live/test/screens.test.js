@@ -231,7 +231,7 @@ await check('the money of the cards is a secret between you and your phone, unti
   const me = t.me(cheater);
   assert.notEqual(open, me.bank);
   const own = phone.show(t.pub(), me);
-  assert.ok(own.includes(`You have ${big.GL.eur(me.bank)}`) && own.includes(`The others see ${big.GL.eur(open)}`), own.slice(own.indexOf('You have'), own.indexOf('You have') + 300));
+  assert.ok(own.includes(`You have ${big.GL.eur(me.bank)}`) && own.includes(`The others see ${big.GL.eur(open)}`) && own.includes('stays secret until the podium'), own.slice(own.indexOf('You have'), own.indexOf('You have') + 300));
   const { side } = big.show(t.pub());
   assert.match(side, /Without the money of the secret cards/);
   assert.ok(side.includes(big.GL.eur(open)));
@@ -253,6 +253,30 @@ await check('the call for help: while bricks are missing the big button is not g
   if (gap <= emergencyLeft) assert.match(side, new RegExp(`If you stop now: ${gap} bricks? of emergency power, €200 each`));
   else assert.match(side, /and the lights go out/);
 });
+await check('the call for help without a clock: at the highest price the big screen tells the host to end it, so a class never waits for nothing', () => {
+  const t = new Table({ homes: 4, producers: 2, guardians: 1, seed: 2 });
+  t.start(2).next(); // the Night of a class that plays by hand
+  const d = () => t.g.L.day;
+  assert.ok(d().noClock && d().dir, 'the Night has something to repair');
+  for (const p of t.plants) assert.equal(t.say(p, { t: 'act', kind: 'choose', n: 0 }), null);
+  if (d().stage === 'own') t.next();
+  assert.equal(d().stage, 'help');
+  const press = () => big.buttons().find((x) => /hb-go/.test(x.cls));
+  for (let n = 0; n < 20 && !d().atLimit; n++) {
+    big.show(t.pub());
+    assert.match(press().cls, /is-calm/);
+    t.wait(5000);
+    assert.equal(t.say(t.guards[0], { t: 'act', kind: 'price' }), null);
+  }
+  const { side } = big.show(t.pub());
+  assert.doesNotMatch(press().cls, /is-calm/);
+  assert.match(side, /This is the highest price. Nobody any more\? Then stop: /);
+  t.wait(600000);
+  assert.equal(d().stage, 'help', 'nothing happens by itself');
+  t.next();
+  assert.equal(d().stage, 'bill');
+});
+
 await check('the trading board: the big screen calls a part of the day open only when you can trade there', () => {
   const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start(3).to('TRADE');
   for (let gate = 0; gate < 4; gate++) {

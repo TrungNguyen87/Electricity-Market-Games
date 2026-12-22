@@ -247,7 +247,7 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 | 47,000 random taps on every screen | No crash |
 | Complete games with a scripted class (sensible, greedy, lazy and clever players) | 21 to 24 minutes with only the page *In real life* after each level, about 40 minutes with all four pages. With joining and talking: 50 to 60 minutes |
 | Every strategy against every other one: producers in Level 2, Guardians, all secret cards | No choice always wins |
-| 1,300 complete games to see which role gets richest | In a class of 20 or 30 every role wins about as often as you expect from its number |
+| 2,860 complete games to see which role gets richest | In a class of 20 or 30 every role wins about as often as you expect from its number |
 
 ## 4.2 Read as a student, and as a teacher
 
@@ -265,7 +265,7 @@ A third test reader had only one goal: earn more than is fair, alone or with fri
 
 | What was found | How bad was it? | Now |
 |---|---|---|
-| **The Guardian was too rich.** The flag in Level 1 gave 95 points to a Guardian who looked at the screen once every 20 seconds, and catching a cheat paid €100 | Guardians are 8 to 10% of the class, but won 42 to 60% of all games | Stricter borders for the flag, and €50 for a cheat. Guardians win 9% of the games in a class of 30, 11% with 20 and 24% with 13 |
+| **The Guardian was too rich.** The flag in Level 1 gave 95 points to a Guardian who looked at the screen once every 20 seconds, and catching a cheat paid €100 | Guardians are 8 to 10% of the class, but won 42 to 60% of all games | Stricter borders for the flag, and €50 for a cheat. Guardians win 11% of the games in a class of 30, 14% with 20 and 24% with 13 |
 | **Who joined first sold more gas.** The brick that was left over always went to the first producers | In a class of 30: 100 points for the first producer, 47 for the last | Another producer is first in every part of the day. In a class of 30 all seats get 91 to 100 points |
 | **A Guardian could protect a friend.** The friend cheated in every level, and the Guardian found "nothing" | The friend won 70 to 75% of all games | The class can inspect a player itself, and then the hush money comes out. The friend wins 7 to 17% |
 | **A tripped fuse was sabotage.** The bricks of that home disappeared from the town, the neighbours moved into the free room, and then the old plan came back | Every other home lost about 35 points | The plan of before keeps counting while the power is off |

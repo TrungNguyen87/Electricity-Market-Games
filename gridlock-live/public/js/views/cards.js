@@ -197,11 +197,11 @@
     const rank = GL.rankOf(list, me.id);
     const open = (list.find((p) => p.id === me.id) || me).bank;
     const place = `${list.filter((p) => p.bank === open).length > 1 ? 'shared ' : ''}${K.ordinal(rank)} of ${list.length}`;
-    const text = list.length < 2 ? 'You are the only player' : pub.masked ? `The others see ${GL.eur(open)}: ${place}. The money of your cards stays secret until the podium` : `${place}, the richest player wins`;
+    const text = list.length < 2 ? 'You are the only player' : pub.masked ? `The others see ${GL.eur(open)}: ${place}` : `${place}, the richest player wins`;
     return `<article class="cm-card gl-panel cm-res cd-money">${K.ribbon('Your bank', 'red')}
       <ul class="cm-notes">${s.bank.lines.map(row).join('')}</ul>
       <p class="cd-total"><span>This level</span><b class="${s.bank.eur < 0 ? 't-bad' : 't-good'}">${euro(s.bank.eur)}</b></p>
-      <div class="cm-rank"><span class="cm-rank-n${rank === 1 ? ' is-first' : ''}">${rank}</span><div><b>You have ${GL.eur(me.bank)}</b><span>${text}</span></div>${K.meepleOf(me.role, 'm')}</div></article>`;
+      <div class="cm-rank"><span class="cm-rank-n${rank === 1 ? ' is-first' : ''}">${rank}</span><div><b>You have ${GL.eur(me.bank)}</b><span>${text}</span></div>${K.meepleOf(me.role, 'm')}</div>${pub.masked && list.length > 1 ? '<p class="cd-mask"><i aria-hidden="true">🎭</i> The money of your cards stays secret until the podium.</p>' : ''}</article>`;
   }
 
   // ───────────── actions ─────────────

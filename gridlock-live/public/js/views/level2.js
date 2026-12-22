@@ -231,7 +231,7 @@
     if (day.stage === 'bill') return page(day, shift + guardianBill(day, me));
     if (!day.dir) return page(day, shift + card('Control room', calm));
     const spare = short ? `<p class="lv-mute">🚨 Emergency power: <b>${day.emergencyLeft} of ${day.emergencyMax}</b> bricks left today, €${day.emergencyPrice} each. All gone and still missing? Then the lights go out.</p>`
-      : `<p class="lv-mute">✂️ Still too much when the time is up? Then it is switched off by force, for €${day.emergencyPrice} per brick.</p>`;
+      : `<p class="lv-mute">✂️ Still too much at the end of this step? Then it is switched off by force, for €${day.emergencyPrice} per brick.</p>`;
     if (day.stage === 'own') {
       const ready = day.producers.filter((x) => x.chosen).length;
       return page(day, shift + bet(day, me.bet) + card('Control room', `${say('🤫', `The producers choose in secret how much they repair themselves. <b>${ready} of ${day.producers.length}</b> ready.`)}
@@ -244,7 +244,7 @@
     if (soon > 0) K.later(ctx, day.priceAt + me.raiseMs);
     const next = day.prices[i + 1];
     const button = !me.onDuty ? '' : day.atLimit
-      ? say('⛰️', `This is the highest price. What is still ${short ? 'missing' : 'too much'} when the time is up ${short ? 'needs emergency power' : 'is switched off by force'}.`)
+      ? say('⛰️', `This is the highest price. What is still ${short ? 'missing' : 'too much'} at the end of this step ${short ? 'needs emergency power' : 'is switched off by force'}.`)
       : `<button type="button" class="lv-go" data-act="l2:price" data-key="price"${soon > 0 ? ' disabled' : ''}><b>Ask the next helpers: €${next}</b><span>${soon > 0 ? 'Give people a moment…' : `${rung.homes ? `${bricks(day.ladder[i + 1].homes)} more` : 'More bricks'}, but <em>everybody</em> gets the higher price`}</span></button>`;
     return page(day, shift + card('Control room', `<div class="lv-price is-call"><span>${short ? 'You offer for a brick' : 'You pay who takes a brick'}</span><b data-key="p${day.price}">€${day.price}</b></div>
         ${say(open ? '⏳' : '👉', open ? `${open} ${open === 1 ? 'home' : 'homes'} with this price tag did not answer yet.` : 'Everybody with this price tag has joined.')}

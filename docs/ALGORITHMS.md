@@ -519,21 +519,21 @@ A home starts with 1 brick in its battery. At the end of the day every brick mor
 
 ### What is a good strategy?
 
-Average points of one player with this strategy, next to a class of simulated players (60 games per number; 18 homes with 9 producers · 8 homes with 4 producers):
+Average points of one player with this strategy, next to a class of simulated players (200 games per number; 18 homes with 9 producers · 8 homes with 4 producers):
 
 | Who | Strategy | Points |
 |---|---|---|
-| Producer | Repair everything with own gas, sell nothing | 42 · 34 |
-| Producer | Buy everything at once for any price, also in the robot shop | 46 · 42 |
-| Producer | Repair everything with own gas, and sell the extra bricks for €60 or more | 66 · 63 |
-| Producer | **Be patient:** bid €40, later €60, and use own gas only when the time runs out. Sell extra bricks for €80, later for less | **78 · 83** |
+| Producer | Repair everything with own gas, sell nothing | 41 · 33 |
+| Producer | Buy everything at once for any price, also in the robot shop | 44 · 43 |
+| Producer | Repair everything with own gas, and sell the extra bricks for €60 or more | 66 · 62 |
+| Producer | **Be patient:** bid €40, later €60, and use own gas only when the time runs out. Sell extra bricks for €80, later for less | **77 · 80** |
 | Home | Do nothing | 0 · 0 |
-| Home | Sell the brick in the battery immediately, for any price | 27 · 37 |
-| Home | Sell that brick once, for €80 or more | 56 · 57 |
-| Home | **Buy for €40 or less, sell for €80 or more** | **96 · 98** |
+| Home | Sell the brick in the battery immediately, for any price | 26 · 39 |
+| Home | Sell that brick once, for €80 or more | 57 · 59 |
+| Home | **Buy for €40 or less, sell for €80 or more** | **97 · 97** |
 | Guardian | Buy nothing | 0 · 0 |
-| Guardian | Buy 2 bricks for every part of the day | 75 · 75 |
-| Guardian | **Look at the envelopes that are still closed** (see 4.4) | **86 · 82** |
+| Guardian | Buy 2 bricks for every part of the day | 75 · 74 |
+| Guardian | **Look at the envelopes that are still closed** (see 4.4) | **84 · 84** |
 
 In a simulated class everybody makes 2.3 to 2.8 deals, for about €55 per brick. Which bricks a producer misses, and when, makes a difference of 10 to 15 points: that is the luck that is left.
 
@@ -787,7 +787,7 @@ bank = bank + €5 × points + everything that the cards brought
 ```
 
 **What the others see.** Until the podium the money of the cards stays a secret. The big screen and all other phones show everybody's bank *without* it: €1,000 + €5 × points + good bets − grid fees. Only your own phone knows your real bank. Otherwise "few points, but a lot of money" would give every cheat away
-after Level 1. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely.
+after Level 1. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely. In simulated classes the podium has another winner than the list on the big screen in 65% of the games with 13 players, 82% with 20 and 91% with 30.
 
 The euros inside a level (your power bill, your trades) are not added directly, because a home that always pays a bill can never beat a producer that always sells. They decide your points, and the points are paid. So every role has the same chance to win.
 
@@ -822,13 +822,13 @@ day on which hardly anybody needs gas: then one brick too many is not a disaster
 | Producer that does nothing | 30 | 0 | 0 | 0 |
 | Guardian that pays attention | 86 | 70 | 67 | 80 |
 
-**Has every role the same chance to win?** 1,300 complete games with simulated players who all do their best. One in five plays dirty, one in ten has a generator:
+**Has every role the same chance to win?** 2,860 complete games with simulated players who all do their best. One in five plays dirty, one in ten has a generator:
 
 | Class: homes + producers + Guardians | A home wins | A producer wins | A Guardian wins | Average money at the end |
 |---|---|---|---|---|
-| 8 + 4 + 1 (share of the class: 62 / 31 / 8%) | 60% | 16% | 24% | €2,150 / €2,050 / €2,400 |
-| 12 + 6 + 2 (60 / 30 / 10%) | 65% | 23% | 11% | €2,230 / €2,210 / €2,380 |
-| 18 + 9 + 3 (60 / 30 / 10%) | 63% | 28% | 9% | €2,130 / €2,120 / €2,280 |
+| 8 + 4 + 1 (share of the class: 62 / 31 / 8%) | 59% | 17% | 24% | €2,150 / €2,060 / €2,400 |
+| 12 + 6 + 2 (60 / 30 / 10%) | 62% | 24% | 14% | €2,230 / €2,210 / €2,390 |
+| 18 + 9 + 3 (60 / 30 / 10%) | 61% | 28% | 11% | €2,140 / €2,130 / €2,280 |
 
 In a class of 20 or 30 every role wins about as often as you expect from its number. In a small class the only Guardian wins more often than that. In an earlier version the Guardians won 42 to 60% of all games. That is why the borders in Level 1 and the reward in the hunt
 were changed.

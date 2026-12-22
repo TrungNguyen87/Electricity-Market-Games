@@ -308,7 +308,9 @@
         if (d.stage === 'own') return { text: '⏭ Show the choices', act: 'next', note };
         const spare = Math.min(d.gap, d.dir < 0 ? d.emergencyLeft : d.gap);
         const cost = d.gap - spare ? `${P.bricks(d.gap - spare)} short, and the lights go out` : `${P.bricks(spare)} ${d.dir < 0 ? 'of emergency power' : 'switched off by force'}, €${d.emergencyPrice} each`;
-        return { text: '⏭ Stop the call for help', act: 'next', calm: d.gap > 0, note: d.gap ? `⚠️ If you stop now: ${cost}` : note };
+        // the price cannot go up any more: only homes that said no before can still help. Without a clock the host has to end this
+        const top = d.atLimit ? '⛰️ This is the highest price. Nobody any more? Then stop' : '⚠️ If you stop now';
+        return { text: '⏭ Stop the call for help', act: 'next', calm: d.gap > 0 && !(d.atLimit && !clock), note: d.gap ? `${top}: ${cost}` : note };
       }
       case 'TRADE': return { text: `⏭ Close the gate of the ${SLOTS[Math.min(3, d.open)]}`, act: 'next', note };
       case 'CABLE': return { text: { offer: '⏭ Open the envelopes', buy: '⏭ Buy, and let the power flow', lower: '⏭ Open the envelopes again', test: d.round < 2 ? `Round ${d.round + 2} ▶` : after }[d.stage], act: 'next', note };

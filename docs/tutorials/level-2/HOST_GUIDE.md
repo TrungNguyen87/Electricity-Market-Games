@@ -40,7 +40,7 @@
 | Step | When does it go on? |
 |---|---|
 | 1 · The producers choose, the others bet | When everybody has chosen, or after 25 seconds. In the Night there is no clock: press **⏭ Show the choices** when it takes too long |
-| 2 · Help wanted | When the needle is back at 50, or after 20 seconds. **Do not press the button before that:** the bricks that are still missing then cost €200 each. Below the button you read how many |
+| 2 · Help wanted | When the needle is back at 50, or after 20 seconds. In the Night there is no clock: this step waits for the needle, or for you. **Do not press the button before that:** the bricks that are still missing then cost €200 each. Below the button you read how many |
 | 3 · The bill | Never. It waits for you, so you can talk about it |
 
 Do the producers repair everything themselves? Then nobody has to help, and step 2 is skipped. That often happens in the Night. Then explain the call for help in the Morning, and press **⏸ Pause** for it.
@@ -162,7 +162,7 @@ These numbers come from simulated classes that make normal human mistakes.
 | "I did not choose, and now I have 0 points" | Not choosing is the only choice that is always bad. *0 bricks* is a real choice too: tap on it |
 | "Why does my bill start with +€200?" | That is what this producer sold yesterday: 5 bricks for €40 each. The repairs are paid from that money |
 | "My bill is red, so I am losing" | Not at all. Points only compare with the best possible choice. The bank changes at the end of the level: €5 for every point |
-| The Guardian does nothing | After 10 seconds the price moves by itself. Ask the class to help: *"What would you do now?"* |
+| The Guardian does nothing | After 10 seconds the price moves by itself. In the Night it waits. Ask the class to help: *"What would you do now?"* |
 | A home says: "I was too late" | That is the conflict of this level. Help as soon as the price is as high as your tag. You get the last price anyway |
 | Everything goes too fast | **⏸ Pause** and **+30 s** work at any moment. Or choose the speed *Calm* in the lobby |
 

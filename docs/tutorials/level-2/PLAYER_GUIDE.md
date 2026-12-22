@@ -219,12 +219,12 @@ You do not own a power plant. You can only ask for help, with a price.
 1. In step 1 you prepare: count how many bricks may be left, and at which price you will find them.
 2. In step 2 you give people a moment to answer: **4 to 6 seconds** per price is good.
 3. Still missing, and nobody answers any more? Press **Ask the next helpers**.
-4. Is it a big shortage? Then do not wait too long: you have only 20 seconds.
+4. Is it a big shortage? Then do not wait too long: after the Night you have only 20 seconds.
 
 **What is expected of you**
 
 * Do not go up too fast. That makes the help expensive, and the producers have to pay it.
-* Do not wait too long either. If you do nothing for 10 seconds, the price moves by itself.
+* Do not wait too long either. If you do nothing for 10 seconds, the price moves by itself. (Only in the Night the whole class waits for you.)
 
 </td>
 </tr>

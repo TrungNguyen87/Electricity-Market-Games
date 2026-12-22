@@ -263,7 +263,7 @@ Three reasons are possible, and they need different talks:
 
 **The verdict.** Who is caught pays. The game waits for you. Say to the cheats who were *not* caught: *"You do not have to raise your hand. But was it worth it?"*
 
-**The podium.** Now all cards are open and their money is counted, so somebody from the middle of the list can suddenly be in the top three. Look for the prize *Biggest surprise*. The big screen also shows what every card paid in your class, on average. This is the best moment to ask: *"What would you do next time? And what if we play this game every week?"*
+**The podium.** Now all cards are open and their money is counted, so somebody from the middle of the list can suddenly be in the top three. In simulated classes of 20, four out of five games had another winner than the list on the big screen. Look for the prize *Biggest surprise*. The big screen also shows what every card paid in your class, on average. This is the best moment to ask: *"What would you do next time? And what if we play this game every week?"*
 
 <a id="expect"></a>
 
