@@ -20,7 +20,7 @@
   };
 
   // the same for the small label next to the clock
-  GL.PHASE_SHORT = { LIVE: 'Balance', TRADE: 'Trade', CABLE: 'Cable' };
+  GL.PHASE_SHORT = { PLAN: 'Plan', LIVE: 'Balance', TRADE: 'Trade', CABLE: 'Cable' };
 
   // ── The level card and the mission of every role: { goal, steps[], points } ──
   const helper = {

@@ -238,6 +238,7 @@
 .house .hb-cap { font-size: .875rem; font-weight: 700; color: var(--mute); line-height: 1.1; white-space: nowrap; }
 .house .hb-row .cm-lock-btn { padding: 0 14px; align-self: center; white-space: nowrap; }
 .house .hb-row .gl-coin.s-l { --cs: 38px; }
+@media (max-width: 359px) { .house .house-bill { padding-inline: 9px; } .house .hb-cap { white-space: normal; } .house .hb-row { gap: 6px; } .house .hb-now { gap: 5px; } .house .hb-row .gl-coin.s-l { --cs: 31px; } .house .hb-row .cm-lock-btn { padding: 0 10px; } }
 .house .hb-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 900; font-size: 1.1rem; line-height: 1.35; border: 2px solid var(--line); color: var(--text); background: var(--panel2); font-variant-numeric: tabular-nums; }
 .house .hb-badge.good { background: #1f8a3a; border-color: #0f5a24; color: #fff; } .house .hb-badge.bad { background: #c9283a; border-color: #7a0e1c; color: #fff; }
 .house .hb-meter { position: relative; height: 9px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; }

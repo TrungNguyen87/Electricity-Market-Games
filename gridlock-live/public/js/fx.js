@@ -7,7 +7,7 @@
 //   GL.fx.burst(anchor, kind)                                   sparks: 'spark' (default) | 'fuse' | 'good' | 'crack' | 'coin' | 'pop'
 //   GL.fx.haptic(pattern)                                       navigator.vibrate wrapper; number | [ms,...] | 'tap'|'clack'|'alarm'|'win'|'coin'
 //   GL.fx.reduced()                                             true when prefers-reduced-motion OR <html data-motion="reduce"> (lab toggle)
-//   GL.floatText(text, good[, anchor])                          legacy alias -> GL.fx.coin(anchor||null, text, good)
+//   GL.floatText(text, good[, anchor])                          short for GL.fx.coin(anchor||null, text, good)
 //
 // Everything lives in ONE fixed overlay appended to <body> (never inside a GL.morph root).  Reduced motion: nothing moves -
 // a coin/text is shown in place for ~1.4 s, shake becomes a static ring, bursts are skipped (purely decorative).

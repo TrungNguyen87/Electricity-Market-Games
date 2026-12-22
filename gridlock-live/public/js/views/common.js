@@ -307,9 +307,9 @@
 
   // ───────────────────────────── 5. LOBBY ─────────────────────────────
   const ROLE_CARD = {
-    HOUSEHOLD: { pitch: 'You choose when you use power, and your battery can help the whole country.', duty: 'Your own bill' },
-    PRODUCER: { pitch: 'You sell sun, wind and gas. What you promise, you have to deliver.', duty: 'Your promise' },
-    GUARDIAN: { pitch: 'You keep the grid in balance. You have no power plant, so you need others.', duty: 'The balance and the cables' },
+    HOUSEHOLD: { pitch: 'You choose when you use power, and your battery can help the whole country.', duty: 'your own bill' },
+    PRODUCER: { pitch: 'You sell sun, wind and gas. What you promise, you have to deliver.', duty: 'your promise' },
+    GUARDIAN: { pitch: 'You keep the grid in balance. You have no power plant, so you need others.', duty: 'the balance and the cables' },
   };
 
   function roster(pub) {
@@ -334,7 +334,7 @@
           <span class="cm-role-art"><span class="cm-art-bg"></span>${toyArt(k)}<span class="cm-role-pawn">${meepleOf(k, 'm')}</span></span>
           <span class="cm-role-body"><span class="cm-role-top"><b class="cm-role-name">${esc(r.name)}</b><span class="cm-here">${per[k] || 0} here</span></span>
             <span class="cm-role-pitch">${esc(c.pitch)}</span>
-            <span class="cm-role-toy"><span class="cm-toy-lab">Responsible for</span><span>${esc(c.duty)}</span></span></span>
+            <span class="cm-role-duty">Responsible for <b>${esc(c.duty)}</b></span></span>
           <span class="cm-role-tag">${sel ? `${svgUse('check')} Your role` : 'Tap to pick'}</span>
         </button>`;
       })

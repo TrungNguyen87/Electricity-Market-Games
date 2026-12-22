@@ -113,15 +113,6 @@
     };
   };
 
-  // ── floating money text ──
-  GL.floatText = function (text, good) {
-    const el = document.createElement('div');
-    el.className = 'floaty ' + (good ? 'good' : 'bad');
-    el.textContent = text;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1800);
-  };
-
   // ── registries (filled by the other files; "x = x || {}" so load order can never clobber a neighbour) ──
   GL.views = GL.views || {}; // phone view renderers (js/views/*.js)
   GL.actions = GL.actions || {}; // delegated phone actions: GL.actions['ns:name'](dataset, ctx, ev)

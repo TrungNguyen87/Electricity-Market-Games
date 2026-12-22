@@ -85,7 +85,7 @@
         <button class="btn small good" data-lab="coin+">Fly +&euro;45</button>
         <button class="btn small bad" data-lab="coin-">Fly &minus;&euro;20</button>
         <button class="btn small" data-lab="coinTo">Fly +&euro;90 to the wallet</button>
-        <button class="btn small" data-lab="floatText">GL.floatText (legacy)</button>
+        <button class="btn small" data-lab="floatText">GL.floatText</button>
       </div>
     </div>
   </section>
@@ -224,7 +224,7 @@
       ${A.rocker({ on: S.rk[2], label: 'Group 2: EV charger', onLabel: 'AAN', offLabel: 'UIT', act: 'lab:rk', data: { id: 2 } })}
       ${A.rocker({ on: S.rk[3], label: 'Main switch', act: 'lab:rk', data: { id: 3 } })}
       ${A.rocker({ on: true, label: 'Locked', onLabel: 'AAN', disabled: true })}</div>
-    <div style="margin-top:14px">${A.rocker({ on: S.hems, style: 'pill', label: 'Smart HEMS Autopilot', act: 'lab:hems' })}</div>
+    <div style="margin-top:14px">${A.rocker({ on: S.hems, style: 'pill', label: 'HEMS', act: 'lab:hems' })}</div>
     <div class="lab-cap" style="margin-top:8px">state: ${JSON.stringify(S.rk)} hems ${S.hems}</div>`;
   const levers = () => `<div class="lab-row" style="justify-content:space-around;align-items:flex-start">
       <div class="lab-cell">${A.lever({ value: S.lv, max: 3, act: 'lab:lv', label: 'Gas turbines', data: { id: 'a' } })}<b>Gas turbines: ${S.lv}</b></div>

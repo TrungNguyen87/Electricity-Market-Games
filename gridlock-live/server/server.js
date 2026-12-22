@@ -37,11 +37,13 @@ const MIME = {
 };
 
 const BUNDLES = {
-  '/bundle/host.css': ['css/style.css', 'css/art.css', 'css/parts.css', 'css/host-board.css', 'css/host-floor.css', 'css/host-levels.css', 'css/reveal.css'],
+  '/bundle/host.css': ['css/style.css', 'css/art.css', 'css/parts.css', 'css/host-board.css', 'css/host-floor.css', 'css/host-levels.css', 'css/reveal.css', 'css/host-demo.css'],
   '/bundle/host.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/parts.js', 'js/host/fit.js', 'js/host/board.js', 'js/host/floor.js', 'js/host/levels.js', 'js/host/reveal.js', 'js/host/demo.js', 'js/host.js'],
   '/bundle/player.css': ['css/style.css', 'css/art.css', 'css/parts.css', 'css/phone-common.css', 'css/house.css', 'css/yard.css', 'css/desk.css', 'css/levels.css', 'css/cards.css', 'css/tutorial.css'],
   '/bundle/player.js': ['js/common.js', 'js/content.js', 'js/morph.js', 'js/sfx.js', 'js/fx.js', 'js/art.js', 'js/parts.js', 'js/views/common.js', 'js/views/household.js', 'js/views/producer.js', 'js/views/guardian.js', 'js/views/cards.js', 'js/views/level2.js', 'js/views/level3.js', 'js/views/level4.js', 'js/views/tutorial.js', 'js/player.js'],
 };
+// The rules of the game, without the server. The host screen runs them in the browser for "Show a phone" (js/host/demo.js).
+const ENGINE = ['engine.js', 'rules.js', 'market.js', 'hems.js', 'cards.js', 'level2.js', 'level3.js', 'level4.js', 'results.js', 'random.js'];
 const bundleCache = new Map();
 
 function getBundle(pathname) {
@@ -96,6 +98,27 @@ function lanUrls() {
 }
 
 // ───────────────────────── HTTP ─────────────────────────
+function sendFile(req, res, file, isAssetImg, headers) {
+  fs.readFile(file, (err, buf) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain', ...headers });
+      return res.end('Not found');
+    }
+    const ext = path.extname(file);
+    const canGz = ['.html', '.js', '.css', '.svg', '.json'].includes(ext) && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+    const out = {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': isAssetImg ? 'public, max-age=86400' : 'no-store, no-cache, must-revalidate',
+      ...(isAssetImg ? {} : { Pragma: 'no-cache', Expires: '0' }),
+      Vary: 'Accept-Encoding',
+      ...headers,
+    };
+    if (canGz) out['Content-Encoding'] = 'gzip';
+    res.writeHead(200, out);
+    res.end(canGz ? zlib.gzipSync(buf, { level: 6 }) : buf);
+  });
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
@@ -130,6 +153,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, out);
       return res.end(useGz ? b.gz : b.raw);
     }
+    const rule = /^\/engine\/([a-z0-9]+\.js)$/.exec(url.pathname);
+    if (rule && ENGINE.includes(rule[1])) return sendFile(req, res, path.join(__dirname, rule[1]), false, headers);
     let rel = url.pathname;
     if (rel === '/' || /^\/join\/?/.test(rel)) rel = '/index.html';
     if (rel === '/host') rel = '/host.html';
@@ -139,25 +164,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(403, headers);
       return res.end('forbidden');
     }
-    fs.readFile(file, (err, buf) => {
-      if (err) {
-        res.writeHead(404, { 'Content-Type': 'text/plain', ...headers });
-        return res.end('Not found');
-      }
-      const ext = path.extname(file);
-      const isAssetImg = rel.startsWith('/assets/');
-      const canGz = ['.html', '.js', '.css', '.svg', '.json'].includes(ext) && /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
-      const out = {
-        'Content-Type': MIME[ext] || 'application/octet-stream',
-        'Cache-Control': isAssetImg ? 'public, max-age=86400' : 'no-store, no-cache, must-revalidate',
-        ...(isAssetImg ? {} : { Pragma: 'no-cache', Expires: '0' }),
-        Vary: 'Accept-Encoding',
-        ...headers,
-      };
-      if (canGz) out['Content-Encoding'] = 'gzip';
-      res.writeHead(200, out);
-      res.end(canGz ? zlib.gzipSync(buf, { level: 6 }) : buf);
-    });
+    sendFile(req, res, file, rel.startsWith('/assets/'), headers);
   } catch {
     res.writeHead(500);
     res.end('error');
@@ -335,50 +342,7 @@ function playerAction(ws, g, id, m) {
   }
   const a = g.actorOf(id);
   if (!a || p.pending) return send(ws, { t: 'err', msg: 'You will join at the next level' });
-  let err = null;
-  switch (m.t) {
-    // Level 1
-    case 'sched':
-      err = g.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry, bat: m.bat });
-      break;
-    case 'fuse:reset':
-      err = g.resetFuse(a);
-      break;
-    case 'hems':
-      err = g.setHems(a, m.on !== false, m.strategy);
-      break;
-    case 'gas':
-      err = g.setGas(a, m.slot, m.n);
-      break;
-    case 'autofit':
-      err = g.autoFit(a);
-      break;
-    case 'flag':
-      err = g.setFlag(a, m.slot);
-      break;
-    case 'lock':
-      err = g.setLock(a, m.v !== false);
-      break;
-    // The secret cards, in every level
-    case 'card':
-      err = g.chooseCard(a, m.card);
-      break;
-    case 'use':
-      err = g.useCard(a, m.on !== false);
-      break;
-    case 'point':
-      err = g.pointAt(a, m.id);
-      break;
-    case 'inspect':
-      err = g.inspect(a, m.id);
-      break;
-    // Levels 2 to 4: { t: 'act', kind, ... }, see level2.js, level3.js and level4.js
-    case 'act':
-      err = g.act(a, m);
-      break;
-    default:
-      return;
-  }
+  const err = g.play(a, m);
   if (err) send(ws, { t: 'err', msg: err });
   g.touch();
 }

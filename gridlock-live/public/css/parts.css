@@ -29,7 +29,7 @@ button.pt-day { touch-action: manipulation; }
 .pt-bar { position: relative; overflow: hidden; min-height: 28px; border-radius: 8px; background: rgba(8, 12, 28, .55); box-shadow: inset 0 0 0 1.5px rgba(243, 220, 142, .45); }
 .pt-bar > i { position: absolute; inset: 0 auto 0 0; width: var(--left, 100%); background: linear-gradient(180deg, #3f9ef0, #1f6fc8); transition: width .22s linear; }
 .pt-bar > span { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; padding: 2px 10px; font-size: .9rem; line-height: 1.2; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
-.pt-bar > u { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #ffb347; box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); }
+.pt-bar > u { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -2.5px; background: linear-gradient(#ffb347, #ffb347) 0 0 / 100% 22% no-repeat, linear-gradient(#ffb347, #ffb347) 0 100% / 100% 22% no-repeat; } /* two notches: a line would run through the label */
 .pt-bar b { flex: none; font-variant-numeric: tabular-nums; }
 .pt-bar.is-low > i { background: linear-gradient(180deg, #ff7a5a, #c8322c); }
 .pt-bar.is-free > i { width: 100%; background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .08) 0 10px, rgba(255, 255, 255, .02) 10px 20px); }

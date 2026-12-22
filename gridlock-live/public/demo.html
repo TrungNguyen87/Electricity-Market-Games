@@ -3,50 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GridLock Live — Multi-Screen Preview</title>
-<link rel="stylesheet" href="/css/style.css?v=20261116">
+<title>GridLock Live: try it on one computer</title>
+<link rel="stylesheet" href="/css/style.css?v=20261223">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚡%3C/text%3E%3C/svg%3E">
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; }
   .demo-shell { display: grid; grid-template-rows: auto 1fr; height: 100dvh; }
   .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
-  .demo-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: 10px; padding: 10px; min-height: 0; height: 100%; }
-  .demo-phones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
+  .demo-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px; min-height: 0; height: 100%; }
+  .demo-phones { display: grid; grid-template-columns: repeat(2, clamp(320px, 21vw, 392px)); gap: 10px; min-height: 0; }
+  .demo-host { display: flex; flex-direction: column; gap: 10px; min-height: 0; } .demo-host .demo-frame { flex: none; } #f-host { aspect-ratio: 16 / 9; flex: none; height: auto; }
+  .demo-todo { margin: 0; padding: 14px 18px 14px 40px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); line-height: 1.5; overflow: auto; } .demo-todo li { margin: 4px 0; }
   .demo-frame { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg); }
   .demo-frame-hd { padding: 6px 12px; font-size: .85rem; font-weight: 700; background: var(--panel2); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
   .demo-frame iframe { border: 0; width: 100%; height: 100%; flex: 1; background: var(--bg); }
-  @media (max-width: 1100px) {
+  @media (max-width: 1240px) { /* the big screen above, the phones below it */
     html, body { height: auto; overflow: auto; }
     .demo-shell { height: auto; }
     .demo-grid { grid-template-columns: 1fr; height: auto; }
-    .demo-frame iframe { min-height: 540px; }
-    .demo-phones { grid-template-columns: 1fr; }
+    .demo-phones iframe { min-height: 780px; }
+    .demo-phones { grid-template-columns: repeat(auto-fit, minmax(320px, 392px)); justify-content: center; }
   }
 </style>
 </head>
 <body>
 <div class="demo-shell">
   <div class="demo-bar">
-    <b>⚡ GridLock Live — Split Multiplayer Preview</b>
+    <b>⚡ GridLock Live: try it on one computer</b>
     <span id="demo-room-pill" class="pill" style="display:none">Room <b id="demo-room-code" style="letter-spacing:.15em;color:var(--amber)"></b></span>
-    <span class="mute" style="font-size:.9rem">Tap "Join game →" on both phones, then press START GAME on the Host screen.</span>
     <div class="grow"></div>
-    <a class="btn small" href="/join" style="text-decoration:none">📱 Phone View Only</a>
-    <a class="btn small primary" href="/host" style="text-decoration:none">🖥️ Full Host Screen</a>
+    <a class="btn small" href="/join" style="text-decoration:none">📱 Only a phone</a>
+    <a class="btn small primary" href="/host" style="text-decoration:none">🖥️ Only the big screen</a>
   </div>
   <div class="demo-grid">
-    <div class="demo-frame">
-      <div class="demo-frame-hd"><span>🖥️ Host / Projector Screen</span><span class="mute">/host</span></div>
-      <iframe id="f-host" src="/host?embed=1" title="Host Screen"></iframe>
+    <div class="demo-host">
+      <div class="demo-frame">
+        <div class="demo-frame-hd"><span>🖥️ The big screen (you are the host)</span><span class="mute">/host</span></div>
+        <iframe id="f-host" src="/host?embed=1" title="The big screen"></iframe>
+      </div>
+      <ol class="demo-todo">
+        <li>Tap <b>Join game</b> on both phones and pick two different roles.</li>
+        <li>Press <b>Start the game</b> on the big screen. Robots fill the other seats.</li>
+        <li>Play on the phones. After every step you press the big yellow button on the big screen.</li>
+        <li>Pick a secret card on one of the phones, play dirty, and see if you get caught.</li>
+      </ol>
     </div>
     <div class="demo-phones">
       <div class="demo-frame">
-        <div class="demo-frame-hd"><span>📱 Phone 1 (Sanne)</span><span class="mute">Player A</span></div>
-        <iframe id="f-p1" src="/join?slot=p1&name=Sanne&embed=1" title="Player 1 Phone"></iframe>
+        <div class="demo-frame-hd"><span>📱 Phone of Sanne</span></div>
+        <iframe id="f-p1" src="/join?slot=p1&name=Sanne&embed=1" title="Phone of Sanne"></iframe>
       </div>
       <div class="demo-frame">
-        <div class="demo-frame-hd"><span>📱 Phone 2 (Bram)</span><span class="mute">Player B</span></div>
-        <iframe id="f-p2" src="/join?slot=p2&name=Bram&embed=1" title="Player 2 Phone"></iframe>
+        <div class="demo-frame-hd"><span>📱 Phone of Bram</span></div>
+        <iframe id="f-p2" src="/join?slot=p2&name=Bram&embed=1" title="Phone of Bram"></iframe>
       </div>
     </div>
   </div>

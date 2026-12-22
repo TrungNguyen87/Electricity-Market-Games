@@ -72,21 +72,17 @@
 .gl-brick.glow.k-import { filter: drop-shadow(0 0 5px rgba(224, 52, 74, .8)); }
 .gl-brick.glow.k-battery { filter: drop-shadow(0 0 5px rgba(178, 102, 255, .8)); }
 .gl-brick.shadow { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
-.gl-brick.dim { opacity: .42; }
+
 /* a cracked brick always carries a static ember glow; the pulse is an optional extra (see keyframes) */
 .gl-brick.k-cracked { filter: drop-shadow(0 0 3px var(--crack-glow)); animation: gl-crack-pulse 1.9s ease-in-out infinite; }
 .gl-brick.k-cracked.calm { animation: none; }
 .gl-brick.k-ghost { opacity: .9; color: var(--mute, #9fb0d8); }
 .gl-brick.pour { animation: gl-pour .55s cubic-bezier(.3, .8, .4, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
 .gl-brick.pop { animation: gl-pop .35s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
-.gl-bricks { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 1px; }
 
 /* iso stacking helper: cubes overlap by one top-face so a column reads as a tower */
-.gl-stack { display: flex; flex-direction: column-reverse; align-items: center; }
-.gl-stack > .gl-brick + .gl-brick { margin-bottom: calc(var(--bs, 38px) * -.5); }
-.gl-stack > .gl-brick.s-xs { --bs: 18px; } .gl-stack > .gl-brick.s-s { --bs: 26px; } .gl-stack > .gl-brick.s-m { --bs: 38px; } .gl-stack > .gl-brick.s-l { --bs: 60px; }
+
 /* a flat 2-wide column (the host towers, docs/art/07) */
-.gl-grid-bricks { display: grid; grid-template-columns: repeat(var(--cols, 2), max-content); gap: 1px; justify-content: center; align-content: end; }
 
 /* ---------- 4. coins ---------------------------------------------------------------------------------- */
 .gl-coin { --cs: 28px; display: inline-flex; align-items: center; gap: .3em; vertical-align: middle; padding: .12em .62em .12em .16em; min-height: var(--cs);
@@ -157,7 +153,7 @@
 .gl-rocker.is-on .gl-rk-led { background: #7dff9a; box-shadow: 0 0 6px 1px rgba(100, 255, 140, .8); }
 .gl-rocker.is-off .gl-rk-led { background: #ff6a5a; box-shadow: 0 0 5px 1px rgba(255, 90, 70, .55); }
 .gl-rocker:active:not([disabled]) .gl-rk-cap { transform: rotateX(0) scale(.96); }
-/* pill variant (Smart HEMS Autopilot ON/OFF, docs/art/04) */
+/* pill variant (HEMS on/off) */
 .gl-rocker.pill { flex-direction: row; gap: 10px; padding: 4px 6px; }
 .gl-rocker.pill .gl-rk-lab { text-align: left; font-size: .95rem; }
 .gl-rocker.pill .gl-rk-frame { width: 86px; height: 44px; border-radius: 999px; perspective: none; display: flex; align-items: center; padding: 0 12px; justify-content: flex-start;
@@ -230,7 +226,6 @@
 .gl-dial .hubdot { fill: #3a2a08; }
 .gl-dial[data-zone="bad"] .gl-nshake { animation: gl-needle-shake .22s linear .9s infinite; }
 
-
 /* ---------- 10. wooden table, glass cylinder, price rail, demand waterline ----------------------------------- */
 .gl-wood { --plank: 132px; color: #fff4e0; position: relative; isolation: isolate;
   background: radial-gradient(ellipse at 50% 38%, transparent 52%, rgba(0, 0, 0, .42) 100%),
@@ -296,22 +291,16 @@
 @keyframes gl-needle-in { from { transform: rotate(-90deg); } }
 @keyframes gl-needle-shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.6px); } }
 @keyframes gl-bob { 50% { transform: translateY(-4px); } }
-.gl-anim-pour { animation: gl-pour .55s cubic-bezier(.3, .8, .4, 1) backwards; }
-.gl-anim-pop { animation: gl-pop .35s cubic-bezier(.3, 1.6, .5, 1) backwards; }
-.gl-anim-clack { animation: gl-clack .42s ease-out; }
-.gl-anim-trip { animation: gl-trip .7s ease-in-out; }
+
 .gl-spin { animation: gl-spin 2.4s linear infinite; transform-origin: center; transform-box: fill-box; }
 .gl-spin.slow { animation-duration: 6s; } .gl-spin.fast { animation-duration: 1s; }
-.gl-bob { animation: gl-bob 1.4s ease-in-out infinite; }
+
 /* particle-flow wire: draw on any SVG <path>/<line>; --spd scales the speed, static dots remain without motion */
 .gl-flow { fill: none; stroke-dasharray: 1 11; stroke-linecap: round; stroke-width: 4; animation: gl-flow calc(1.1s / var(--spd, 1)) linear infinite; }
 .gl-flow.rev { animation-direction: reverse; }
 /* spark sprinkle on any element (decorative; the shake + the words/icon carry the meaning) */
-.gl-sparkle { position: relative; }
-.gl-sparkle::before, .gl-sparkle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: #ffe27a; box-shadow: 0 0 6px 2px rgba(255, 220, 100, .9); animation: gl-spark .8s ease-out infinite; --dx: -26px; --dy: -22px; pointer-events: none; }
-.gl-sparkle::after { --dx: 24px; --dy: -30px; animation-delay: .35s; }
+
 /* a state that must read without motion: the static ring + badge a tripped/blown thing wears */
-.gl-flash-static { outline: 3px solid var(--zone-bad); outline-offset: 2px; border-radius: 10px; }
 
 /* ---------- 13. fx layer (js/fx.js: floating coins, sparks) --------------------------------------------------- */
 .gl-fx-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 90; }

@@ -40,6 +40,7 @@ const ROLE_WEIGHT = { HOUSEHOLD: 6, PRODUCER: 3, GUARDIAN: 1 }; // a class of 30
 const ROLE_LABEL = { HOUSEHOLD: 'Household', PRODUCER: 'Producer', GUARDIAN: 'Grid Guardian' };
 
 export const PLAN_SEC = [90, 60]; // planning time of the two days in Level 1, at normal pace
+const BILL_MS = 25000; // Level 1: how long the bill stays on the screens in a game that moves by itself
 export const DEFAULTS = {
   pace: 1, // 1.5 = more time for everything, 0.7 = less
   auto: false, // the game moves on by itself when the time is up; otherwise the host leads the first round of every level by hand
@@ -90,7 +91,7 @@ export class Game {
   }
 
   addPlayer(name, role) {
-    const cleanName = String(name || 'Player').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Player';
+    const cleanName = String(name || 'Player').replace(/[<>&"'`]/g, '').trim().slice(0, 16).trim() || 'Player';
     const p = {
       id: randomHex(6),
       token: randomHex(16),
@@ -124,7 +125,7 @@ export class Game {
     const names = new Set([...this.players.values()].map((p) => p.name.toLowerCase()));
     if (!names.has(n.toLowerCase())) return n;
     for (let i = 2; i < 99; i++) {
-      const c = `${n.slice(0, 13)} ${i}`;
+      const c = `${n.slice(0, 13).trim()} ${i}`;
       if (!names.has(c.toLowerCase())) return c;
     }
     return n;
@@ -393,8 +394,7 @@ export class Game {
     } else if (this.phase === 'CLEARING') {
       for (const h of L.hh) h.fuseTrip = null;
       this.placeMissingLoads();
-      this.finalizeMarket();
-      this.deadline = now + 25000;
+      this.finalizeMarket(); // the bill stays on the screens until the host goes on; see tick() for a game that moves by itself
     } else if (DAY[this.phase]) this.startLevelDay(now);
     else if (this.phase === 'HUNT') {
       if (!L.cards.trickCount) this.nextPhase(now); // nobody played dirty: there is nobody to hunt
@@ -424,6 +424,28 @@ export class Game {
   afterDay(now) {
     if (this.L.day.done) this.nextPhase(now);
     else this.deadline = this.L.day.deadline;
+  }
+
+  /** One message from the phone of seat `a`. Returns null when it worked, or a short friendly reason why not. */
+  play(a, m, now = Date.now()) {
+    switch (m.t) {
+      // Level 1
+      case 'sched': return this.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry, bat: m.bat });
+      case 'fuse:reset': return this.resetFuse(a);
+      case 'hems': return this.setHems(a, m.on !== false, m.strategy);
+      case 'gas': return this.setGas(a, m.slot, m.n);
+      case 'autofit': return this.autoFit(a);
+      case 'flag': return this.setFlag(a, m.slot);
+      case 'lock': return this.setLock(a, m.v !== false);
+      // the secret cards, in every level
+      case 'card': return this.chooseCard(a, m.card);
+      case 'use': return this.useCard(a, m.on !== false);
+      case 'point': return this.pointAt(a, m.id);
+      case 'inspect': return this.inspect(a, m.id, now);
+      // Levels 2 to 4: { t: 'act', kind, ... }, see level2.js, level3.js and level4.js
+      case 'act': return this.act(a, m, now);
+      default: return null;
+    }
   }
 
   /** Everything a player does in Levels 2 to 4. Returns null when it worked, or a short friendly reason why not. */
@@ -820,6 +842,10 @@ export class Game {
           L.timedOut = true;
           changed = this.placeMissingLoads() || changed;
         }
+      }
+      if (this.phase === 'CLEARING' && !!this.settings.auto !== !!this.deadline) {
+        this.deadline = this.settings.auto ? now + BILL_MS * this.pace() : null;
+        changed = true;
       }
       if (this.settings.auto && this.deadline) {
         const people = this.humanActors().filter((a) => a.role !== 'GUARDIAN' && !a.away);

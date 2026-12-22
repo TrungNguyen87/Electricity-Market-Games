@@ -142,7 +142,11 @@
   };
 
   // ───────────── 1. Your numbers ─────────────
-  /** What the class did, computed from the public state: { title, tiles: [[big, text, tone]], ... } plus what the picture needs. */
+  /** What the class did, computed from the public state:
+   *  Level 1 { saved %, bills [{ now, old }] per day, gas, gasHabit (bricks of gas and import, now and with the old habit), hems }
+   *  Level 2 { rows, repair { eur, bricks }, emergency, helps, own (bricks) }
+   *  Level 3 { early, late { eur, bricks }, deals, price, broken, booked, needed }
+   *  Level 4 { rounds, cost, fee, trips, pair (average price of a pair of players), contract } */
   function numbers(pub) {
     const { level, day } = pub;
     if (level === 1) {

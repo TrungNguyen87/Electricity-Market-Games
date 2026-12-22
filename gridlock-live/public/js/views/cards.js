@@ -112,7 +112,7 @@
         ${m.open ? `<div class="cd-change">${must ? options(ctx) + danger(pub) : swap(m)}</div>` : ''}
       </section>` : '';
     return `<div class="cd-dock" data-key="cd-dock">${sheet}
-      <button type="button" class="cd-bar${fresh ? ' is-fresh' : ''}" data-act="card:toggle" aria-expanded="${!!ui.open}"><span class="cd-back" aria-hidden="true">${K.svgUse('spark')}</span><span class="cd-bar-t"><b>${must ? 'Choose your secret card' : 'Your secret card'}</b><small>${esc(status(pub))}</small></span>${fresh ? '<span class="cd-dot"><span class="gl-sr">You can use it now</span></span>' : ''}<span class="cd-chev" aria-hidden="true">${ui.open ? '▾' : '▴'}</span></button></div>`;
+      <button type="button" class="cd-bar${fresh ? ' is-fresh' : ''}" data-act="card:toggle" aria-expanded="${!!ui.open}"><span class="cd-back" aria-hidden="true">${K.svgUse('spark')}</span><span class="cd-bar-t"><b>${must ? 'Pick your secret card' : 'Your secret card'}</b><small>${esc(status(pub))}</small></span>${fresh ? '<span class="cd-dot"><span class="gl-sr">You can use it now</span></span>' : ''}<span class="cd-chev" aria-hidden="true">${ui.open ? '▾' : '▴'}</span></button></div>`;
   }
 
   // ───────────── the hunt ─────────────
@@ -243,10 +243,14 @@
     el.setAttribute('role', 'alert');
     el.innerHTML = `<div><i aria-hidden="true">${run ? '🛢️' : '🌑'}</i><b>LIGHTS OUT!</b><span>${r.collapse ? `${tricks(r.count)}. The grid can take ${pub.cards.limit}.` : 'There was not enough power.'}</span><em>${run ? `Your generator runs: +€${E.win}` : `You lose €${E.loss}`}</em></div>`;
     el.addEventListener('click', () => el.remove());
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 4200);
-    ctx.fx.haptic('trip');
-    ctx.sfx.play('buzz');
+    // In Level 1 the big screen first pours all the bricks (js/host/board.js): the lights go out in the room and on the phones together.
+    setTimeout(() => {
+      if (!ctx.S.pub || ctx.S.pub.phase !== pub.phase) return; // the host already went on
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+      ctx.fx.haptic('trip');
+      ctx.sfx.play('buzz');
+    }, pub.phase === 'CLEARING' ? 5000 : 0);
   });
 
   GL.views.cards = { choose, bar, hunt, money };

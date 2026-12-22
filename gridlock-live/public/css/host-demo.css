@@ -1,0 +1,24 @@
+/* ============================================================================================================
+   HOST SCREEN: "Show a phone" (js/host/demo.js).  Everything is .dm-*.  Sizes come from --u, text is never smaller than 18 px.
+   ============================================================================================================ */
+.dm-ov { z-index: 140; background: rgba(6, 10, 22, .86); cursor: pointer; }
+.dm-box.gl-panel { width: calc(var(--u) * 1620); max-width: 96%; height: calc(var(--u) * 1010); max-height: 98%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(var(--u) * 40); padding: calc(var(--u) * 26) calc(var(--u) * 40); border-radius: 22px; color: #2b1d05; font-size: calc(var(--u) * 24); line-height: 1.35; cursor: default; }
+.dm-text { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 18); }
+.dm-text :is(h2, h3, p, ol) { margin: 0; padding: 0; } .dm-text ol { list-style: none; }
+.dm-text header { display: flex; align-items: center; justify-content: space-between; gap: 20px; } .dm-text h2 { font: 900 calc(var(--u) * 46) / 1.1 Georgia, serif; }
+.dm-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 10); } .dm-tabs.is-levels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dm-tabs button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: calc(var(--u) * 60); padding: 6px 12px; border: 0; border-radius: 12px; font: inherit; font-size: calc(var(--u) * 22); font-weight: 800; line-height: 1.15; color: #4a3608; background: rgba(90, 66, 16, .12); box-shadow: inset 0 -4px 0 var(--rc, transparent); cursor: pointer; }
+.dm-tabs button:hover { background: rgba(224, 169, 58, .4); } .dm-tabs button[aria-pressed="true"] { color: #2a1800; background: linear-gradient(180deg, #ffe88a, #e0a93a); box-shadow: inset 0 -4px 0 var(--rc, transparent), 0 3px 0 #7a5410; }
+.dm-tabs i { font-style: normal; font-weight: 900; } .dm-tabs button:focus-visible { outline: 3px solid #1f6fc8; outline-offset: 2px; }
+.dm-job { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: calc(var(--u) * 14); padding: calc(var(--u) * 20) calc(var(--u) * 26); border-radius: 16px; background: rgba(255, 255, 255, .5); box-shadow: inset 0 0 0 2px rgba(138, 106, 34, .35); }
+.dm-job h3 { font-size: calc(var(--u) * 32); line-height: 1.2; font-weight: 900; }
+.dm-job ol { display: flex; flex-direction: column; gap: calc(var(--u) * 12); counter-reset: dm; font-size: calc(var(--u) * 26); } .dm-job li { position: relative; padding-left: calc(var(--u) * 52); counter-increment: dm; }
+.dm-job li::before { content: counter(dm); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: calc(var(--u) * 36); height: calc(var(--u) * 36); border-radius: 50%; font-size: calc(var(--u) * 22); font-weight: 900; color: #f4e3b0; background: #4a3608; }
+.dm-job p { margin-top: auto; font-weight: 700; color: #5b4a1e; }
+.dm-steps { display: flex; flex-wrap: wrap; gap: 8px; } .dm-steps li { padding: 4px 16px; border-radius: 999px; font-size: calc(var(--u) * 20); font-weight: 800; color: #6a5620; background: rgba(90, 66, 16, .12); } .dm-steps li.is-past { color: #0c5a30; background: rgba(53, 208, 127, .28); } .dm-steps li.is-on { color: #fff; background: #4a3608; }
+.dm-text footer { display: flex; align-items: center; gap: 14px; } .dm-text footer .btn.primary { min-width: calc(var(--u) * 300); min-height: calc(var(--u) * 62); font-size: calc(var(--u) * 26); } .dm-text .btn.small { min-height: 46px; padding: 6px 20px; font-size: calc(var(--u) * 21); }
+/* the phone: a page of 390 x 800 that is shown 1.17 times as big, so the last row can read it too */
+.dm-phone { align-self: center; width: calc(var(--u) * 480); height: calc(var(--u) * 960); padding: calc(var(--u) * 12); border-radius: calc(var(--u) * 54); background: linear-gradient(160deg, #3a4356, #0b0f1c 40%); box-shadow: 0 0 0 3px #5d6880, 0 18px 40px rgba(0, 0, 0, .5); overflow: hidden; }
+.dm-phone iframe { display: block; width: 390px; height: 800px; border: 0; border-radius: 36px; background: #0b1020; transform: scale(calc(var(--phone, 1.17))); transform-origin: 0 0; }
+.is-narrow .dm-ov { align-items: flex-start; overflow: auto; } .is-narrow .dm-box.gl-panel { height: auto; max-height: none; grid-template-columns: minmax(0, 1fr); font-size: 18px; } .is-narrow .dm-tabs, .is-narrow .dm-tabs.is-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.is-narrow .dm-box :is(.dm-tabs button, .dm-job ol, .dm-steps li, footer .btn.primary, .btn.small) { font-size: 18px; } .is-narrow .dm-phone { width: 414px; max-width: 100%; height: 824px; justify-self: center; padding: 12px; border-radius: 48px; --phone: 1; }

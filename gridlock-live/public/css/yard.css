@@ -85,7 +85,7 @@
 .yd-plaque h3 { margin: 0; font-size: .9375rem; font-weight: 900; letter-spacing: .07em; color: #f7e7ac; line-height: 1.2; }
 .yd-cost { margin: 1px 0 3px; font-size: .875rem; font-weight: 700; line-height: 1.25; color: var(--yd-mut); }
 .yd-cost span { display: inline-block; }
-.yd-cost b { font-weight: 900; } .yd-cost .c-free { color: #7dffb0; } .yd-cost .c-wind { color: #7fd0ff; } .yd-cost .c-gas { color: #ffb347; } .yd-cost .c-sb { color: #ff9aa0; }
+.yd-cost b { font-weight: 900; } .yd-cost .c-free { color: #7dffb0; } .yd-cost .c-wind { color: #7fd0ff; }  .yd-cost .c-sb { color: #ff9aa0; }
 .yd-bricks { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px 6px; min-height: 30px; }
 .yd-bricks .gl-brick { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
 .yd-bricks .gl-brick.k-ghost { filter: none; opacity: .75; }
