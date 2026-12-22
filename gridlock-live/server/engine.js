@@ -401,7 +401,8 @@ export class Game {
       if (!L.cards.trickCount) this.nextPhase(now); // nobody played dirty: there is nobody to hunt
       else {
         L.cards.startHunt();
-        this.deadline = now + CARDS.huntMs * this.pace();
+        const dark = L.day && L.cards.rounds[L.cards.rounds.length - 1].dark;
+        this.deadline = now + CARDS.huntMs * this.pace() + (dark ? CARDS.darkMs : 0);
       }
     } else if (this.phase === 'RESULTS') this.bankResults();
   }

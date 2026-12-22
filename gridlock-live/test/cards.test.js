@@ -301,6 +301,17 @@ await check('the hunt: 25 seconds, or until all inspections are done; then the v
   t.next();
   assert.equal(t.g.phase, 'RESULTS');
 });
+await check('the lights go out in the very last round: the dark screen does not take time from the hunt', () => {
+  const t = new Table({ homes: 6, producers: 4, seed: 3 }).start(4);
+  const people = [...t.homes, ...t.plants];
+  people.forEach((p) => t.say(p, { t: 'card', card: 'dirty' }));
+  t.to('CABLE');
+  while (t.day.round < 2) t.next();
+  people.forEach((p) => assert.equal(t.say(p, { t: 'use', on: true }), null));
+  t.to('HUNT');
+  assert.ok(t.cards.rounds[t.cards.rounds.length - 1].collapse);
+  assert.equal(t.g.deadline - t.now, CARDS.huntMs + CARDS.darkMs);
+});
 await check('with the cards switched off nothing of all this exists', () => {
   const t = new Table({ settings: { cards: false } }).start(2);
   assert.equal(t.pub().cards, undefined);
