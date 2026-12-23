@@ -320,6 +320,8 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   const shot = (name, ui) => out.push({ name, ui, pub: { ...copy(g.publicView(t.now)), remote: null }, desk: { ...copy(g.deskView()), screens: 1 } });
   /** The same moment when the game master has a screen of their own: then the big screen has no buttons. */
   const bare = () => out.push({ ...out.at(-1), name: `${out.at(-1).name}-no-buttons`, pub: { ...out.at(-1).pub, remote: 'on' } });
+  /** The same moment with "More controls" open. */
+  const more = () => out.push({ ...out.at(-1), name: `${out.at(-1).name}-more`, more: true });
   const run = (ms) => {
     for (const end = t.now + ms; t.now < end; ) {
       people.step(t.now);
@@ -333,6 +335,7 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   };
   const debrief = (level) => {
     shot(`${level}-results`);
+    more();
     g.openResults([...g.players.values()].slice(0, 2).pop().id);
     shot(`${level}-results-one-player`);
     for (let i = 0; i < 4; i++) {

@@ -117,9 +117,10 @@ export async function openScreen(browser, port, options = {}) {
     b.click();
     b.remove();
   }, ui);
-  p.draw = async ({ pub, ui }) => {
+  p.draw = async ({ pub, ui, more }) => {
     socket.send(JSON.stringify({ t: 'state', pub }));
     await wait(130);
+    await p.evaluate((open) => document.querySelectorAll('.hb-more').forEach((d) => (d.open = open)), !!more);
     if (ui && ui.act) {
       await press(ui);
       await wait(130);

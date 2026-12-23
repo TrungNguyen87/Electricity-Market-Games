@@ -91,7 +91,7 @@ You choose the levels in the lobby. The big screen tells you at once about how m
 
 | You have | Do this |
 |---|---|
-| **45 minutes** | Levels **1, 2 and 5**: the button **45 min** in the lobby. Between Level 2 and 5 you say: *"The auction is closed. In real life people now trade, and repair their mistakes. We do that next time. But does all this power fit through our cable?"* |
+| **45 minutes** | Levels **1, 2 and 5**: the button **45 min** in the lobby. Show only page 2 of every debrief. Your clock: 0:00 phones, 0:05 Level 1, 0:15 Level 2, 0:25 Level 5, 0:35 podium, 0:40 ready. Between Level 2 and 5 you say: *"The auction is closed. In real life people now trade, and repair their mistakes. We do that next time. But does all this power fit through our cable?"* |
 | **45 minutes, and your class likes to trade** | Levels **1, 4 and 5** |
 | **60 minutes** | Levels **1, 2, 4 and 5**: the button **60 min** |
 | **2 × 45 minutes** | First lesson: Levels 1, 2 and 3. Next lesson: a new room with Levels 4 and 5, and the podium. Everybody starts with €1,000 again |
@@ -99,7 +99,10 @@ You choose the levels in the lobby. The big screen tells you at once about how m
 | **20 minutes** | Only Level 1, without secret cards (switch them off in the lobby) |
 | **A second time with the same class** | Play with *Fast* speed, and let the players make deals with each other. Now it is really about strategy |
 
-Do you run out of time? The debrief waits for you, so you can always press **Skip to Level …**. Page 2, *In real life*, is the page that you should not skip.
+**Are you late?** Then press **Skip to Level …** in the debrief. Page 2, *In real life*, is the page that you should not skip.
+
+**The bell rings soon?** Press **⚙️ More controls**, and then **🏁 To the podium**. Everybody hears who won, and all secret cards are open. The levels that are ready count. The level that you are playing does not. So in
+a lesson of 45 minutes: is Level 2 only ready after minute 32? Then do not start Level 5, and go to the podium.
 
 <a id="class"></a>
 
@@ -111,8 +114,8 @@ Do you run out of time? The debrief waits for you, so you can always press **Ski
 | **4 to 8 players** | Works very well. Everybody can see what everybody else does, so it is a bit like a board game. Robots play some extra homes and plants |
 | **9 to 30 players** | The best size for a lesson. The numbers in the game grow with the class: the bricks, the places, the limit for dirty tricks, the inspections |
 | **More than 30** | Let two people share a phone. That is even better for the discussion |
-| **Too few producers or Guardians?** | Click on the picture of a role in the lobby to change it. During the game: **⚙️ More controls → 🎭 Roles** starts the level again with other roles |
-| **Somebody does nothing** | The game goes on. Give this student the job to read the big screen aloud |
+| **Too few producers or Guardians?** | Click on the picture of a role in the lobby to change it. During the game: **⚙️ More controls → 🎭 New roles** starts the level again with other roles |
+| **Somebody does nothing** | The game goes on, but walk to this student. The **?** at the top of the phone has a small exercise. Your control screen gives you the names |
 | **Somebody comes in late** | Joining is always possible. They play from the next level |
 
 ## More to read

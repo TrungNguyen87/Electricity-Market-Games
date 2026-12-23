@@ -222,7 +222,8 @@ You cannot switch anybody off. But where your flag stands, every brick costs **�
 | 90% of the time | ★★★ | 80 |
 
 A part that is almost as busy (90%) also counts. The first 9 seconds do not count, so you have time to look.
-Are there more Guardians? Then every Guardian has a day of their own, and the others help to look. All Guardians get the same points.
+Are there two Guardians? Then each of you has one day, and the other one helps to look. A third Guardian helps on both days: there are only two. From the next level on, everybody has an own job. All Guardians get the same
+points.
 
 ---
 

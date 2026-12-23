@@ -112,7 +112,7 @@ The envelopes open, and there is a price. Now stop for a moment, and let the cla
 2. **What the wind brought**, and what that means for every producer. Here there is no wind at all, so every brick that was sold costs €100.
 3. Your button.
 
-**You ask:** *"Nobody of you did anything different after the auction, and still some of you lost money. Whose fault is that?"* Do not answer it. It is the question of Level 3.
+**You ask:** *"Nobody of you did anything different after the auction, and still some of you lost money. Whose fault is that?"* Do not answer it yet: it is the question of Levels 3 and 4. (Do you not play them today? The short answer: who sold the power has to repair it. So people go on trading after the auction, until the last hour.)
 
 <a id="results"></a>
 
@@ -151,7 +151,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 | Why did the last seller get the same price as the cheapest one? | One price for one product. The cheap ones earn more, and that is why people build cheap wind and solar farms |
 | Why did the Guardian not just open the cable completely? | A cable that gets too hot is dangerous. Repairing it cost €100 per brick |
 | Would you sell your wind today, before you know the weather? | A little bit. Selling nothing earns nothing, and selling everything is a gamble |
-| The auction is closed. What if the weather changes after that? | That is the question of Level 3 |
+| The auction is closed. What if the weather changes after that? | Then somebody has to repair it, and who made the promise pays. That is the question of Levels 3 and 4 |
 
 ## The debrief: page by page
 
@@ -176,7 +176,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 ## Less time, or another class
 
-* **Only 8 minutes?** Take your time for Monday, and show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 3**.
+* **Only 8 minutes?** Take your time for Monday, and show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level …**.
 * **Small class:** robots play the missing homes and producers. On Monday they look for a bargain, just like your students. After that most of them write their real number.
 * **Large class:** on Wednesday the columns are thin, and the names lie on their side. Then ask: *"Who was just in, and who was just out?"* These two made the price, for everybody.
 * **A class that knows about markets?** Press **⚙️ More controls**, then **↺ Replay**, and let the producers talk to each other first. Can they push the price up together? And who breaks the promise?

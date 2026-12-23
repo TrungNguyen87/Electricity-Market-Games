@@ -182,13 +182,29 @@ try again.
 
 ### What is on the control screen
 
+![The control screen on a laptop during Level 1, with numbers 1 to 6](./tutorials/img/control-laptop.webp)
+
+1. **What happens now**, and who needs you. When a step takes longer than 20 seconds, you read which students did not touch their phone yet: *🚶 Walk to Sanne and Fatima*. A phone without connection stands here too.
+2. **What you can say**, a question for the class, and a tip. It changes with every step.
+3. **What the class sees on the big screen**, in words: the prices, the news, the tips about who plays dirty. After a level it is the text of every page, so you can read it aloud. You do not have to turn around.
+4. **The players**, and who is ready. Tap on the picture of a role to give somebody another role. ✕ removes somebody.
+5. **What the big button does or costs** at this moment.
+6. **The big button**, the same one as on the big screen. Next to it: pause, more time, less time.
+
+With every result comes **🙋 Ask one of these**: names of players with something to tell, for example who paid the most, and who just missed it.
+
+Lower on the page you find:
+
+* **🖥️ Show the big screen as a picture**, and on a computer also **🖥️ Open a copy on this computer**: the same picture in a window of its own. The projector stays as it is.
+* **⚙️ More controls**: the other buttons of the big screen, with the same names. One of them is **🏁 To the podium**, for when the bell rings. The levels that are ready count, the level that you are playing does not.
+
+**On a phone** the same cards stand below each other:
+
 | | |
 |---|---|
 | ![The control screen in the lobby, with numbers 1 to 3](./tutorials/img/control-lobby.webp) | **Before the game**<br>1. Who is in, the roles, and about how many minutes it takes.<br>2. The levels of today.<br>3. The big button. |
 | ![The control screen during the Blind Auction, with numbers 1 to 5](./tutorials/img/control-write.webp) | **During the game**<br>1. What happens now, and who is still busy.<br>2. In the Blind Auction only: a quick look in the closed envelopes. After a few seconds they close again, because people walk by.<br>3. What you can say, a question for the class, and a tip.<br>4. What the big button does or costs at this moment.<br>5. The same big button as on the big screen. |
 | ![The control screen during Rush Hour, with numbers 1 to 3](./tutorials/img/control-race.webp) | **Before a race**<br>1. The forecast, the bricks that are left, and the heat of the cable.<br>2. What you can say.<br>3. Start the race. While a race runs, *Pause* is the big button. |
-
-When a result is on the screen you also see **🙋 Ask one of these**: names of players with something to tell, for example who paid the most, and who just missed it. Lower on the page (on a laptop: at the right side) you find the players and their roles, all other controls, and a small picture of the big screen.
 
 ### Which one for your room?
 
@@ -200,6 +216,7 @@ When a result is on the screen you also see **🙋 Ask one of these**: names of 
 | **Your own laptop next to the computer of the classroom** | Exactly like a phone: the same Wi-Fi, and type the number once |
 | **Two rooms, or an online class** | Open `/screen/ABCD` (with your room code) on every extra computer. That page shows the same big screen without buttons. Nobody can press anything there |
 
+* **Both: the laptop and a phone?** That works. First open the two screens on the computer. Then press **🎛️** at the top of the big screen: its buttons come back for a moment. There you press **🎛️ Lead the game from my phone**, and type the number. All your screens show the same, and all of them have the buttons.
 * Your phone locks itself? No problem. Wake it up, and you are still the game master. Until then the big screen shows 🎛️ in grey. Press on it to get the buttons back on the big screen for a moment.
 * Take the buttons back for good: **⚙️ More controls → 🎛️ Stop the other control screen**, or *Stop leading from this screen* on the control screen.
 * Do you want to play along yourself? Use another phone, or another browser. One page is either a player or the game master.
@@ -217,7 +234,7 @@ When a result is on the screen you also see **🙋 Ask one of these**: names of 
 | The game is gone in the middle of a lesson | The process was started again, or a free server fell asleep. Use a plan that is always on. |
 | `/host` asks for a key | `HOST_KEY` is set. Open `/host?key=<your key>`. |
 | Somebody closed the page | The same phone and browser get the same seat back. A new phone is a new player. |
-| The control screen says *Not connected* | Somebody took the buttons back, or the server was started again. Press **Connect again**, and type the new number on the big screen. |
+| The control screen says *Not connected*, or asks *Which room?* | Somebody took the buttons back, or the server was started again. Press **Connect again**. Does it ask for a room? Then type the four new letters from the big screen. Is there a number after that? Type it on the big screen, like the first time. |
 | The big screen has no buttons | A control screen is connected. Press 🎛️ at the top right to see the buttons here too. |
 
 ## 7. How big, how safe

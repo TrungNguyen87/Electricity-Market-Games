@@ -59,7 +59,7 @@ const game = () => classes.flatMap((c) => {
 if (all || args.includes('screen')) for (const [w, h] of sizes('screen', '1920x1080')) jobs.push(...game().map((s) => ({ ...s, kind: 'screen', w, h })));
 if (all || args.includes('control')) {
   // every moment twice: what is on the screen at once, and the whole page with everything open
-  const moments = game().filter((s) => !(s.ui && s.ui.act) && !/no-buttons/.test(s.name));
+  const moments = game().filter((s) => !(s.ui && s.ui.act) && !s.more && !/no-buttons/.test(s.name));
   for (const [w, h] of sizes('control', '390x844')) jobs.push(...moments.flatMap((s) => [{ ...s, kind: 'control', w, h }, { ...s, name: `${s.name}-open`, open: true, kind: 'control', w, h }]));
 }
 const list = jobs.filter((s) => only.test(s.name));

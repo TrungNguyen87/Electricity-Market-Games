@@ -66,6 +66,7 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - Rush Hour: the news about a cold or a calm evening said "the next races" when only one of them was left, and it stayed after the last race.
 - The hint "the lights went out" stayed on the screen of the host during the next round.
 - In a big class the prices in the staircases of the auction touched each other.
+- On a small laptop the right side of the big screen was narrower than on a projector, and three buttons were cut off. Now it is the same picture on every screen.
 - A button of the secret card moved 20 pixels when the text above it changed.
 - The Fix-It Shop started with "same promises, same problem", also for a class that did not play The Broken Promise. It now has a first sentence for them.
 - A third Guardian in The Sunny Bargain read "tomorrow it is your turn", but there is no third day.
@@ -74,6 +75,8 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 **Documents**
 
 - Guides for the host and for the players of all five levels, with new pictures and new measured numbers. All other documents are up to date with the five levels.
+- A test reader read everything like a teacher who never saw the game. So there is now a first step without a command window, a clock for a lesson of 45 minutes, what to say when you
+  leave out a level, a normal price per kWh with its source, and what to do after the computer was started again.
 - **New:** `CLAUDE.md`, the memory of the project: what the owner wants, how the code is made, and the commands.
 
 **Under the hood**
@@ -81,7 +84,7 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - Levels have a name in the code (`market`, `auction`, `balance`, `trade`, `race`) and never a number.
 - `npm run measure` lets simulated classes play, and prints the tables of the documents again.
 - 25 test files. The browser game (`npm run play`) also leads the game from a phone, and works for every class from 4 to 11 people. `npm run windows` opens the
-  two screens in a real browser with two pretended displays, in eight situations: no permission, new windows blocked, one picture on both displays, and so on.
+  two screens in a real browser with two pretended displays, in nine situations: no permission, new windows blocked, one picture on both displays, and so on.
 - **Cleaned up**, still in the history of git: the old video tool and its scenes (also `add-audio.py`, which made the voice with an online service), eleven helper
   scripts for screenshots, old pictures, the code and the guides of The Full Cable, and 650 lines of `test/visual/lib.mjs` that nobody used.
 

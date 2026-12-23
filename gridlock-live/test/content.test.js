@@ -195,6 +195,21 @@ await check('"Show a phone" gets every module that the engine needs, and nothing
   assert.deepEqual([...need].sort(), [...ENGINE].sort());
   for (const f of need) assert.ok(!/from 'node:|process\.|require\(/.test(fs.readFileSync(path.join(ROOT, 'server', f), 'utf8')), `${f} has to run in a browser too`);
 });
+await check('the big screen is one picture of 1920 × 1080 that gets smaller: no size in it follows the window. Only the page for an upright tablet may do that', () => {
+  let rules = 0;
+  for (const f of BUNDLES['/bundle/host.css']) {
+    const css = fs.readFileSync(path.join(ROOT, 'public', f), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+    const media = (css.match(/@media[^{]*(width|height)[^{]*/g) || []).filter((m) => !/^@media \(max-width: 3\d\dpx\) $/.test(m)); // that is for small phones
+    assert.deepEqual(media, [], f);
+    for (const [, where, body] of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+      rules++;
+      if (/is-narrow/.test(where)) continue;
+      const follows = body.split(';').map((d) => d.trim()).filter((d) => /\d(vw|vh|vmin|vmax)\b/.test(d) && !/^max-(width|height):/.test(d) && d !== 'height: 100vh');
+      assert.deepEqual(follows, [], `${f}: ${where.trim()}`);
+    }
+  }
+  assert.ok(rules > 500, `${rules} rules`);
+});
 await check('an endless animation only moves, turns, grows or fades. Anything else keeps a slow phone busy: it goes through the whole page 60 times per second', () => {
   const css = [...new Set(Object.values(BUNDLES).flat())].filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(ROOT, 'public', f), 'utf8')).join('\n').replace(/\/\*[^]*?\*\//g, '');
   const changes = new Map([...css.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].map(([, name, steps]) => [name, [...steps.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1])]));

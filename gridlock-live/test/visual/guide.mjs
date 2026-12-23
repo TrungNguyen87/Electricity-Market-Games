@@ -120,6 +120,10 @@ const CONTROL = [
   { to: 'control-race', of: 'race-1morning-forecast', marks: ['.ct-card.is-now', '.ct-card.is-say', '.hb-go'] },
   { to: 'screenshots/control', of: 'race-1morning-forecast', marks: [] },
 ];
+// The same screen on a laptop. idle = so many players did not touch their phone yet.
+const LAPTOP = [
+  { to: 'control-laptop', of: 'market-day1-busy', idle: 2, marks: ['.ct-card.is-now', '.ct-card.is-say', '.ct-card.is-wall', '[data-key="players"]', '.ct-note', '.hb-go'] },
+];
 // Two screens on one computer: the laptop of the game master, and the projector.
 const PAIR = [{ to: 'two-screens', of: 'auction-1monday-write' }];
 
@@ -166,17 +170,18 @@ async function shootScreen(page, job, state) {
 }
 
 async function shootControl(page, job, { pub, desk }) {
-  await page.draw({ pub, desk });
+  await page.draw({ pub, desk: { ...desk, idle: desk.busy.slice(0, job.idle || 0) } });
+  await page.evaluate(() => { GL.controlApp.S.slow = true; GL.controlApp.render(); }); // the step began more than 20 seconds ago
   const marks = await page.evaluate(find, marksOf(job.marks));
   const foot = await page.evaluate(() => document.querySelector('.ct-foot').getBoundingClientRect().top);
   for (const m of marks) if (m.y < foot) m.h = Math.min(m.h, foot - m.y - 6); // a card that goes on behind the buttons
-  return { width: 390, height: 844, marks, png: await page.screenshot({ animations: 'disabled' }) };
+  return { ...page.viewportSize(), marks, png: await page.screenshot({ animations: 'disabled' }) };
 }
 
-/** The picture with the numbers. A phone gets a margin with brackets, the big screen gets the numbers on top of it. */
+/** The picture with the numbers. A phone gets a margin with brackets, a wide screen gets the numbers on top of it. */
 function compose({ width, height, marks, png }, phone) {
   const margin = phone && marks.some((m) => !m.on) ? 46 : 0;
-  const size = phone ? 30 : 46;
+  const size = phone ? 30 : Math.round(width / 42);
   let last = -99;
   const items = marks.map((m, i) => {
     const n = `<b class="n" style="left:%x;top:%y">${i + 1}</b>`;
@@ -194,7 +199,7 @@ function compose({ width, height, marks, png }, phone) {
     img{position:absolute;left:${margin}px;top:0;width:${width}px;height:${height}px;${phone ? 'border-radius:22px;box-shadow:inset 0 0 0 1px #c9cfdb' : ''}}
     .n{position:absolute;width:${size}px;height:${size}px;border-radius:50%;background:#d32f45;color:#fff;font:800 ${size * 0.58}px/${size - 4}px Arial,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.55)}
     .bracket{position:absolute;width:6px;border:3px solid #d32f45;border-right:0;border-radius:4px 0 0 4px}
-    .box{position:absolute;border:4px solid #d32f45;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+    .box{position:absolute;border:${Math.round(width / 480)}px solid #d32f45;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.6)}
   </style><img src="data:image/png;base64,${png.toString('base64')}">${items.join('')}`;
 }
 
@@ -223,7 +228,7 @@ const toWebp = async (page, png, quality) => Buffer.from(await page.evaluate(asy
 
 // ───────────── go ─────────────
 if (list) {
-  for (const j of [...PHONE, ...SCREEN, ...CONTROL, ...PAIR]) if (only.test(j.to)) console.log(`${j.to.padEnd(32)} ${j.of}`);
+  for (const j of [...PHONE, ...SCREEN, ...CONTROL, ...LAPTOP, ...PAIR]) if (only.test(j.to)) console.log(`${j.to.padEnd(32)} ${j.of}`);
   process.exit(0);
 }
 const server = await startServer({ PUBLIC_URL: 'http://192.168.1.20:3000' }); // the address on the big screen looks like the one in a classroom
@@ -231,7 +236,13 @@ const browser = await launchBrowser();
 const problems = [];
 let made = 0;
 
-const KINDS = { phone: [openPhone, shootPhone], screen: [openScreen, shootScreen], control: [openControl, shootControl] };
+// how to open the page, how to make the picture, and how big and how sharp it is
+const KINDS = {
+  phone: [openPhone, shootPhone, { scale: 2 }],
+  screen: [openScreen, shootScreen, { scale: 1 }],
+  control: [openControl, shootControl, { scale: 2 }],
+  laptop: [openControl, shootControl, { scale: 1.5, width: 1280, height: 800 }],
+};
 const save = async (page, to, png) => {
   const shots = to.startsWith('screenshots/');
   const file = path.join(DOCS, shots ? '' : 'tutorials', path.dirname(to), shots ? '' : 'img', `${path.basename(to)}.webp`);
@@ -243,11 +254,10 @@ async function run(list, states, kind) {
   const jobs = list.filter((j) => only.test(j.to));
   if (!jobs.length) return;
   const all = new Map(states().map((s) => [s.name, s]));
-  const small = kind !== 'screen';
-  const scale = small ? 2 : 1;
-  const [open, shoot] = KINDS[kind];
-  const page = await open(browser, server.port, { scale });
-  const desk = await (await browser.newContext({ deviceScaleFactor: scale })).newPage();
+  const small = kind === 'phone' || kind === 'control';
+  const [open, shoot, size] = KINDS[kind];
+  const page = await open(browser, server.port, size);
+  const desk = await (await browser.newContext({ deviceScaleFactor: size.scale })).newPage();
   for (const job of jobs) {
     const state = all.get(job.of);
     if (!state) {
@@ -270,6 +280,7 @@ try {
   await run(PHONE, phones, 'phone');
   await run(SCREEN, () => bigScreen(), 'screen');
   await run(CONTROL, () => bigScreen(), 'control');
+  await run(LAPTOP, () => bigScreen(), 'laptop');
   for (const job of PAIR.filter((j) => only.test(j.to))) {
     const state = bigScreen().find((s) => s.name === job.of);
     const shots = [];

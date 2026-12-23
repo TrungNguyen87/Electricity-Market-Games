@@ -122,6 +122,8 @@ situation repeatable in a test. Each level, each replay and the secret cards hav
 
 After a replay the game goes on with the first level that has no result yet, or with the podium. The results of all other levels stay. The host can also leave out levels in the lobby. The number of a level never changes: Rush Hour is Level 5, also in a short lesson with three levels.
 
+The host can go **to the podium at any moment** after the first level (`finish`). Only levels with a result count. Of the level that is running then, nothing counts: no points, and no money of the cards.
+
 ## 1.4 Every round adds something, and leaves something behind
 
 A level starts with one simple idea. Every next round adds **one or two** new things, never more. And what a round leaves behind is the start of the next one. The players can see it: on the phone it says *NEW* and *Before this*, and the big screen shows the same line.
@@ -160,6 +162,9 @@ In Rush Hour every part of the day brings something new, so its **first race alw
 | all | Briefing, bills, open envelopes, results, the four pages about real life | No clock | The host goes on |
 
 *Speed* multiplies all times: *Calm* × 1.5, *Fast* × 0.7. With *Go on by itself* every step has a clock (26 s before the first race of a part of the day), and only the briefing and the results wait for the host. This setting can be switched at any moment: the step that is running gets a new clock, or waits for the host from then on.
+
+**Who does not know what to do?** (`deskView` in `engine.js`, `monitor` in `monitor.js`.) *Busy* are all people who can still choose something and did not say that they are ready. *Not touched* are those of them whose phone did not send any choice in this step. The control screen gives their names when the
+step is 20 seconds old, and only when it is at most a third of the class. If more people did not touch anything, then it is not about one student.
 
 Small protections:
 

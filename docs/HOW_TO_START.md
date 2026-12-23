@@ -28,6 +28,14 @@ You need **at least 4 players**, and at most 30. All numbers in the game grow wi
 
 ## Step 1: get the game (only once)
 
+> **Never used a command window?** Ask a colleague from IT to do steps 1 and 2 once, on the laptop that you will use in the lesson. Or do it yourself, without `git`:
+>
+> 1. Install **Node.js** from [nodejs.org](https://nodejs.org). Choose the version with **LTS** behind it.
+> 2. On the page of this game, press **Code**, then **Download ZIP**, and unpack that file.
+> 3. Open a command window in the folder `gridlock-live`. *Windows:* open that folder, click on the address bar at the top, type `cmd`, and press Enter. *Mac:* open the program
+>    **Terminal**, type `cd` and a space, drag the folder into that window, and press Enter.
+> 4. Type `npm install`, and press Enter. After that you go on with step 2.
+
 ```bash
 git clone <the address of this repository>
 ```
@@ -111,7 +119,7 @@ Is that too much for the first time? Then use only the big screen: all buttons a
 | 8 | The **big button**. During the game this is the only button you really need. With fewer than four players it says how many are missing. |
 | 9 | **🖥️ Two screens on this computer**: the big screen on the projector, and your own control screen on the laptop. [How that works](./HOSTING_GUIDE.md#two-screens). |
 | 10 | **🎛️ Lead the game from my phone**: put the card and all buttons on your own phone or tablet, so you can walk around. [How that works](./HOSTING_GUIDE.md#control). |
-| 11 | **🎭 Show a phone**: show on the big screen what a home, a producer or a Guardian sees. |
+| 11 | **🎭 Show a phone**: show on the big screen what a home, a producer or a Guardian sees. With two screens the button stays on the big screen. In the middle of a level it is only the mask 🎭 at the top. |
 
 ## Step 5: the players come in
 
@@ -160,7 +168,7 @@ The normal settings are good for a first lesson. This is what they do:
 | Setting | What it does | When to change it |
 |---|---|---|
 | **Speed** | *Calm*: all clocks are 1.5 times longer. *Fast*: 0.7 times. | *Calm* for younger players, or when English is hard. |
-| **🃏 Secret cards** | Players can play fair, play dirty, or bet on the dark. | Off: only the electricity market, without cheating. See [the secret cards](./tutorials/SECRET_CARDS.md). |
+| **🃏 Secret cards** | Players can play fair, play dirty, or bet on the dark. | Off: only the electricity market, without cheating. Also when you have less than 45 minutes. See [the secret cards](./tutorials/SECRET_CARDS.md#off). |
 | **🏠 Level 1: everybody has a home** | Robots run the plants in Level 1, so everybody learns the prices first. | On when nobody knows anything about electricity yet. |
 | **⏩ Go on by itself** | Off: the clock runs while players choose, and every result waits for you. | On when there is no teacher, for example on an open day. |
 | **Most players** | How many phones can come in. | |
@@ -172,19 +180,20 @@ The big screen and all phones now show Level 1. From here you follow the **[host
 **The one rule you have to know:** *the clock runs while the players choose, and every result waits for you.* Only the first round of a level has no hurry. Under the big button you can always read who goes on:
 "⏱ Goes on by itself when the time is up", or "🖐 The game waits for you".
 
-The other buttons, for when you need them:
+The other buttons, for when you need them. They have the same names on the big screen and on a control screen:
 
 | Button | What it does |
 |---|---|
-| **⏸ Pause** | Everything stands still, and nobody can play. Press **▶ Resume** to go on. |
+| **⏸ Pause** | Everything stands still, and nobody can play. Press **▶ Go on** to continue. |
 | **+30 s**, **−10 s** | More or less time for this step. |
+| **⚙️ More controls → 🏁 To the podium** | The bell rings soon? This shows at once who won, with all secret cards open. The levels that are ready count. The level that you are playing does not. |
 | **⚙️ More controls → 📣 Announce** | Your message comes up on every phone: *"Phones down, look at the big screen"*. |
 | **⚙️ More controls → ↺ Replay** | This level again, from the start. |
-| **⚙️ More controls → 🎭 Roles** | Back to the lobby, to change roles or to let more people in. Then this level starts again. |
+| **⚙️ More controls → 🎭 New roles** | Back to the lobby, to change roles or to let more people in. Then this level starts again. |
 | **⚙️ More controls → L1 … L5** | Go to another level. What everybody earned in the other levels stays. |
 | **⚙️ More controls → 🖥️ Two screens on this computer** | Your own control screen on the laptop, and the big screen on the projector. [How that works](./HOSTING_GUIDE.md#two-screens). |
 | **⚙️ More controls → 🎛️ Lead the game from my phone** | The same, on your own phone or tablet. |
-| **⚙️ More controls → Go on by itself** | The same setting as in step 6. You can switch it on and off at any moment. |
+| **⚙️ More controls → ⏩ Go on by itself** | The same setting as in step 6. You can switch it on and off at any moment. |
 
 ---
 
@@ -208,10 +217,10 @@ The other buttons, for when you need them:
 | `No room "ABCD"` | A typing mistake, or the game was started again and has a new code. Look at the big screen. |
 | Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. |
 | A phone froze, or the battery is empty | Open the page again on the **same** phone: same seat, same money. On another phone you are a new player. |
-| Somebody does nothing | No problem. The homes keep their old plan, and the other roles get few points. The game never waits for one person: the clock goes on. |
+| Somebody does nothing | The game goes on: homes keep their old plan, and the other roles get few points. But walk to this student. The **?** at the top of the phone shows the goal and a small exercise. With a control screen you read the names after 20 seconds: *🚶 Walk to Bram and Finn*. |
 | The big screen was closed by accident | Open `/host` again **on the same laptop and in the same browser**. The game is still there. With a control screen: press **🖥️ Open the big screen again**. |
 | **🖥️ Two screens on this computer**: no window opens | Your browser keeps new windows closed. Look for a small icon in the address bar, allow them for this page, and press the button again. |
-| `npm start` was stopped | The game is gone, and the big screen makes a new room with a new code. Press **▶ Start the game**, and then **⚙️ More controls → L2 … L5** to go to the level where you were. Everybody starts with €1,000 again. |
+| `npm start` was stopped | The game is gone, and the big screen makes a new room with a new code. First everybody scans again, or types the new code. Then press **▶ Start the game**, and after that **⚙️ More controls → L2 … L5** to go to the level where you were. Everybody starts with €1,000 again. |
 | The big button is grey | You need four players. Wait for more people, or press **🤖 Robots take the empty chairs**. |
 | `EADDRINUSE` | Another program uses port 3000: `PORT=3100 npm start`. |
 | The page asks for a host key | The game was started with `HOST_KEY`. Open `/host?key=<your key>` once; the browser remembers it. |

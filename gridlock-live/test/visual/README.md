@@ -41,9 +41,9 @@ Run it after every change in how phones and server talk to each other. Options: 
 ## `npm run windows`: two screens on one computer
 
 `windows.mjs` opens the game in a browser that thinks it has two displays: a laptop of 1440 x 900 and a projector of 1920 x 1080. It presses **🖥️ Two screens on this
-computer**, looks on which display every window really opens, leads the game from the laptop, closes a window and opens it again. It does that in eight situations, for
+computer**, looks on which display every window really opens, leads the game from the laptop, closes a window and opens it again. It does that in nine situations, for
 example in a browser that cannot place windows (like Firefox and Safari), when somebody does not choose *Allow*, when new windows are blocked, and when the laptop and the
-projector show the same picture. It asks nobody to type a number. `--pictures DIR` also makes pictures of the windows. The same rules, faster and without a browser:
+projector show the same picture. It also opens a copy of the big screen on the laptop, and looks if the projector keeps its picture. It asks nobody to type a number. `--pictures DIR` also makes pictures of the windows. The same rules, faster and without a browser:
 `test/windows.test.js`.
 
 ## `npm run shoot`: how does it look?

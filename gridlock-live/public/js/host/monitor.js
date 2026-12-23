@@ -212,7 +212,14 @@
     return `<li class="${c.cls}"><small>${SLOTS[s]}</small><b>€${m.price[s]}${flag === s ? ` <em>+€${fee} 🚩</em>` : ''}</b><span>${c.text}</span></li>`;
   }).join('')}</ul>`;
   const either = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0] || '');
-  const news = (pub, n = 4) => pub.ticker.slice(0, n).map((t) => li(esc(t.icon), `<b>${esc(t.actor)}</b> ${esc(t.text)}`));
+  const news = (pub, n = 4) => pub.ticker.filter((t) => t.kind !== 'tip').slice(0, n).map((t) => li(esc(t.icon), `<b>${esc(t.actor)}</b> ${esc(t.text)}`));
+  const clue = (t) => li('👀', `${esc(t.name)}, at least one of: <b>${esc(either(t.names))}</b>`);
+  /** The tip about the last round. The hunt has a list with all of them. */
+  function lastTip({ phase, cards }) {
+    if (!cards || !cards.rounds.length || phase === 'HUNT' || phase === 'RESULTS') return [];
+    const { round } = cards.rounds[cards.rounds.length - 1];
+    return cards.tips.filter((t) => t.round === round).map(clue);
+  }
   /** What the card of the game master talks about: [html, lines]. */
   const WALL = {
     BRIEF: (pub) => ['', GL.before(pub) ? [li('↩️', `<b>Before this:</b> ${esc(GL.before(pub))}`)] : []],
@@ -239,14 +246,15 @@
     },
     HUNT(pub) {
       const { rounds, tips, hunt } = pub.cards;
-      return ['', [...rounds.filter((r) => r.round > 0).map((r) => li('😈', `${esc(r.name)}: <b>${many(r.count, 'dirty trick')}</b>`)), ...tips.map((t) => li('👀', `${esc(t.name)}, at least one of: <b>${esc(either(t.names))}</b>`)),
+      return ['', [...rounds.filter((r) => r.round > 0).map((r) => li('😈', `${esc(r.name)}: <b>${many(r.count, 'dirty trick')}</b>`)), ...tips.map(clue),
         ...hunt.picks.map((p) => li(p.caught ? '🚨' : '🔎', `<b>${esc(p.name)}</b>: ${p.caught ? 'caught!' : 'nothing found'}`))]];
     },
     RESULTS: (pub) => [pub.page === null ? '' : GL.host.reveal.read(pub), []],
   };
   function wall(pub) {
     if (!WALL[pub.phase]) return '';
-    const [html, lines] = WALL[pub.phase](pub);
+    const [html, now] = WALL[pub.phase](pub);
+    const lines = [...now, ...lastTip(pub)];
     return `${html}${lines.length ? `<ul class="ct-facts">${lines.join('')}</ul>` : ''}`;
   }
 

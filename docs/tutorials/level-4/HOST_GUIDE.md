@@ -6,7 +6,7 @@
 
 | | Level 4 |
 |---|---|
-| 📖 **The story** | The same promises and the same kind of problem as in Level 3. But now everybody sees it coming, and can trade until the gate closes |
+| 📖 **The story** | Yesterday the producers sold their power, and now the weather is different. In Level 3 that was a surprise. Here everybody sees it coming, and can trade until the gate closes |
 | ❗ **The problem** | Your plan is not right any more. Do you repair it now, or do you wait for a better forecast? |
 | 🏛️ **The real market** | The intraday market |
 | 👥 **Who does what** | ⚡ Every producer is *responsible* until the gate closes. 🏠 Homes with a battery *can help*, and producers with spare bricks too. 🛡️ The Guardian *prepares* for things that break down. Who is short *pays* the seller, at a price that they both like |
@@ -22,7 +22,7 @@
 3. compare: what does a missing brick cost in advance, and what at the last minute?
 4. explain why it costs money to be ready for something that may never happen.
 
-**What is the difference with Level 3?** Say this at the start: in Level 3 it was too late to do anything, so the Guardian had to find help. In Level 4 there is still time, so you repair it *yourselves*, with each other. The Guardian does not call for help here.
+**Did you play Level 3?** Then say at the start what is different: in Level 3 it was too late to do anything, so the Guardian had to find help. In Level 4 there is still time, so you repair it *yourselves*, with each other. The Guardian does not call for help here.
 
 ## Before you start
 
@@ -117,7 +117,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 | Who won in this deal, the buyer or the seller? | Both. The seller got rid of a brick that would be worth nothing, the buyer did not have to pay €200 |
 | Why is a spare brick worth less when the gate comes closer? | After the gate it is worth nothing, and the seller knows that |
 | Did you repair the Evening early or late? Why? | Early is cheap, but the forecast can change. Late is certain, but everybody wants the same bricks |
-| Was Level 4 cheaper than Level 3? Why? | Yes. With more time there are more ways to solve it, and you can compare prices |
+| (Only after Level 3) Was this level cheaper than Level 3? Why? | Yes. With more time there are more ways to solve it, and you can compare prices |
 | The Guardian bought bricks that nobody needed. Was that a waste? | No. It is like insurance: you hope that you do not need it |
 | We have enough power now. But what if it cannot get to the right place? | That is the question of Level 5 |
 
@@ -125,7 +125,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 | Page | What you show | What you can ask |
 |---|---|---|
-| 1 Your numbers | What a missing brick cost in Level 3 and in Level 4 | *"Why is it cheaper to know it earlier?"* |
+| 1 Your numbers | What a missing brick cost in advance, and at the last minute (in Level 3, if you played it) | *"Why is it cheaper to know it earlier?"* |
 | 2 In real life | The intraday market: trading day and night, until shortly before the power flows | *"Who needs this market the most?"* (Owners of wind and solar farms) |
 | 3 The game behind it | Win-win, and the inspection game | *"Was there a deal in which you both won?"* |
 | 4 Cheating in real life | Two companies sold power that did not exist, on three days in 2019, and the German grid was in trouble | *"Why did they do it?"* (The price was higher than the penalty that they expected) |
@@ -143,7 +143,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 ## Less time, or another class
 
-* **Only 7 minutes?** Take your time for the Night, because the board is new. Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 5**.
+* **Only 7 minutes?** Take your time for the Night, because the board is new. Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level …**.
 * **Small class:** robots trade too, a bit slower than people. They only take cards that have been on the board for a few seconds.
 * **Large class:** put the producers on one side of the room and the homes on the other side. That makes it easy to find each other.
 * **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Challenge: *"Now nobody pays €200."*

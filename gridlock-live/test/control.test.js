@@ -435,6 +435,7 @@ await check('everybody is ready: the number is complete, and nobody is on the li
 await check('what the class sees stands on this screen too, in every step of every level: the game master never has to turn around', async () => {
   const wall = await BigScreen.open();
   const seen = {};
+  const tipped = new Set();
   for (const seed of [1, 2]) {
     const t = new Table({ homes: 7, producers: 4, guardians: 2, seed });
     const people = new People(t.g, { seed, cards: { dirty: 0.5, generator: 0.1 } });
@@ -459,6 +460,13 @@ await check('what the class sees stands on this screen too, in every step of eve
       if (['PLAN', 'CLEARING'].includes(phase)) for (const s of [0, 1, 2, 3]) assert.ok(flat.includes(`${c.GL.SLOTS[s]} €${pub.market.price[s]}`), `${where}: ${flat}`);
       if (phase === 'LIVE') { const [hz] = /[\d.]+ Hz/.exec(flat); assert.ok(there.includes(hz), `${where}: ${hz}`); }
       if (phase === 'HUNT') for (const x of pub.cards.tips) for (const n of x.names) assert.ok(flat.includes(n) && there.includes(n), `${where}: ${n}`);
+      const last = pub.cards && pub.cards.rounds[pub.cards.rounds.length - 1];
+      const tip = last && !['HUNT', 'RESULTS', 'FINAL'].includes(phase) && pub.cards.tips.find((x) => x.round === last.round);
+      if (tip) {
+        for (const n of tip.names) assert.ok(flat.includes(n), `${where}: the tip about ${n}`);
+        assert.equal(flat.split('at least one of').length, 2, `${where}: the tip stands there once`);
+        tipped.add(`${pub.level} ${phase}`);
+      }
       if (phase === 'BID') assert.equal(day.stage === 'write', /dark/.test(flat), where);
       if (phase === 'RESULTS' && page !== null) { // the text to read aloud: word for word the same
         assert.ok(lines.length > 1, where);
@@ -470,6 +478,7 @@ await check('what the class sees stands on this screen too, in every step of eve
   for (const key of ['BRIEF', 'PLAN', 'CLEARING', 'BID write', 'BID open', 'LIVE own', 'LIVE help', 'LIVE bill', 'TRADE', 'RACE forecast', 'RACE race', 'RACE result', 'HUNT', 'page 0', 'page 1', 'page 2', 'page 3']) {
     assert.ok(Object.entries(seen).some(([k, n]) => k.startsWith(key) && n > 40), `${key}: nothing about it (${Object.keys(seen).join(', ')})`);
   }
+  for (const key of ['market CLEARING', 'auction BID', 'balance LIVE', 'trade TRADE', 'race RACE']) assert.ok(tipped.has(key), `${key}: no tip in this game (${[...tipped].join(', ')})`);
 });
 await check('somebody has not touched the phone for 20 seconds: the name is on the desk. Not at the start of a step, and not when it is half of the class', () => {
   const t = new Table({ homes: 5, producers: 3, guardians: 1 }).start('market').to('PLAN');

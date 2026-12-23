@@ -258,7 +258,7 @@ So cheating pays best when *some* players cheat, but not too many. And nobody kn
 
 Give them half a minute. The bar at the bottom of the phone stays yellow until they have chosen.
 
-**During a level.** After every round the big screen shows how many dirty tricks there were, and how many the grid can take. The tip is in the *News*, bottom right. Read them aloud, and look around the class. That is enough.
+**During a level.** After every round the big screen shows how many dirty tricks there were, and how many the grid can take. The tip is in the *News*, bottom right. Do you lead the game from a control screen? Then you find it there in the card *On the big screen now*. Read it aloud, and look around the class. That is enough.
 
 **When the lights go out.** The big screen goes dark, and it says why. If it was because of the tricks:
 
@@ -321,7 +321,7 @@ Switch them off with **🃏 Secret cards** in the lobby. You can only do that be
 
 **Better off**
 
-* when you have 45 minutes or less, and you play for the first time;
+* when you have less than 45 minutes (the lesson of 45 minutes has time for the cards and the hunt);
 * when you only want to teach how the market works;
 * when there is a conflict in the group already.
 

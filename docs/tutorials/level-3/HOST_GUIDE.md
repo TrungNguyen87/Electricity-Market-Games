@@ -173,6 +173,6 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 ## Less time, or another class
 
-* **Only 8 minutes?** Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 4**.
+* **Only 8 minutes?** Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level …**.
 * **Small class:** robots play the missing homes and producers. They wait a little, so your students can be faster.
 * **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Now the four problems come in another order. Let the producers talk to each other first. Do they keep their agreement?

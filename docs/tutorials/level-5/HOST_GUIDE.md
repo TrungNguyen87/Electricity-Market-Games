@@ -22,7 +22,7 @@
 3. explain why it goes wrong when everybody waits for somebody else;
 4. name who can help, who decides, and who pays.
 
-**What is the difference with Levels 3 and 4?** Say this at the start: there the *whole country* had too little or too much power. Now there is enough. It only cannot get to the right place.
+**What is different in this level?** Say this at the start: until now the *whole country* had too little or too much power. Now there is enough. It only cannot get to the right place.
 
 ## Before you start
 

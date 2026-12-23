@@ -31,6 +31,9 @@ moment of delivery:
 * A household on a **dynamic contract** pays that market price plus tax, network costs and a supplier fee. Prices are known one day ahead.
   Some suppliers bill per hour, others per quarter-hour. A smart meter is required. [4]
 * In August 2026, 8% of Dutch households had a dynamic contract, 29% more than a year earlier. [5]
+* **What does one kWh cost at home?** On average €0.28 in November 2026 with a fixed or a variable contract, and €0.41 with a dynamic contract. In April the dynamic contract was the
+  cheaper one: €0.23, against €0.25. Tax is included (€0.11 of it is energy tax), the fixed costs per month are not. For the dynamic contracts this is the average of all hours, so a home that
+  uses its power in the cheap hours pays less. [44]
 * On sunny and windy days there can be more supply than demand and prices drop **below zero**. We counted 581 hours in 2025 and 409 hours in 2026 until 23 December, in the
   prices per quarter-hour. [29] Other sources count a little differently. [6][7]
 * **Two prices to show in class.** On 3 December 2026 at 18:00 one MWh cost **€930**, the highest price of the year, because there was hardly any wind and sun. A home with a dynamic
@@ -256,8 +259,10 @@ Teachers should know these, because sharp students will ask. The most important 
 41. Websim, *A2A: sanzione di 5 milioni di euro* (the company goes to court): <https://www.websim.it/azioni/blue-chip/a2a-sanzione-di-5-milioni-di-euro-per-manipolazione-del-mercato/>
 42. Fox News, *Memo shows Enron manipulated California power prices*, 7 May 2002: <https://www.foxnews.com/story/memo-shows-enron-manipulated-calif-power-prices>
 43. Ofgem, *Ofgem action delivers £33.14 million back to energy consumers*, 28 May 2024: <https://www.ofgem.gov.uk/press-release/ofgem-action-delivers-ps3314-million-back-energy-consumers>
+44. CBS (Statistics Netherlands), *Gemiddelde energietarieven voor consumenten*, table 85592NED, downloaded on 23 December 2026. We added the price of the supplier and the energy tax. The numbers of
+    November are provisional: <https://www.cbs.nl/nl-nl/cijfers/detail/85592NED>
 
-**How firmly each source was checked.** Sources 4, 5, 9, 10, 11, 13, 15, 16, 17, 18, 21 to 27, 29, 30, 34, 39, 40, 42 and 43 were opened and read. All others were read as search extracts only, so check them before you quote a number from them in teaching material.
+**How firmly each source was checked.** Sources 4, 5, 9, 10, 11, 13, 15, 16, 17, 18, 21 to 27, 29, 30, 34, 39, 40 and 42 to 44 were opened and read. All others were read as search extracts only, so check them before you quote a number from them in teaching material.
 
 **Not confirmed.** Whether the regulator approved the 14 January 2027 date (source 10 is TenneT's request). The exact closing time for intraday trade
 *inside* the Netherlands. Whether homes were really steered for a full cable this winter (the plan was: from November 2026). What the Italian court does with the fine of A2A.

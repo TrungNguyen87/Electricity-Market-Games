@@ -48,8 +48,9 @@ the start file for Google AI Studio).
 - Levels have a name in the code, never a number. The number that people see is the place in `ORDER`.
 - The server decides everything. The pages only draw what they get.
 - Four pages: `/join` (phone), `/host` (big screen), `/control` (screen of the game master), `/screen/CODE` (big screen without buttons).
-- What the host can say and what the big button does: `public/js/host/desk.js`. Who is busy and whom to ask: `monitor.js`. Two windows on one computer:
-  `windows.js`. Both screens of the host use them. A phone as control screen: `remote.js`.
+- What the host can say and what the big button does: `public/js/host/desk.js`. Who is busy, who did not touch the phone yet, whom to ask, and what the class sees now
+  (in words): `monitor.js`. Two windows on one computer, and a copy of the big screen: `windows.js`. Both screens of the host use them. A phone as control screen: `remote.js`.
+- The podium can come at any moment (`finish` in `engine.js`): only levels with a result count.
 - All texts of the game are in `public/js/content.js`; real life is in `public/js/host/reveal.js`, with sources in `docs/DUTCH_MARKET_RESEARCH.md`.
 - Time is always a parameter (`now`), so tests play a complete game on a fake clock.
 
@@ -60,6 +61,9 @@ the start file for Google AI Studio).
 - The coin on the phone stands still during a level: a neighbour must not see that a trick paid.
 - One press is one step. A double tap never does two things.
 - The real name of a market is a surprise: it comes after the level (tests watch over that).
+- The control screen says in words everything that the card of the game master talks about. The game master never has to look at the big screen (`control.test.js` watches over that).
+- A button has the same name on both screens of the game master.
+- The big screen is laid out at 1920 × 1080 and then scaled. So no size may follow the window (`vw`, `vh`, `@media`).
 - Never more than two new things per round, and the screen says **NEW**.
 
 ## Commands (in `gridlock-live/`)

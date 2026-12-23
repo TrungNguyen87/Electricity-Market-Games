@@ -12,7 +12,8 @@ There are two ways to show it. Both use the real game.
 The best way when you like to explain it yourself. The button is in the top bar of the big screen, in every level. It opens a real phone with a
 practice game behind it. Nobody in the real game notices it, and the clock stands still while it is open.
 
-1. Click **🎭 Show a phone**.
+1. Click **🎭 Show a phone**. (Do you lead the game from a control screen? The button is still on the big screen, because the class has to see the phone. In the middle
+   of a level it is only the mask 🎭 at the top.)
 2. Pick a role (home, producer, Guardian) and a level.
 3. Tap through one round while you say aloud what you do. Half a minute per role is enough.
 
@@ -27,7 +28,10 @@ Every student also has help on the phone itself: the **?** at the top shows the 
 
 ## 2. The instruction video, one chapter at a time
 
-`npm run video` (in `gridlock-live/`) makes the video from the game as it is now, in `docs/videos/`. It takes about two times as long as the video
+**Where is the video?** It is a big file, so it is not in the repository. Ask the person who takes care of the game for `gridlock-live.mp4`, and put it on the laptop
+of the lesson. Do you not have it? Then use **🎭 Show a phone**: that needs nothing.
+
+**Making it again:** `npm run video` (in `gridlock-live/`) makes the video from the game as it is now, in `docs/videos/`. It takes about two times as long as the video
 itself, and you can do something else meanwhile. What you need for it: [test/video/README.md](../gridlock-live/test/video/README.md).
 
 **Do not show the complete video at the start of the lesson.** Nobody remembers level 5 after eight minutes. Show one chapter right before you

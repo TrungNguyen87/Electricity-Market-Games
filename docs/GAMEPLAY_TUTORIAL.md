@@ -7,7 +7,7 @@ Read this first. After that, take the guide of the level that you play: [all gui
 ## In one minute
 
 * **You are part of a small electricity system.** You are a 🏠 Smart Household, a ⚡ Power Producer or a 🛡️ Grid Guardian.
-* **Energy is a brick.** One brick is a little bit of power in one part of the day. A day has four parts: 🌙 Night, 🌅 Morning, ☀️ Afternoon and 🌆 Evening.
+* **Energy is a brick.** One brick is one portion of energy, in one part of the day. A day has four parts: 🌙 Night, 🌅 Morning, ☀️ Afternoon and 🌆 Evening.
 * **There are five levels.** Every level has one problem, and somebody has to solve it. Every level is one market of the real Netherlands. You can play them all, or choose three or four of them.
 * **Every level starts simple.** The first round has no hurry and no tricks. Every next round adds something new, and goes on with what the last round left behind.
 * **The richest player wins.** Everybody starts with €1,000. Every level brings up to €500, for good choices *in your own role*.

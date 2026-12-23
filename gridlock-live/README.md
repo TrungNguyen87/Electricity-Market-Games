@@ -56,7 +56,7 @@ left behind. Not enough time for five levels? Choose them in the lobby, and the 
 - **Secret cards:** play fair, play dirty, or bet that the lights go out. One cheat gets rich. One cheat too many, and everybody loses €100. After that comes the hunt.
 - **Host:** the screen tells the host in every step what to say, what to ask and what to press. The clock runs while players choose, and every result waits for the host.
 - **The control screen:** the host can take all buttons to an own screen ([how](../docs/HOSTING_GUIDE.md#control)): next to the big screen on the same computer, or on a phone or tablet. It also shows who
-  is still busy, and whom to ask something.
+  is still busy, who did not touch the phone yet, whom to ask something, and in words what the class sees on the big screen.
 - **For a class:** 4 to 30 players. All numbers of the game grow with the class. Robots take the empty seats. Phones come back by themselves, and who comes late plays from the next level.
 - **No difficult words during the game.** The real names come after every level.
 - **Readable for everybody:** icons and shapes, never only a colour. Light and dark theme, and less movement when the phone asks for that.

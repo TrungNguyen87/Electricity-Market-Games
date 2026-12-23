@@ -118,6 +118,42 @@ await check('Chrome or Edge, and this window is on the laptop: the big screen op
   same(await at(again), 'projector', 'the big screen after that');
   await again.waitForFunction(() => !document.querySelector('.hb-go'), null, { timeout: 4000 });
 });
+await check('a copy of the big screen on the laptop: the class keeps its picture. And a phone can lead the game next to the laptop', async (go) => {
+  const context = await go(LAPTOP + PROJECTOR, 'granted');
+  const mine = await newRoom(context);
+  const big = await opens(mine, TWO);
+  await Promise.all([isDesk(mine), isBig(big)]);
+  await big.click('.hb-hint button:has-text("Full screen")');
+  await big.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 });
+  const still = () => big.evaluate(() => (window.still = window.still || 0) + (document.fullscreenElement ? 1 : 100)); // a page that loads again starts at 0
+  same(await still(), 1, 'the big screen before');
+  await mine.waitForFunction(() => GL.controlApp.H.me.screens === 1, null, { timeout: 4000 });
+  const copy = await opens(mine, '#window [data-act="windows:big"]');
+  await isBig(copy);
+  same(new URL(copy.url()).pathname, `/screen/${await mine.evaluate(() => GL.controlApp.H.pub.code)}`, 'the address of the copy');
+  same(await at(copy), 'laptop', 'the copy');
+  same(await buttons(copy), 0, 'buttons on the copy');
+  await big.evaluate(() => { window.still = 1; });
+  same(await still(), 2, 'the big screen after that: still there, and full');
+  const count = context.pages().length;
+  await mine.click('#window [data-act="windows:big"]');
+  await sleep(900);
+  same(context.pages().length, count, 'windows after a second press');
+  await picture(mine, '8-laptop');
+  await copy.close();
+
+  // the phone: the buttons come back on the big screen for a moment, to type its number
+  const phone = await (await context.browser().newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await phone.goto(`${origin}/control/${await mine.evaluate(() => GL.controlApp.H.pub.code)}`);
+  const number = (await phone.textContent('.ct-number')).trim();
+  await big.click('[data-act="remote:here"]');
+  await big.click('[data-act="remote:open"]');
+  await big.fill('#gl-modal input', number);
+  await big.click('#gl-modal-ok');
+  await Promise.all([isDesk(phone), isDesk(mine)]);
+  for (const p of [phone, mine]) same(await p.locator('.hb-go').count(), 1, 'the big button on both');
+  await phone.context().close();
+});
 await check('a browser that cannot place windows: it explains what to do, the control screen opens next to the big screen, and nobody types a number', async (go) => {
   const context = await go(LAPTOP + PROJECTOR, null);
   const big = await newRoom(context);

@@ -26,6 +26,9 @@
 
 * Everybody is in the lobby, and has a role. A good mix for 30 students: 18 homes, 9 producers and 3 Guardians. Robots fill what is missing.
 * Is this the first time for your class? Then you can choose **🏠 Level 1: everybody has a home** in the settings. Robots run the plants, and all students learn the prices first. From Level 2 on they get the role that they chose.
+* **While they come in**, your card asks: *"Who knows what one kilowatt-hour costs at home? And who has a contract with another price for every hour?"* The answers: with a normal contract about **€0.28**, taxes included,
+  and that price stays the same all day. With a *dynamic* contract it changes all day long. That was €0.23 on average in April 2026, and €0.41 in November. About 1 in 12 homes has such a contract.
+  ([Where these numbers come from](../../DUTCH_MARKET_RESEARCH.md#12-day-ahead-market-and-dynamic-prices))
 * The parchment on the right is the **game master card**. In every step it tells you what to say, what to ask, and what to do.
 * **The rule for the whole game:** the clock runs while the players choose, and every result waits for you. Below the big button you always read who goes on. In Level 1 *every* step waits for you, also when the clock is at zero.
 * Do you want to walk around? [Lead the game from your phone](../../HOSTING_GUIDE.md#control). It has the same big button and the same card, and the big screen shows only the game.
@@ -130,7 +133,7 @@ The same page as yesterday, with more bars below each other: the old habit, *yes
 ![The results of Level 1 on the big screen, with numbers 1 to 4](./img/screen-results.webp)
 
 1. All players per role, with stars and points. **Click on a name** to see what that player did. Good for: *"How did you do that?"*
-2. **🎭 In real life ▶** opens the curtain. The same button then takes you through four pages, and after that to the next level. You can also use the arrow keys. No time? Press **Skip to Level 2**.
+2. **🎭 In real life ▶** opens the curtain. The same button then takes you through four pages, and after that to the next level. You can also use the arrow keys. No time? Press **Skip to Level …**.
 3. What the secret cards brought on average. Was cheating worth it?
 4. Who is the richest now. The money of the secret cards is not in this list: that stays a secret until the podium.
 
@@ -195,7 +198,7 @@ About half of the bill with a HEMS is the flag of the Guardian. Without a flag i
 
 ## Less time, or another class
 
-* **Less than 10 minutes?** Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 2**. That saves about 4 minutes. Still too long? Switch off the secret cards in the lobby.
+* **Less than 10 minutes?** Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level …**. That saves about 4 minutes. Still too long? Switch off the secret cards in the lobby.
 * **Very small class** (4 to 6 students): it works, robots fill the rest. Are there fewer than four of you? Then press **🤖 Robots take the empty chairs** in the lobby.
 * **Very large class** (more than 30): let students share a phone in pairs. *Most players* goes up to 30.
 * **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Ask the class to agree on a plan first: who goes where? They will be much cheaper, and that is a good moment to talk about working together.
