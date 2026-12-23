@@ -3,10 +3,62 @@
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Runs inside the page: which texts lie on top of each other, and which ones run out of the card that they belong to?
+ * What a box with a scroll bar or a soft edge hides does not count, and neither does a stamp or a label with its own background.
+ */
+function crowded(boxes) {
+  const out = [];
+  const range = document.createRange();
+  const texts = [];
+  const walk = document.createTreeWalker(document.getElementById('root'), NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode;
+    const el = node.parentElement;
+    if (!node.textContent.trim() || el.closest('.gl-sr,[aria-hidden="true"],svg,.hf-toy')) continue;
+    if (el.closest('details:not([open])') && !el.closest('summary')) continue;
+    const css = getComputedStyle(el);
+    if (css.visibility === 'hidden' || css.opacity === '0') continue;
+    range.selectNodeContents(node);
+    let clip = { l: -1e5, t: -1e5, r: 1e5, b: 1e5 };
+    let label = false; // a stamp or a label that lies on something on purpose
+    for (let a = el; a && a.id !== 'root'; a = a.parentElement) {
+      const c = getComputedStyle(a);
+      if (c.position === 'fixed' || (c.position === 'absolute' && (c.backgroundImage !== 'none' || !/, 0\)$|transparent/.test(c.backgroundColor)))) label = true;
+      if (c.overflowX !== 'visible' || c.overflowY !== 'visible') {
+        const b = a.getBoundingClientRect();
+        clip = { l: Math.max(clip.l, b.left), t: Math.max(clip.t, b.top), r: Math.min(clip.r, b.right), b: Math.min(clip.b, b.bottom) };
+      }
+    }
+    for (const q of range.getClientRects()) {
+      const x = { l: Math.max(q.left, clip.l), t: Math.max(q.top, clip.t), r: Math.min(q.right, clip.r), b: Math.min(q.bottom, clip.b) };
+      if (x.r - x.l < 3 || x.b - x.t < 3) continue;
+      const trim = (x.b - x.t) * 0.14; // a line of text has some air above and below its letters
+      texts.push({ el, label, l: x.l, r: x.r, t: x.t + trim, b: x.b - trim, say: node.textContent.trim().slice(0, 28) });
+    }
+  }
+  texts.forEach((a, i) => {
+    for (const b of texts.slice(i + 1)) {
+      if (a.el === b.el || a.label !== b.label) continue;
+      if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 3 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3) out.push(`text on text: "${a.say}" and "${b.say}"`);
+    }
+    if (a.label) return;
+    const box = a.el.closest(boxes);
+    if (!box) return;
+    const r = box.getBoundingClientRect();
+    const far = Math.max(r.left - a.l, a.r - r.right, r.top - a.t - 8, a.b - r.bottom); // the title of a card may stand a little above its edge
+    if (far > 1) out.push(`leaves its card by ${Math.round(far)} px: .${box.className} "${a.say}"`);
+  });
+  return [...new Set(out)];
+}
+const CARDS = '.hf-card,.hf-job,.hf-role,.hf-plate,.hf-today,.hf-hero,.hl-rule,.hl-side,.hl-map,.hl-facts p,.hl-main,.hl-now,.pt-when li,.pt-who li,.rv-body,.gl-panel,.lv-card,.gl-btn,button';
+
 async function page(browser, { width, height, scale = 1, theme = 'light', phone }) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce', colorScheme: theme, isMobile: phone, hasTouch: phone, locale: 'en-US', timezoneId: 'Europe/Amsterdam' });
+  await context.addInitScript(`window.crowded = ${crowded}`);
   const p = await context.newPage();
   p.errors = [];
+  p.crowded = () => p.evaluate((cards) => window.crowded(cards), CARDS);
   p.on('pageerror', (e) => p.errors.push(`page error: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && p.errors.push(`console: ${m.text().slice(0, 300)}`));
   return p;
@@ -123,7 +175,7 @@ export function lookAtScreen() {
     const say = `.${el.className} "${el.textContent.trim().slice(0, 34)}"`;
     if (text && parseFloat(css.fontSize) < (17.4 * Math.min(W, 1920)) / 1920) out.push(`small text ${css.fontSize} ${say}`);
     if (text && css.display !== 'inline' && el.scrollWidth > el.clientWidth + 2 && css.overflowX !== 'visible' && css.textOverflow !== 'ellipsis') out.push(`cut ${say}`);
-    if (/hidden|auto/.test(css.overflowY) && el.scrollHeight > el.clientHeight + 3 && el.clientHeight > 20) out.push(`${css.overflowY === 'auto' ? 'scrolls' : 'cut'} .${el.className} ${el.scrollHeight} > ${el.clientHeight}`);
+    if (/hidden|auto/.test(css.overflowY) && css.textOverflow !== 'ellipsis' && el.scrollHeight > el.clientHeight + 3 && el.clientHeight > 20) out.push(`${css.overflowY === 'auto' ? 'scrolls' : 'cut'} .${el.className} ${el.scrollHeight} > ${el.clientHeight}`);
     if (text && (r.right > W + 1 || r.left < -1 || r.top < -1 || (r.bottom > H + 1 && !scrolls))) out.push(`outside the screen ${say}`);
   }
   for (const kind of ['.hb-tag', '.hb-cover', '.hl-tag', '.hf-award']) { // things in a row that may not lie on top of each other

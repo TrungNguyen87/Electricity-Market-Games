@@ -78,7 +78,7 @@
 
   function bidText(pub, d) {
     const r = d.rounds[d.round];
-    if (d.stage === 'write') return '<b>This screen shows nothing now.</b> Write your number on your phone. Nobody can see it: not your neighbour, and not this screen.';
+    if (d.stage === 'write') return `<b>This screen shows nothing now.</b> Write your number on your phone. ${d.round ? 'Nobody can see it.' : 'Nobody can see it: not your neighbour, and not this screen.'}`;
     if (d.stage === 'wind') return r.wind ? `<b>The wind brings ${bricks(r.wind)} to every wind park.</b> Who sold more than that has to buy the rest.` : '<b>No wind at all tonight.</b> Who sold wind has to buy every brick of it.';
     if (!r.deals) return '<b>Nothing was sold.</b> All producers asked more than the homes want to pay.';
     if (!d.round) return `<b>${bricks(r.deals)} sold, and every pair has its own price.</b> The yellow part is the difference: ${eur(r.gap)} for the trader.`;
@@ -91,7 +91,7 @@
     const all = lateFirst(pub.actors, ready);
     const [title, ...steps] = rule(d);
     return `<section class="hl-wall"><p class="hl-count"><b>${d.ready.length}</b><span>of ${d.people} envelopes<br>are closed</span></p>
-        <ul class="hl-envs${all.length > 16 ? ' is-many' : ''}">${all.map((a) => `<li class="${ready(a) ? 'is-shut' : ''}" data-key="en-${esc(a.id)}">${P.sym('pt-env', '0 0 48 34')}<b>${esc(a.name)}</b></li>`).join('')}</ul></section>
+        <ul class="hl-envs${all.length > 24 ? ' is-many is-crowd' : all.length > 16 ? ' is-many' : ''}">${all.map((a) => `<li class="${ready(a) ? 'is-shut' : ''}" data-key="en-${esc(a.id)}">${P.sym('pt-env', '0 0 48 34')}<b>${esc(a.name)}</b></li>`).join('')}</ul></section>
       <section class="hl-rule"><h3>${esc(title)}</h3><ol>${steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol>
         <p class="hl-note">🥪 No dinner today? Then it is worth <b>€${d.eur.hungry} more</b> to you tomorrow. 🥶 A plant that stands still gets cold: <b>€${d.eur.cold} more</b> per brick.</p></section>`;
   }
@@ -100,7 +100,7 @@
     const r = d.rounds[d.round];
     const full = d.cables.filter((c) => c.over);
     const facts = `<div class="hl-facts">${fact(r.deals, `${r.deals === 1 ? 'brick' : 'bricks'} sold`)}${fact(`${r.dinners} of ${d.homes}`, 'homes have dinner')}${d.round ? fact(r.price === null ? '–' : `€${r.price}`, 'is the price for everybody') : fact(eur(r.gap), 'for the trader', 'is-gap')}${full.length ? fact(`−${eur(r.over * d.eur.tooMany)}`, `cable to ${esc(list(full.map((c) => c.to)).replace(' or ', ' and '))} too full, all pay`, 'is-bad') : ''}</div>`;
-    return `<section class="hl-open">${facts}${P.stairs(d, { names: true, cls: 'is-big' })}</section>`;
+    return `<section class="hl-open">${facts}${P.stairs(d, { names: d.stage === 'open', cls: 'is-big' })}</section>`;
   }
 
   /** The third evening: what the promises of the wind parks are worth now that the wind has blown. */
@@ -124,7 +124,7 @@
       main: [writing, opened, windy][at](pub, d),
       foot: `<ol class="hl-rounds">${EVENINGS.map((name, i) => {
         const r = d.rounds[i];
-        return `<li class="${i === d.round ? 'is-now' : ''}"><b>${name}</b><span>${r ? `${r.dinners} of ${d.homes} homes have dinner` : i === d.round ? 'now' : 'later'}</span>${r ? `<em>${i ? (r.price === null ? 'no price' : `€${r.price}`) : 'own prices'}</em>` : ''}</li>`;
+        return `<li class="${i === d.round ? 'is-now' : ''}"><b>${name}</b><span>${r ? `${r.dinners} of ${d.homes} dinners` : i === d.round ? 'now' : 'later'}</span>${r ? `<em>${!r.deals ? 'no price' : i ? `€${r.price}` : r.low === r.high ? `€${r.low}` : `€${r.low}–€${r.high}`}</em>` : ''}</li>`;
       }).join('')}</ol>`,
     });
   }
@@ -248,12 +248,14 @@
   const RACE_STEPS = ['The forecast', 'The race', 'The result'];
   const about = (f) => (f.lo === f.hi ? bricks(f.lo) : `${f.lo} to ${f.hi} bricks`);
 
+  /** The first two races explain everything, after that one line is enough. */
   function raceText(d) {
     const rush = d.call.kind === 'rush';
     const r = d.result;
-    if (d.stage === 'forecast') return rush ? `<b>Everybody uses power at the same moment, and our cable is full.</b> It needs help: ${about(d.forecast)}. Nobody knows exactly how many.`
-      : `<b>The sun makes more power than our cable can take away.</b> Somebody here has to use it: ${about(d.forecast)}.`;
-    if (d.stage === 'race') return `<b>Who taps first has the place.</b> The price goes up step by step. But at every step the peak can come, and then the race is over.`;
+    const known = d.at > 1;
+    if (d.stage === 'forecast') return rush ? `<b>Everybody uses power at the same moment${known ? '.' : ', and our cable is full.'}</b> ${known ? 'Our cable' : 'It'} needs help: ${about(d.forecast)}.${known ? '' : ' Nobody knows exactly how many.'}`
+      : `<b>The sun makes ${known ? 'too much power for our cable' : 'more power than our cable can take away'}.</b> Somebody here has to use it: ${about(d.forecast)}.`;
+    if (d.stage === 'race') return `<b>Who taps first has the place.</b> ${known ? 'At every step the peak can come.' : 'The price goes up step by step. But at every step the peak can come, and then the race is over.'}`;
     const why = r.full ? 'All places are taken.' : '<b>The peak is here!</b>';
     if (r.dark) return `${why} ${bricks(r.missing)} missing, and the cable was too hot already. <b>It switched itself off.</b>`;
     if (r.missing) return `${why} ${bricks(r.need)} needed, and ${r.got || 'none'} came. <b>${bricks(r.missing)} missing:</b> ${d.counts ? 'the cable gets hotter.' : 'from the next round on that makes the cable hotter.'}`;
@@ -293,7 +295,7 @@
       cls: `race at-${d.stage}`, icon: rush ? '🔌' : '☀️', title: `${SLOTS[d.slot]}: ${rush ? 'too much demand' : 'too much sun'}`, text: raceText(d), fresh: d.stage === 'forecast' && !d.call.i,
       steps: P.steps(RACE_STEPS, at, 'is-big'), bar,
       main: `<section class="hl-map">${P.region(d, { cls: 'is-big' })}${P.heat(d, 'is-big')}
-          <div class="hl-facts">${fact(d.town, `${d.town === 1 ? 'brick' : 'bricks'} left in all batteries together`)}${rush ? fact(d.empty, `of ${d.people} batteries are empty`) : fact(d.full, `of ${d.people} batteries are full`)}${fact(eur(d.bill), 'for all help today, everybody pays')}</div></section>
+          <div class="hl-facts">${fact(d.town, `${d.town === 1 ? 'brick' : 'bricks'} left in all batteries`)}${rush ? fact(d.empty, `of ${d.people} are empty`) : fact(d.full, `of ${d.people} are full`)}${fact(eur(d.bill), 'for all help today')}</div></section>
         <section class="hl-side" data-key="ra-${d.at}-${d.stage}">${raceSide(pub, d)}</section>`,
       foot: P.plan(d, 'is-big'),
     });

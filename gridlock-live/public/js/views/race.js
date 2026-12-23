@@ -79,7 +79,7 @@
       const ready = `<button type="button" class="lv-go is-race" data-act="race:help" data-key="help" disabled><b>Get ready!</b><span>first price: ${rush ? `you get ${eur(first)}` : `you pay ${eur(-first)}`}</span></button>`;
       return page(ctx, card(rush ? '🔌 Too much demand' : '☀️ Too much sun', `${say(rush ? '🏘️' : '🌞', forecastText(day))}${news(day)}
           <p class="lv-open"><b>${day.places}</b><span>${day.places === 1 ? 'place is' : 'places are'} open for ${bricks(day.places)}${rush ? '' : ' of sun'}.<br>${rush ? 'You <b>give</b> a brick and get money.' : 'You <b>take</b> a brick. First you pay for it, later you get money.'}</span></p>
-          ${P.rungs(day)}<p class="lv-mute">The price goes up step by step. But at every step the peak can come, and then the race is over.</p>${can || ready}`)
+          ${P.rungs(day)}${day.at < 2 ? '<p class="lv-mute">The price goes up step by step. But at every step the peak can come, and then the race is over.</p>' : ''}${can || ready}`)
         + card('Your battery', `${battery(ctx)}<p class="lv-mute">A brick that you still have at the end of the day is worth <b>${eur(day.keep)}</b>.</p>`) + (day.counts ? card('The cable', heat) : ''));
     }
     if (day.stage === 'race') {

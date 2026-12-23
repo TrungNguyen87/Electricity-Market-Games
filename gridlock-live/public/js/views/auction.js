@@ -83,7 +83,7 @@
     const last = me.evenings[me.evenings.length - 1];
     const past = last ? `<p class="lv-mute">${DAYS[last.round]}: you asked <b>€${last.price}</b> and ${last.sold ? `sold <b>${bricks(last.sold)}</b> for €${last.each}${GL.each(last.sold)}` : 'sold <b>nothing</b>'}.</p>` : '';
     const math = day.round === 0
-      ? `<div class="lv-math"><span><small>You get</small><b>€${d.price}</b></span><i>−</i><span><small>It costs you</small><b>€${me.cost}</b></span><i>=</i><span class="is-out"><small>For you, per brick</small><b>${plus(d.price - me.cost)}</b></span></div>`
+      ? `<div class="lv-math"><span><small>You get</small><b>€${d.price}</b></span><i>−</i><span><small>It costs you</small><b>€${me.cost}</b></span><i>=</i><span class="is-out"><small>Per brick</small><b>${plus(d.price - me.cost)}</b></span></div>`
       : say('⚖️', `You get the price for everybody, and never less than <b>€${d.price}</b>. You want more certainty? Then ask less.`);
     const wind = me.windMax === null ? '' : card('And your wind park', `<h3 class="lv-q">How many bricks of wind do you sell?</h3>
         <div class="lv-opts n3">${[0, 1, 2].map((n) => `<button type="button" class="lv-opt is-short${d.wind === n ? ' is-on' : ''}" data-act="auction:wind" data-n="${n}" data-key="wi${n}" aria-pressed="${d.wind === n}"><b>${n}</b><span class="rest">${RISK[n]}</span></button>`).join('')}</div>
@@ -148,7 +148,9 @@
     if (w) rows.push(row('💨', w.sold ? `${bricks(w.sold)} of wind sold for €${r.price}${GL.each(w.sold)}` : 'No wind sold', w.sold ? `+${eur(w.sold * r.price)}` : '€0', w.sold ? 'good' : ''));
     if (blown) {
       const gap = w.came - w.sold;
-      rows.push(row(gap < 0 ? '⚠️' : '🌬️', `The wind brought ${bricks(w.came)}${gap < 0 ? `: ${bricks(-gap)} missing, €${day.eur.missing}${GL.each(-gap)}` : gap ? `: ${bricks(gap)} left, €${day.eur.spare}${GL.each(gap)}` : ': exactly what you sold'}`, plus(w.eur), w.eur < 0 ? 'bad' : w.eur > 0 ? 'good' : ''));
+      const work = w.came ? row('🌬️', `The wind brought ${bricks(w.came)}. ${w.came === 1 ? 'It costs' : 'They cost'} you €${GL.COST.wind}${GL.each(w.came)}`, `−${eur(w.came * GL.COST.wind)}`) : '';
+      if (work) rows.push(work);
+      rows.push(gap < 0 ? row('⚠️', `${work ? '' : 'The wind brought nothing: '}${bricks(-gap)} missing, €${day.eur.missing}${GL.each(-gap)}`, `−${eur(-gap * day.eur.missing)}`, 'bad') : gap ? row('🔋', `${bricks(gap)} left, €${day.eur.spare}${GL.each(gap)}`, `+${eur(gap * day.eur.spare)}`, 'good') : row('🎯', w.sold ? 'Exactly what you sold' : 'No wind, and you sold none', '✓', 'good'));
     }
     const sum = blown ? e.eur : gas + (w ? w.sold * (r.price || 0) : 0);
     const title = day.stage === 'wind' ? (w.sold > w.came ? 'Too little wind!' : 'The wind has blown') : e.sold ? 'Your plant is running' : 'Your plant stands still';

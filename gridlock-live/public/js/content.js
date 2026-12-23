@@ -61,7 +61,7 @@
     },
     auction: {
       name: 'The Blind Auction', about: 'secret bids', minutes: 12,
-      intro: 'Three evenings. Everybody writes one number in secret, and nobody sees anything: not on the phones, and not on the big screen. Then all envelopes open together.',
+      intro: 'Three evenings. Everybody writes one number, in secret. The big screen shows nothing. Then all envelopes open together.',
       toy: 'The closed envelopes',
       toyText: 'The highest bids and the lowest prices find each other. Everybody else gets nothing.',
       HOUSEHOLD: {
@@ -103,7 +103,7 @@
     },
     trade: {
       name: 'The Fix-It Shop', about: 'trade in time', minutes: 10,
-      intro: 'The producers promised the same number of bricks for every part of the day. But now you see the weather coming, and you can repair a promise before it is urgent.',
+      intro: 'The weather of today is different. But this time you see it coming, and you can repair a promise before it is urgent.',
       toy: 'The trading board',
       toyText: 'Put up what you want to sell or to buy. When two prices fit, there is a deal at once.',
       HOUSEHOLD: {
@@ -124,9 +124,9 @@
     },
     race: {
       name: 'Rush Hour', about: 'race for the cable', minutes: 11,
-      intro: 'There is enough power in the country. But all power for our region has to go through one cable, and that cable is full.',
+      intro: 'There is enough power in the country. But all power for our region goes through one cable, and that cable is full.',
       toy: 'The cable to our region',
-      toyText: 'Too many people use power at the same moment, or too much sun wants to go out. A few of you can help. But who goes first?',
+      toyText: 'Too much demand, or too much sun. A few of you can help. But who goes first?',
       HOUSEHOLD: helper,
       PRODUCER: helper,
       GUARDIAN: {
@@ -157,12 +157,12 @@
     },
     balance: {
       HOUSEHOLD: 'The other homes. As soon as enough bricks are found, the call stops. Who waited gets nothing.',
-      PRODUCER: 'The other producers. If they all repair their own promise, help is cheap. If they all wait, it is very expensive.',
+      PRODUCER: 'The other producers. If only you wait, help is cheap. If they all wait, it is very expensive.',
       GUARDIAN: 'Homes want a high price, producers want a low price, and the clock does not wait.',
     },
     trade: {
       HOUSEHOLD: 'The other batteries. One tap too late, and the best deal is gone.',
-      PRODUCER: 'The other producers. When the weather changes, everybody needs the same bricks at the same moment.',
+      PRODUCER: 'The other producers. When the weather is bad, all of you need the same bricks.',
       GUARDIAN: 'The producers. You buy your emergency bricks on the same board as they do.',
     },
     race: { HOUSEHOLD: runner, PRODUCER: runner, GUARDIAN: 'The helpers. They hope for a higher price, so they wait. And your cable gets hot.' },
@@ -211,8 +211,8 @@
   GL.WHO = {
     market: [
       { k: 'does', icon: '🏠', label: 'Choose when', text: 'Homes decide when they use power.' },
-      { k: 'does', icon: '⚡', label: 'Make sure there is enough', text: 'Producers offer sun, wind and gas.' },
-      { k: 'help', icon: '🛡️', label: 'Spreads the crowd', text: 'The Guardian makes the busiest part of the day more expensive.' },
+      { k: 'does', icon: '⚡', label: 'Make enough', text: 'Producers offer sun, wind and gas.' },
+      { k: 'help', icon: '🛡️', label: 'Spreads the crowd', text: 'The Guardian makes busy hours more expensive.' },
       { k: 'pays', icon: '💶', label: 'Pays', text: 'Everybody pays the price of the last brick.' },
     ],
     auction: [
@@ -223,7 +223,7 @@
     ],
     balance: [
       { k: 'resp', icon: '⚡', label: 'Responsible', text: 'Every producer, for its own promise.' },
-      { k: 'help', icon: '🏠', label: 'Can help', text: 'Homes that can use power later (or earlier), and gas plants.' },
+      { k: 'help', icon: '🏠', label: 'Can help', text: 'Homes that shift their power, and gas plants.' },
       { k: 'does', icon: '🛡️', label: 'Keeps the balance', text: 'The Guardian finds the helpers.' },
       { k: 'pays', icon: '💶', label: 'Pays', text: 'The producer who broke the promise.' },
     ],
@@ -243,10 +243,10 @@
 
   // ── When does this happen? The problems in the order of a real day (the levels are in the order of learning) ──
   GL.WHEN = [
-    { level: 'auction', icon: '✉️', when: 'The day before, until 12:00', what: 'Who makes and who uses the power of tomorrow?' },
-    { level: 'market', icon: '🗓️', when: 'The day before, after 13:00', what: 'The prices are known: homes make a plan' },
-    { level: 'race', icon: '🔌', when: 'The day before, and the day itself', what: 'Does it fit through the cables?' },
-    { level: 'trade', icon: '🤝', when: 'Until just before', what: 'Trade and repair the plan' },
+    { level: 'auction', icon: '✉️', when: 'Yesterday, 12:00', what: 'Buy and sell the power of today' },
+    { level: 'market', icon: '🗓️', when: 'Yesterday, 13:00', what: 'The prices are known: make a plan' },
+    { level: 'race', icon: '🔌', when: 'From then on', what: 'Does it fit through the cables?' },
+    { level: 'trade', icon: '🤝', when: 'Until just before', what: 'Trade, and repair the plan' },
     { level: 'balance', icon: '⚖️', when: 'Right now', what: 'Keep the balance' },
   ];
 
@@ -271,7 +271,7 @@
       const r = pub.repair && pub.repair.balance;
       return was === 'balance' && r && r.bricks ? `Repairing a promise at the last minute cost €${Math.round(r.eur / r.bricks)} per brick. Can you do better now?` : `Yesterday every producer sold ${sold(pub)}.`;
     },
-    race: (was) => (was === 'balance' || was === 'trade' ? 'First the whole country had too much or too little power. You repaired that. Now the problem is only in our own region.' : was ? 'Everybody has bought the power for today. But does it also fit through our cable?' : ''),
+    race: (was) => (was === 'balance' || was === 'trade' ? 'The whole country had too little or too much power. Now the problem is only in our own region.' : was ? 'Everybody has bought the power for today. But does it also fit through our cable?' : ''),
   };
   /** The level that was played just before this one (of the levels that the host chose), or null. */
   GL.levelBefore = (pub) => { const l = pub.levels || GL.ORDER; return l[l.indexOf(pub.level) - 1] || null; };

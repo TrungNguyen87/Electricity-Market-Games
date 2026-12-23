@@ -48,7 +48,7 @@
 @keyframes lv-tick { 0% { transform: scale(1.45); } 100% { transform: scale(1); } }
 .lv-tag { display: grid; grid-template-columns: 40px auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--cm-soft); box-shadow: inset 0 0 0 1.5px var(--gl-panel-line); }
 .lv-tag > i { font-style: normal; font-size: 1.9rem; line-height: 1; text-align: center; } .lv-tag small { display: block; font-size: .875rem; line-height: 1.15; font-weight: 700; color: var(--gl-panel-mute); } .lv-tag b { font-size: 1.7rem; line-height: 1.05; font-weight: 900; }
-.lv-tag p { font-size: .95rem; line-height: 1.3; font-weight: 600; }
+.lv-tag p { font-size: .95rem; line-height: 1.3; font-weight: 600; } .lv-tag p b { font-size: inherit; line-height: inherit; }
 
 /* ---------- 4. choices + the big button ----------------------------------------------------------------------------- */
 .lv-q { margin: 2px 0 0; font-size: 1.12rem; line-height: 1.25; font-weight: 900; }

@@ -145,7 +145,7 @@
   /**
    * One column per brick: how much the buyer wrote (the column) and how much the seller asked (the line). Everything left of the crossing is a deal.
    * On the first evening the part between the two is the money for the trader, after that one line shows the price for everybody.
-   * me = the own columns and lines light up; names = who is who, for the big screen.
+   * me = the own columns and lines light up; names = who is who: only on the big screen, where a column has about 1390 / n pixels.
    */
   function stairs(day, o = {}) {
     const { bids, asks } = day.lists;
@@ -153,24 +153,29 @@
     const n = Math.min(44, Math.max(bids.length, asks.length)); // the last ones are far away from any deal
     const top = Math.ceil(Math.max(100, ...bids.concat(asks).map((x) => x.price)) / 20) * 20;
     const h = (p) => `${((p / top) * 100).toFixed(1)}%`;
-    const wide = n <= 16;
+    const cell = 1390 / n;
+    const euro = (p) => `${cell > 60 ? '€' : ''}${p}`;
     const col = (_, i) => {
       const [b, s] = [bids[i], asks[i]];
       const deal = i < deals;
-      return `<li class="${deal ? 'is-in' : 'is-out'}" data-key="st${i}">${b ? `<i class="pt-bid${b.id === o.me ? ' is-me' : ''}" style="--h:${h(b.price)}">${o.names ? `<b>${wide ? '€' : ''}${b.price}</b>${b.what === 'car' ? '<u>🚗</u>' : ''}` : ''}</i>` : ''}${deal && !day.round ? `<i class="pt-gap" style="--lo:${h(s.price)};--h:${h(b.price - s.price)}"></i>` : ''}${s ? `<i class="pt-ask k-${s.what}${s.id === o.me ? ' is-me' : ''}" style="--h:${h(s.price)}"></i>` : ''}</li>`;
+      const room = b ? (b.price / top) * 300 - (cell > 110 ? 24 : b.name.length * 11) - 12 : 0; // a low column has room for the name only
+      const car = b && b.what === 'car' && room > 24;
+      return `<li class="${deal ? 'is-in' : 'is-out'}" data-key="st${i}">${b ? `<i class="pt-bid${b.id === o.me ? ' is-me' : ''}" style="--h:${h(b.price)}"></i>` : ''}${deal && !day.round ? `<i class="pt-gap" style="--lo:${h(s.price)};--h:${h(b.price - s.price)}"></i>` : ''}${s ? `<i class="pt-ask k-${s.what}${s.id === o.me ? ' is-me' : ''}" style="--h:${h(s.price)}"></i>` : ''}${b && o.names ? `<span class="pt-who-bid" style="--h:${h(b.price)}">${room - (car ? 24 : 0) > (cell < 46 ? 40 : 22) ? `<b>${euro(b.price)}</b>` : ''}<em>${esc(b.name)}</em>${car ? '<u>🚗</u>' : ''}</span>` : ''}</li>`;
     };
-    // bricks of the same seller lie next to each other: one name for all of them
+    // bricks of the same seller lie next to each other: one label for all of them, on its side when it is narrow
     const groups = [];
     for (const s of asks.slice(0, n)) {
       const g = groups[groups.length - 1];
       if (g && g.id === s.id && g.what === s.what && g.in === s.in) g.n++;
       else groups.push({ ...s, n: 1 });
     }
-    const names = !o.names ? '' : `<ol class="pt-stairs-n${n > 10 ? ' is-up' : ''}" aria-label="Who wants to buy">${bids.slice(0, n).map((b) => `<li class="${b.in ? 'is-in' : 'is-out'}"><span>${esc(b.name)}</span></li>`).join('')}</ol>
-      <ol class="pt-stairs-s" aria-label="Who wants to sell">${groups.map((g) => `<li class="k-${g.what} ${g.in ? 'is-in' : 'is-out'}" style="--n:${g.n}"><span>${WHAT[g.what]} ${esc(g.name)}</span><b>€${g.price}</b></li>`).join('')}</ol>`;
+    const flat = groups.every((g) => g.n * cell > 112);
+    const sellers = !o.names ? '' : `<ol class="pt-stairs-s${flat ? '' : ' is-up'}" aria-label="Who wants to sell">${groups.map((g) => `<li class="k-${g.what} ${g.in ? 'is-in' : 'is-out'}${!flat && g.n * cell < 112 ? ' is-thin' : ''}" style="--n:${g.n}"><span>${flat ? `${WHAT[g.what]} ` : ''}${esc(g.name)}</span><b>${euro(g.price)}</b></li>`).join('')}</ol>`;
     const mark = price === null || !day.round ? '' : `<p class="pt-one${price > top * 0.86 ? ' is-top' : ''}" style="--h:${h(price)}"><b>€${price}</b></p>`;
-    return `<div class="pt-stairs ${o.cls || ''}" style="--cols:${n}" role="img" aria-label="${esc(`${bricks(bids.length)} asked for, ${bricks(asks.length)} offered, ${deals} sold`)}"><div class="pt-stairs-c"><ol>${Array.from({ length: n }, col).join('')}</ol>${mark}</div>${names}</div>`;
+    return `<div class="pt-stairs ${o.cls || ''}${cell < 46 ? ' is-thin' : cell > 110 ? ' is-wide' : ''}" style="--cols:${n}" role="img" aria-label="${esc(`${bricks(bids.length)} asked for, ${bricks(asks.length)} offered, ${deals} sold`)}"><div class="pt-stairs-c"><ol>${Array.from({ length: n }, col).join('')}</ol>${mark}</div>${sellers}${legend(day)}</div>`;
   }
+  /** What the colours in the staircases mean. */
+  const legend = ({ lists }) => `<p class="pt-legend"><span class="k-bid">bids</span>${[['wind', 'wind'], ['cable', 'from abroad'], ['gas', 'gas']].filter(([what]) => lists.asks.some((x) => x.what === what)).map(([what, name]) => `<span class="k-${what}">${name}</span>`).join('')}</p>`;
 
   // ───────────── Rush Hour: the cable to our region ─────────────
   const share = (day) => day.heat / day.limit;
@@ -200,7 +205,7 @@
     return `<ol class="pt-rungs is-${day.call.kind} ${cls}" aria-label="The price goes up step by step">${day.prices.map((p, i) => {
       const at = day.step === null ? -1 : day.step;
       const end = day.risk[i];
-      return `<li class="${i === at ? 'is-now' : i < at ? 'is-past' : ''}" data-key="ru${i}"><b>${priceText(p)}</b><small class="${end >= 1 ? 'is-end' : end ? 'is-risk' : ''}">${end >= 1 ? 'the end' : end ? `${Math.round(end * 100)}% end` : 'safe'}</small></li>`;
+      return `<li class="${i === at ? 'is-now' : i < at ? 'is-past' : ''}" data-key="ru${i}"><b>${priceText(p)}</b><small class="${end >= 1 ? 'is-end' : end ? 'is-risk' : ''}">${end >= 1 ? 'last' : end ? `${Math.round(end * 100)}% end` : 'safe'}</small></li>`;
     }).join('')}</ol>`;
   }
 

@@ -15,7 +15,7 @@ import { clamp, int, sum } from './market.js';
 
 export const EVENINGS = ['Monday', 'Tuesday', 'Wednesday'];
 const EVENING = 3; // the part of the day
-const ABROAD = ['Germany', 'Norway', 'Great Britain', 'Belgium', 'Denmark']; // the Netherlands have a cable to all of them
+const ABROAD = ['Germany', 'Norway', 'Britain', 'Belgium', 'Denmark']; // the Netherlands have a cable to all of them
 const WINDS = [0, 1, 2];
 
 const round5 = (x) => Math.round(x / AUCTION.step) * AUCTION.step;

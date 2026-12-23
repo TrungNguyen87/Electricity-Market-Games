@@ -72,7 +72,7 @@ try {
       for (const s of part) {
         await page.draw(s);
         const wrong = await page.evaluate(kind === 'phone' ? lookAtPhone : lookAtScreen);
-        wrong.push(...page.errors.splice(0));
+        wrong.push(...(await page.crowded()), ...page.errors.splice(0));
         await page.screenshot({ path: path.join(dir, `${s.name}.png`), fullPage: kind === 'phone' });
         await page.after(s);
         if (wrong.length) problems.push(`${kind} ${w}x${h} ${s.name}\n      ${wrong.slice(0, 8).join('\n      ')}`);

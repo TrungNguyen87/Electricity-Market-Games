@@ -48,7 +48,7 @@
       text: [
         'Before 12:00 the power companies of almost all of Europe send in their bids. Nobody sees the bids of the others.',
         'A computer puts them in order <small>(merit order)</small> and finds one price for every quarter of an hour. Everybody who is in pays or gets that price, as on Tuesday and Wednesday.',
-        'It also uses the cables between the countries, until they are full.',
+        'It also fills the cables between the countries.',
         'The auction only knows the forecast. Less wind than you sold? Then you buy the missing power later.',
       ],
       diff: 'Your Monday, with another price for every pair, is not how this auction works. And a low bid never leaves you without dinner: your supplier has to deliver.',
@@ -93,13 +93,13 @@
     },
     race: {
       name: 'The full grid: congestion',
-      sub: 'Enough power in the country, but it does not fit through the cable',
+      sub: 'Enough power, but it does not fit through the cable',
       text: [
         'On a sunny afternoon there is too much solar power for the cable. On a winter evening, from 16:00 to 21:00, everybody wants power at once. In Dutch: “netcongestie”.',
         'The grid operator sees it coming, and pays for help. Most help is agreed in a contract long before. For a surprise there is an open call, on the platform GOPACS.',
-        'Somebody inside the full area uses less or makes more, and somebody outside it does the opposite <small>(redispatch)</small>. In the end it is on everybody’s bill.',
+        'Somebody inside the full area uses less or makes more, and somebody outside it does the opposite <small>(redispatch)</small>. We all pay.',
       ],
-      diff: 'There is no race: the operator takes the cheapest offers that really help this cable. But there is a long queue for a new connection, because a thicker cable takes years.',
+      diff: 'There is no race: the operator takes the cheapest offers that help. But there is a long queue for new connections: new cables take years.',
       who: [
         ['🛡️', 'The Guardian', 'The grid operator of your region: Liander, Enexis, Stedin and others. For high voltage: TenneT.'],
         ['🏠', 'Homes', 'In a few full regions: your supplier steers the battery, the car or the heat pump, and you get paid.'],
@@ -151,7 +151,7 @@
       head: 'Two quiet days cost 13.8 million dollars',
       text: 'In June 2000 an American power company offered less power than normal in the auction for tomorrow. It did that for two days. Some of its traders said why: to push the price up. The company had to pay 13.8 million dollars to the buyers of those two days.',
       source: 'FERC, the American watchdog, 31 January 2003, about Reliant in California',
-      also: ['⚖️', 'In July 2026 an Italian power company got a fine of €5 million, for very high prices in the same kind of auction. It does not agree, and goes to court.', 'ARERA, the Italian watchdog, 30 July 2026, about A2A'],
+      also: ['⚖️', 'In July 2026 an Italian power company got a fine of €5 million, for very high prices in such an auction. It goes to court.', 'ARERA, the Italian watchdog, 30 July 2026, about A2A'],
       ask: ['Is a high price forbidden?', 'No, not when you can explain it. Keeping a plant at home to push the price up is forbidden. And so is agreeing on a price together.'],
     },
     balance: {
@@ -323,7 +323,7 @@
   function casePage(pub) {
     const c = CASES[pub.level];
     const trick = GL.TRICKS[pub.level];
-    const tricks = [...new Set([trick.HOUSEHOLD, trick.PRODUCER])].map((x) => `<span>${x.icon} <b>${x.name}</b>: ${x.text}</span>`).join('');
+    const tricks = [...new Set([trick.HOUSEHOLD, trick.PRODUCER])].map((x) => `<span>${x.icon} <b>${x.name}</b>: ${x.text.replace(/ That is worth .*/, '')}</span>`).join('');
     return `<div class="rv-news"><article><header>The Grid Times</header><h2>${c.head}</h2><p>${c.text}</p><small>Source: ${c.source}</small></article>
       <aside><p class="rv-tricks"><b>In the game:</b>${tricks}</p><p><b>${c.ask[0]}</b> ${c.ask[1]}</p>${c.also ? `<p>${c.also[0]} ${c.also[1]} <small>Source: ${c.also[2]}</small></p>` : ''}</aside></div>`;
   }
@@ -361,7 +361,7 @@
     const col = (role) => {
       const l = all.filter((r) => r.role === role);
       return `<section class="rv-col gl-panel parch${wide(role) > 1 ? ' is-long' : ''}" style="--rc:${ROLE[role].color};--cols:${wide(role)}"><h3><i aria-hidden="true">${ROLE[role].icon}</i> ${ROLE[role].name}</h3>${l[0] ? `<small>${esc(GL.LEVELS[pub.level][role].points)}</small>` : ''}
-        <ol>${l.map((r) => `<li data-key="rs-${esc(r.id)}"><button type="button" data-act="reveal:who" data-id="${esc(r.id)}" class="${r.human ? '' : 'is-robot'}">${meeple(r.role, 's')}<b>${esc(r.name)}</b>${stars(r.stars)}<span>${esc(r.score)}</span><strong>${r.points}</strong></button></li>`).join('')}</ol></section>`;
+        <ol>${l.map((r) => `<li data-key="rs-${esc(r.id)}"><button type="button" data-act="reveal:who" data-id="${esc(r.id)}" class="${r.human ? '' : 'is-robot'}">${meeple(r.role, 's')}<b>${esc(r.name)}</b>${stars(r.stars)}<span>${esc(r.score.replace(' per evening', ''))}</span><strong>${r.points}</strong></button></li>`).join('')}</ol></section>`;
     };
     return `<div class="rv-stage" data-key="rv-list-${V.key}">
       <header class="rv-head"><div><h1>${esc(pub.levelName)}</h1><p>Level ${GL.levelNo(pub.level)} is over. 1 point = ${eur(GL.MONEY.perPoint)}. Click on a name to see what somebody did.</p></div></header>

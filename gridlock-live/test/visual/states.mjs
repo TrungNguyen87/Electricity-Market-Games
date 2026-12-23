@@ -196,7 +196,7 @@ function race(out) {
   t.next().wait(300);
   for (let at = 0; at < 7 && t.g.phase === 'RACE'; at++) {
     all(`${name()}-forecast`);
-    t.do(t.guard(at % 2), act('places', { n: d().forecast.hi })).wait(200).shot(`${name()}-more-places-guardian`, t.guard(at % 2));
+    t.do(t.guard(at % 2), act('places', { n: t.pub().day.forecast.hi })).wait(200).shot(`${name()}-more-places-guardian`, t.guard(at % 2));
     while (d().stage === 'forecast') t.next();
     t.wait(800).all(`${name()}-race-start`);
     t.until(() => d().stage !== 'race' || d().step === 2, 20000);
