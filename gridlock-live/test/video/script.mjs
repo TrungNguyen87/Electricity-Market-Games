@@ -359,18 +359,26 @@ export const CHAPTERS = [
       await f.see('laptop');
       await f.say('Above it you can read what to **say** to the class.', () => f.ring('laptop', '.is-say'));
       await f.card({ title: 'During a level' }, async () => {
-        f.g.jumpToLevel('auction');
-        await f.skip('the first evening', () => f.g.phase === 'BID');
+        await f.skip('the first evening of the second level', () => f.g.phase === 'BID', 8);
         await f.until('some people are ready', () => f.day.env.size >= 4);
         f.playing = false;
         await f.see('laptop');
       });
       await f.say('You see who is ready, and who you can **help**.', () => f.ring('laptop', '.ct-card.is-now'));
+      await f.say('You never have to turn around: here you read what the **class** sees.', () => f.ring('laptop', '.ct-card.is-wall'));
       await f.say('And in the Blind Auction, only **you** can look in the envelopes.', async () => {
         await f.wait(0.8);
         await f.tap('laptop', on('desk:look'));
       });
-      await f.say('That is all. Have fun, and keep the **lights on**!', () => f.see('screen'));
+      await f.say('Is the lesson over soon? Then go to the **podium**. You can do that at any moment.', async () => {
+        await f.tap('laptop', '[data-key="more"] summary');
+        await f.wait(0.5);
+        await f.tap('laptop', on('finish'));
+        await f.wait(0.5);
+        await f.answer('laptop');
+      });
+      await f.see('screen');
+      await f.say('That is all. Have fun, and keep the **lights on**!');
     },
   },
 ];

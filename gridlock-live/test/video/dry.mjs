@@ -131,6 +131,7 @@ export class Dry {
     const [last, ...outer] = parts(selector).reverse();
     const layer = page.document.body.children.find((x) => outer.includes(`.${x.className}`)); // a message on top of the page has its own buttons
     if (layer && has(layer.html, last)) return void layer.remove();
+    if (last === 'summary' && has(html, selector)) return; // a part of the page that opens: the server hears nothing of that
     const tag = (b) => ({ tag: b.tag, cls: b.cls.split(/\s+/), attr: Object.fromEntries(Object.entries(b.data).map(([k, v]) => [`data-${kebab(k)}`, v])) });
     const all = tappable(html);
     const button = all.find((b) => fits(tag(b), last));
@@ -145,10 +146,15 @@ export class Dry {
   }
 
   async answer(who) {
+    const { page } = this.pages[who];
     const o = this.window;
-    if (!o) throw new Error(`${who}: nobody asked anything`);
+    const asks = page.document.body.children.find((x) => x.id === 'gl-modal'); // the windows of js/host/buttons.js
+    if (!o && !asks) throw new Error(`${who}: nobody asked anything`);
     this.window = null;
-    o.onConfirm();
+    page.GL.sent.length = 0;
+    if (o) o.onConfirm();
+    else asks.querySelector('#gl-modal-ok').onclick();
+    this.send(who, page.GL.sent.splice(0));
     this.check(who);
   }
 
@@ -167,6 +173,7 @@ export class Dry {
       else if (m.t === 'h:next') no = m.seen !== g.stepKey ? 'too late' : !(g.phase === 'LOBBY' ? g.start() : g.press(this.t)) && 'the game does not go on';
       else if (m.t === 'h:pause') g.pause(!!m.v, this.t);
       else if (m.t === 'h:time') g.addTime(Number(m.sec), this.t);
+      else if (m.t === 'h:finish') no = !g.finish() && 'no level is finished yet';
       else no = 'the video without a browser does not know this message';
       if (no) throw new Error(`${who}: ${JSON.stringify(m)} was refused: ${no}`);
     }
