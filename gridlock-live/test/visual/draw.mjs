@@ -110,11 +110,13 @@ export function lookAtScreen() {
   const W = innerWidth;
   const H = innerHeight;
   const page = document.documentElement;
+  const scrolls = page.classList.contains('is-narrow'); // a phone or an upright tablet: one column, and there you may scroll down
   if (page.scrollWidth > W) out.push(`the page is too wide: ${page.scrollWidth}`);
-  if (page.scrollHeight > H + 1 && !page.classList.contains('is-narrow')) out.push(`the page is too high: ${page.scrollHeight}`);
+  if (page.scrollHeight > H + 1 && !scrolls) out.push(`the page is too high: ${page.scrollHeight}`);
   for (const el of document.querySelectorAll('#root *')) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || el.closest('.gl-sr,[aria-hidden="true"],.hb-roster-list,.hb-cause-list,.hf-roster,.hf-toy,svg')) continue;
+    if (el.closest('details:not([open])') && !el.closest('summary')) continue; // closed: nobody sees it
     const css = getComputedStyle(el);
     if (css.visibility === 'hidden' || css.opacity === '0') continue;
     const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
@@ -122,7 +124,7 @@ export function lookAtScreen() {
     if (text && parseFloat(css.fontSize) < (17.4 * Math.min(W, 1920)) / 1920) out.push(`small text ${css.fontSize} ${say}`);
     if (text && css.display !== 'inline' && el.scrollWidth > el.clientWidth + 2 && css.overflowX !== 'visible' && css.textOverflow !== 'ellipsis') out.push(`cut ${say}`);
     if (/hidden|auto/.test(css.overflowY) && el.scrollHeight > el.clientHeight + 3 && el.clientHeight > 20) out.push(`${css.overflowY === 'auto' ? 'scrolls' : 'cut'} .${el.className} ${el.scrollHeight} > ${el.clientHeight}`);
-    if (text && (r.right > W + 1 || r.bottom > H + 1 || r.left < -1 || r.top < -1)) out.push(`outside the screen ${say}`);
+    if (text && (r.right > W + 1 || r.left < -1 || r.top < -1 || (r.bottom > H + 1 && !scrolls))) out.push(`outside the screen ${say}`);
   }
   for (const kind of ['.hb-tag', '.hb-cover', '.hl-tag', '.hf-award']) { // things in a row that may not lie on top of each other
     const boxes = [...document.querySelectorAll(kind)].map((el) => ({ el, r: el.getBoundingClientRect() })).filter((x) => x.r.width);

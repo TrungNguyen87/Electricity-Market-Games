@@ -191,6 +191,10 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
 .hb-auto input:checked { background: linear-gradient(180deg, #fff0b0, #e8c25c); }
 .hb-auto input:checked::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 900; color: #2a1800; }
 .hb-auto input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.hb-lists { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; container-type: size; }
+@container (max-height: 330px) { .hb-roster:not(.is-even) + .hb-cause { display: none; } } /* a long note leaves little room: then the richest players are more important than the news */
+@container (max-height: 150px) { .hb-lists :is(.hb-cause, .hb-roster-mask, .hb-roster h3 small) { display: none; } } /* a small laptop: one name is better than half a sentence */
+@container (max-height: 100px) { .hb-roster.is-even > small { display: none; } }
 .hb-roster, .hb-cause { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, #1d2c50, #121b34); box-shadow: inset 0 0 0 2px rgba(243, 220, 142, .4), 0 6px 14px rgba(0, 0, 0, .35); color: #f2e6c9; }
 .hb-roster h3, .hb-cause h3 { display: flex; align-items: center; gap: 8px; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; color: #f4e3b0; margin-bottom: 6px; }
 .hb-roster h3 b { color: #ffd870; font-size: 20px; } .hb-roster h3 small { margin-left: auto; font-size: 18px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #cfd8f0; }
@@ -225,7 +229,7 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
 .is-narrow body.host { height: auto; overflow: auto; }
 .is-narrow :is(#root, .h-wrap) { height: auto; }
 .is-narrow .h-body { grid-template-columns: minmax(0, 1fr); }
-.is-narrow .h-side:has(> .hb-side) { overflow: visible; } .is-narrow :is(.hb-roster, .hb-cause) { flex: none; max-height: 420px; }
+.is-narrow .h-side:has(> .hb-side) { overflow: visible; } .is-narrow .hb-lists { container-type: normal; } .is-narrow :is(.hb-lists, .hb-roster, .hb-cause) { flex: none; } .is-narrow :is(.hb-roster, .hb-cause) { max-height: 420px; }
 .is-narrow .hb-stage { height: auto; }
 .is-narrow .hb-main { grid-template-columns: minmax(0, 1fr); }
 .is-narrow .hb-watch { margin-left: 0; }
