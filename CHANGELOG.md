@@ -32,6 +32,8 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
   big button is one step, and two taps on *Join* are one player.
 - **Phones that lose their connection** notice it themselves, also after they were locked, and take their own seat again. Before, a phone could show an old
   game for minutes.
+- **A weak Wi-Fi.** A phone gets only what changed, and always the newest state of the game. Before, a phone with a slow line fell further and further behind: 17
+  seconds after half a minute in a class of 30. A whole class now needs less than 2 Mbit/s.
 - **A pause** stops everything, in every level and in the hunt.
 - **A message of the host** (📣 Announce) now really comes up on every phone.
 - Many smaller things: the yardstick for the bill, the price of an empty evening, robots that made prices jump, and luck of the seat.
@@ -53,7 +55,7 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
 **Under the hood**
 
 - The rules are split into one file per level, and every number is in `server/rules.js`.
-- 20 test files, a script that plays a complete game in real browsers (`npm run play`), one that checks every screen (`npm run shoot`) and one that makes the
+- 21 test files, a script that plays a complete game in real browsers (`npm run play`), one that checks every screen (`npm run shoot`) and one that makes the
   pictures of the guides (`npm run guide`).
 
 ### Before the redesign

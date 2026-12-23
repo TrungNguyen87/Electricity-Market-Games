@@ -126,6 +126,8 @@ Small protections:
 * **A finger that was too late** (`tooEarly` in `player.js`). In the first 0.4 seconds of a new step, a button that was not there before does not count.
 * **What you tap stays under your finger** (`held` in `player.js`). When the answer of the server makes a text above the button one line longer, the page scrolls along by the same distance. Otherwise the next tap lands on something else: another price, or another suspect.
 * **A price that has just gone** (`late` in `level3.js`). In Level 3 a tap does not count in the first 0.7 seconds after the price on the button got worse, or after the next part of the day came. The phone tells why.
+* **A slow connection** (`sendState` in `server.js`, `GL.connect` in `common.js`). A message holds only the parts of the game that changed: about 0.5 kB while you plan in Level 1, instead of 12 kB. After every message the phone says which one it has, and at most two are on their way to it. So a
+  phone with a slow line skips a few states and always gets the newest one. Before, it got every state, one after the other: on a line of 400 kbit/s, in a busy class of 30, a phone showed after half a minute a game of 17 seconds ago. Now that is less than 0.1 second.
 * **A dead connection** (`GL.connect` in `common.js`). Every 8 seconds a phone asks: are you there? No answer within 5 seconds, or within 2.5 seconds after the phone was unlocked: then it hangs up, connects again, and takes its own seat.
 
 ---
@@ -884,6 +886,7 @@ cd gridlock-live && npm install && npm test
 | `reveal.test.js`, `ranking.test.js`, `countdown.test.js` | The numbers of the debrief counted again by hand, the podium, and the clocks on the screens |
 | `screens.test.js` | Phone and big screen, drawn during complete games: no errors, no empty texts, no button that does nothing |
 | `edges.test.js` | Fingers that tap twice or too late, a key that is held down, a player who was removed, joining before the connection is there, messages of the host, a pause in the last second |
+| `traffic.test.js` | What goes over the line: a page that gets only what changed shows the same as a page that gets everything, in every step of a complete game. A slow phone gets the newest state, and no queue of old ones |
 | `connect.test.js` | The connection of a phone, with a clock and a network that the test controls: a line that dies without a word, a phone that was locked, a server that is gone |
 | `wire.test.js`, `simulate.js` | A real server with real connections: a complete game with a host and 7 phones, a lost connection, a page that is reloaded, a double click, two taps on *Join*, cheating attempts, a flood of messages |
 | `content.test.js`, `jargon.test.js` | The texts match the rules, the name HEMS is used everywhere, and no market jargon appears before the explanation |

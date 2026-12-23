@@ -28,7 +28,7 @@ npm start            # big screen: http://localhost:3000/host
 Open **http://localhost:3000/host** on the laptop with the projector, and let the players scan the QR code. Press **▶ Start the game**. Step by step, with
 solutions for school networks: **[docs/HOW_TO_START.md](../docs/HOW_TO_START.md)**.
 
-Needs **Node.js ≥ 18**. The phones and the laptop have to be on the same network (the hotspot of a phone works well).
+Needs **Node.js ≥ 18**. The phones and the laptop have to be on the same network. Does the network of your school keep them apart? Use `npm run start:public`: then every network works.
 
 **Try it alone:** open **http://localhost:3000/demo**. You see the big screen and two phones in one window.
 
@@ -68,7 +68,7 @@ All guides, for the host and for the players of every level: **[docs/tutorials/R
 | `npm start` | runs the server (big screen at `/host`, players at `/` or `/join/ABCD`) |
 | `npm run start:public` | the same, with a public address (Cloudflare tunnel) |
 | `npm run dev` | the same as `npm start`, and starts again when a file changes |
-| `npm test` | all tests, 20 files, about half a minute. `npm test -- level2` runs only the files with this in their name |
+| `npm test` | all tests, 21 files, about half a minute. `npm test -- level2` runs only the files with this in their name |
 | `npm run play` | plays a complete game in real browsers: a big screen and six phones, every action is a real tap (2 minutes) |
 | `npm run shoot` | a picture of every screen, and a list of what does not fit |
 | `npm run guide` | makes the pictures of the guides and of this page again |

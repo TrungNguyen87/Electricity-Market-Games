@@ -6,7 +6,7 @@ After this page: **[the guides for every level](./tutorials/README.md)**, one fo
 
 ```
  phones of the players ──┐
- (1 to 30 people)        │      the same Wi-Fi or hotspot
+ (1 to 30 people)        │      the same Wi-Fi
                          ├──►  your laptop runs the game  ──►  projector or TV shows THE BIG SCREEN
  you, the host ──────────┘      (npm start)                    (you press the big yellow button)
 ```
@@ -18,7 +18,7 @@ After this page: **[the guides for every level](./tutorials/README.md)**, one fo
 | A laptop with **Node.js 18 or newer** | Check it with `node --version`. Windows, macOS and Linux all work. |
 | A **projector or TV** | The big screen is made for 1920×1080. It also fits on 1366×768. |
 | **Phones** for the players | Any modern browser. Nothing to install. Tested in Chromium; Safari and Firefox are not tested. |
-| **One network** for the laptop and the phones | Classroom Wi-Fi, or the hotspot of a spare phone (see step 3). |
+| **One network** for the laptop and the phones | Classroom Wi-Fi. Test it before the lesson: not every school network works (see step 3). |
 | **50 to 60 minutes** | For all four levels with talking. Less time? See [how to plan your lesson](./tutorials/README.md#time). |
 
 Any number from **1 to 30** players works. Robots take the empty seats.
@@ -64,9 +64,12 @@ You should see this:
 
 1. Connect the laptop and all phones to the **same Wi-Fi**. A phone on 4G or 5G cannot find your laptop.
 2. Does your laptop ask if it may accept connections? (Windows Defender Firewall, macOS firewall.) Choose **Allow**. On Linux with `ufw`: `sudo ufw allow 3000/tcp`.
-3. **Test it with your own phone.** Many school networks do not let phones and laptops talk to each other. Then the page does not open, and you have two ways out:
-   - **A hotspot.** Switch on the hotspot of a spare phone. Connect the laptop and all players to it. No internet needed.
-   - **A public address.** Does your laptop have internet? Stop the game (Ctrl+C) and start it with the command below. Now the phones can use any network, also 4G and 5G.
+3. **Test it with your own phone.** Many school networks do not let phones and laptops talk to each other. Then the page does not open, and you have three ways out:
+   - **A public address**, the easiest way for a class. Does your laptop have internet? Stop the game (Ctrl+C) and start it with the command below. Now the phones can use any
+     network, also 4G and 5G. A complete game costs a phone less than 3 MB.
+   - **Your own Wi-Fi router**, for example an old one from home. Connect the laptop and all phones to it. It needs no internet. A phone may warn you about that: stay connected.
+   - **The hotspot of a phone**, only for a small group. An Android phone allows [about 10 devices](https://support.google.com/android/answer/9059108), and your laptop is one of
+     them. For an iPhone it [depends on the phone and the provider](https://support.apple.com/en-us/111785).
 
 ```bash
 npm run start:public
@@ -159,14 +162,14 @@ The other buttons, for when you need them:
 - [ ] `npm start` runs, and the laptop is on power and does not go to sleep.
 - [ ] Your own phone, on the network of the players, opens the address and gets into the room. (Remove yourself with ✕.)
 - [ ] The big screen is on the projector, full screen, and the code can be read from the back of the room.
-- [ ] A spare phone with a hotspot is ready.
+- [ ] You have a plan B for the network: `npm run start:public`, or your own router (step 3).
 - [ ] You have read the host guide of the first level.
 
 ## When something goes wrong
 
 | Problem | What to do |
 |---|---|
-| A phone cannot open the page | Same Wi-Fi, not 4G? Is it the address after `Players (LAN)`, and not `localhost`? Firewall allowed? Then it is the school network: use a hotspot or `npm run start:public` (step 3). |
+| A phone cannot open the page | Same Wi-Fi, not 4G? Is it the address after `Players (LAN)`, and not `localhost`? Firewall allowed? Then it is the school network: use `npm run start:public` or your own router (step 3). |
 | The QR code has the wrong address | Click **🔧 Other address**. Or start with the right address: `PUBLIC_URL=http://192.168.1.20:3000 npm start`. |
 | `No room "ABCD"` | A typing mistake, or the game was started again and has a new code. Look at the big screen. |
 | Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. |

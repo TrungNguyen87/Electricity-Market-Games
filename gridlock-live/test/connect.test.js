@@ -34,7 +34,8 @@ function page() {
     Date: { now: () => w.now }, setTimeout: (fn, ms) => later(fn, ms), clearTimeout: (t) => void w.timers.delete(t), setInterval: (fn, ms) => later(fn, ms, ms), clearInterval: (t) => void w.timers.delete(t),
   };
   vm.runInContext(CODE, vm.createContext(sandbox));
-  w.api = window.GL.connect({ onStatus: (s) => w.log.push(s), onOpen: () => w.log.push('hello'), onMessage: (m) => w.log.push(m.t) });
+  w.got = [];
+  w.api = window.GL.connect({ onStatus: (s) => w.log.push(s), onOpen: () => w.log.push('hello'), onMessage: (m) => { w.log.push(m.t); w.got.push(m); if (w.onMessage) w.onMessage(m); } });
   /** Time goes by. */
   w.wait = (ms) => {
     const end = w.now + ms;
@@ -114,6 +115,30 @@ await check('what an old line still says does not count, and it never opens a se
   w.wait(5000);
   assert.deepEqual(w.log.slice(length).filter((x) => x !== 'pong'), []);
   assert.equal(w.open, 1);
+});
+await check('the page puts the changes in the state that it has, says which number it has, and starts again on a new line', () => {
+  const w = page();
+  const last = () => JSON.parse(JSON.stringify(w.got.filter((m) => m.t === 'state').pop()));
+  const answers = () => w.line.sent.filter((x) => typeof x === 'number');
+  w.line.say({ t: 'state', n: 1, all: true, pub: { serverNow: 1, level: 1, day: { slot: 0 } }, me: { bank: 1000 } });
+  assert.deepEqual(last(), { t: 'state', pub: { serverNow: 1, level: 1, day: { slot: 0 } }, me: { bank: 1000 } });
+  w.got.pop().pub.day.slot = 3; // whatever a page does with its state...
+  w.line.say({ t: 'state', n: 2, all: false, pub: { serverNow: 2 }, me: { bank: 1200 } });
+  assert.deepEqual(last(), { t: 'state', pub: { serverNow: 2, level: 1, day: { slot: 0 } }, me: { bank: 1200 } }, '... it does not come back');
+  w.line.say({ t: 'state', n: 3, all: true, pub: { serverNow: 3, level: 1 }, me: { bank: 1200 } });
+  assert.deepEqual(last(), { t: 'state', pub: { serverNow: 3, level: 1 }, me: { bank: 1200 } }, 'a part that is gone is gone');
+  assert.deepEqual(answers(), [1, 2, 3]);
+  w.onMessage = () => { throw new Error('a page that can not draw'); };
+  assert.throws(() => w.line.say({ t: 'state', n: 4, all: false, pub: { serverNow: 4 }, me: {} }), /can not draw/);
+  w.onMessage = null;
+  assert.deepEqual(answers(), [1, 2, 3, 4], 'also then the server hears that it may go on');
+  w.line.say({ t: 'state', pub: { serverNow: 5 } }); // without a number: this is all
+  assert.deepEqual([last(), answers().length], [{ t: 'state', pub: { serverNow: 5 } }, 4]);
+  w.line.dead = true;
+  w.wait(100).fire('online').wait(3200);
+  assert.equal(w.lines.length, 2);
+  w.line.say({ t: 'state', n: 1, all: true, pub: { serverNow: 9 }, me: {} });
+  assert.deepEqual([last().pub, answers()], [{ serverNow: 9 }, [1]]);
 });
 await check('after close() nothing opens any more', () => {
   const w = page();

@@ -1,8 +1,10 @@
-// A real server process and real WebSocket clients, for the tests that go over the wire (wire.test.js and simulate.js).
+// A real server process and real WebSocket clients, for the tests that go over the wire (wire.test.js, traffic.test.js and simulate.js).
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import vm from 'node:vm';
 import WebSocket from 'ws';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,10 +43,11 @@ export async function startServer(env = {}) {
   server.alive = async () => child.exitCode === null && (await (await server.get('/healthz')).json()).ok === true;
   server.stop = () => child.kill();
   server.client = (name) => new Client(server.port, name);
+  server.page = (name) => new Page(server.port, name);
   return server;
 }
 
-/** One browser: a phone or the host screen. */
+/** A phone or the host screen. It never says which state it has, so it gets the whole state every time. */
 export class Client {
   constructor(port, name = '') {
     Object.assign(this, { port, name, pub: null, me: null, errors: [], raw: [], closed: null, id: null, token: null, code: null, hostToken: null, onState: null });
@@ -60,17 +63,20 @@ export class Client {
         const text = data.toString();
         this.raw.push(text);
         if (this.raw.length > 60) this.raw.shift();
-        const m = JSON.parse(text);
-        if (m.t === 'welcome') Object.assign(this, { id: m.id, token: m.token });
-        else if (m.t === 'host:ok') Object.assign(this, { code: m.code, hostToken: m.hostToken });
-        else if (m.t === 'err') this.errors.push(m);
-        else if (m.t === 'state') {
-          this.pub = m.pub;
-          this.me = m.me;
-          if (this.onState) this.onState(m.pub, m.me);
-        }
+        this.take(JSON.parse(text));
       });
     });
+  }
+
+  take(m) {
+    if (m.t === 'welcome') Object.assign(this, { id: m.id, token: m.token });
+    else if (m.t === 'host:ok') Object.assign(this, { code: m.code, hostToken: m.hostToken });
+    else if (m.t === 'err') this.errors.push(m);
+    else if (m.t === 'state') {
+      this.pub = m.pub;
+      this.me = m.me;
+      if (this.onState) this.onState(m.pub, m.me);
+    }
   }
 
   send(m) {
@@ -86,9 +92,34 @@ export class Client {
   }
 }
 
+/** The same, but with the connection of the real pages (GL.connect in public/js/common.js): it answers every state, and gets only what changed. */
+export class Page extends Client {
+  open() {
+    const page = this;
+    this.bytes = 0;
+    class Line extends WebSocket {
+      constructor(url) {
+        super(url);
+        page.ws = this;
+        this.on('message', (data) => (page.bytes += data.length));
+      }
+    }
+    const document = { hidden: false, body: null, addEventListener() {} };
+    const window = { addEventListener() {} };
+    const location = { search: '', protocol: 'http:', host: `127.0.0.1:${this.port}` };
+    const world = { window, document, location, navigator: {}, URLSearchParams, WebSocket: Line, console, setTimeout, clearTimeout, setInterval, clearInterval };
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'public/js/common.js'), 'utf8'), vm.createContext(world));
+    return new Promise((done) => {
+      this.api = window.GL.connect({ onOpen: () => done(this), onMessage: (m) => this.take(JSON.parse(JSON.stringify(m))) });
+    });
+  }
+
+  close() { this.api.close(); }
+}
+
 /** A new room: the host screen, already connected. */
-export async function openRoom(server) {
-  const host = await server.client('host').open();
+export async function openRoom(server, kind = 'client') {
+  const host = await server[kind]('host').open();
   host.send({ t: 'host:create' });
   await until(() => host.code && host.pub, 'a new room');
   return host;

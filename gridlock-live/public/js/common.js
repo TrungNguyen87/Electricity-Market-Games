@@ -55,6 +55,7 @@
     let ws = null;
     let retry = 0;
     let heard = 0; // when the server last said something
+    let state = {}; // the last state on this line: the server sends only the parts that changed
     let pinger, waiter, again;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const api = {
@@ -70,6 +71,7 @@
     function open() {
       clearTimeout(again);
       const line = (ws = new WebSocket(`${proto}//${location.host}/ws`));
+      state = {};
       waiter = setTimeout(hangUp, LINE.open);
       line.onopen = () => {
         if (line !== ws) return;
@@ -89,13 +91,25 @@
         } catch {
           return;
         }
+        const { n } = m;
+        if (n) m = complete(m);
         if (m.t === 'state' && m.pub) GL.offset = m.pub.serverNow - Date.now();
         if (m.t === 'pong') GL.offset = m.now - Date.now();
-        onMessage && onMessage(m, api);
+        try {
+          onMessage && onMessage(m, api);
+        } finally {
+          if (n && line.readyState === 1) line.send(String(n)); // "I have number n": now the server may send the next one
+        }
       };
       line.onclose = () => {
         if (line === ws) lost();
       };
+    }
+    /** A numbered message has only the parts of the state that changed. This puts them in the state that is here already. */
+    function complete(m) {
+      if (m.all) state = {};
+      for (const view of ['pub', 'me']) if (m[view]) state[view] = { ...state[view], ...m[view] };
+      return JSON.parse(JSON.stringify({ t: m.t, ...state })); // a copy: what the page does with it can not spoil the next one
     }
     /** The line is gone: say so, and try again after a moment. */
     function lost() {

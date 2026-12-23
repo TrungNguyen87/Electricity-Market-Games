@@ -31,14 +31,17 @@ Chromium).
 
 | Option | Best for | Phones need | Effort | Notes |
 |---|---|---|---|---|
-| **A. Local network / phone hotspot** | Classroom, workshop, no internet needed | Same Wi‑Fi as the laptop | ★ | Cheapest, most reliable if Wi‑Fi allows device‑to‑device traffic |
+| **A. Local network** | Classroom, workshop, no internet needed | Same Wi‑Fi as the laptop | ★ | Cheapest, most reliable if Wi‑Fi allows device‑to‑device traffic |
 | **B. Tunnel (Cloudflare Tunnel / ngrok)** | Quick public HTTPS link from your laptop | Any internet | ★★ | Laptop must stay on; good for hybrid/remote groups |
 | **C. VPS + Docker + Caddy** | Recurring use, own domain, HTTPS | Any internet | ★★★ | Full control, a few € per month |
 | **D. PaaS (Render / Fly.io / Railway)** | No server admin | Any internet | ★★ | Use a plan that does **not** sleep and **one** instance (see §6) |
 
+**How much network does it need?** Not much. A phone loads 0.4 MB when it opens the page, and about 2 MB during a complete game. A class of 30 needs less than 2 Mbit/s for all phones
+together. A phone with a weak signal skips a few updates, and always shows the newest state of the game.
+
 ### Option A – Local network (recommended for a live class)
 
-1. Connect the laptop and all phones to the **same Wi‑Fi**. If venue/guest Wi‑Fi isolates devices ("client isolation"), use a **phone hotspot** instead: turn on a hotspot on a spare phone, connect the laptop and the players to it.
+1. Connect the laptop and all phones to the **same Wi‑Fi**. Many school and guest networks keep devices apart ("client isolation"). Then use option B, or bring your own Wi‑Fi router (it needs no internet). The hotspot of a phone is only for a small group: Android allows [about 10 devices](https://support.google.com/android/answer/9059108), and for an iPhone it [depends on the phone and the provider](https://support.apple.com/en-us/111785).
 2. On the laptop: `npm start`. Note the `Players (LAN)` address.
 3. Allow inbound connections to port 3000 if the OS asks (Windows Defender Firewall → "Allow access"; Linux: `sudo ufw allow 3000/tcp`).
 4. Open `http://localhost:3000/host`. The QR code uses the LAN address by itself. Is it the wrong network? Click **🔧 Other address**: it lists all addresses of the laptop. Or start with `PUBLIC_URL=http://192.168.1.20:3000 npm start`.
@@ -138,7 +141,7 @@ Open a room on **one** big screen only. Reloading that page is fine: it comes ba
 |---|---|
 | `No room "ABCD"` on a phone | A wrong code, or the server was started again (rooms live in memory). Open `/host` for a new room and scan again. |
 | The QR code shows `localhost` or a wrong address | Start with `PUBLIC_URL=…`, or use **🔧 Other address** in the lobby. |
-| Phones cannot reach the laptop | The network keeps devices apart: use a hotspot or option B. Or a firewall blocks port 3000. |
+| Phones cannot reach the laptop | The network keeps devices apart: use option B or your own router. Or a firewall blocks port 3000. |
 | "Reconnecting…" on a phone | A weak network, or the server is gone. The phone keeps trying and keeps its seat. It notices a dead connection by itself: every 8 seconds it asks the server for an answer. Is it on every phone? Then look at the laptop and its Wi‑Fi. |
 | A phone suddenly shows the form to join, with "The host removed you from the room" | Somebody clicked on ✕ at that name in the lobby. Tap **Join game** again: that is a new player. |
 | It works on the laptop, but the phones never get past the first page on the public site | The proxy does not let WebSockets through (see the nginx example). Cloudflare, Caddy, Render and Fly do. |

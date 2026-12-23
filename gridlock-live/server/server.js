@@ -64,7 +64,7 @@ function getBundle(pathname) {
   return entry;
 }
 
-/** @type {Map<string, {game: Game, sockets: Set<any>, sent: number}>} */
+/** @type {Map<string, {game: Game, sockets: Set<any>}>} */
 const rooms = new Map();
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I / L / O to avoid confusion on a projector
 
@@ -176,6 +176,7 @@ wss.on('connection', (ws, req) => {
   ws.bucket = 40;
   ws.lastRefill = Date.now();
   ws.ctx = null; // { room, kind: 'host' | 'player', id }
+  Object.assign(ws, { version: null, sent: 0, got: 0, has: null }); // see "the state goes to the pages"
   // REQUIRED: ws emits 'error' (e.g. RangeError 1009 "Max payload size exceeded" for a frame > maxPayload, or a malformed frame)
   // and an unhandled 'error' event throws and kills the whole process, i.e. every room, from one hostile phone.
   // ws closes that one socket by itself afterwards (1009 / 1002), so swallowing the event is all that is needed.
@@ -183,13 +184,18 @@ wss.on('connection', (ws, req) => {
   ws.on('pong', () => (ws.isAlive = true));
   ws.on('message', (raw) => {
     ws.isAlive = true; // active JSON heartbeats / gameplay keep proxied sockets alive even if control pongs are stripped
+    const text = raw.toString();
+    if (/^\d{1,9}$/.test(text)) { // "I have state number ..."
+      ws.got = Math.max(ws.got, Math.min(ws.sent, Number(text)));
+      return;
+    }
     const now = Date.now();
     ws.bucket = Math.min(40, ws.bucket + ((now - ws.lastRefill) / 1000) * 30);
     ws.lastRefill = now;
     if (--ws.bucket < 0) return; // flood protection
     let m;
     try {
-      m = JSON.parse(raw.toString());
+      m = JSON.parse(text);
     } catch {
       return;
     }
@@ -203,6 +209,13 @@ wss.on('connection', (ws, req) => {
   });
   ws.on('close', () => leave(ws));
 });
+
+/** This socket sits down in a room: it gets the state at the next tick. */
+function enter(ws, r, ctx) {
+  ws.ctx = ctx;
+  ws.version = null;
+  r.sockets.add(ws);
+}
 
 /** This socket is not in its room any more: closed, or it goes to another room. */
 function leave(ws) {
@@ -225,7 +238,7 @@ function handle(ws, m) {
     if (rooms.size >= MAX_ROOMS) return send(ws, { t: 'err', fatal: true, msg: 'Server is full - try again later' });
     const code = newCode();
     const hostToken = crypto.randomBytes(16).toString('hex');
-    rooms.set(code, { game: new Game(code, hostToken), sockets: new Set(), sent: -1 });
+    rooms.set(code, { game: new Game(code, hostToken), sockets: new Set() });
     return bindHost(ws, code, hostToken);
   }
   if (m.t === 'host:resume') {
@@ -249,8 +262,7 @@ function handle(ws, m) {
       p = g.addPlayer(m.name, m.role);
     }
     p.connected = true;
-    ws.ctx = { room: code, kind: 'player', id: p.id };
-    r.sockets.add(ws);
+    enter(ws, r, { room: code, kind: 'player', id: p.id });
     send(ws, { t: 'welcome', id: p.id, token: p.token, code });
     g.touch();
     return;
@@ -270,8 +282,7 @@ function handle(ws, m) {
 function bindHost(ws, code, hostToken) {
   const r = rooms.get(code);
   leave(ws);
-  ws.ctx = { room: code, kind: 'host' };
-  r.sockets.add(ws);
+  enter(ws, r, { room: code, kind: 'host' });
   send(ws, { t: 'host:ok', code, hostToken });
   r.game.touch();
 }
@@ -350,21 +361,47 @@ function dismiss(r, ws) {
   ws.ctx = null;
 }
 
-// ───────────────────────── loops ─────────────────────────
-function broadcast(r) {
+// ───────────────────────── the state goes to the pages ─────────────────────────
+// A page shows the whole state, but a message holds only the parts that changed since the message before. After every message the page says which one
+// it has (GL.connect in common.js), and at most ON_THE_WAY messages are on their way to it. So a phone with a slow line, for example one of 30 phones
+// on a single Wi-Fi point, skips a few states. Without that it gets a queue of old ones, and falls further and further behind.
+// A client that never answers gets the whole state, every time.
+const ON_THE_WAY = 2;
+const waits = (ws) => ws.got > 0 && ws.sent - ws.got >= ON_THE_WAY;
+
+/** The parts of a view, each as text. */
+const inParts = (view) => new Map(Object.entries(view).filter(([, x]) => x !== undefined).map(([name, x]) => [name, JSON.stringify(x)]));
+
+function sendState(ws, views) {
+  if (ws.readyState !== 1) return;
+  const { has } = ws;
+  // a part that is gone (another level, another phase) can not be sent: then everything again
+  const all = !ws.got || !has || Object.keys(views).some((v) => !has[v] || [...has[v].keys()].some((name) => !views[v].has(name)));
+  const text = (v) => [...views[v]].filter(([name, x]) => all || has[v].get(name) !== x).map(([name, x]) => `"${name}":${x}`).join();
+  ws.has = views;
+  ws.send(`{"t":"state","n":${++ws.sent},"all":${all},${Object.keys(views).map((v) => `"${v}":{${text(v)}}`).join()}}`);
+}
+
+function broadcast(r, to) {
   const g = r.game;
   const now = Date.now();
-  const pub = g.publicView(now);
-  const slim = { ...pub };
-  delete slim.plans;
-  for (const ws of r.sockets) {
+  const { ticker, results, ...whole } = g.publicView(now);
+  const pub = inParts({ ...whole, ticker, results });
+  // the phones: no plans of other people, only the news that comes up on a phone, and only their own result
+  const slim = new Map(pub).set('ticker', JSON.stringify(ticker.filter((t) => t.kind === 'host')));
+  slim.delete('plans');
+  for (const ws of to) {
     if (!ws.ctx) continue;
-    if (ws.ctx.kind === 'host') send(ws, { t: 'state', pub, host: true, code: g.code });
-    else if (g.players.has(ws.ctx.id)) send(ws, { t: 'state', pub: slim, me: g.privateView(ws.ctx.id) });
-    else dismiss(r, ws);
+    const { kind, id } = ws.ctx;
+    if (kind === 'host') sendState(ws, { pub });
+    else if (g.players.has(id)) {
+      const own = results ? new Map(slim).set('results', JSON.stringify({ [id]: results[id] })) : slim;
+      sendState(ws, { pub: own, me: inParts(g.privateView(id, now)) });
+    } else dismiss(r, ws);
   }
-  r.sent = g.version;
 }
+
+// ───────────────────────── loops ─────────────────────────
 
 setInterval(() => {
   const now = Date.now();
@@ -374,14 +411,12 @@ setInterval(() => {
     } catch (e) {
       console.error('tick error', code, e);
     }
-    if (r.sent !== r.game.version) {
-      try {
-        broadcast(r);
-      } catch (e) {
-        // a view bug in ONE room must not take the whole process (every room) down; skip this version instead of retrying every 150 ms
-        console.error('broadcast error', code, e);
-        r.sent = r.game.version;
-      }
+    const to = [...r.sockets].filter((ws) => ws.version !== r.game.version && !waits(ws));
+    for (const ws of to) ws.version = r.game.version; // also when it goes wrong: then skip this version instead of trying again every 150 ms
+    try {
+      if (to.length) broadcast(r, to);
+    } catch (e) {
+      console.error('broadcast error', code, e); // a view bug in ONE room must not take the whole process (every room) down
     }
     if (r.sockets.size === 0 && now - r.game.touched > ROOM_TTL_MS) rooms.delete(code);
   }

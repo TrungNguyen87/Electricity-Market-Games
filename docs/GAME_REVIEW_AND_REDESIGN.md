@@ -241,7 +241,7 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 
 | What | Result |
 |---|---|
-| Automatic tests, 20 files | All pass |
+| Automatic tests, 21 files | All pass |
 | Complete game in seven real browsers (one big screen, six phones), played by a script | Works, without errors |
 | About 180 phone screens and 75 big-screen pages, drawn for classes from 1 to 40 players | No text is cut off or too small |
 | 47,000 random taps on every screen | No crash |
@@ -296,6 +296,19 @@ repaired. These are the ones that a class would have noticed:
 | A phone that had lost its connection without noticing kept showing an old game, and no tap arrived | It notices that within 15 seconds, or within 3 seconds after you unlock it, and takes its own seat again |
 | A player who was removed kept a frozen game on the phone | The phone shows the form to join, with the reason |
 | A message of the host never reached the phones | It comes up on every phone |
+
+Then a script tapped every button of every phone, on a fast and on a slow network, and measured what was under the finger afterwards. Another one put a phone of a
+busy class of 30 on a weak Wi-Fi. And every screen was drawn again, also on small laptops. That found:
+
+| What was found | Now |
+|---|---|
+| 27 of 268 buttons moved away from under your finger, because a text above them got a line longer | The page scrolls along, so the button stays |
+| On a slow Wi-Fi two quick taps on **+** counted as one | A tap sends how much it adds, so every tap counts |
+| On a weak Wi-Fi a phone fell further and further behind: after half a minute of trading it showed a game of 17 seconds ago | It gets only what changed, and always the newest state: less than 0.1 second behind. A whole class needs less than 2 Mbit/s |
+| The guides advised the hotspot of a phone for a class. That allows only about 10 devices | They advise a public address or your own router |
+| After *My share*, the button *Max* came under your finger. One more tap started all gas plants | *My share* stays in its place, with a check mark |
+| In a class of 30, the list of the richest players had no room for names in some steps | It always shows names |
+| On a laptop, `/demo` (to try the game alone) hid the big button | The complete big screen, with one phone at a time next to it |
 
 ## 4.5 What still has to be tried
 
