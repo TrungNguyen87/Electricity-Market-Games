@@ -54,7 +54,7 @@ Choosing the card is not enough. You have to **press the button in every round**
 <td valign="top">
 
 1. **Your trick.** It is a different one in every level and for every role.
-2. **The button.** Here you see what the trick brings at this moment. Changed your mind? Tap again, as long as the round is not over.
+2. **The button.** Here you see what the trick brings at this moment. Changed your mind? Tap again, as long as the button is there. It is gone when the envelopes open, and while a race runs. Then the card says when you can use it again.
 3. **How many tricks can the grid take?** After the first round you also see how many there were in the last round.
 4. **Take another card**, as long as it is possible.
 5. **The bar** at the bottom of your phone. Tap on it to open and close your card.
