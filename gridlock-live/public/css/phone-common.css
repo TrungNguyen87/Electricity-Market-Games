@@ -143,6 +143,7 @@ body:has(.cm-lobby, .cm-brief, .cm-pending, .cm-results, .cm-final) { padding-bo
 .cm-alert b { display: block; font-size: 1rem; }
 .cm-alert span { display: block; font-size: .95rem; line-height: 1.3; color: var(--gl-panel-mute); overflow-wrap: anywhere; }
 .cm-alert { animation: cm-shake .45s ease-out; }
+.cm-alert.is-kind { padding-left: 14px; border-color: #b8923a; background: rgba(255, 216, 112, .3); animation: none; } .cm-alert.is-kind::before { content: none; } /* the game is over: nothing went wrong */
 /* the room code as four lettered tiles: one real input, laid over four tile backgrounds (a monospace field: tile pitch = 1ch + letter-spacing) */
 .cm-code { position: relative; display: block; --tw: 1.62em; --tg: .24em; width: calc(4 * var(--tw) + 3 * var(--tg)); max-width: 100%; height: calc(var(--tw) * 1.12); margin: 6px auto 0;
   font: 900 clamp(1.8rem, 9.4vw, 2.3rem)/1 ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace; }

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { startServer, sleep } from '../net.js';
-import { launchBrowser, listen } from './lib.mjs';
+import { joinPhone, launchBrowser, listen } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const pictures = args.includes('--pictures') ? path.resolve(args[args.indexOf('--pictures') + 1]) : null;
@@ -239,6 +239,45 @@ await check('the control screen first: it opens the big screen on the projector,
   same(await at(big), 'projector', 'the big screen');
   same(await mine.evaluate(() => GL.controlApp.H.pub.code), await big.evaluate(() => GL.hostApp.H.code), 'the room');
   await picture(mine, '4-control');
+});
+await check('somebody comes in late, and then the next class comes in: all from the laptop. Both windows go along to the new code, also when you load them again', async (go) => {
+  const context = await go(LAPTOP + PROJECTOR, 'granted');
+  const mine = await newRoom(context);
+  const big = await opens(mine, TWO);
+  await Promise.all([isDesk(mine), isBig(big)]);
+  const code = await mine.evaluate(() => GL.controlApp.H.pub.code);
+  const pupils = [];
+  for (const name of ['Anna', 'Bram', 'Cas', 'Dee']) pupils.push(await joinPhone(context.browser(), origin, code, { name, role: 'HOUSEHOLD' }));
+  await mine.waitForSelector('.hb-go:not([disabled])');
+  await sleep(700);
+  await mine.click('.hb-go');
+  await phase(big, 'BRIEF');
+  // the QR code, as big as the screen. The next press closes it
+  await mine.click('summary:has-text("More controls")');
+  await mine.click('#more [data-act="qr"]');
+  await big.waitForSelector('.hf-qr-zoom img');
+  await picture(big, '9-late');
+  await sleep(700);
+  await mine.click('.hb-go');
+  await phase(big, 'PLAN');
+  same(await big.locator('.hf-qr-zoom').count(), 0, 'the QR code after the next press');
+  // the bell rings: another class
+  await mine.click('#more [data-act="reset"]');
+  await picture(mine, '10-who-plays');
+  await mine.click('#gl-modal [data-choice="h:class"]');
+  const fresh = (p) => p.waitForFunction((old) => { const { pub } = (GL.controlApp || GL.hostApp).H; return pub.code !== old && pub.phase === 'LOBBY' && !pub.players.length && pub.code; }, code, { timeout: 5000 }).then((x) => x.jsonValue());
+  const next = await fresh(mine);
+  same(await fresh(big), next, 'the code on the big screen');
+  same(new URL(mine.url()).pathname, `/control/${next}`, 'the address of the control screen');
+  await pupils[0].waitForSelector('text=The game is over');
+  if (pictures) await pupils[0].screenshot({ path: path.join(pictures, '10-phone.png') });
+  await Promise.all([mine.reload(), big.reload()]);
+  await Promise.all([isDesk(mine), isBig(big)]);
+  same(await fresh(big), next, 'the code after loading the page again');
+  await joinPhone(context.browser(), origin, next, { name: 'Eva', role: 'PRODUCER' });
+  await mine.waitForFunction(() => GL.controlApp.H.pub.players.length === 1, null, { timeout: 4000 });
+  await picture(mine, '10-laptop');
+  for (const p of pupils) await p.context().close();
 });
 await check('the game inside another website, where the browser keeps the windows apart: the number goes in by itself', async (go) => {
   const outside = http.createServer((q, r) => r.setHeader('content-type', 'text/html').end(`<iframe src="${origin}/host" style="width:1200px;height:700px" allow="fullscreen; screen-wake-lock"></iframe>`)).listen(0);

@@ -121,7 +121,7 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - Levels have a name in the code (`market`, `auction`, `balance`, `trade`, `race`) and never a number.
 - `npm run measure` lets simulated classes play, and prints the tables of the documents again.
 - 26 test files. The browser game (`npm run play`) also leads the game from a phone, and works for every class from 4 to 11 people. `npm run windows` opens the
-  two screens in a real browser with two pretended displays, in nine situations: no permission, new windows blocked, one picture on both displays, and so on.
+  two screens in a real browser with two pretended displays, in ten situations: no permission, new windows blocked, one picture on both displays, and so on.
 - **Cleaned up**, still in the history of git: the old video tool and its scenes (also `add-audio.py`, which made the voice with an online service), eleven helper
   scripts for screenshots, old pictures, the code and the guides of The Full Cable, and 650 lines of `test/visual/lib.mjs` that nobody used.
 

@@ -222,7 +222,7 @@
     const saved = ctx.store.get('gl.name') || GL.params.get('name') || '';
     const code = String(S.code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
     const err = S.error
-      ? `<div class="cm-alert" role="alert">${svgUse('warn', 'cm-alert-ic')}<div><b>${esc(S.errorTitle || 'That did not work')}</b><span>${esc(S.error)}</span></div></div>`
+      ? `<div class="cm-alert${S.errorTitle ? ' is-kind' : ''}" role="alert">${svgUse(S.errorTitle ? 'star' : 'warn', 'cm-alert-ic')}<div><b>${esc(S.errorTitle || 'That did not work')}</b><span>${esc(S.error)}</span></div></div>`
       : '';
     return `<main class="cm-screen cm-join" data-key="join"><div class="cm-bg cm-bg-hero" aria-hidden="true"></div>
       <div class="cm-join-in">

@@ -1229,7 +1229,7 @@ cd gridlock-live && npm run wifi     # ten phones on a Wi-Fi that stands still a
 ```
 
 ```bash
-cd gridlock-live && npm run windows  # the big screen and the control screen on one computer with two displays, in nine situations
+cd gridlock-live && npm run windows  # the big screen and the control screen on one computer with two displays, in ten situations
 ```
 
 ```bash
