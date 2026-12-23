@@ -29,7 +29,7 @@ await check('The Sunny Bargain', () => {
 });
 await check('The Broken Promise', () => {
   says(L('balance', 'PRODUCER'), `€${BALANCE.gas} per brick`, `€${BALANCE.prices.short[0]}, or €${BALANCE.prices.short.at(-1)}`);
-  says(L('balance', 'GUARDIAN'), `€${EMERGENCY_PRICE} per brick`, `everybody loses €${LIGHTS_OUT}`, 'minus 2 for every euro per brick', 'minus 30 when the lights go out');
+  says(L('balance', 'GUARDIAN'), `€${EMERGENCY_PRICE} per brick`, `everybody loses €${LIGHTS_OUT}`, `minus ${GRADES.balance.guardian.perEuro} for every euro per brick`, 'minus 30 when the lights go out');
   says(L('balance', 'HOUSEHOLD'), `€${BALANCE.bet}`);
   says(S('balance'), `€${BALANCE.gas} per brick`);
   says(GL.SCRIPT.balance.LIVE.many.say.join(' '), `€${BALANCE.off} per brick`, `brings €${BALANCE.bet}`);
@@ -66,7 +66,7 @@ await check('how you get points: every sentence has the numbers of the rules', (
   for (const [role, k] of [['HOUSEHOLD', 'home'], ['PRODUCER', 'producer']]) says(L('auction', role), `100, minus ${GRADES.auction[k].perEuro} for every euro per evening`);
   says(L('auction', 'GUARDIAN'), `100, minus ${GRADES.auction.guardian.off} for every step`);
   const { average } = GRADES.race.player;
-  for (const role of ['HOUSEHOLD', 'PRODUCER']) says(L('race', role), `As much as the average player = ${average}, one third more = ${(average * 4) / 3}`);
+  for (const role of ['HOUSEHOLD', 'PRODUCER']) says(L('race', role), `As much as the average player = ${average}, half as much = ${average / 2}`);
   says(L('race', 'GUARDIAN'), `100, minus ${GRADES.race.guardian.edge} when you were as far off`, `minus ${GRADES.race.guardian.dark} every time the lights go out`);
 });
 await check('the bank, the cards and the hunt', () => {

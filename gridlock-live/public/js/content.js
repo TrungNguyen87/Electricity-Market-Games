@@ -35,7 +35,7 @@
       'There are only a few places, and the price for your help goes up step by step. One tap, and you have a place for the price of that moment.',
       'Do not wait too long: all places can be taken. And nobody knows when the peak comes. Then the race is over, and you get nothing.',
     ],
-    points: 'Points: what you earn, compared with the others. As much as the average player = 60, one third more = 80.',
+    points: 'Points: what you earn, compared with the others. As much as the average player = 70, half as much = 35.',
   };
   GL.LEVELS = {
     market: {
@@ -56,7 +56,7 @@
       GUARDIAN: {
         goal: 'Keep your flag on the busiest part of the day.',
         steps: ['You cannot switch anybody off. But where your flag stands, every brick costs €20 extra.', 'Look for the part of the day where the town uses the most power, and plant your flag there.', 'The crowd moves in seconds. Move your flag after it, again and again.'],
-        points: 'Points: how long your flag was in the right place. 30% of the time = 40 points, 55% = 60, 80% = 80.',
+        points: 'Points: how long your flag was in the right place. 40% of the time = 40 points, 65% = 60, 90% = 80.',
       },
     },
     auction: {
@@ -72,12 +72,12 @@
       PRODUCER: {
         goal: 'Sell your gas power for a good price, without being too expensive.',
         steps: ['Your phone shows a secret number: so much does one brick cost you. Show it to nobody.', 'Write the lowest price that you want. Too high? Then another producer sells, and your plant stands still.', 'A plant that stood still is cold: the next evening every brick costs you €10 more.'],
-        points: 'Points: 100, minus 1 for every euro per evening that the best number had brought you more.',
+        points: 'Points: 100, minus 2 for every euro per evening that the best number had brought you more.',
       },
       GUARDIAN: {
         goal: 'Let in as much cheap power from abroad as your cable can carry.',
         steps: ['You look after a cable to another country. Power from there costs only €60 per brick.', 'How much can your cable carry tonight? Choose low, middle or high. Your weather station gives you a hint.', 'One brick too many costs €100, and everybody pays that together. Too few, and more homes stay hungry.'],
-        points: 'Points: 100, minus 50 for every step that you were beside the right number, on average.',
+        points: 'Points: 100, minus 75 for every step that you were beside the right number, on average.',
       },
     },
     balance: {
@@ -93,12 +93,12 @@
       PRODUCER: {
         goal: 'Repair your broken promise in the cheapest way.',
         steps: ['First you choose, in secret: start your own gas for €90 per brick, or wait for help.', 'If you wait, you pay the help price for every brick that is still missing. That can be €60, or €120, and in an emergency more.', 'Your bill shows exactly what you pay for, and what every other choice would have cost.'],
-        points: 'Points: 100, minus 2 for every euro per brick that the best choice was cheaper. Bad weather costs money, but no points.',
+        points: 'Points: 100, minus 1.5 for every euro per brick that the best choice was cheaper. Bad weather costs money, but no points.',
       },
       GUARDIAN: {
         goal: 'Get back to 50 Hz with the cheapest help.',
         steps: ['You have no power plant. You call for help, and every step you ask more expensive helpers.', 'Too fast: the help becomes expensive. Too slow: you need emergency power for €200 per brick.', 'No emergency power left? Then the lights go out, and everybody loses €100.'],
-        points: 'Points: 100, minus 2 for every euro per brick that the help was too expensive, minus 10 when you were too slow, and minus 30 when the lights go out.',
+        points: 'Points: 100, minus 3 for every euro per brick that the help was too expensive, minus 10 when you were too slow, and minus 30 when the lights go out.',
       },
     },
     trade: {
@@ -132,7 +132,7 @@
       GUARDIAN: {
         goal: 'Get exactly enough help, so the cable stays cool.',
         steps: ['Before every race you see a forecast. You choose how many places you open. Your weather station tells you: more than the middle, or less.', 'Every brick that is missing makes the cable hotter. Too hot? Then it switches itself off, and the lights go out.', 'Nobody comes? Then you can call the big factory, for €200 per brick. All help together is paid by everybody.'],
-        points: 'Points: 100, minus 50 when you were as far off as the edge of the forecast, on average, and minus 20 every time the lights go out.',
+        points: 'Points: 100, minus 80 when you were as far off as the edge of the forecast, on average, and minus 20 every time the lights go out.',
       },
     },
   };

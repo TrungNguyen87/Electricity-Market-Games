@@ -181,18 +181,18 @@ export const GRADES = {
   market: {
     home: { zero: 0, at: [25, 55, 80] }, // % saved over both days compared with the old habit
     producer: { base: 1, passive: 30 }, // your gas bricks (sold minus idle) compared with an equal share for every producer; `base` is added on both sides, so a day without gas is not a disaster. Who never touched the plant gets `passive` at most
-    guardian: { zero: 0, at: [30, 55, 80], near: 0.9, graceMs: 9000 }, // % of the time that the flag was on the busiest part of the day (90% as busy also counts; the first seconds do not count)
+    guardian: { zero: 0, at: [40, 65, 90], near: 0.9, graceMs: 9000 }, // % of the time that the flag was on the busiest part of the day (90% as busy also counts; the first seconds do not count)
   },
   auction: {
     // 100 points minus the euros per evening that the best envelope would have earned more (with the envelopes of all the others). Who never writes anything gets `passive` at most
     home: { perEuro: 2, passive: 30 },
-    producer: { perEuro: 1, passive: 30 }, // one euro counts less: with a few producers the best envelope is hard to guess
-    guardian: { off: 50, passive: 30 }, // minus 50 for every step away from the right room on the cable
+    producer: { perEuro: 2, passive: 30 },
+    guardian: { off: 75, passive: 30 }, // minus 75 for every step away from the right room on the cable
   },
   balance: {
-    producer: { perEuro: 2, noChoice: 50 }, // 100 points minus 2 per euro per brick that the best choice would have saved; not choosing counts as €50
+    producer: { perEuro: 1.5, noChoice: 50 }, // 100 points minus 1.5 per euro per brick that the best choice would have saved; not choosing counts as €50
     home: { lucky: 60 }, // % of right decisions; a home that could not win anything and did not lose anything gets this
-    guardian: { perEuro: 2, slow: 10, blackout: 30, passive: 30 }, // 100 points minus 2 per euro per brick above the cheapest possible help, 10 every time the price had to move by itself, and 30 per blackout. Who never moved the price while it had to move gets `passive` at most
+    guardian: { perEuro: 3, slow: 10, blackout: 30, passive: 30 }, // 100 points minus 3 per euro per brick above the cheapest possible help, 10 every time the price had to move by itself, and 30 per blackout. Who never moved the price while it had to move gets `passive` at most
   },
   trade: {
     producer: { zero: -40, at: [0, 25, 50] }, // % cheaper than repairing alone (own gas and the robot shop)
@@ -200,7 +200,7 @@ export const GRADES = {
     guardian: { zero: 1200, at: [900, 770, 650] }, // total spent on safety (lower is better)
   },
   race: {
-    player: { average: 60, passive: 30 }, // the average player gets 60 points, who earns twice as much gets twice as many (100 at most). Who never helped gets `passive` at most
-    guardian: { edge: 50, dark: 20, passive: 30 }, // 100 points for the right number of places, `edge` less when it is as far off as the edge of the forecast. 20 less every time the cable gets too hot
+    player: { average: 70, passive: 30 }, // the average player gets 70 points, who earns half of that gets half as many (100 at most). Who never helped gets `passive` at most
+    guardian: { edge: 80, dark: 20, passive: 30 }, // 100 points for the right number of places, `edge` less when it is as far off as the edge of the forecast. 20 less every time the cable gets too hot
   },
 };

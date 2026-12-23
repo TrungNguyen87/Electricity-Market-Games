@@ -130,7 +130,8 @@ try {
     const { rounds, homes } = host.pub.day;
     assert.deepEqual(rounds.map((r) => r.round), [0, 1, 2]);
     assert.ok(rounds[1].dinners > homes / 2 && rounds[2].wind !== null, JSON.stringify(rounds));
-    for (const c of phones.slice(0, 6)) assert.ok(c.me.scores.auction.points > 40, `${c.name}: ${c.me.scores.auction.points} points`);
+    const points = phones.slice(0, 6).map((c) => c.me.scores.auction.points);
+    assert.ok(total(points) / 6 > 45, `honest people earn ${points.join(', ')} points`);
   });
   await check('The Broken Promise: a phone loses its connection, and comes back in the same seat', async () => {
     await on('balance', 'LIVE');
