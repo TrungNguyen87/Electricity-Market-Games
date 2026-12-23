@@ -42,7 +42,7 @@ In all levels: [the secret cards](./tutorials/SECRET_CARDS.md).
 </tr>
 <tr>
 <td width="50%"><img src="./screenshots/screen-level-4.webp" alt="The Fix-It Shop: the trading board with four parts of the day"><br><b>4 · The Fix-It Shop.</b> The trading board. The gate of one part of the day after the other closes.</td>
-<td width="50%"><img src="./screenshots/screen-level-5.webp" alt="Rush Hour: the full cable, the places, and the price that goes up step by step"><br><b>5 · Rush Hour.</b> Five places, and the price goes up. But the race can be over at every step.</td>
+<td width="50%"><img src="./screenshots/screen-level-5.webp" alt="Rush Hour: the full cable, the places, and the price that goes up step by step"><br><b>5 · Rush Hour.</b> A few places, and the price goes up. But the race can be over at every step.</td>
 </tr>
 </table>
 
@@ -59,7 +59,7 @@ During the game you only see easy words. The real names come after every level, 
 | Your fuse, at most 3 bricks | More does not fit through your own connection | Main fuse | *hoofdzekering* |
 | **Level 2** | One auction for tomorrow | Day-ahead market. Every day at 12:00, for almost all of Europe | *day-aheadmarkt* |
 | A closed envelope | What you want to pay, or what you ask. Nobody sees it before the end | A bid, an offer | *bieding* |
-| One price for everybody | The last pair that makes a deal sets the price for all | Uniform price | *marktprijs* |
+| One price for everybody | The price where the two staircases meet. The last seller who is in makes it, or the first home that is just out | Uniform price | *marktprijs* |
 | Bricks from abroad | A cable to another country, with room for a safe number of bricks | Interconnector, cross-border capacity | *interconnector* |
 | **Level 3** | Keep the balance, every second | Balancing, imbalance market | *onbalansmarkt* |
 | A promise | What a producer sold, and has to make | The plan of a balance responsible party (BRP) | *balansverantwoordelijke partij* |

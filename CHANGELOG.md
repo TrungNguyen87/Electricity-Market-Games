@@ -108,12 +108,19 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - The Fix-It Shop started with "same promises, same problem", also for a class that did not play The Broken Promise. It now has a first sentence for them.
 - A third Guardian in The Sunny Bargain read "tomorrow it is your turn", but there is no third day.
 - The card after a race told a rule that was often not true ("every empty place is a missing brick"). Now it says: what was needed, minus what came.
+- **The tip for a producer in The Sunny Bargain is always true now.** It said "you could have earned €30 per brick there", also to a producer who had nothing left to sell in that part
+  of the day. Now it only says so to a producer who had gas left while power came from abroad.
+- A secret card that you open at a moment when it does not work says when it works again (*before the next race starts*). Before, the button was gone, and nothing said why.
+- "NEW: you can bet on the help price" also stood on the phones of producers, who cannot bet. Now it says that *homes* can.
+- The podium of a class of 25 to 27 people with long names was 8 pixels too high.
 
 **Documents**
 
 - Guides for the host and for the players of all five levels, with new pictures and new measured numbers. All other documents are up to date with the five levels.
 - A test reader read everything like a teacher who never saw the game. So there is now a first step without a command window, a clock for a lesson of 45 minutes, what to say when you
   leave out a level, a normal price per kWh with its source, and what to do after the computer was started again.
+- Another test reader compared every rule, number and link with the program and with the sources. 16 sentences are repaired, for example: payments for home batteries that help the
+  grid started in November 2026, and a fake traffic jam is probably *not* forbidden in the Netherlands today.
 - **New:** `CLAUDE.md`, the memory of the project: what the owner wants, how the code is made, and the commands.
 
 **Under the hood**

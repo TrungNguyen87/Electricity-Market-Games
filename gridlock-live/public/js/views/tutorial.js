@@ -46,7 +46,7 @@
     return `<p class="tut-lead">The town needs <b>${p.need} bricks</b>. ${esc(p.why)} How many gas bricks do you start?</p>
       <div class="tut-pile">${row(p.free, 'wind')}${row(sold, 'gas')}${row(missing, 'import')}${idle ? `<em>+</em>${row(idle, 'gas')}` : ''}</div>
       <div class="tut-step"><button type="button" data-act="tut:gas" data-step="-1" aria-label="One gas brick less"${t.gas ? '' : ' disabled'}>−</button><b>${t.gas} gas</b><button type="button" data-act="tut:gas" data-step="1" aria-label="One gas brick more"${t.gas < 6 ? '' : ' disabled'}>+</button></div>
-      ${ok ? say('good', '🎉', `Exactly right: ${sold} sold, +${eur(sold * 20)}.${t.stage ? ' That is your job: keep watching what the town needs.' : ''}`) : missing ? say('bad', '🚢', `${missing} missing: now power comes from abroad for €100 per brick, and you earn less.`) : say('bad', '💤', `${idle} too many: nobody buys them. That costs you ${eur(idle * 20)}.`)}
+      ${ok ? say('good', '🎉', `Exactly right: ${sold} sold, +${eur(sold * 20)}.${t.stage ? ' That is your job: keep watching what the town needs.' : ''}`) : missing ? say('bad', '🚢', `${missing} missing: now power comes from abroad for €100 per brick, and the whole town pays that.`) : say('bad', '💤', `${idle} too many: nobody buys them. That costs you ${eur(idle * 20)}.`)}
       ${ok && !t.stage ? '<button type="button" class="tut-next" data-act="tut:stage">And now the town changes its mind…</button>' : ''}`;
   }
 

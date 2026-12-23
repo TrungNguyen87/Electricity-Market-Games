@@ -83,8 +83,9 @@ moment of delivery:
   one request, and homes are not in this number.
 * Since 1 July 2026 small consumers can also end up on a waiting list for a new or heavier connection in congested areas. [18] That happens in the region Utrecht. New connections are
   expected there again, step by step, from 2028. [35][36]
-* **Homes can help too.** From November 2026 three grid operators want to have 255 MW of flexible power of home batteries, heat pumps and home chargers. The supplier steers them, and the
-  home gets paid. [37][38]
+* **Homes can help too.** Since 2 November 2026 Enexis, Liander and Stedin pay energy suppliers for home batteries, heat pumps and chargers that the supplier can steer in the evening peak, in parts of
+  Gelderland, Flevoland, Utrecht and the east of Noord-Brabant. The plan is 255 MW. For a home battery the supplier gets about €270 to €540 per year, and how much of that goes to the home is up to the
+  supplier. [37][38][48]
 * TenneT spent about €127 million on congestion management in 2025. [20]
 
 ### 1.6 Who does what
@@ -119,13 +120,14 @@ on it, and suspicious trades have to be reported. In the Netherlands the ACM sup
 | **Reliant**, California, June 2000 | For two days its traders offered less power than normal in the auction for the next day. Some of them said why: to push the price up. | A settlement: 13.8 million dollars, paid back to the buyers of those two days [39] |
 | **A2A**, Italy, 2022 | Asked very high prices for gas plants in the day-ahead auction. | Fine of €5 million, July 2026. The company does not agree and goes to court, so this is not the last word [40][41] |
 | **Energi Danmark** and **Optimax Energy**, Germany, June 2019 | On three days they offered power shortly before delivery that they did not have and did not intend to buy or make. The price on the market was higher than the imbalance price that they expected. On those days the German grid operators needed all their balancing power for hours. | Fines of €200,000 and €175,000. They were not final when they were announced: the companies could still go to court [24] |
-| **Enron**, California, 2000 | Got paid to take power away from a full cable, but sent it round in a circle, only on paper. The traders called it "Death Star". | Its lawyers described it in a memo of December 2000. [42] How much money it brought was never proved |
+| **Enron**, California, 2000 | Got paid to take power away from a full cable, but sent it round in a circle, only on paper. The traders called it "Death Star". | Its lawyers described it in a memo of December 2000. [42] The trader who had invented it pleaded guilty in August 2004. [46][47] How much money it brought was never proved |
 | **Beatrice**, a wind farm in Scotland | Asked too much money for turning down when the cable was full. It accepted that it broke the rules, and said that this was by mistake. | Paid £33.14 million, May 2024 [43] |
 | **Power theft**, Netherlands | In one year the grid operators found 2,300 cannabis farms on stolen power, together 114 million kWh. They estimate the real total at about 1 billion kWh per year. | An old number, from March 2020 [25] |
 
-**A trick that the rules allow: the increase-decrease game.** Where a grid operator pays companies to solve a full cable, it can pay to *make* the cable fuller first. You plan extra power in the full area, and then you get paid to take it away again. Economists showed
+**A trick that is probably allowed: the increase-decrease game.** Where a grid operator pays companies to solve a full cable, it can pay to *make* the cable fuller first. You plan extra power in the full area, and then you get paid to take it away again. Economists showed
 in 2020 that this makes congestion worse, brings companies money for nothing, and is possible even when nobody has market power. [26] A study of October 2025 says that the Dutch system, with one price zone and one platform for all grid operators, "creates opportunities for increase–decrease gaming". [27]
-We found no Dutch case in which a company was punished for it.
+Is it forbidden? The same economists think that it "seems unlikely": you need no market power for it and no secret agreement, so a fine cannot stop it, only other rules. [26] The ACM wrote in
+2022 that the law against manipulation (REMIT) does count for these markets, and that a grid operator can report strange bids. [45] We found no Dutch case in which a company was punished for it.
 
 **Is it forbidden to ask a high price?** No, not when you can explain it. Holding back a plant to push up the price for everybody is forbidden, and so is an agreement about prices between competitors.
 
@@ -241,7 +243,8 @@ Teachers should know these, because sharp students will ask. The most important 
 23. Ofgem, *Ofgem requires InterGen to pay £37m over energy market abuse*, 15 April 2020: <https://ofgem.gov.uk/publications/ofgem-requires-intergen-pay-ps37m-over-energy-market-abuse>
 24. Bundesnetzagentur, press release of 5 October 2021 on fines for market manipulation: <https://www.bundesnetzagentur.de/SharedDocs/Pressemitteilungen/EN/2021/20211005_BussgeldMarktmanipulation.html>
 25. DutchNews, *Busted marijuana growers stole €60m worth of electricity*, 9 March 2020, with numbers of Netbeheer Nederland: <https://www.dutchnews.nl/2020/03/busted-marijuana-growers-stole-e60m-worth-of-electricity>
-26. L. Hirth and I. Schlecht, *Market-Based Redispatch in Zonal Electricity Markets: The Preconditions for and Consequence of Inc-Dec Gaming*, 2020: <https://econpapers.repec.org/RePEc:zbw:esprep:194292>
+26. L. Hirth and I. Schlecht, *Market-Based Redispatch in Zonal Electricity Markets: The Preconditions for and Consequence of Inc-Dec Gaming*, 2020: <https://econpapers.repec.org/RePEc:zbw:esprep:194292>. The complete paper (is it forbidden? part 7.2, page 31):
+    <https://www.econstor.eu/bitstream/10419/222925/1/Market-Based%20Redispatch%20in%20Zonal%20Electricity%20Markets.pdf>
 27. B. van der Holst and others, *Mitigating Increase-Decrease Gaming with Alternative Connection Agreements*, 8 October 2025, arXiv 2510.07102: <https://arxiv.org/html/2510.07102v1>
 28. Regulation (EU) 2019/943, article 16, and ACM about the request of TenneT for 2026: <https://www.acm.nl/system/files/documents/besluit-derogatieverzoek-tennet-2026.pdf>
 29. Day-ahead prices of the Netherlands per quarter-hour, Fraunhofer ISE (Energy-Charts), downloaded on 23 December 2026. The counts and the highest and lowest price are our own calculation: <https://api.energy-charts.info/price?bzn=NL&start=2026-12-03&end=2026-12-03>
@@ -261,10 +264,15 @@ Teachers should know these, because sharp students will ask. The most important 
 43. Ofgem, *Ofgem action delivers £33.14 million back to energy consumers*, 28 May 2024: <https://www.ofgem.gov.uk/press-release/ofgem-action-delivers-ps3314-million-back-energy-consumers>
 44. CBS (Statistics Netherlands), *Gemiddelde energietarieven voor consumenten*, table 85592NED, downloaded on 23 December 2026. We added the price of the supplier and the energy tax. The numbers of
     November are provisional: <https://www.cbs.nl/nl-nl/cijfers/detail/85592NED>
+45. ACM, decision of 24 May 2022 about the rules for congestion, *Staatscourant* 2022, nr. 14201, points 116 and 125: <https://www.acm.nl/system/files/documents/besluit-cm-in-staatscourant.pdf>
+46. US Department of Justice, 5 August 2004, about the guilty plea of John Forney: <https://www.webharvest.gov/peth04/20041022055157/http:/www.usdoj.gov/usao/can/press/html/2004_08_05_forney.html>
+47. NBC News and The Associated Press, *Enron trading exec pleads guilty*, 5 August 2004: <https://www.nbcnews.com/news/amp/wbna5616423>
+48. NL Times, *Dutch grid operators to offer compensation for home batteries that ease evening peaks*, 2 November 2026: <https://nltimes.nl/node/92855>
+49. GME (the Italian power exchange), *Price indeterminacy in day-ahead market: mid-price rule*, 2015: <https://www.mercatoelettrico.org/Portals/0/Documents/en-US/20150508Price_Indeterminacy_Rule.pdf>
 
-**How firmly each source was checked.** Sources 4, 5, 9, 10, 11, 13, 15, 16, 17, 18, 21 to 27, 29, 30, 34, 39, 40 and 42 to 44 were opened and read. All others were read as search extracts only, so check them before you quote a number from them in teaching material.
+**How firmly each source was checked.** Sources 4, 5, 9, 10, 11, 13, 15, 16, 17, 18, 21 to 27, 29, 30, 34, 39, 40, 42 to 45 and 47 to 49 were opened and read. All others were read as search extracts only, so check them before you quote a number from them in teaching material.
 
 **Not confirmed.** Whether the regulator approved the 14 January 2027 date (source 10 is TenneT's request). The exact closing time for intraday trade
-*inside* the Netherlands. Whether homes were really steered for a full cable this winter (the plan was: from November 2026). What the Italian court does with the fine of A2A.
+*inside* the Netherlands. How much of the money for home batteries the suppliers pass on to the homes. What the Italian court does with the fine of A2A.
 
 **Not used on purpose.** The fine of €25 million for Iberdrola (2015) is in many old articles about cheating with power plants. A Spanish court cancelled it in July 2026.

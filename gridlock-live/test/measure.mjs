@@ -538,7 +538,7 @@ async function expect({ sizes, games }) {
   rows('race', [
     ...range(7).map((i) => [`Race ${i + 1}: needed, came, and the best price`, (l) => `${r(of(l, (x) => (x.races[i] ? x.races[i].need : NaN)))}, ${r(of(l, (x) => (x.races[i] ? x.races[i].got : NaN)))}, ${eur(of(l, (x) => (x.races[i] && x.races[i].got ? x.races[i].price : NaN)))}`]),
     ['The cable got too hot, times per level', (l) => of(l, (x) => x.dark).toFixed(1)],
-    ['Bricks from the factory', (l) => of(l, (x) => x.factory).toFixed(1)],
+    ['The factory had to help: how often, and how many bricks', (l) => `${share(l, (x) => x.factory)}, ${of(l, (x) => x.factory).toFixed(1)}`],
     ['Everybody pays for all help', (l) => eur(of(l, (x) => x.fee))], tricks('race')]);
 }
 

@@ -349,7 +349,7 @@ Switch them off with **🃏 Secret cards** in the lobby. You can only do that be
 | "Why can I not use my card any more?" | Too many tricks made the lights go out in this level. Now everybody watches. In the next level you choose a new card |
 | "I forgot to press the button" | The card does nothing by itself. You have to press in every round |
 | "Can we agree that nobody cheats?" | Of course. That is a real solution, and it is worth €50 for everybody. But how do you know that everybody keeps the agreement? |
-| "Is this allowed in real life?" | No. See the next table |
+| "Is this allowed in real life?" | Mostly not: see the next table. Only the last trick, the fake traffic jam of today, is probably not forbidden |
 
 <a id="real"></a>
 
@@ -367,7 +367,7 @@ Page 4 of the debrief shows one real case in every level.
 | 4 | Sell air | Two trading companies sold power in Germany that they did not have. The fines: €200,000 and €175,000 ([Bundesnetzagentur, 2021](https://www.bundesnetzagentur.de/SharedDocs/Pressemitteilungen/EN/2021/20211005_BussgeldMarktmanipulation.html)) |
 | 5 | Fake traffic jam | In 2000 traders of Enron got money to take power away from a full cable. They sent it round in a circle, only on paper. They called it "Death Star" ([Fox News about the memo of the lawyers, 2002](https://www.foxnews.com/story/memo-shows-enron-manipulated-calif-power-prices)) |
 | 5 | Too much money for help | A Scottish wind farm asked too much for turning down when the cable was full. It paid £33 million ([Ofgem, 2024](https://www.ofgem.gov.uk/press-release/ofgem-action-delivers-ps3314-million-back-energy-consumers)) |
-| 5 | Fake traffic jam, today | Scientists call it the *increase-decrease game*. It is very hard to prove ([Hirth and Schlecht, 2020](https://econpapers.repec.org/RePEc:zbw:esprep:194292); [a study of the Dutch market, 2025](https://arxiv.org/html/2510.07102v1)) |
+| 5 | Fake traffic jam, today | Scientists call it the *increase-decrease game*. It is probably not forbidden, so a fine cannot stop it. Only better rules can ([Hirth and Schlecht, 2020](https://www.econstor.eu/bitstream/10419/222925/1/Market-Based%20Redispatch%20in%20Zonal%20Electricity%20Markets.pdf), page 31; [a study of the Dutch market, 2025](https://arxiv.org/html/2510.07102v1)) |
 
 In Europe the law against cheating on the power market is called **REMIT**. In the Netherlands the **ACM** watches the market.
 

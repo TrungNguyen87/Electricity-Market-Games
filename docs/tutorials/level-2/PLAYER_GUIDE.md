@@ -120,7 +120,7 @@ No dinner is not always bad. Was the price higher than dinner was worth to you? 
 **What you do**
 
 * **On Monday** you get what you ask. Ask €20 or €30 more than it costs you. Ask too much, and somebody else sells.
-* **On Tuesday and Wednesday** everybody gets one price. Asking less does not make you earn less: it makes you more certain that you are in.
+* **On Tuesday and Wednesday** everybody who is in gets the same price, also who asked less. So you do not have to ask much more than your cost. Only in a small class you are often the last seller who is in. Then your number *is* the price, and €20 more can pay. Ask a lot more, and you are out.
 * **Wind:** the first brick is a good risk when you think that the price will be higher than about €50. For the second one the price has to be higher than about €75.
 
 **What is expected of you:** write a price that you can defend. A plant that stands still earns nothing, and gets cold.

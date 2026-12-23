@@ -65,6 +65,18 @@
     return me.cards.armed || (calm && ui.seen === roundKey(pub));
   }
 
+  /** A card is asleep for a moment: a race runs, or the envelopes are open. When does it work again? */
+  function asleep({ pub, me }) {
+    const d = pub.day;
+    if (me.cards.armed) return 'It is on, until this part of the day is over.';
+    const [more, when] = {
+      auction: () => [d.round < 2, 'when you write the next envelope'],
+      balance: () => [d.slot < 3, 'in the next part of the day'],
+      race: () => [d.plan.some((r, i) => i > d.at && !(d.result && d.result.dark && r.round === d.round)), 'before the next race starts'], // a cable that is too hot: no more races in this part of the day
+    }[pub.level]();
+    return more ? `You can use it again ${when}.` : 'You can not use it any more in this level.';
+  }
+
   /** What you can do with your card now. Everybody gets a button, so nobody can see who plays dirty. */
   function action(ctx) {
     const { pub, me, ui } = ctx;
@@ -78,7 +90,7 @@
     const wait = `<p class="cd-lead"><b>${pub.level === 'market' ? 'You can use it on day 2.' : 'The first round is clean.'}</b> ${pub.level === 'market' ? 'Then open' : 'After that: open'} this bar and press the button${pub.level === 'market' ? '' : ', in every round'}.</p>`;
     if (m.card === 'dirty' && isGuard(ctx)) return `<p class="cd-lead">${esc(t.text)} You use this card in the hunt, when the level is over.</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
     if (m.card === 'fair') return `<p class="cd-lead">${esc(isGuard(ctx) ? c.guard(E) : `${c.text(E)} ${c.plus(E)}`)}</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
-    if (!m.canUse) return `<p class="cd-lead">${esc(c.text(E, t))}</p>${m.open ? wait : ''}`;
+    if (!m.canUse) return `<p class="cd-lead">${esc(c.text(E, t))}</p>${m.open ? wait : `<p class="cd-lead"><b>${asleep(ctx)}</b></p>`}`;
     if (m.card === 'generator') return `<p class="cd-lead">${esc(c.plus(E))}</p>${m.armed ? btn('is-on', 'Your generator is ready', 'tap to cancel') : btn('', 'Rent it for this round', `costs €${E.rent}`)}`;
     // both texts fit on one line, also on a phone of 320 px: the button does not grow under the finger
     const later = `2 × ${GL.TRICK_PRICE[pub.level]}`;

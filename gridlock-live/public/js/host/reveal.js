@@ -102,7 +102,7 @@
       diff: 'There is no race: the operator takes the cheapest offers that help. But there is a long queue for new connections: new cables take years.',
       who: [
         ['🛡️', 'The Guardian', 'The grid operator of your region: Liander, Enexis, Stedin and others. For high voltage: TenneT.'],
-        ['🏠', 'Homes', 'In a few full regions: your supplier steers the battery, the car or the heat pump, and you get paid.'],
+        ['🏠', 'Homes', 'In a few full regions: your supplier steers the battery, the car or the heat pump, and can pay you for it.'],
         ['⚡', 'Producers', 'Solar parks, wind farms and gas plants. But also greenhouses, cold stores and very big batteries.'],
         ['🏭', 'The factory', 'A company that signed a contract in advance to use less at busy moments.'],
       ],
@@ -149,7 +149,7 @@
     },
     auction: {
       head: 'Two quiet days cost 13.8 million dollars',
-      text: 'In June 2000 an American power company offered less power than normal in the auction for tomorrow. It did that for two days. Some of its traders said why: to push the price up. The company had to pay 13.8 million dollars to the buyers of those two days.',
+      text: 'In June 2000 an American power company offered less power than normal in the auction for tomorrow. It did that for two days. Some of its traders said why: to push the price up. It made an agreement with the market police, and paid 13.8 million dollars to the buyers of those two days.',
       source: 'FERC, the American market police, 31 January 2003, about Reliant in California',
       also: ['⚖️', 'In July 2026 an Italian power company got a fine of €5 million, for very high prices in such an auction. It goes to court.', 'ARERA, the Italian market police, 30 July 2026, about A2A'],
       ask: ['Is a high price forbidden?', 'No, not when you can explain it. Keeping a plant switched off to push the price up is forbidden. And so is agreeing on a price together.'],

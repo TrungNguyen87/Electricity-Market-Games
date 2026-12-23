@@ -595,6 +595,42 @@ await check('the card shows what a trick brings. The coin at the top of every ph
     assert.ok([p, rent].every((x) => t.me(x).bank !== 1000), 'then the money comes');
   }
 });
+await check('the open card says when it works again, and that is true: while the envelopes are open, when a part of the day is over, and while a race runs', () => {
+  for (const [level, phase] of MODULES) {
+    const t = new Table({ homes: 6, producers: 4, seed: 5 }).start(level).to(phase);
+    const [p, plain, rent] = t.homes;
+    t.say(p, { t: 'card', card: 'dirty' });
+    t.say(rent, { t: 'card', card: 'generator' });
+    const steps = []; // in every step of the level: does the card work, and what does it say?
+    while (t.g.phase === phase) {
+      const pub = t.pub();
+      for (const [x, card] of [[p, 'dirty'], [rent, 'generator']]) {
+        const me = t.me(x);
+        const ui = new Phone();
+        ui.show(pub, me);
+        ui.tap(ui.find('card:toggle'));
+        const html = ui.show(pub, me);
+        assert.equal(!!ui.find('card:use'), me.cards.canUse, `${level}: a button that works, or no button`);
+        if (!me.cards.open) steps.push({ card, dark: !!pub.day.result && pub.day.result.dark, works: me.cards.canUse, on: me.cards.armed, says: (/<b>(You can use it again [^<]*|You can not use it any more[^<]*|It is on, until[^<]*)<\/b>/.exec(html) || [])[1] });
+        if (me.cards.canUse && t.cards.rounds.length === 1) t.say(x, { t: 'use', on: true }); // once, in the second round
+      }
+      assert.equal(t.me(plain).cards.card, 'fair');
+      if (level === 'race' && t.day.stage === 'race') { t.wait(1000); [...t.homes, ...t.plants].forEach((h) => t.say(h, { t: 'act', kind: 'help' })); } // enough help, so the cable stays cool
+      t.next();
+    }
+    for (const card of ['dirty', 'generator']) {
+      const list = steps.filter((x) => x.card === card);
+      list.forEach((x, i) => {
+        if (x.works) return assert.equal(x.says, undefined, `${level}: it works now`);
+        if (list[i + 1] && list[i + 1].dark) return null; // this race makes the cable too hot, and nobody knows that yet
+        const later = list.slice(i + 1).some((y) => y.works);
+        assert.match(String(x.says), x.on ? /^It is on/ : later ? /^You can use it again/ : /^You can not use it any more/, `${level}, step ${i}`);
+        return null;
+      });
+      assert.ok(level === 'trade' || list.some((x) => !x.works), `${level}: there is a moment without a button`);
+    }
+  }
+});
 await check('a few friends cannot make every round dark for the one with the generator: once per level, and every screen says that the cards are over', async () => {
   const big = await BigScreen.open();
   for (const [level, phase] of MODULES) {

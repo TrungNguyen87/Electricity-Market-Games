@@ -131,7 +131,7 @@
       PRODUCER: helper,
       GUARDIAN: {
         goal: 'Get exactly enough help, so the cable stays cool.',
-        steps: ['Before every race you see a forecast. You choose how many places you open. Your weather station tells you: more than the middle, or less.', 'Every brick that is missing makes the cable hotter. Too hot? Then it switches itself off, and the lights go out.', 'Nobody comes? Then you can call the big factory, for €200 per brick. All help together is paid by everybody.'],
+        steps: ['Before every race you see a forecast. You choose how many places you open. Your weather station tells you: more than the middle, or less. (It can also be exactly the middle.)', 'Every brick that is missing makes the cable hotter. Too hot? Then it switches itself off, and the lights go out.', 'Nobody comes? Then you can call the big factory, for €200 per brick. All help together is paid by everybody.'],
         points: 'Points: 100 when you always open exactly the right number of places. Every place too many or too few costs points, and every time the lights go out costs 20.',
       },
     },
@@ -266,7 +266,7 @@
   const FRESH = {
     market: (pub) => (pub.dayNo && pub.phase === 'PLAN' ? 'Every home has a HEMS' : ''),
     auction: (pub, d) => ['', 'One price for everybody. And now there is a clock.', 'Nobody knows how hard the wind will blow. And homes also want a brick for the car.'][d.round],
-    balance: (pub, d) => [d.slot === 1 && 'You can bet on the help price.', d.slot && d.dir && first(d, d.dir) && (d.dir > 0 ? 'Now there is too much power.' : 'Now there is too little power.'), d.slot === 3 && !first(d, d.dir) && `Bad weather, and ${d.emergencyLeft ? `only ${bricksOf(d.emergencyLeft)} of` : 'no'} emergency power left.`].filter(Boolean).slice(0, 2).join(' '),
+    balance: (pub, d) => [d.slot === 1 && 'Homes can bet on the help price now.', d.slot && d.dir && first(d, d.dir) && (d.dir > 0 ? 'Now there is too much power.' : 'Now there is too little power.'), d.slot === 3 && !first(d, d.dir) && `Bad weather, and ${d.emergencyLeft ? `only ${bricksOf(d.emergencyLeft)} of` : 'no'} emergency power left.`].filter(Boolean).slice(0, 2).join(' '),
     trade: (pub, d) => (d.open === 1 ? 'Two parts of the day are open now. And the forecast for the later one can still change.' : ''),
     race: (pub, d) => ['', 'The other way round: too much sun. And every missing brick makes the cable hotter.', 'A calm or a cold evening? Nobody knows. And there are four races.'][d.round],
   };

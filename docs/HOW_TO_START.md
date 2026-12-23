@@ -20,7 +20,7 @@ After this page: **[the guides for every level](./tutorials/README.md)**, one fo
 | A **projector or TV** | The big screen is made for 1920×1080. It also fits on 1366×768. |
 | **Phones** for the players | Any modern browser. Nothing to install. Tested in Chromium; Safari and Firefox are not tested. |
 | **One network** for the laptop and the phones | Classroom Wi-Fi. Test it before the lesson: not every school network works (see step 3). |
-| **45 to 90 minutes** | There are five levels, and you choose which ones you play. 45 minutes is enough for three levels, 75 to 90 minutes for all five. See [how to plan your lesson](./tutorials/README.md#time). |
+| **45 to 90 minutes** | There are five levels, and you choose which ones you play. 45 minutes is enough for three levels. All five take 65 to 75 minutes, or 75 to 90 with a break. See [how to plan your lesson](./tutorials/README.md#time). |
 
 You need **at least 4 players**, and at most 30. All numbers in the game grow with the number of players. With 1 to 3 people, robots can take the empty chairs.
 
@@ -159,7 +159,7 @@ them share a phone and discuss.
 |---|---|---|
 | **45 min** | 1 The Sunny Bargain, 2 The Blind Auction, 5 Rush Hour | 45 minutes |
 | **60 min** | 1, 2, 4 The Fix-It Shop, 5 | 55 minutes |
-| **All** | all five, also 3 The Broken Promise | 65 to 90 minutes |
+| **All** | all five, also 3 The Broken Promise | 65 to 75 minutes, and 75 to 90 with a break |
 
 Or click on the levels yourself. The game always plays them in this order.
 

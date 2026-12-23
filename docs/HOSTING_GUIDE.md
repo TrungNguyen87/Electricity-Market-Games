@@ -256,7 +256,7 @@ Lower on the page you find:
 | You want to change | Look in |
 |---|---|
 | Prices, clocks, limits, fines, points | `server/rules.js`. Every number of the game is in this one file |
-| Which levels there are, and in which order | `ORDER` in `server/rules.js` |
+| Which levels there are, and in which order | `LEVELS` in `server/engine.js`, and `GL.ORDER` in `public/js/content.js`. A test watches that they are the same |
 | How a level works | `server/engine.js` and `server/market.js` (Level 1), `server/auction.js` (Level 2), `server/balance.js` (Level 3), `server/trade.js` (Level 4), `server/race.js` (Level 5) |
 | The secret cards and the hunt | `server/cards.js` |
 | The HEMS | `server/hems.js` |

@@ -346,8 +346,10 @@ function tricks(out) {
     while (t.g.trickRound() === null) t.next();
     t.shot(`trick-${level}-1off-home`, t.home(), { cards: { open: true } });
     t.do(t.home(), { t: 'use', on: true }).shot(`trick-${level}-2on-home`, t.home(), { cards: { open: true } });
-    if (level !== 'balance') continue;
-    t.until(() => t.day.stage === 'help', 60000).shot(`trick-${level}-3help-home`, t.home(), { cards: { open: true } });
+    if (level === 'balance') t.until(() => t.day.stage === 'help', 60000).shot(`trick-${level}-3help-home`, t.home(), { cards: { open: true } });
+    if (level === 'trade') continue; // there the card works at every moment
+    while (t.g.trickRound() !== null) t.next();
+    t.shot(`trick-${level}-4asleep-home`, t.home(), { cards: { open: true } });
   }
 }
 

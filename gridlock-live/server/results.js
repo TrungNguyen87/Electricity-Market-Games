@@ -144,11 +144,12 @@ function market(L) {
     const asleep = p.human && !p.acted;
     const part = Math.round((100 * (sold - idle + base)) / (share + base));
     const points = Math.min(asleep ? passive : 100, plain(part));
-    const short = days.map((d, i) => SLOTS4.filter((s) => d.market.stacks[s].import > 0).map((s) => `${SLOT_NAMES[s]} of day ${i + 1}`)).flat()[0];
+    // gas was missing, and this producer had some left. One brick more would have been sold for sure: there is one less from abroad, and nobody else sells less
+    const short = days.map((d, i) => SLOTS4.filter((s) => d.market.stacks[s].import > 0 && d.prod.get(p.id).gas[s] < p.fleet.gas[s]).map((s) => `${SLOT_NAMES[s]} of day ${i + 1}`)).flat()[0];
     out[p.id] = pack(p, { points, score: `${sold} gas sold, ${idle} not used`, how: asleep ? `Who never touches the gas plant gets ${passive} points at most` : `Points: (${sold} sold − ${idle} not used + ${base}) ÷ (an equal share of ${share.toFixed(1)} + ${base}) = ${part < 0 ? 'less than 0, so 0' : `${part}%${part > 100 ? ', so 100' : ''}`}. Everybody gets the + ${base}`,
-      headline: asleep ? 'Your gas plant stood still all day' : sold - idle >= share - 0.5 ? (need ? 'Your plant was there when it was needed' : 'Nobody needed gas, and you wasted nothing') : idle > sold ? 'Your plant was running for nobody' : imports ? `You could have sold more: ${bricks(imports)} came from abroad` : 'Others sold more gas than you', rows,
-      tip: imports ? `In the ${short} there was not enough gas, so power came from abroad for ${euro(COST.import)}. You could have earned ${euro(COST.import - GAS_FUEL)} per brick there.` : idle ? `Every gas brick that is ready but not needed costs ${euro(STANDBY)}. Keep watching the plans until the last second.`
-        : sold < share - 0.5 ? `Every gas brick you sell earns ${euro(COST.gas - GAS_FUEL)}. Look for the part of the day where gas is still missing.` : 'Exactly enough gas. On a day with smart homes that can be very little!' });
+      headline: asleep ? 'Your gas plant stood still all day' : sold - idle >= share - 0.5 ? (need ? 'Your plant was there when it was needed' : 'Nobody needed gas, and you wasted nothing') : idle > sold ? 'Your plant was running for nobody' : short ? `You could have sold more: ${bricks(imports)} came from abroad` : 'Others sold more gas than you', rows,
+      tip: short ? `In the ${short} there was not enough gas. So power came from abroad, and the whole town paid ${euro(COST.import)} per brick. One more gas brick from you would have been sold for sure.` : idle ? `Every gas brick that is ready but not needed costs ${euro(STANDBY)}. Keep watching the plans until the last second.`
+        : sold < share - 0.5 ? `Every gas brick you sell earns ${euro(COST.gas - GAS_FUEL)}. Look for the part of the day where gas is still missing.` : imports ? 'All your gas was ready where it was missing. The other producers did not bring enough.' : 'Exactly enough gas. On a day with smart homes that can be very little!' });
   }
   if (L.guards.length) {
     const homes = L.hh.length;
@@ -416,6 +417,6 @@ function race(L) {
       }),
       { icon: '🧾', text: 'All help together', note: 'everybody pays it as a grid fee', eur: -day.bill },
     ],
-    tip: dark ? 'Your weather station is always right: more than the middle, or less. And the factory is for the moment when nobody comes.' : 'Enough places, and not too many: help that nobody needs also has to be paid.' });
+    tip: dark ? 'Your weather station is always right: more than the middle, or less, or exactly the middle. And the factory is for the moment when nobody comes.' : 'Enough places, and not too many: help that nobody needs also has to be paid.' });
   return out;
 }

@@ -1,7 +1,8 @@
 // "The Sunny Bargain": two days of planning, with an auction for every part of the day.
 import { check, assert, S4, total, range, Table } from './kit.js';
 import { householdPlan } from '../server/market.js';
-import { COST, GAS_FUEL, STANDBY, FLAG_FEE, NAIVE, SMART, QUIET_MS } from '../server/rules.js';
+import { COST, GAS_FUEL, STANDBY, FLAG_FEE, NAIVE, SMART, QUIET_MS, SLOT_NAMES } from '../server/rules.js';
+import { makeRng } from '../server/random.js';
 import { grade } from '../server/results.js';
 
 const sched = (ev0, ev1, laundry, bat = [0, 0, 0, 0]) => ({ t: 'sched', ev0, ev1, laundry, bat });
@@ -271,6 +272,50 @@ await check('a producer gets points for gas that was needed, not for gas that wa
   assert.ok(points('fit') >= 80);
   assert.ok(points(9) < 40, 'everything on, all day long');
   assert.ok(points(0) < 40, 'nothing');
+});
+await check('gas was missing: the tip is true. One brick more from this producer would have been sold for sure', () => {
+  let tips = 0;
+  for (const seed of range(30)) {
+    const t = plan(seed, { homes: 6 + (seed % 5), producers: 3 });
+    const rng = makeRng(seed);
+    const markets = []; // what the market would be with one brick more: [day][producer][part of the day]
+    for (const day of [0, 1]) {
+      t.plants.forEach((p) => S4.forEach((slot) => t.say(p, { t: 'gas', slot, n: rng.pick([0, 1, 2, 3, 9]) })));
+      markets.push(t.plants.map((p) => S4.map((slot) => {
+        const a = t.g.L.actors.get(p.id);
+        if (a.gas[slot] === a.fleet.gas[slot]) return null; // there is no brick more
+        const sold = () => t.g.computeMarket().acc[p.id].gas[slot];
+        const before = sold();
+        a.gas[slot]++;
+        const more = sold() - before;
+        a.gas[slot]--;
+        return more;
+      })));
+      t.next();
+      if (!day) t.next();
+    }
+    t.to('RESULTS');
+    const imports = t.g.L.days.some((d) => d.market.stacks.some((s) => s.import));
+    t.plants.forEach((p, i) => {
+      const { tip } = t.g.L.results[p.id];
+      const said = /In the (\w+) of day (\d) there was not enough gas.*sold for sure/.exec(tip);
+      if (said) assert.equal(markets[said[2] - 1][i][SLOT_NAMES.indexOf(said[1])], 1, `${seed}: ${tip}`);
+      if (/Exactly enough gas/.test(tip)) assert.ok(!imports, `${seed}: ${tip}`);
+      tips += !!said;
+    });
+  }
+  assert.ok(tips > 20, `${tips} tips`);
+  // one producer had everything ready in the only part where gas was missing, and the other one did nothing
+  const t = plan(4, { homes: 4, producers: 2 });
+  for (const day of [0, 1]) {
+    t.say(t.plants[0], { t: 'gas', slot: 3, n: 99 });
+    t.next();
+    if (!day) t.next();
+  }
+  t.to('RESULTS');
+  assert.ok(t.g.L.days.every((d) => d.market.stacks[3].import && d.market.stacks.slice(0, 3).every((s) => !s.import)));
+  assert.match(t.g.L.results[t.plants[0].id].tip, /All your gas was ready where it was missing/);
+  assert.match(t.g.L.results[t.plants[1].id].tip, /In the Evening of day 1 there was not enough gas/);
 });
 await check('a producer who never touched the plant gets no points for luck', () => {
   const t = plan(2, { homes: 6, producers: 2, guardians: 1 }).to('RESULTS');

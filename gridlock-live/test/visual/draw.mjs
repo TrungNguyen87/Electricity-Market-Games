@@ -40,7 +40,7 @@ function crowded(boxes) {
   }
   const solid = (el) => {
     const c = getComputedStyle(el);
-    return c.opacity === '1' && (/^rgb\(/.test(c.backgroundColor) || (/gradient/.test(c.backgroundImage) && !/rgba|transparent/.test(c.backgroundImage)));
+    return c.opacity === '1' && (el.classList.contains('gl-panel') || /^rgb\(/.test(c.backgroundColor) || (/gradient/.test(c.backgroundImage) && !/rgba|transparent/.test(c.backgroundImage)));
   };
   const covered = (a, b) => {
     const pile = document.elementsFromPoint((Math.max(a.l, b.l) + Math.min(a.r, b.r)) / 2, (Math.max(a.t, b.t) + Math.min(a.b, b.b)) / 2);

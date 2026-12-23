@@ -207,7 +207,7 @@ Every home brings its own share of sun and wind. The numbers per home (`WEATHER`
 | ☀️ Sunny: sun + wind | 0 + 2 | 1.2 + 0.8 | 2 + 0 | 0 + 0.35 |
 | 💨 Grey and windy: sun + wind | 0 + 2.4 | 0 + 1.6 | 1 + 0 | 0 + 0.35 |
 
-These are multiplied by the number of homes and rounded to whole bricks. For a town of 4 homes:
+These are multiplied by the number of homes and rounded to whole bricks. (In the Evening for one home less, and always down. So there is never enough wind for everybody.) For a town of 4 homes:
 
 | Cheap bricks | Night | Morning | Afternoon | Evening | Together | Needed |
 |---|---|---|---|---|---|---|
@@ -320,7 +320,7 @@ If you change something yourself, the HEMS switches off: you are the boss. (With
 A good HEMS stays away from an hour that looks cheaper, because that hour is full. In a test with 3,600 situations this was *always* the reason when a HEMS did not use the cheapest hour. So now
 the game shows it:
 
-* under every price on the phone: *"3 left"*, *"full"*, *"gas"* or *"import"*;
+* under every price on the phone: *"3 left"*, *"full"*, *"gas"* or *"abroad"*;
 * below the HEMS: *"Why not the Afternoon at €0? It is full: one more brick there makes it €90."*;
 * what the HEMS did, and what happened after that: *"It chose: laundry to Night. €380 → €210. Then the prices changed: now €90."* The neighbours move too, and the flag can move. So the last amount is always the bill at the top of the phone;
 * on the big screen, under every bucket: *"2 cheap left"* or *"full: next €90"*.
@@ -437,7 +437,7 @@ A home can never write more than a brick is worth to it, and a producer never le
 price = the higher one of: what the last seller asks, and what the first home that is out had written
 ```
 
-Here that is the higher one of €80 and €90, so **€90** for all three homes and all three sellers. The big screen says who made the price: *"Noor wrote €90 and is just out: that makes the price."* This is the rule of the real day-ahead market, and it is where the price of Level 1 came from.
+Here that is the higher one of €80 and €90, so **€90** for all three homes and all three sellers. The big screen says who made the price: *"Noor wrote €90 and is just out: that makes the price."* One price at the place where the two lines meet: that is also the rule of the real day-ahead market, and it is where the price of Level 1 came from. (Here every price from €90 to €95 would fit. The game takes the lowest one. The real computer takes the middle.)
 
 ## 3.3 Which number do you write?
 
@@ -806,14 +806,14 @@ So how many bricks does the class have, and how many does it need?
 
 `race.js` · `forecast`, `setPlaces`
 
-Before a race everybody sees a forecast: *3 to 7 bricks*. The real number is a secret until the race is over. In the Morning and the Afternoon the forecast is at most 30% wrong. In the Evening it is much wider, because nobody knows yet if it is calm or cold.
+Before a race everybody sees a forecast: *3 to 7 bricks*. The real number is a secret until the race is over. In the Morning and the Afternoon the forecast is at most about 30% wrong, but always at least one brick. In the Evening it is much wider, because nobody knows yet if it is calm or cold.
 
 The Guardian on duty opens a number of **places**. Only so many people can help.
 
 * Too few places: bricks are missing.
 * Too many places: help that nobody needs also has to be paid.
 
-The Guardian has one advantage: a weather station that says *more than the middle* or *less than the middle*. It is always right, but it does not say how much.
+The Guardian has one advantage: a weather station that says *more than the middle* or *less than the middle*, and both times: *or exactly the middle*. It is always right, but it does not say how much. (The number is exactly the middle in 33% of the races with 6 people, in 26% with 13, and in 16% with 30.)
 
 | The Guardian opens | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
 |---|---|---|---|
@@ -868,7 +868,7 @@ In the Morning nothing can break. From the Afternoon on **every missing brick he
 |---|---|---|---|---|
 | Missing bricks that the cable can take | 3 | 4 | 6 | 9 |
 
-**The big factory** is the last way out. During a race the Guardian can call it: 1 brick for every 12 homes and producers, for €200 each, three times per level (all Guardians together, and every Guardian at least once). The factory is not a player: its €200 is on the bill, but it is never "the best price of this race", and it does not make a dirty trick worth more.
+**The big factory** is the last way out. During a race the Guardian can call it: 1 brick for every 12 homes and producers, for €200 each, three times per level. More Guardians share these three calls, rounded up: two Guardians can each call it two times, and three Guardians once. The factory is not a player: its €200 is on the bill, but it is never "the best price of this race", and it does not make a dirty trick worth more.
 
 ## 6.5 Now or later?
 
@@ -974,7 +974,7 @@ If at least one trick was played, a hunt follows after the level. If nobody play
 
 After "nothing found" all fingers at that player are free again. So who does not believe the Guardian can point at the same player once more.
 
-**3. The class inspects.** At the end the class can inspect one player itself: the one with the most fingers, if at least a third of all homes and producers point there (and at least 2). Is it a draw? Then the one who was named in the most tips. Still a draw? Then the class does not agree, and nothing happens.
+**3. The class inspects.** At the end the class can inspect one player itself: the one with the most fingers, if at least a third of the people who can point do that (and at least 2). Who can point? Everybody who plays a home or a producer, and whose phone was on in this level. Robots do not point. Is it a draw? Then the one who was named in the most tips. Still a draw? Then the class does not agree, and nothing happens.
 
 * Is this player a cheat? Then the same punishment follows.
 * Is this player innocent? Then everybody who pointed there pays the €25 together.
@@ -1208,6 +1208,7 @@ cd gridlock-live && npm install && npm test
 | `engine.test.js` | Phases, pause, extra time, "go on by itself", replay, fewer than four players, a lesson with only some levels, players who come late, leave or change roles, phones that are off in one round or in the whole level, and every message with every kind of nonsense |
 | `game.test.js` | Complete games with a scripted class: how long they take, that sensible people hardly ever hear "no", that no role gets rich or poor by itself |
 | `control.test.js` | The screen of the game master: who may connect and how, what it shows, that the big screen shows no buttons any more, the four pages about real life, and that one press is one step on two devices |
+| `windows.test.js` | Two screens on one computer, with pretended displays and every kind of browser: which window opens where, what happens when somebody closes one of them, and which address is on which screen |
 | `reveal.test.js`, `ranking.test.js`, `countdown.test.js` | The numbers of the debrief counted again by hand, the podium, and the clocks on the screens |
 | `screens.test.js` | Phone, big screen and control screen, drawn during complete games: no errors, no empty texts, no button that does nothing |
 | `edges.test.js` | Fingers that tap twice or too late, taps on a line that needs five seconds for an answer, a key that is held down, a player who was removed, joining before the connection is there, messages of the host, a pause in the last second |

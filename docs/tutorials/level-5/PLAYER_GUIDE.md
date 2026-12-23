@@ -143,7 +143,7 @@ You are responsible for the cable to our region. You cannot give any help yourse
 
 1. **What happens**, and the forecast that everybody sees.
 2. **The forecast in three numbers**: at least, the middle, and at most.
-3. **Your weather station.** Only you can see this. It says if it will be *more* or *less* than the middle. It is always right, but it does not say how much.
+3. **Your weather station.** Only you can see this. It says for example: *more than 4, or exactly 4*. It is always right, but it does not say how much.
 4. **Your choice.** How many places do you open?
 5. **The cable.** How hot is it already?
 
@@ -196,7 +196,7 @@ Are there more Guardians? Then you take turns, one race each, and all of you get
 
 ## 🃏 The secret card in this level
 
-You choose your card during the briefing or in the Morning, in the bar at the bottom of your phone. The Morning itself is clean. After that you can use your card two times, in the Afternoon and in the Evening: open the bar, and press the button in it before the last race of that round is over.
+You choose your card during the briefing or in the Morning, in the bar at the bottom of your phone. The Morning itself is clean. After that you can use your card two times, in the Afternoon and in the Evening: open the bar, and press the button in it **before a race starts**. While a race runs, the button is not there. Your last chance is just before the last race of that part of the day.
 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|

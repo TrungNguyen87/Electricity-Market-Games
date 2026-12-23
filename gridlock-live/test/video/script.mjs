@@ -76,7 +76,7 @@ export const CHAPTERS = [
       }
     });
     await f.see('screen', 'bram');
-    await f.say('Bram decides how much **gas** stands ready. Too much costs him money. Too little, too.', async () => {
+    await f.say('Bram decides how much **gas** stands ready. Too much costs him money. Too little, and the whole town pays more.', async () => {
       await f.wait(1);
       await f.tap('bram', on('yard:autofit'));
     });

@@ -130,7 +130,7 @@
       const facts = [fact('⚡', `<b>${P.bricks(r.deals)}</b> sold. ${r.dinners} of ${d.homes} homes have dinner`), !r.deals ? fact('💶', 'Nothing was sold') : d.round ? fact('💶', `<b>€${r.price}</b> for everybody`) : fact('💶', `From <b>€${r.low}</b> to <b>€${r.high}</b>. ${eur(r.gap)} for the trader`),
         ...(full.length ? [fact('🔌', `The cable to ${esc(names(full.map((c) => c.to)))} is too full. That costs ${eur(r.over * d.eur.tooMany)}`, 'bad')] : [])];
       if (d.stage === 'wind') facts.unshift(fact('💨', r.wind ? `The wind brings <b>${P.bricks(r.wind)}</b> to every wind park` : '<b>No wind.</b> Who sold wind has to buy it'));
-      return { title: d.stage === 'wind' ? 'The wind of tomorrow' : 'The envelopes are open', facts };
+      return { title: d.stage === 'wind' ? 'The wind of tonight' : 'The envelopes are open', facts };
     },
     LIVE(pub) {
       const d = pub.day;

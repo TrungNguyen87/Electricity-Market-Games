@@ -144,7 +144,7 @@ test/video/     the instruction video: script.mjs is the story, make.mjs films i
 
 - A number? Only in `server/rules.js`. `test/content.test.js` checks that every amount in the texts still fits.
 - A text? Only in `public/js/content.js` (and `host/reveal.js` for real life). `test/jargon.test.js` stops real market names during the game.
-- A level has a name in the code (`market`, `auction`, `balance`, `trade`, `race`) and never a number. The number that people see is its place in `ORDER` in `server/rules.js`.
+- A level has a name in the code (`market`, `auction`, `balance`, `trade`, `race`) and never a number. The number that people see is its place in `LEVELS` in `server/engine.js`, and in `GL.ORDER` in `public/js/content.js` (a test watches that they are the same).
 - A screen? Add the situation to `test/visual/states.mjs`. Then `npm run shoot` checks it on every size.
 - A rule or a screen that is in the instruction video? `npm test` plays the story of the video without a browser, and tells you when it does not fit any more.
 - What every rule does, and why: **[docs/ALGORITHMS.md](../docs/ALGORITHMS.md)**.
