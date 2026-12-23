@@ -61,7 +61,7 @@
   // ───────────── the tabs ─────────────
   function goal(ctx) {
     const lv = levelOf(ctx);
-    const M = GL.LEVELS[lv][ctx.me.role];
+    const M = GL.mission(ctx.pub, ctx.me, lv);
     return `<p class="tut-goal"><span>Level ${GL.levelNo(lv)} · ${esc(GL.LEVELS[lv].name)}</span>${esc(M.goal)}</p>
       <ol class="cm-steps">${M.steps.map((t) => `<li><span>${esc(t)}</span></li>`).join('')}</ol>
       <p class="tut-goal is-rival"><span>Against you</span>${esc(GL.RIVALS[lv][ctx.me.role])}</p>`;

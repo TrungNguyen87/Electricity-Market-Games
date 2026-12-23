@@ -121,29 +121,17 @@ export function dealSurprises(producers, sizes, k, target, rng, least = 0) {
   return rng.shuffle(best.rows.map((r) => r.slice()));
 }
 
-/** Pro-rata allocation with largest-remainder rounding. items: [{key, units}] */
-export function allocate(items, qty) {
-  const out = {};
-  const total = sum(items.map((i) => i.units));
-  if (total <= 0 || qty <= 0) {
-    items.forEach((i) => (out[i.key] = 0));
-    return out;
+/**
+ * Who sells, when more is offered than needed? Everybody in turns, one brick at a time, until `qty` bricks are sold. items: [{key, units}], the first
+ * one begins. So who offers an equal share sells all of it, also when somebody else offers far too much (or sleeps, with the gas of yesterday still on).
+ */
+export function inTurns(items, qty) {
+  const out = Object.fromEntries(items.map((i) => [i.key, 0]));
+  for (let left = Math.min(qty, sum(items.map((i) => i.units))); left > 0; ) for (const i of items) {
+    if (left <= 0 || out[i.key] >= i.units) continue;
+    out[i.key]++;
+    left--;
   }
-  if (qty >= total) {
-    items.forEach((i) => (out[i.key] = i.units));
-    return out;
-  }
-  let used = 0;
-  const rem = [];
-  items.forEach((i, idx) => {
-    const exact = (i.units * qty) / total;
-    const base = Math.floor(exact);
-    out[i.key] = base;
-    used += base;
-    rem.push({ key: i.key, frac: exact - base, idx });
-  });
-  rem.sort((a, b) => b.frac - a.frac || a.idx - b.idx);
-  for (let k = 0; k < qty - used; k++) out[rem[k % rem.length].key] += 1;
   return out;
 }
 
@@ -165,7 +153,7 @@ export function clearSlot(demand, offers) {
     if (U > 0) first = Math.min(first, COST[tech]);
     if (U === 0 || remain <= 0) continue;
     const q = Math.min(remain, U);
-    const split = allocate(items.map((i) => ({ key: i.pid, units: i.units })), q);
+    const split = inTurns(items.map((i) => ({ key: i.pid, units: i.units })), q);
     for (const pid of Object.keys(split)) {
       acc[pid] = acc[pid] || {};
       acc[pid][tech] = split[pid];

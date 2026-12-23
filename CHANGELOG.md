@@ -16,6 +16,10 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - **Every level starts simple.** The first round has no hurry, no tricks and no bets. Every next round adds one or two new things, marked with **NEW**.
 - **A round goes on where the last one stopped**, and the players see it (*Before this*): your plan, a home without dinner that is hungry, a plant that stood still
   and is cold, the emergency power that is left, your battery, the heat of the cable.
+- **The Sunny Bargain: day 2 starts where day 1 stopped.** Not only the plans of the homes, but also the gas of the producers and the flag of the Guardian. So on a grey winter day
+  everything still stands in the wrong place, and everybody has something to move. All screens say it. Before, the gas and the flag were simply gone.
+- **Producers sell in turns**, one brick at a time. More bricks than the town needs? Then nobody sells a second brick before everybody sold a first one. So the button *My share* always
+  sells what it says, and who sleeps loses only its own points. Before, a producer with far too much gas took a part of the sales of the others.
 - **The Broken Promise: your battery remembers.** Who gave a brick wants one step more for the next one (€80 becomes €100), and who took a brick gives more easily. Your phone shows the
   old and the new price tag. The Night is really simple now: every power plant can repair one brick, and together that is never enough. So there is always a call for help, for every
   class size.
@@ -62,6 +66,8 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - Or lead the game **from your phone** or a tablet, with a number of four digits.
 - **Your card knows when day 1 went wrong.** In three or four of ten classes one brick too many makes the first sunny day more expensive than the old habit. Then the
   card asks: *"Everybody went where it was cheap. Who was one too many, and who paid for it?"*
+- **Three Guardians in Level 1?** There are two days, so the third one never gets the flag. That phone says it in time, and tells what a third Guardian can do.
+- Did everybody pay the same on Monday, by chance? Then your card asks another question than *"Who paid the most?"* And in the Evening of Rush Hour the card says when the game waits for you.
 - A button for full screen.
 - `/screen/ABCD` shows the big screen without buttons, for a second projector or an online class.
 - The four pages after a level come one by one, and the names of players with something to tell are on the control screen.

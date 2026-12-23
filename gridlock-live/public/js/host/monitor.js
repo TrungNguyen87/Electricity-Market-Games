@@ -127,7 +127,7 @@
       const r = d.rounds[d.round];
       if (d.stage === 'write') return { title: `${EVENINGS[d.round]}: everybody writes`, count: { n: d.ready.length, of: d.people, text: 'envelopes are closed' }, facts: [] };
       const full = d.cables.filter((c) => c.over);
-      const facts = [fact('⚡', `<b>${P.bricks(r.deals)}</b> sold. ${r.dinners} of ${d.homes} homes have dinner`), !r.deals ? fact('💶', 'Nothing was sold') : d.round ? fact('💶', `<b>€${r.price}</b> for everybody`) : fact('💶', `From <b>€${r.low}</b> to <b>€${r.high}</b>. ${eur(r.gap)} for the trader`),
+      const facts = [fact('⚡', `<b>${P.bricks(r.deals)}</b> sold. ${r.dinners} of ${d.homes} homes have dinner`), !r.deals ? fact('💶', 'Nothing was sold') : d.round ? fact('💶', `<b>€${r.price}</b> for everybody`) : fact('💶', `${r.low === r.high ? `<b>€${r.low}</b> for every brick` : `From <b>€${r.low}</b> to <b>€${r.high}</b>`}. ${eur(r.gap)} for the trader`),
         ...(full.length ? [fact('🔌', `The cable to ${esc(names(full.map((c) => c.to)))} is too full. That costs ${eur(r.over * d.eur.tooMany)}`, 'bad')] : [])];
       if (d.stage === 'wind') facts.unshift(fact('💨', r.wind ? `The wind brings <b>${P.bricks(r.wind)}</b> to every wind park` : '<b>No wind.</b> Who sold wind has to buy it'));
       return { title: d.stage === 'wind' ? 'The wind of tonight' : 'The envelopes are open', facts };
@@ -228,7 +228,7 @@
   /** What the card of the game master talks about: [html, lines]. */
   const WALL = {
     BRIEF: (pub) => ['', GL.before(pub) ? [li('↩️', `<b>Before this:</b> ${esc(GL.before(pub))}`)] : []],
-    PLAN: (pub) => [prices(pub), [li('💬', esc(why(pub))), ...news(pub)]],
+    PLAN: (pub) => [prices(pub), [...(GL.stays(pub) ? [li('↩️', GL.stays(pub))] : []), li('💬', esc(why(pub))), ...news(pub)]],
     CLEARING: (pub) => [prices(pub), [li('💬', esc(why(pub)))]],
     BID(pub) {
       const d = pub.day;

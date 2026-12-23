@@ -148,6 +148,7 @@
       ${P.bar(pub.phaseStarted, pub.deadline, pub.quiet ? 'Now it can only get cheaper' : 'Plan your day', pub.deadline && pub.deadline - 12000)}
       ${bars([{ ...t, title: 'An average home pays', bars: [{ now: t.now, label: 'your plans now' }] }])}
       <ul class="hb-facts">
+        ${GL.stays(pub) ? fact('↩️', GL.stays(pub)) : ''}
         ${fact('📈', `Busiest: <b>${SLOTS[top]}</b>, ${(m.demand[top] / n).toFixed(1)} bricks per home`)}
         ${fact('🚩', pub.flag === null ? 'The Guardian has not planted the flag yet' : `Flag on the <b>${SLOTS[pub.flag]}</b>: €${pub.fee} extra per brick`)}
         ${fact('🔥', need ? `<b>${P.bricks(need)} of gas</b> still missing. From abroad it costs €${PRICE.import}` : idle ? `<b>${P.bricks(idle)} of gas</b> ready for nobody` : 'Exactly enough gas')}

@@ -16,7 +16,7 @@ import { AuctionDay } from '../server/auction.js';
 import { SecretCards, limitFor } from '../server/cards.js';
 import { bestDay } from '../server/hems.js';
 import { makeRng } from '../server/random.js';
-import { AUCTION, RACE, TRADE } from '../server/rules.js';
+import { AUCTION, EMERGENCY_PRICE, RACE, TRADE } from '../server/rules.js';
 import { unitOf } from '../server/balance.js';
 
 const r = Math.round;
@@ -136,11 +136,16 @@ export const PLANT = {
   wait: () => 0,
   half: (d) => r(d.max / 2),
   coin: (d, rng) => range(d.max).filter(() => rng() < 0.5).length,
-  /** What will help cost when the others start half of what they can? More than my own generator: start it. */
-  think: (d) => {
-    const rest = Math.max(0, r(d.need - 0.5 * (d.producers.length - 1) * d.max));
-    const price = rest ? d.fairPrice(rest) ?? 150 : d.prices[0];
-    return price > unitOf(d.dir) ? d.max : 0;
+  /** What does every choice of mine bring when the others start half of what they can? With my own brick the help price can end one step lower. */
+  think: (d, rng, p) => {
+    const others = 0.5 * (d.producers.length - 1) * d.max;
+    const delta = d.pr.get(p.id).delta[d.slot];
+    const worth = range(d.max + 1).map((n) => {
+      const rest = r(d.need - others - n);
+      const price = rest > 0 ? d.fairPrice(rest) ?? EMERGENCY_PRICE : d.prices[0]; // too few homes: emergency power
+      return -d.dir * (delta - d.dir * n) * price - n * unitOf(d.dir);
+    });
+    return worth.indexOf(Math.max(...worth));
   },
   /** Repair exactly what I promised and do not have, or switch off what I have too many. Is my own problem the other way round than that of the country? Then nothing. */
   exact: (d, rng, p) => Math.max(0, d.dir * d.pr.get(p.id).delta[d.slot]),

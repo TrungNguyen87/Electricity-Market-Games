@@ -295,7 +295,8 @@
     const { S, pub, me } = ctx;
     if (S.coachOff === `${pub.phase}:${pub.level}:${pub.dayNo}`) return '';
     const tips = ((GL.COACH[pub.level] || {})[me.role] || {})[pub.phase];
-    const txt = Array.isArray(tips) ? tips[pub.dayNo || 0] : tips; // The Sunny Bargain has another tip for every day
+    const tip = Array.isArray(tips) ? tips[pub.dayNo || 0] : tips; // The Sunny Bargain has another tip for every day
+    const txt = typeof tip === 'function' ? tip(pub, me) : tip;
     if (!txt) return '';
     return `<aside class="coach cm-coach" role="note" data-key="coach" aria-label="Tip from Spark">
       ${svgUse('spark', 'cm-spark')}
@@ -367,7 +368,7 @@
     const { pub, me } = ctx;
     const k = me.role;
     const L = GL.LEVELS[pub.level];
-    const M = L[k];
+    const M = GL.mission(pub, me);
     const before = GL.before(pub);
     const mission = `<div class="cm-mission-top">${meepleOf(k, 'l')}<div><div class="cm-mission-you">You are the</div><b class="cm-mission-name">${esc(roleOf(k).name)}</b></div>${toyArt(k, 'is-sm')}</div>
       <p class="cm-goal"><span>Goal</span>${esc(M.goal)}</p>

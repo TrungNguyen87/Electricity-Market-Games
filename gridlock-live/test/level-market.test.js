@@ -1,5 +1,6 @@
 // "The Sunny Bargain": two days of planning, with an auction for every part of the day.
 import { check, assert, S4, total, range, Table } from './kit.js';
+import { Phone, BigScreen, ControlScreen } from './screens.js';
 import { householdPlan } from '../server/market.js';
 import { COST, GAS_FUEL, STANDBY, FLAG_FEE, NAIVE, SMART, QUIET_MS, SLOT_NAMES } from '../server/rules.js';
 import { makeRng } from '../server/random.js';
@@ -142,6 +143,18 @@ await check('when every producer takes the equal share there is exactly enough g
     assert.ok(mk.stacks.every((x) => x.import === 0 && x.gas.acc === x.gas.off), 'no import and nothing idle');
   }
 });
+await check('a producer who sleeps with much gas on takes nothing away from the others: "My share" is always sold', () => {
+  for (const [homes, producers] of [[4, 2], [8, 4], [18, 9]]) {
+    const t = plan(3, { homes, producers });
+    const [sleeps, ...rest] = t.plants;
+    S4.forEach((slot) => t.say(sleeps, { t: 'gas', slot, n: 99 }));
+    rest.forEach((p) => t.say(p, { t: 'autofit' }));
+    t.next();
+    const [d] = t.g.L.days;
+    rest.forEach((p) => assert.equal(d.prod.get(p.id).idle, 0));
+    assert.ok(d.prod.get(sleeps.id).idle > 0);
+  }
+});
 await check('without gas the town has to import, and everybody pays the import price', () => {
   const t = plan();
   const mk = t.pub().market;
@@ -211,7 +224,22 @@ await check('several Guardians work one day each', () => {
   assert.equal(t.say(t.guards[0], { t: 'flag', slot: 1 }), null);
   t.next().next();
   assert.match(t.say(t.guards[0], { t: 'flag', slot: 1 }), /on duty/);
-  assert.equal(t.say(t.guards[1], { t: 'flag', slot: 1 }), null);
+  assert.equal(t.say(t.guards[1], { t: 'flag', slot: 2 }), null);
+  assert.equal(t.pub().flag, 2, 'the second Guardian moves the flag of the first one');
+});
+await check('a third Guardian never has the flag here, and reads that before the level starts', () => {
+  const t = new Table({ homes: 14, producers: 7, guardians: 3 }).start('market');
+  const third = (p) => /So you have no flag in this level/.test(new Phone().show(t.pub(), t.me(p)));
+  assert.deepEqual(t.guards.map(third), [false, false, true]);
+  const duty = [];
+  for (let day = 0; day < 2; day++) {
+    t.to('PLAN');
+    duty.push(t.g.onDuty().id);
+    t.next();
+  }
+  assert.deepEqual(duty, t.guards.slice(0, 2).map((p) => p.id));
+  t.to('BRIEF', 'auction');
+  assert.deepEqual(t.guards.map(third), [false, false, false], 'from the next level on there is work for everybody');
 });
 await check('in the last 12 seconds nobody can make power more expensive, but cheaper is always allowed', () => {
   const t = plan(4, { homes: 6, producers: 0 });
@@ -235,6 +263,53 @@ await check('a robot Guardian keeps its flag on the busiest part of the day', ()
   t.wait(60000);
   const { demand } = t.pub().market;
   assert.ok(demand[t.pub().flag] >= 0.9 * Math.max(...demand), `${demand}, flag on ${t.pub().flag}`);
+});
+
+console.log('The Sunny Bargain: what day 1 leaves behind');
+await check('day 2 starts where day 1 stopped: the plan of a home, the gas of a producer and the flag of the Guardian', () => {
+  for (const guardians of [1, 2]) for (const flag of [3, null]) {
+    const t = plan(5, { homes: 6, producers: 3, guardians });
+    const mine = sched(2, 0, 1, [0, 0, 0, -1]);
+    t.say(t.homes[0], mine);
+    t.say(t.plants[0], { t: 'gas', slot: 3, n: 2 });
+    t.say(t.plants[0], { t: 'gas', slot: 0, n: 1 });
+    if (flag !== null) t.say(t.guards[0], { t: 'flag', slot: flag });
+    t.next().next();
+    const { L } = t.g;
+    assert.deepEqual([t.g.phase, L.dayNo, L.flag], ['PLAN', 1, flag]);
+    assert.deepEqual(t.me(t.homes[0]).sched, { ev: [2, 0], laundry: 1, bat: [0, 0, 0, -1] });
+    assert.deepEqual(t.me(t.plants[0]).gas, [1, 0, 0, 2]);
+    assert.deepEqual(t.me(t.plants[1]).gas, [0, 0, 0, 0], 'who made nothing still makes nothing');
+    assert.ok(L.prod.every((p) => p.gas.every((n, s) => n <= p.fleet.gas[s])), 'and never more than the plant can make');
+    // yesterday's gas is not free: who does not look at it again pays for it
+    const { idle } = t.next().g.L.days[1].prod.get(t.plants[0].id);
+    assert.equal(idle, 3 - total(L.days[1].market.acc[t.plants[0].id].gas));
+    // and a new game of the level starts empty again
+    t.g.restartLevel();
+    t.to('PLAN');
+    assert.deepEqual([t.g.L.dayNo, t.g.L.flag, t.me(t.plants[0]).gas], [0, null, [0, 0, 0, 0]]);
+  }
+});
+await check('... and every screen says it: the phones, the big screen, the control screen and the card of the game master', async () => {
+  const b = await BigScreen.open();
+  for (const [gas, flag, words] of [[2, 3, ['Your 2 bricks of gas from yesterday still stand ready', 'The flag starts where it stood yesterday: in the Evening']],
+    [1, 0, ['Your 1 brick of gas from yesterday still stands ready', 'in the Night']], [0, null, ['so the town needs other bricks', 'Nobody planted a flag yesterday']]]) {
+    const t = plan(5, { homes: 6, producers: 3 });
+    const show = (p) => new Phone().show(t.pub(), t.me(p));
+    const both = () => [b.show(t.pub()).stage, new ControlScreen().show(t.pub(), t.desk()).stage];
+    const starts = /Day 2 starts where day 1 stopped: the plans, the gas and the flag/;
+    both().forEach((html) => assert.doesNotMatch(html, starts));
+    if (gas) t.say(t.plants[0], { t: 'gas', slot: 3, n: gas });
+    if (flag !== null) t.say(t.guards[0], { t: 'flag', slot: flag });
+    t.next().next();
+    both().forEach((html) => assert.match(html, starts));
+    assert.match(new ControlScreen().show(t.pub(), t.desk()).stage, /Everything still stands as yesterday/);
+    assert.match(show(t.homes[0]), /Yesterday’s plan is still in place/);
+    assert.ok(show(t.plants[0]).includes(words[0]), words[0]);
+    assert.ok(show(t.guards[0]).includes(words[1]), words[1]);
+    if (flag !== null) t.say(t.guards[0], { t: 'flag', slot: 1 });
+    if (flag !== null) assert.ok(show(t.guards[0]).includes(words[1]), 'still true when the flag has moved');
+  }
 });
 
 console.log('The Sunny Bargain: points');

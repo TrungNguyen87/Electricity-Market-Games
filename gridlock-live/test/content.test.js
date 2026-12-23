@@ -35,6 +35,9 @@ await check('The Broken Promise', () => {
   says(GL.SCRIPT.balance.LIVE.many.say.join(' '), `€${BALANCE.off} per brick`);
   for (const words of ['short', 'long']) says(GL.SCRIPT.balance.LIVE.later[words], `brings €${BALANCE.bet}`);
 });
+await check('Rush Hour: the card says when the game waits', () => {
+  says(GL.SCRIPT.race.RACE.forecast[2][0].tip, 'the second one follows by itself', 'Then the game waits for you'); // like `forecast` and `next` in server/race.js
+});
 await check('The Fix-It Shop', () => {
   says(L('trade', 'HOUSEHOLD'), `worth €${BATTERY_VALUE} per brick`);
   says(L('trade', 'PRODUCER'), `in time for €${GAS_FUEL}`, `€${TRADE.fee} per brick`, `a brick for €${TRADE.shop}`);

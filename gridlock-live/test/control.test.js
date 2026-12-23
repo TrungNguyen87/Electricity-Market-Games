@@ -622,6 +622,23 @@ await check('the class did not play The Broken Promise: then the briefing of The
   assert.match(brief('auction'), /Yesterday the producers sold their power\. That is a promise/);
   assert.doesNotMatch(brief('auction'), /[Ss]ame problem/);
 });
+await check('Monday, and by chance everybody paid the same: no "from €90 to €90", and the card asks another question', () => {
+  for (const same of [true, false]) {
+    const t = new Table({ homes: 6, producers: 3 }).start('auction').to('BID');
+    const write = (p, more) => assert.equal(t.say(p, { t: 'act', kind: 'write', ...more }), null);
+    const worth = t.homes.map((p) => t.me(p).day.worth); // nobody can write more than that
+    t.homes.forEach((p, i) => write(p, { price: same ? Math.min(...worth) : worth[i] }));
+    t.plants.forEach((p) => write(p, { price: 40 }));
+    t.guards.forEach((p) => write(p, { room: 1 }));
+    t.next();
+    const [r] = t.pub().day.rounds;
+    assert.deepEqual([r.deals > 1, r.low === r.high], [true, same]);
+    const { stage } = new ControlScreen().show(t.pub(), t.desk());
+    assert.equal(/<b>€\d+<\/b> for every brick/.test(stage), same);
+    assert.equal(/From <b>€\d+<\/b> to <b>€\d+<\/b>/.test(stage), !same);
+    assert.match(stage, same ? /Who wrote too little\? And who would have paid more\?/ : /Who paid the most, and who the least/);
+  }
+});
 await check('the button to the podium: grey until a level is ready, on both screens, and it asks first', () => {
   const t = new Table().start();
   const c = new ControlScreen();

@@ -1,6 +1,6 @@
 // The daily auction and the home of The Sunny Bargain (server/market.js): pure functions, no game around them.
 import { check, assert, S4, total, range } from './kit.js';
-import { householdPlan, normBat, fitBattery, fleetFor, allocate, clearSlot, priceFor, dealSurprises } from '../server/market.js';
+import { householdPlan, normBat, fitBattery, fleetFor, inTurns, clearSlot, priceFor, dealSurprises } from '../server/market.js';
 import { COST, NAIVE, SMART, CROWD, SOC_CAP, FUSE_MAX, scaleOf } from '../server/rules.js';
 import { makeRng } from '../server/random.js';
 
@@ -96,18 +96,21 @@ await check('random auctions: everything that is used was sold by somebody, nobo
     }
   }
 });
-await check('sharing bricks: exact total, never more than offered, and fair to within one brick', () => {
+await check('more offered than needed: everybody sells in turns, so an equal share is always sold, also when others offer far too much', () => {
+  assert.deepEqual(inTurns([{ key: 'sleeps', units: 6 }, { key: 'a', units: 1 }, { key: 'b', units: 1 }], 4), { sleeps: 2, a: 1, b: 1 });
   const rng = makeRng(5);
   for (let i = 0; i < 500; i++) {
     const items = range(rng.int(1, 8)).map((k) => ({ key: `k${k}`, units: rng.int(0, 12) }));
     const all = total(items.map((x) => x.units));
     const qty = rng.int(0, all + 3);
-    const out = allocate(items, qty);
+    const out = inTurns(items, qty);
     assert.equal(total(Object.values(out)), Math.min(qty, all));
-    for (const x of items) {
+    items.forEach((x, k) => {
       assert.ok(out[x.key] <= x.units);
-      if (qty < all) assert.ok(Math.abs(out[x.key] - (x.units * qty) / all) < 1);
-    }
+      const share = Math.floor(qty / items.length) + (k < qty % items.length ? 1 : 0);
+      assert.ok(out[x.key] >= Math.min(x.units, share), 'nobody is left with a part of an equal share');
+      if (out[x.key] < x.units) assert.ok(Object.values(out).every((n) => n <= out[x.key] + 1), 'who has bricks left sold as many as everybody else, or one less');
+    });
   }
 });
 

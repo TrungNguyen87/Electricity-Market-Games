@@ -81,7 +81,9 @@
     }
     const step = s.title || !d ? s : s[d.stage];
     if (pub.phase === 'RACE' && Array.isArray(step)) return step[d.round][d.call.i]; // Rush Hour: another text before every race
-    return Array.isArray(step) ? step[d.round] : step;
+    if (!Array.isArray(step)) return step;
+    const r = d.stage === 'open' && d.round === 0 && d.rounds[0]; // Monday: did everybody pay the same by chance? Then "who paid the most?" is a strange question
+    return r && r.low === r.high ? { ...step[0], ask: step[0].same } : step[d.round];
   }
 
   /** One line about the secret cards: choose now, or: the hunt comes. */

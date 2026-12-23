@@ -13,7 +13,7 @@
 // One brick = one unit of energy in one part of the day. A day has four parts. All money is whole euros.
 
 import { SLOT_NAMES, SLOT_ICONS, TECHS, COST, GAS_FUEL, STANDBY, SOC_CAP, FUSE_MAX, NAIVE, SMART, WEATHER, HEMS, FLAG_FEE, QUIET_MS, OFF_MS, NORMAL_PRICE, GRADES, BANK, CARDS, MIN_PLAYERS, scaleOf, minHomes, minProducers } from './rules.js';
-import { clamp, int, sum, zeros, SLOTS4, normBat, householdPlan, fitBattery, fleetFor, allocate, clearSlot, priceFor } from './market.js';
+import { clamp, int, sum, zeros, SLOTS4, normBat, householdPlan, fitBattery, fleetFor, clearSlot, priceFor } from './market.js';
 import { STRATEGIES, bestDay, requiredGain, describeMove } from './hems.js';
 import { randomHex, randomSeed, makeRng } from './random.js';
 import { AuctionDay } from './auction.js';
@@ -24,7 +24,7 @@ import { CARD_IDS, SecretCards, paidBy, worthOf } from './cards.js';
 import { results, netOf, habitOf, repairCost, starsOf } from './results.js';
 
 export * from './rules.js';
-export { householdPlan, fleetFor, allocate, clearSlot, priceFor, bestDay, requiredGain };
+export { householdPlan, fleetFor, clearSlot, priceFor, bestDay, requiredGain };
 
 /**
  * The levels, in the order in which they are played: name, phases, and `dice` = its own number for the dice, so another order of the levels never
@@ -312,14 +312,14 @@ export class Game {
   }
 
   // ───────────────────────── The Sunny Bargain: the market ─────────────────────────
-  /** A new day with its own weather: new sun and wind, a full battery, and the plan of yesterday is still in place. */
+  /** A new day with its own weather: new sun and wind, and a full battery. All the rest starts as yesterday stopped: the plan of a home, the gas of a producer and the flag of the Guardian. */
   newDay(n) {
     const L = this.L;
-    Object.assign(L, { dayNo: n, weather: n, market: null, flag: null, quiet: false, hurry: null, watch: { right: 0, total: 0 } });
+    Object.assign(L, { dayNo: n, weather: n, market: null, flag: n ? L.flag : null, quiet: false, hurry: null, watch: { right: 0, total: 0 } });
     L.fleet = fleetFor(L.hh.length, n);
     const owners = { solar: L.prod.filter((_, i) => i % 2 === 0), wind: L.prod.filter((_, i) => i % 2 === 1), gas: L.prod };
     if (!owners.wind.length) owners.wind = [L.prod[0]];
-    for (const p of L.prod) Object.assign(p, { fleet: { solar: zeros(), wind: zeros(), gas: zeros() }, gas: zeros() });
+    for (const p of L.prod) p.fleet = { solar: zeros(), wind: zeros(), gas: zeros() };
     for (const tech of TECHS) {
       const os = owners[tech];
       for (const s of SLOTS4) os.forEach((o, i) => (o.fleet[tech][s] = Math.floor(L.fleet[tech][s] / os.length) + (i < L.fleet[tech][s] % os.length ? 1 : 0)));
