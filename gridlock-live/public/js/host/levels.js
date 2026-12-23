@@ -128,7 +128,7 @@
       main: [writing, opened, windy][at](pub, d),
       foot: `<ol class="hl-rounds">${EVENINGS.map((name, i) => {
         const r = d.rounds[i];
-        return `<li class="${i === d.round ? 'is-now' : ''}"><b>${name}</b><span>${r ? `${r.dinners} of ${d.homes} dinners` : i === d.round ? 'now' : 'later'}</span>${r ? `<em>${!r.deals ? 'no price' : i ? `€${r.price}` : r.low === r.high ? `€${r.low}` : `€${r.low}–€${r.high}`}</em>` : ''}</li>`;
+        return `<li class="${i === d.round ? 'is-now' : ''}"><b>${name}</b><span>${r ? `${r.dinners} of ${d.homes} dinners` : i === d.round ? 'now' : 'later'}</span>${r ? `<em>${!r.deals ? 'no price' : i ? `€${r.price}` : r.low === r.high ? `€${r.low}` : `€${r.low}–${r.high}`}</em>` : ''}</li>`;
       }).join('')}</ol>`,
     });
   }

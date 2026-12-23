@@ -8,8 +8,9 @@
 // "Points" are the points of one player with this strategy, next to a class with the habits of people.js.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Table, ORDER, S4, range, total, seatsOf } from './kit.js';
+import { Table, LEVELS, ORDER, S4, range, total, seatsOf } from './kit.js';
 import { People } from './people.js';
+import { BigScreen } from './screens.js';
 import { Game } from '../server/engine.js';
 import { AuctionDay } from '../server/auction.js';
 import { SecretCards, limitFor } from '../server/cards.js';
@@ -21,7 +22,7 @@ import { unitOf } from '../server/balance.js';
 const r = Math.round;
 const mean = (list) => (list.length ? total(list) / list.length : NaN);
 const spread = (list) => Math.sqrt(mean(list.map((x) => (x - mean(list)) ** 2)));
-const eur = (x) => `${r(x) < 0 ? '−' : ''}€${Math.abs(r(x)).toLocaleString('en-US')}`;
+const eur = (x) => (Number.isNaN(x) ? '–' : `${r(x) < 0 ? '−' : ''}€${Math.abs(r(x)).toLocaleString('en-US')}`);
 const name = (size) => size.join(' + ');
 const table = (head, rows) => console.log([head, head.map(() => '---'), ...rows].map((x) => `| ${x.join(' | ')} |`).join('\n'));
 const LIMIT = 20000; // steps of the clock: no simulation may run for ever
@@ -451,6 +452,77 @@ function whole({ sizes, games, mixed }) {
   console.log(`\n${notes.join('\n')}`);
 }
 
+// ───────────── what a host can expect ─────────────
+/** Complete games with all kinds of people, also lazy and greedy ones. The numbers are those of the first page of the debrief. */
+async function expect({ sizes, games }) {
+  const { numbers } = (await BigScreen.open()).GL.host.reveal;
+  const DAYS = ['Monday', 'Tuesday', 'Wednesday'];
+  const SLOT = ['Night', 'Morning', 'Afternoon', 'Evening'];
+  const SUNS = ['🌙', '🌅', '☀️', '🌆'];
+  const all = sizes.map((size) => {
+    const [seen, dark] = [Object.fromEntries(ORDER.map((l) => [l, []])), Object.fromEntries(ORDER.map((l) => [l, []]))];
+    for (const k of range(games)) {
+      const g = new Game('TEST', 'host-token', 9000 + k * 17 + total(size));
+      Object.assign(g.settings, { robots: true, auto: true });
+      range(total(size)).forEach((i) => g.addPlayer(`P${i}`));
+      const people = new People(g, { seed: k + 1 });
+      let [now, last] = [Date.now(), ''];
+      g.start();
+      for (let i = 0; g.phase !== 'FINAL'; i++) {
+        if (i > 4 * LIMIT) throw new Error('the game never ends');
+        if (g.phase === 'RESULTS' && last !== g.level) {
+          last = g.level;
+          const pub = g.publicView();
+          const bills = last === 'trade' ? g.L.prod.map((p) => g.L.results[p.id].rows) : [];
+          seen[last].push({ ...numbers(pub), alone: mean(bills.map((x) => -x.find((y) => y.icon === '🧍').eur)), repair: mean(bills.map((x) => -total(x.filter((y) => SUNS.includes(y.icon)).map((y) => y.eur)))), day: pub.day, people: pub.actors.length, producers: pub.actors.filter((a) => a.role === 'PRODUCER').length });
+          dark[last].push(g.L.cards.rounds.filter((x) => x.dark === 'tricks').length);
+        }
+        if (g.phase === 'BRIEF' || g.phase === 'RESULTS') g.advance(now);
+        now += 300;
+        people.step(now);
+        g.tick(now);
+      }
+    }
+    return { size, seen, dark };
+  });
+  const rows = (id, lines) => {
+    console.log(`\n**${LEVELS[id].name}**\n`);
+    table(['', ...all.map((x) => `${total(x.size)} students`)], lines.map(([title, f]) => [title, ...all.map((x) => f(x.seen[id], x))]));
+  };
+  const of = (list, f) => mean(list.map(f).filter((x) => Number.isFinite(x)));
+  const share = (list, f) => `${r(100 * mean(list.map((x) => (f(x) ? 1 : 0))))}%`;
+  const tricks = (id) => ['Lights out because of too many tricks, times per level', (l, x) => mean(x.dark[id]).toFixed(1)];
+  rows('market', [
+    ['An average home would pay with the old habit', (l) => l[0].bills.map((_, d) => eur(of(l, (x) => x.bills[d].old))).join(' and ')],
+    ['Day 1, planned by hand', (l) => eur(of(l, (x) => x.bills[0].now))],
+    ['Day 2, homes with a HEMS', (l) => eur(of(l, (x) => x.auto.n && x.auto.bill))],
+    ['Day 2, homes without', (l) => eur(of(l, (x) => (x.hand.n ? x.hand.bill : NaN)))],
+    ['Gas and import, both days (with the old habit)', (l) => `${r(of(l, (x) => x.gas))} (${r(of(l, (x) => x.gasHabit))}) bricks`], tricks('market')]);
+  rows('auction', [
+    ...DAYS.map((d, i) => [`${d}: homes with dinner`, (l) => `${r(100 * of(l, (x) => x.rounds[i].dinners / x.homes))}%`]),
+    ['Monday: lowest and highest price that a home paid', (l) => `${eur(of(l, (x) => x.rounds[0].low))} and ${eur(of(l, (x) => x.rounds[0].high))}`],
+    ...[1, 2].map((i) => [`${DAYS[i]}: the price for everybody`, (l) => eur(of(l, (x) => (x.rounds[i].deals ? x.rounds[i].price : NaN)))]),
+    ['Monday: money for the trader', (l) => eur(of(l, (x) => x.gap))],
+    ['Wind that was sold, and the part that never came', (l) => `${of(l, (x) => x.wind.sold).toFixed(1)} and ${of(l, (x) => x.wind.late).toFixed(1)} bricks`], tricks('auction')]);
+  rows('balance', [
+    ...SLOT.map((s, i) => [`${s}: solved by the producers themselves`, (l) => `${r(100 * of(l, (x) => (x.rows[i].dir ? Math.min(1, x.rows[i].started / x.rows[i].need) : NaN)))}%`]),
+    ...SLOT.map((s, i) => [`${s}: the price of help (and how often nobody had to help)`, (l) => `${eur(of(l, (x) => (x.rows[i].left ? x.rows[i].pay : NaN)))} (${share(l, (x) => x.rows[i].dir && !x.rows[i].left)})`]),
+    ['Emergency power', (l) => `${of(l, (x) => x.emergency).toFixed(1)} bricks`], tricks('balance')]);
+  rows('trade', [
+    ['In how many deals is one player?', (l) => (of(l, (x) => (2 * x.deals) / x.people)).toFixed(1)],
+    ['Average price between players', (l) => eur(of(l, (x) => x.price))],
+    ['A producer pays for all repairs (and alone)', (l) => `${eur(of(l, (x) => x.repair))} (${eur(of(l, (x) => x.alone))})`],
+    ['A missing brick, repaired in advance', (l) => eur(of(l, (x) => x.early.eur / x.early.bricks))],
+    ['The same in The Broken Promise, at the last minute', (l) => eur(of(l, (x) => x.late.eur / x.late.bricks))],
+    ['Bricks that were too late', (l) => of(l, (x) => x.missed).toFixed(1)],
+    ['Emergency bricks of the Guardian: bought, and missing at a bad moment', (l) => `${of(l, (x) => x.booked).toFixed(1)} and ${of(l, (x) => x.needed).toFixed(1)}`], tricks('trade')]);
+  rows('race', [
+    ...range(7).map((i) => [`Race ${i + 1}: needed, came, and the best price`, (l) => `${r(of(l, (x) => (x.races[i] ? x.races[i].need : NaN)))}, ${r(of(l, (x) => (x.races[i] ? x.races[i].got : NaN)))}, ${eur(of(l, (x) => (x.races[i] && x.races[i].got ? x.races[i].price : NaN)))}`]),
+    ['The cable got too hot, times per level', (l) => of(l, (x) => x.dark).toFixed(1)],
+    ['Bricks from the factory', (l) => of(l, (x) => x.factory).toFixed(1)],
+    ['Everybody pays for all help', (l) => eur(of(l, (x) => x.fee))], tricks('race')]);
+}
+
 // ───────────── the list of tables ─────────────
 const both = [[18, 9, 3], [8, 4, 1]];
 const TABLES = {
@@ -463,6 +535,7 @@ const TABLES = {
   race: { does: race, about: 'Rush Hour: at which price do you help, and how many places does the Guardian open?', sizes: [[3, 2, 1], [8, 4, 1], [18, 9, 3]], games: 40 },
   cards: { does: cards, about: 'The secret cards: what every card brings', sizes: [[13, 7]], games: 300 },
   learn: { does: learn, about: 'The secret cards, with players who learn', sizes: [[5, 3], [13, 7], [20, 10]], games: 1500 },
+  expect: { does: expect, about: 'What a host can expect: the tables of the host guides', sizes: [[6], [13], [30]], games: 60 },
   whole: { does: whole, about: 'Complete games: who wins? With --mixed also people who are greedy or lazy', sizes: [[6], [20]], games: 20 },
 };
 
@@ -474,8 +547,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`npm run measure -- TABLE [--class 8,20 or 8+4+1] [--games N]\n\n${Object.entries(TABLES).map(([k, x]) => `  ${k.padEnd(9)}${x.about}`).join('\n')}`);
     process.exit(args.length ? 1 : 0);
   }
-  const sizes = option('--class') ? option('--class').split(',').map((x) => (x.includes('+') ? x.split('+').map(Number) : ['cards', 'learn', 'whole'].includes(args[0]) ? [Number(x), 0] : seatsOf(Number(x)))) : what.sizes;
+  const sizes = option('--class') ? option('--class').split(',').map((x) => (x.includes('+') ? x.split('+').map(Number) : ['cards', 'learn', 'whole', 'expect'].includes(args[0]) ? [Number(x), 0] : seatsOf(Number(x)))) : what.sizes;
   const games = Number(option('--games')) || what.games;
   console.log(`${what.about}\n${games} ${games === 1 ? 'game' : 'games'} per number\n`);
-  what.does({ sizes, games, mixed: args.includes('--mixed') });
+  await what.does({ sizes, games, mixed: args.includes('--mixed') });
 }

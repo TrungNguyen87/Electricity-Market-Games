@@ -1,6 +1,6 @@
 # The secret cards · Play fair, play dirty, or bet on the dark
 
-[All guides](./README.md) · Level 1: [player](./level-1/PLAYER_GUIDE.md) / [host](./level-1/HOST_GUIDE.md) · Level 2: [player](./level-2/PLAYER_GUIDE.md) / [host](./level-2/HOST_GUIDE.md) · Level 3: [player](./level-3/PLAYER_GUIDE.md) / [host](./level-3/HOST_GUIDE.md) · Level 4: [player](./level-4/PLAYER_GUIDE.md) / [host](./level-4/HOST_GUIDE.md)
+[All guides](./README.md) · Level 1: [player](./level-1/PLAYER_GUIDE.md) / [host](./level-1/HOST_GUIDE.md) · Level 2: [player](./level-2/PLAYER_GUIDE.md) / [host](./level-2/HOST_GUIDE.md) · Level 3: [player](./level-3/PLAYER_GUIDE.md) / [host](./level-3/HOST_GUIDE.md) · Level 4: [player](./level-4/PLAYER_GUIDE.md) / [host](./level-4/HOST_GUIDE.md) · Level 5: [player](./level-5/PLAYER_GUIDE.md) / [host](./level-5/HOST_GUIDE.md)
 
 > **The idea.** Good work earns money. Cheating can earn *more* money. But too many cheats together make the lights go out, and then everybody pays,
 > also who played fair. And after every level there is a hunt.
@@ -32,7 +32,7 @@ In every level you choose **one** of these cards. Nobody can see your card. The 
 **When do you choose?**
 
 * Level 1: after day 1, until the market of day 2 closes.
-* Levels 2, 3 and 4: during the briefing and the first round.
+* All other levels: during the briefing and the first round.
 
 You did not choose? Then you play fair. You can take another card in every level.
 
@@ -70,9 +70,10 @@ The first round is always clean. In Level 1 you can use your card on day 2.
 | | 🏠 Home | ⚡ Producer | Rounds for tricks | One trick brings |
 |---|---|---|---|---|
 | **Level 1** | 🪛 **Turn back the meter.** Your meter "forgets" 2 bricks | 🔧 **The "broken" plant.** You say it is broken, and secretly sell 2 bricks abroad | 1 (day 2) | 2 × the highest price of the day, about €180 |
-| **Level 2** | 👻 **Ghost help.** You get paid for 2 bricks of help that you never give | 👻 **Ghost bricks.** You report 2 bricks more than you made | 3 | 2 × the help price, about €130. Most of all in the Evening |
-| **Level 3** | 💨 **Sell air.** You sell 2 bricks that do not exist | 💨 **Sell air** | 3 | 2 × the price of the deals, about €105 |
-| **Level 4** | 🚧 **Fake traffic jam.** You plan extra power for the full cable, and get paid to take it away | 🚧 **Fake traffic jam** | 2 | the price of an average pair, about €120 |
+| **Level 2** | 🕶️ **A look in the envelopes.** Somebody at the auction tells you what the others wrote | 🤝 **The secret deal.** You agree with another producer that a plant stays at home, so the price goes up | 2 (Tuesday, Wednesday) | 2 × the price of the last evening, mostly €200 |
+| **Level 3** | 👻 **Ghost help.** You get paid for 2 bricks of help that you never give | 👻 **Ghost bricks.** You report 2 bricks more than you made | 3 | 2 × the help price, about €130. Most of all in the Evening |
+| **Level 4** | 💨 **Sell air.** You sell 2 bricks that do not exist | 💨 **Sell air** | 3 | 2 × the price of the deals, about €105 |
+| **Level 5** | 🚧 **Fake traffic jam.** You plan extra power for the full cable, and get paid to take it away | 🚧 **Fake traffic jam** | 2 (Afternoon, Evening) | 2 × the best price of the round: about €60 in the Afternoon, up to €200 in the Evening |
 
 A trick never brings less than €60 or more than €200. The 🛡️ **Guardian** has another card: 🤫 **Hush money**. See [the hunt](#guardian).
 
@@ -101,7 +102,7 @@ The grid can take **one trick for every five homes and producers**, and always a
 * who rented a generator earns €100;
 * the Guardians can inspect twice as many players in the hunt.
 
-The lights can also go out for another reason: in Level 2 when there is not enough help, and in Level 4 when the cable is too full. Your phone always tells you why.
+The lights can also go out for another reason: in Level 3 when there is not enough help, and in Level 5 when the cable gets too hot. Then no trick pays either. Your phone always tells you why.
 
 </td>
 </tr>
@@ -193,13 +194,13 @@ At the podium everybody will see who kept quiet about whom.
 
 ## Which card is the best?
 
-**None of them.** It depends on what the others do. This table is for a class with 20 homes and producers, where the grid can take 4 tricks. The cheats play a trick in every round of Level 2, 3 or 4.
+**None of them.** It depends on what the others do. This table is for a class with 20 homes and producers, where the grid can take 4 tricks. The cheats play a trick in every round of Level 2, 3, 4 or 5.
 
 | How many players cheat? | A cheat ends the level with | A fair player |
 |---|---|---|
-| **1** | **−€200.** Your name is in every tip, so the class finds you | +€30 |
-| **3 or 4** | **+€70 to +€200.** Now it is hard to find you | about €0 |
-| **5 or more** | **−€240 to −€360.** The lights go out in every round | −€140 to −€260 |
+| **1** | **−€200 or worse.** Your name is in every tip, so the class finds you | up to +€25 |
+| **3 or 4** | **+€45 to +€185.** Now it is hard to find you | €0 to −€30 |
+| **5 or more** | **−€235 to −€360.** The lights go out in every round | −€135 to −€260 |
 
 So cheating pays best when *some* players cheat, but not too many. And nobody knows how many there are…
 
@@ -230,7 +231,7 @@ So cheating pays best when *some* players cheat, but not too many. And nobody kn
 
 ## What you say and do
 
-**Level 1, on the bill of day 1.** Now the phones ask for a card. This is the only time that you have to explain it.
+**Level 1, on the bill of day 1.** Now the phones ask for a card. This is the only time that you have to explain it. (Do you start with another level today? Then it is in the briefing.)
 
 > *"From now on every one of you has a secret card. You can play fair. You can play dirty and earn more. Or you can bet that the lights go out. Nobody can see your card, not even me. But be careful: this grid can only take a few tricks. One too many, and we are all in the dark."*
 
@@ -247,8 +248,8 @@ Three reasons are possible, and they need different talks:
 | The screen says | What went wrong | You ask |
 |---|---|---|
 | **Too many dirty tricks** | More cheats than the grid can take | *"Who thought that the others would stop?"* |
-| **Not enough power** (Level 2) | Too few homes helped, and the emergency power was used up | *"What could we have done one minute earlier?"* |
-| **The cable switched off** (Level 4) | The Guardian bought too few pairs | *"Was it too expensive, or too risky?"* |
+| **Not enough power** (Level 3) | Too few homes helped, and the emergency power was used up | *"What could we have done one minute earlier?"* |
+| **The cable got too hot** (Level 5) | Too many bricks were missing, race after race | *"How many bricks were still in the batteries?"* |
 
 **The hunt.** In the first hunt there is no clock, so you can explain it. Later hunts take 40 seconds.
 
@@ -271,13 +272,12 @@ Three reasons are possible, and they need different talks:
 
 These numbers come from simulated classes: one in five players takes the dirty card, and most people follow the tips.
 
-| | Small class (12) | Large class (27) |
-|---|---|---|
-| Lights out by tricks | 0.3 to 0.9 times per level | 0.5 to 1.3 times per level |
-| Cheats that are caught | one in three | one in four |
-| Inspections of a Guardian that find a cheat | about half | one in three |
+| | 6 students | 13 students | 30 students |
+|---|---|---|---|
+| Lights out by tricks, per level | hardly ever | 0.4 to 1.1 times | 0.4 to 1.1 times |
+| Cheats that are caught | 4 in 10 | 4 in 10 | 1 in 4 |
 
-* **A wild start is fine.** A trick brings €180 in Level 1, so many students may want to try it. Then the lights go out, and they start to think. Let it happen.
+* **A wild start is fine.** A trick brings about €180 in Level 1, so many students may want to try it. Then the lights go out, and they start to think. Let it happen.
 * **Everybody cheats?** Then everybody becomes poorer, also the cheats. The generators win. That *is* the lesson: *"Who can stop this?"* (Rules, a watchdog, or a promise that everybody keeps.)
 * **Nobody cheats?** Then everybody gets €50 and there is no hunt. Ask: *"Is there really nobody who was tempted?"* In the next level everybody can choose again.
 * **Guardians.** "Nothing found" does not always mean *innocent*. If the class does not believe it, they can point at the same player again. Tell them this once.
@@ -300,7 +300,7 @@ Switch them off with **🃏 Secret cards** in the lobby. You can only do that be
 
 **Better off**
 
-* when you have less than 45 minutes;
+* when you have 45 minutes or less, and you play for the first time;
 * when you only want to teach how the market works;
 * when there is a conflict in the group already.
 
@@ -334,9 +334,13 @@ Page 4 of the debrief shows one real case in every level.
 |---|---|---|
 | 1 | The "broken" plant | The Dutch watchdog ACM fined a power company €150,000. It had not told the market properly how much power its plant could make ([ACM, 2022](https://www.acm.nl/nl/publicaties/boetebesluit-pzem-energy-voor-overtreding-regels-groothandelsmarkt-voor-energie)) |
 | 1 | Turn back the meter | In one year the Dutch grid operators found 2,300 cannabis farms that ran on stolen power ([DutchNews, 2020](https://www.dutchnews.nl/2020/03/busted-marijuana-growers-stole-e60m-worth-of-electricity)) |
-| 2 | Ghost bricks | A British company said that its plants would not run in the evening. That was not true. It had to pay £37.3 million ([Ofgem, 2020](https://ofgem.gov.uk/publications/ofgem-requires-intergen-pay-ps37m-over-energy-market-abuse)) |
-| 3 | Sell air | Two trading companies sold power in Germany that they did not have. The fines: €200,000 and €175,000 ([Bundesnetzagentur, 2021](https://www.bundesnetzagentur.de/SharedDocs/Pressemitteilungen/EN/2021/20211005_BussgeldMarktmanipulation.html)) |
-| 4 | Fake traffic jam | Scientists call it the *increase-decrease game*. It is very hard to prove ([Hirth and Schlecht, 2020](https://econpapers.repec.org/RePEc:zbw:esprep:194292); [a study of the Dutch market, 2025](https://arxiv.org/html/2510.07102v1)) |
+| 2 | The secret deal | An American company offered less power than normal in the auction for tomorrow, for two days in June 2000. Some of its traders said why: to push the price up. It paid 13.8 million dollars ([FERC, 2003](https://webarchive.library.unt.edu/eot2008/20090114221159/http:/www.ferc.gov/news/news-releases/2003/2003-1/01-31-03-reliant.pdf)) |
+| 2 | A high price in the auction | An Italian company got a fine of €5 million in July 2026. It goes to court, so this is not the last word ([ARERA, 2026](https://www.arera.it/fileadmin/allegati/docs/26/279-2026-S-eel_OMISSIS.pdf)) |
+| 3 | Ghost bricks | A British company said that its plants would not run in the evening. That was not true. It had to pay £37.3 million ([Ofgem, 2020](https://ofgem.gov.uk/publications/ofgem-requires-intergen-pay-ps37m-over-energy-market-abuse)) |
+| 4 | Sell air | Two trading companies sold power in Germany that they did not have. The fines: €200,000 and €175,000 ([Bundesnetzagentur, 2021](https://www.bundesnetzagentur.de/SharedDocs/Pressemitteilungen/EN/2021/20211005_BussgeldMarktmanipulation.html)) |
+| 5 | Fake traffic jam | In 2000 traders of Enron got money to take power away from a full cable. They sent it round in a circle, only on paper. They called it "Death Star" ([Fox News about the memo of the lawyers, 2002](https://www.foxnews.com/story/memo-shows-enron-manipulated-calif-power-prices)) |
+| 5 | Too much money for help | A Scottish wind farm asked too much for turning down when the cable was full. It paid £33 million ([Ofgem, 2024](https://www.ofgem.gov.uk/press-release/ofgem-action-delivers-ps3314-million-back-energy-consumers)) |
+| 5 | Fake traffic jam, today | Scientists call it the *increase-decrease game*. It is very hard to prove ([Hirth and Schlecht, 2020](https://econpapers.repec.org/RePEc:zbw:esprep:194292); [a study of the Dutch market, 2025](https://arxiv.org/html/2510.07102v1)) |
 
 In Europe the law against cheating on the power market is called **REMIT**. In the Netherlands the **ACM** watches the market.
 

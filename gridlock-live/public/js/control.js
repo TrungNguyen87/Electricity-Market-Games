@@ -89,7 +89,7 @@
       <button type="button" class="ct-btn is-go" data-act="desk:enter">Go on ▶</button>${S.text ? `<p class="ct-door-err" role="alert">${esc(S.text)}</p>` : ''}`,
     number: () => `<h1>🎛️ Lead the game from this screen</h1><p class="ct-door-p">Type this number on the big screen of room <b>${esc(S.code)}</b>:</p>
       <p class="ct-number" aria-label="Number ${esc(S.number.split('').join(' '))}">${S.number.split('').map((c) => `<b>${c}</b>`).join('')}</p>
-      <p class="ct-door-p is-small">On the big screen, press <b>🎛️ Lead the game from my phone</b>. During the game that button is under <b>⚙️ More controls</b>.</p>
+      <p class="ct-door-p is-small">On the big screen, press <b>🎛️ Lead the game from my phone</b>. During the game: <b>⚙️ More controls</b>, and then <b>🎛️ My own control screen</b>.</p>
       <p class="ct-door-p is-small">Do you play along? <a href="/join/${esc(S.code)}">Then join as a player</a></p>`,
     stop: () => `<h1>🎛️ Not connected</h1><p class="ct-door-p">${esc(S.text)}</p><button type="button" class="ct-btn is-go" data-act="desk:again">Connect again</button>`,
   };

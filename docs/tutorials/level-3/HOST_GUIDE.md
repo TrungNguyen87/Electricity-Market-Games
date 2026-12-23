@@ -1,4 +1,4 @@
-# Level 3 · The Fix-It Shop · Host guide
+# Level 3 · The Broken Promise · Host guide
 
 [All guides](../README.md) · [Player guide of this level](./PLAYER_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 2](../level-2/HOST_GUIDE.md) · [Level 4 ▶](../level-4/HOST_GUIDE.md)
 
@@ -6,142 +6,173 @@
 
 | | Level 3 |
 |---|---|
-| 📖 **The story** | The same promises and the same kind of problem as in Level 2. But now everybody sees it coming, and can trade until the gate closes |
-| ❗ **The problem** | Your plan is not right any more. Do you repair it now, or do you wait for a better forecast? |
-| 🏛️ **The real market** | The intraday market |
-| 👥 **Who does what** | ⚡ Every producer is *responsible* until the gate closes. 🏠 Homes with a battery *can help*, and producers with spare bricks too. 🛡️ The Guardian *prepares* for things that break down. Who is short *pays* the seller, at a price that they both like |
-| ⚔️ **The conflict** | Buyers want a low price, sellers want a high price. And everybody wants the best card on the board |
-| ⏱️ **Time** | About 10 minutes, or 6 when you show only one page of the debrief |
+| 📖 **The story** | The auction is closed. Every producer sold the same number of bricks for every part of today. But today the weather is different |
+| ❗ **The problem** | There is too little power, or too much, at this very moment. It has to be solved within seconds |
+| 🏛️ **The real market** | Balancing and the imbalance price |
+| 👥 **Who does what** | ⚡ Every producer is *responsible* for its own promise. 🏠 Homes *can help*. 🛡️ The Guardian *keeps the balance* and calls the helpers. The producer who broke the promise *pays* |
+| ⚔️ **The conflict** | Producers: do I solve it myself (certain, €90), or do I wait and hope that the others do it? |
+| ⏱️ **Time** | About 12 minutes, or 8 when you show only one page of the debrief |
+| 🪜 **What every round adds** | 🌙 Night: no clock, no bets, no tricks. 🌅 Morning: the clock, bets and tricks. ☀️ Afternoon: too *much* power. 🌆 Evening: a storm, with only the emergency power that is left |
+| 💡 **To remember** | A promise that you repair at the last moment costs the most. |
 
 **After this level your students can**
 
-1. explain why a trade is good for both sides;
-2. explain why a price changes when the weather forecast changes, and when the gate comes closer;
-3. compare: what does a missing brick cost in advance, and what at the last minute?
-4. explain why it costs money to be ready for something that may never happen.
-
-**What is the difference with Level 2?** Say this at the start: in Level 2 it was too late to do anything, so the Guardian had to find help. In Level 3 there is still time, so you repair it *yourselves*, with each other. The Guardian does not call for help here.
+1. explain why power that is made and power that is used must be equal every second (50 Hz);
+2. say who is responsible for a wrong plan, who can help, who calls for help, and who pays;
+3. read a bill: *why* does this producer pay, and why does that one get money;
+4. explain why it is dangerous when everybody waits for somebody else.
 
 ## Before you start
 
-* This is the most lively level. Students may walk around and talk to each other: *"I need a brick for the Evening, who has one?"* Just like real traders.
-* Do you have more time? Press **⏸ Pause** after the Night, and give the class one minute to talk about their prices.
+* Ask one Guardian to come to the front, or to speak loudly. The whole class follows what the Guardian does.
+* This level is fast. The **Night has no clock**. Take your time there, and explain every step. After that you know the steps, and every part of the day adds something new. The Night does count for the points.
 
 ## Step by step
 
 | | Step | Your button | Time |
 |---|---|---|---|
 | 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 1 to 2 min |
-| 2 | [The Night, without a clock](#night) | ⏭ Close the gate of the Night | 1½ min |
-| 3 | [Morning, Afternoon, Evening](#clock) | None: the clock closes the gates. You *can* press to go faster | 2 min |
-| 4 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty. It starts by itself after the Evening | ⏭ End the hunt, Results ▶ | 1 min |
-| 5 | [Results and real life](#results) | 🎭 In real life ▶, four pages, and then Level 4 ▶ | 1 to 4 min |
+| 2 | [The Night, without a clock](#night) | Morning ▶ | 2 min |
+| 3 | [Morning, Afternoon, Evening](#clock) | Afternoon ▶ · Evening ▶, after every bill | 3 min |
+| 4 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty | 🕵️ Start the hunt ▶, ⏭ End the hunt, Results ▶ | 1 min |
+| 5 | [Results and real life](#results) | 🎭 In real life ▶, four pages, and then the next level ▶ | 1 to 4 min |
 
-**The Night waits for you.** After that the clock closes one gate after the other, without a break in between. Do you want to talk about something? Press **⏸ Pause**.
+### What goes on by itself, and what waits for you?
+
+| Step | When does it go on? |
+|---|---|
+| 1 · The producers choose. From the Morning on the others bet | When everybody has chosen, or after 25 seconds. In the Night there is no clock: press **⏭ Show the choices** when it takes too long |
+| 2 · Help wanted | When the needle is back at 50, or after 20 seconds. **Do not press the button before that:** the bricks that are still missing then cost €200 each. Below the button you read how many. In the Night there is no clock. Does the button turn golden? Then the price is at its highest: give the last helpers a moment, and press it |
+| 3 · The bill | Never. It waits for you, so you can talk about it |
+
+Do the producers repair everything themselves? Then nobody has to help, and step 2 is skipped. That often happens in the Night. Then explain the call for help in the Morning, and press **⏸ Pause** for it.
 
 <a id="night"></a>
 
-### Step 2 · The Night: learn the board together
+### Step 2 · The Night: step by step with the whole class
 
-![The trading floor on the big screen, with numbers 1 to 7](./img/screen-board.webp)
+Every part of the day has three steps. Explain each of them in the Night. (The pictures show the Evening of a bigger class.)
 
-1. The gate, and how long it is still open. At the small orange line it is too late to start a gas plant.
-2. What is missing in this part of the day, and what is spare.
-3. The cards of the sellers, cheapest first.
-4. The cards of the buyers, highest price first.
-5. The sealed envelope: how many bricks will break down? Only the Guardian can prepare for that.
-6. All deals.
-7. Your button closes the gate.
+**First step: repair it yourself, or wait?**
 
-In the Night there is no clock, and only the Night is open. After that there are always two parts open: the one that closes next, and the one after it. The Night does count for the points.
+![The big screen while producers choose, with numbers 1 to 6](./img/screen-choose.webp)
 
-**You say:** *"Red bricks are missing, green bricks are spare. Find each other! Everybody makes at least one deal in the Night."*
+1. The three steps. In the first one the producers choose, and all the others bet.
+2. The needle and the bricks: how big is the problem of the whole country?
+3. All producers: how many bricks they are missing (or have too many). A ✓ means: this one has chosen. *What* they chose is secret.
+4. The choice of every producer: €90 for sure, or the help price that nobody knows yet. Below it: how many people have placed a bet.
+5. The four parts of the day.
+6. Your button. You need it only when somebody forgets to choose.
 
-**You do**
+**You say:** *"Producers, you promised this power. Own gas costs €90, that is certain. Or you wait for help. Look at the bottom of your phone: what would help cost?"* And to the homes: *"Look at your own price tag. So much does it cost you to give one brick back."*
 
-* Read a few deals aloud: who sells, who buys, and for which price?
-* Ask a seller: *"Why €60?"* And a producer who waits: *"What are you waiting for?"*
-* Look at the line above the deals: *"✋ 12 of 13 players joined in"*. Has nearly everybody tried the board? Then press **⏭ Close the gate of the Night**. The first envelope opens.
+**Second step: help wanted**
+
+![The big screen during the call for help, with numbers 1 to 5](./img/screen-help.webp)
+
+1. The needle comes back to 50 with every brick of help.
+2. The help price, step by step. Every home has its own price tag.
+3. Who helps.
+4. Everybody who helps gets the last price. And how much emergency power is left for the whole day.
+5. Your button is grey now, with a warning: this step ends by itself. Only press it when really nobody helps any more.
+
+**You say:** *"Homes, look at your price tag. Is the price high enough for you? Then press!"* and to the Guardian: *"Give them a moment. Nobody any more? Then ask the next helpers."*
+
+**Third step: the bill**
+
+![The big screen with the bill, with numbers 1 to 5](./img/screen-bill.webp)
+
+1. Back at 50 Hz, and who solved it.
+2. What was cheaper this time: your own gas, or waiting?
+3. What every producer pays or gets.
+4. How many homes helped, for which price, and how many bets were right.
+5. Your button. The bill waits for you.
+
+**You do:** let one producer read the bill on the phone aloud. Most important are the lines *What if?* and *the best choice*. This is where the students learn that they do **not** always get a bill: [this table](./PLAYER_GUIDE.md#bill) explains when you pay and when you get money.
 
 <a id="clock"></a>
 
 ### Step 3 · Morning, Afternoon and Evening
 
-Now the clock runs: 48 seconds for the Morning, and 38 seconds for each of the other two.
+Now the clock runs: 25 seconds to choose and 20 seconds for help. The bill still waits for you. And everybody who is not a producer can **bet** now: *"What will the producers do? Where will the help price end? A good bet brings €25, a wrong one costs nothing."*
 
-![The trading floor just after a gate closed, with numbers 1 to 4](./img/screen-gate.webp)
+When you play this level for the first time, the four parts always look like this:
 
-1. **The news.** When a gate closes, there is a new forecast for the next part of the day. Suddenly somebody has too much, and somebody else is missing bricks.
-2. A closed part of the day: were all promises kept? And what was in the envelope?
-3. The part that closes next.
-4. The part after that is already open too.
+| Part | Problem | What a clever producer thinks |
+|---|---|---|
+| 🌙 Night | A few bricks missing | Help is cheap, so I can wait |
+| 🌅 Morning | More bricks missing | It depends on the others |
+| ☀️ Afternoon | Too much power | Do I switch off (€50), or do I pay somebody to use it? |
+| 🌆 Evening | A storm: very many bricks missing. There is no new emergency power: only what is left of this day | Start all the gas you have! |
 
 **What you do**
 
-* Read the news aloud. It changes the prices at once.
-* Ask: *"Why did the price of the Evening change?"*
-* Look at the Guardian: *"How many emergency bricks do you buy, and why?"*
+* Read the needle aloud.
+* In the Afternoon: *"Too much power is also a problem. Now you get money when you use it!"*
+* In the Evening: *"Count: how many bricks, and how many homes do we have?"*
+* Too fast for your class? Press **⏸ Pause**, or **+30 s**.
 
 <a id="results"></a>
 
 ### Step 5 · Results and real life
 
-![Page 1 of the debrief of Level 3](./img/screen-numbers.webp)
+Click on a producer in the list, and discuss the four bills together. Then press **🎭 In real life ▶**. The same button takes you through the four pages. Page 3 belongs to the most important idea of this level:
 
-Press **🎭 In real life ▶**. The same button takes you through the four pages. Page 1 compares Level 2 and Level 3: what did a missing brick cost at the last minute, and what did it cost in advance? If your class did not play Level 2, you only see the second number.
+![The page "The game behind it" of Level 3](./img/screen-chicken.webp)
 
 ## What to expect
 
-These numbers come from simulated classes that make normal human mistakes.
+These numbers come from simulated classes that make normal human mistakes (`npm run measure -- expect`).
 
-| | 6 students | 13 students | 30 students |
-|---|---|---|---|
-| Deals per player | 2 to 3 | 2 to 3 | 2 to 3 |
-| Average price between players | €56 | €55 | €53 |
-| A producer pays for all repairs (alone it would be €640) | €340 | €315 | €445 |
-| A missing brick in advance (at the last minute: €80 to €90) | €78 | €71 | €84 |
+| | Night (few missing) | Morning (more missing) | Afternoon (too much) | Evening (storm) |
+|---|---|---|---|---|
+| Solved by the producers themselves | everything, often more than needed | three quarters, or everything in a small class | three quarters, or everything in a small class | half to two thirds |
+| Help price, 6 students | nobody has to help | nobody has to help | nobody has to help | about €80 |
+| Help price, 13 students | nobody has to help | about €65 | nobody has to help | about €90 |
+| Help price, 30 students | nobody has to help | about €80 | about €35 | about €115 |
 
-* **At the beginning nobody dares to put up a card.** That is normal. Ask everybody to put up one card in the Night.
-* **In the Night and the Afternoon** there is too much power, in the Morning and the Evening too little. A clever home buys in the Afternoon and sells in the Evening.
-* **Shortly before the gate** the price of missing bricks goes up, and the price of spare bricks goes down to €20. Let the class see that.
-* **In a large class** some producers are too late. They pay €200 per brick, and they will tell everybody about it.
-* **The Guardian** buys about eight emergency bricks in total. Six bricks break down on this day (0 + 1 + 2 + 3), so two or three were not needed, and sometimes one is missing at a bad moment. That is not a mistake: that is what safety costs.
-* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In most classes the lights go out once in this level, because there were too many tricks.
+* **The first time, producers often start too much gas in the Night.** Then nobody has to help, and own gas was a waste of money: waiting would have been cheaper. That is a good lesson for the Morning.
+* **In the Evening it gets exciting.** The needle is deep in the red, and there are not enough homes with a low price tag.
+* **Emergency power** is needed when the Guardian is too slow, or when the producers all wait. That is rare, but it hurts: €200 per brick.
+* **A blackout because power is missing** happens only when almost nobody does anything. The game goes on, and everybody has lost €100. Ask what went wrong.
+* **Points of producers** do not depend on the weather. Everybody gets the same four surprises, in a different order. A producer with a red bill can still have 100 points.
+* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In a class of 13 or more the lights go out about once, because there were too many tricks. In a small class that is rare. Tricks pay the most in the Evening, when help is expensive: exactly when the country can least use them.
 
 ## Questions for the class
 
 | Question | A good answer |
 |---|---|
-| Who won in this deal, the buyer or the seller? | Both. The seller got rid of a brick that would be worth nothing, the buyer did not have to pay €200 |
-| Why is a spare brick worth less when the gate comes closer? | After the gate it is worth nothing, and the seller knows that |
-| Did you repair the Evening early or late? Why? | Early is cheap, but the forecast can change. Late is certain, but everybody wants the same bricks |
-| Was Level 3 cheaper than Level 2? Why? | Yes. With more time there are more ways to solve it, and you can compare prices |
-| The Guardian bought bricks that nobody needed. Was that a waste? | No. It is like insurance: you hope that you do not need it |
-| We have enough power now. But what if it cannot get to the right place? | That is the question of Level 4 |
+| If the sun does not shine, is that the fault of the producer? And who should pay? | It is not a fault, but it was the producer's promise. If nobody is responsible, nobody looks for better forecasts |
+| If everybody waits, what happens to the price? | It goes up to €120, or even €200 for emergency power. Everybody hoped that somebody else would do it |
+| This producer was missing bricks, and still got money. Why? | The country had too much power at that moment. The mistake helped |
+| Home, why did you help? | Because the price was higher than my price tag. Helping is not charity here, it is a deal |
+| Who won a bet, and how did you know it? | You have to think about what the *others* will do: how many producers will wait? |
+| Guardian, what was difficult? | Too fast is expensive, too slow is dangerous |
+| What if you could have repaired it earlier, before it was urgent? | That is the question of Level 4 |
 
 ## The debrief: page by page
 
 | Page | What you show | What you can ask |
 |---|---|---|
-| 1 Your numbers | What a missing brick cost in Level 2 and in Level 3 | *"Why is it cheaper to know it earlier?"* |
-| 2 In real life | The intraday market: trading day and night, until shortly before the power flows | *"Who needs this market the most?"* (Owners of wind and solar farms) |
-| 3 The game behind it | Win-win, and the inspection game | *"Was there a deal in which you both won?"* |
-| 4 Cheating in real life | Two companies sold power that did not exist, on three days in 2019, and the German grid was in trouble | *"Why did they do it?"* (The price was higher than the penalty that they expected) |
+| 1 Your numbers | For every part of the day: the problem, who solved it, and the price of help. And what a missing brick cost at the last minute | *"In which part of the day did waiting pay off?"* |
+| 2 In real life | TenneT, balance responsible parties, the imbalance price | *"Why may TenneT not own power plants?"* (Then it could earn money with problems) |
+| 3 The game behind it | The game of chicken, and free riding | *"Where else do you see this?"* (Group work, climate, washing the dishes) |
+| 4 Cheating in real life | A British company lied about its plants on four winter evenings, and had to pay £37.3 million | *"Was the fine high enough?"* (It earned £12.8 million) |
 
 ## If something goes wrong
 
 | What happens | What you do |
 |---|---|
-| Nobody trades | Pause. Ask one producer with spare bricks and one who is missing bricks to stand up, and let them make a deal aloud |
-| "I cannot sell" (home) | Your battery would be empty at that moment. Buy first, or sell in a later part of the day |
-| "My card is gone" | Something changed: a new forecast, or you sold your last brick somewhere else. Cards that you cannot keep disappear |
-| "I pressed, but somebody else got it" | Somebody was faster. You never pay more than the price that you saw |
-| "I cannot start my gas" | In the last 12 seconds before the gate it is too late. The robot shop still sells |
-| A Guardian says: "I do not understand the chance" | Four envelopes: 0, 1, 2, 3. In how many of them are there one or more broken bricks? Three of the four: 75% |
+| "I always get a fine!" | Open the bill together. Every line says for what. Then look at *What if?*: there was a better choice. And show [the table](./PLAYER_GUIDE.md#bill) with *pay* and *get* |
+| "I did not choose, and now I have 0 points" | Not choosing is the only choice that is always bad. *0 bricks* is a real choice too: tap on it |
+| "Why does my bill start with +€200?" | That is what this producer sold yesterday: 5 bricks for €40 each. The repairs are paid from that money |
+| "My bill is red, so I am losing" | Not at all. Points only compare with the best possible choice. The bank changes at the end of the level: €5 for every point |
+| The Guardian does nothing | After 10 seconds the price moves by itself. In the Night it waits. Ask the class to help: *"What would you do now?"* |
+| A home says: "I was too late" | That is the conflict of this level. Help as soon as the price is as high as your tag. You get the last price anyway |
+| Everything goes too fast | **⏸ Pause** and **+30 s** work at any moment. Or choose the speed *Calm* in the lobby |
 
 ## Less time, or another class
 
-* **Only 6 minutes?** Take your time for the Night, because the board is new. Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 4**.
-* **Small class:** robots trade too, a bit slower than people. They only take cards that have been on the board for a few seconds.
-* **Large class:** put the producers on one side of the room and the homes on the other side. That makes it easy to find each other.
-* **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Challenge: *"Now nobody pays €200."*
+* **Only 8 minutes?** Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 4**.
+* **Small class:** robots play the missing homes and producers. They wait a little, so your students can be faster.
+* **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Now the four problems come in another order. Let the producers talk to each other first. Do they keep their agreement?

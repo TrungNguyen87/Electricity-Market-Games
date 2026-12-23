@@ -1,175 +1,149 @@
-# Level 4 · The Full Cable · Host guide
+# Level 4 · The Fix-It Shop · Host guide
 
-[All guides](../README.md) · [Player guide of this level](./PLAYER_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 3](../level-3/HOST_GUIDE.md)
+[All guides](../README.md) · [Player guide of this level](./PLAYER_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 3](../level-3/HOST_GUIDE.md) · [Level 5 ▶](../level-5/HOST_GUIDE.md)
 
 ## This level in one minute
 
 | | Level 4 |
 |---|---|
-| 📖 **The story** | The country is in balance. But the cable between East and West is too small for all the plans |
-| ❗ **The problem** | There is enough power, but it cannot get to the right place |
-| 🏛️ **The real market** | Grid congestion (*netcongestie*) and GOPACS |
-| 👥 **Who does what** | 🛡️ The Guardian is *responsible* for the cable. 🏠 Homes and ⚡ producers *can help*, one on each side of the cable. Everybody *pays* together, with the grid fee |
-| ⚔️ **The conflict** | Helpers want a high price, but the cheapest ones win. The Guardian needs them, and they know it |
-| ⏱️ **Time** | About 10 minutes, or 5 when you show only one page of the debrief. And 3 minutes for the podium |
+| 📖 **The story** | The same promises and the same kind of problem as in Level 3. But now everybody sees it coming, and can trade until the gate closes |
+| ❗ **The problem** | Your plan is not right any more. Do you repair it now, or do you wait for a better forecast? |
+| 🏛️ **The real market** | The intraday market |
+| 👥 **Who does what** | ⚡ Every producer is *responsible* until the gate closes. 🏠 Homes with a battery *can help*, and producers with spare bricks too. 🛡️ The Guardian *prepares* for things that break down. Who is short *pays* the seller, at a price that they both like |
+| ⚔️ **The conflict** | Buyers want a low price, sellers want a high price. And everybody wants the best card on the board |
+| ⏱️ **Time** | About 10 minutes, or 7 when you show only one page of the debrief |
+| 🪜 **What every round adds** | 🌙 Night: one part of the day, no clock, no tricks. From the Morning on: the clock, two parts open at the same time, and a forecast that can still change. What is in your battery stays in it |
+| 💡 **To remember** | The earlier you see your mistake, the cheaper you can repair it. |
 
 **After this level your students can**
 
-1. explain why "enough power" is not the same as "power in the right place";
-2. explain why help is always needed on *both* sides of a full cable;
-3. compare two kinds of auctions: everybody the same price (Levels 1 and 2), or everybody their own price (here);
-4. calculate if a spare pair is worth the money: chance × damage;
-5. say who pays for a full cable: all of us.
+1. explain why a trade is good for both sides;
+2. explain why a price changes when the weather forecast changes, and when the gate comes closer;
+3. compare: what does a missing brick cost in advance, and what at the last minute?
+4. explain why it costs money to be ready for something that may never happen.
 
-**What is the difference with Levels 2 and 3?** Say this at the start: there the country had too much or too little power. Here the total is exactly right. Only the *place* is wrong.
+**What is the difference with Level 3?** Say this at the start: in Level 3 it was too late to do anything, so the Guardian had to find help. In Level 4 there is still time, so you repair it *yourselves*, with each other. The Guardian does not call for help here.
 
 ## Before you start
 
-* Everybody lives in the East or in the West. The phone shows it at the top. You can let the students stand on two sides of the room: that makes it very clear.
-* Homes and producers do the same thing in this level.
+* This is the most lively level. Students may walk around and talk to each other: *"I need a brick for the Evening, who has one?"* Just like real traders.
+* Do you have more time? Press **⏸ Pause** after the Night, and give the class one minute to talk about their prices.
 
 ## Step by step
 
 | | Step | Your button | Time |
 |---|---|---|---|
 | 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 1 to 2 min |
-| 2 | [Round 1, without a clock](#round1) | Round 2 ▶ | 2 min |
-| 3 | [Rounds 2 and 3](#clock) | Round 3 ▶, after the result of round 2 | 2 min |
-| 4 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty | 🕵️ Start the hunt ▶, ⏭ End the hunt, Results ▶ | 1 min |
-| 5 | [Results and real life](#results) | 🎭 In real life ▶, four pages, and then The podium ▶ | 1 to 4 min |
-| 6 | [The podium](#podium) | ↺ Back to the lobby | 3 min |
+| 2 | [The Night, without a clock](#night) | ⏭ Close the gate of the Night | 1½ min |
+| 3 | [Morning, Afternoon, Evening](#clock) | None: the clock closes the gates. You *can* press to go faster | 2 min |
+| 4 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty. It starts by itself after the Evening | ⏭ End the hunt, Results ▶ | 1 min |
+| 5 | [Results and real life](#results) | 🎭 In real life ▶, four pages, and then the next level ▶ | 1 to 4 min |
 
-### What goes on by itself, and what waits for you?
+**The Night waits for you.** After that the clock closes one gate after the other, without a break in between. Do you want to talk about something? Press **⏸ Pause**.
 
-| Step | When does it go on? |
-|---|---|
-| 1 · Everybody writes a price | When everybody has handed in a price, or after 25 seconds. In round 1 there is no clock: press **⏭ Open the envelopes** when it takes too long |
-| 2 · The Guardian buys | When the Guardian presses **Buy**, or after 20 seconds. In round 1 there is no clock. Does the Guardian say *"Too expensive!"*? Then everybody gets 12 seconds to lower the price, also in round 1 |
-| 3 · The power flows | Never. The result waits for you, so you can talk about it |
+<a id="night"></a>
 
-<a id="round1"></a>
+### Step 2 · The Night: learn the board together
 
-### Step 2 · Round 1: step by step with the whole class
+![The trading floor on the big screen, with numbers 1 to 7](./img/screen-board.webp)
 
-**Write your price**
+1. The gate, and how long it is still open. At the small orange line it is too late to start a gas plant.
+2. What is missing in this part of the day, and what is spare.
+3. The cards of the sellers, cheapest first.
+4. The cards of the buyers, highest price first.
+5. The sealed envelope: how many bricks will break down? Only the Guardian can prepare for that.
+6. All deals.
+7. Your button closes the gate.
 
-![The big screen while everybody writes an offer, with numbers 1 to 6](./img/screen-offers.webp)
+In the Night there is no clock, and only the Night is open. After that there are always two parts open: the one that closes next, and the one after it. The Night does count for the points.
 
-1. The three steps of a round.
-2. The cable: three bricks fit through. The red ones are too many.
-3. How many bricks too many, the chance that one more comes, and what a trip costs.
-4. Who lives where, and who has handed in an envelope.
-5. The three rounds.
-6. Your button opens the envelopes. When everybody is ready, they open by themselves.
+**You say:** *"Red bricks are missing, green bricks are spare. Find each other! Everybody makes at least one deal in the Night."*
 
-**You say:** *"Look at your own cost first. Then write your price. Keep it secret! The cheapest offers win, and they get exactly what they asked."*
+**You do**
 
-**The Guardian buys**
-
-![The big screen while the Guardian buys pairs, with numbers 1 to 4](./img/screen-buy.webp)
-
-1. All offers as pairs, cheapest first. Green: chosen.
-2. The factory always helps, for €160 per pair. That is the highest price that anybody can get away with.
-3. The numbers for the decision: how many, which chance, what damage?
-4. Your button buys what the Guardian has chosen until now.
-
-**You say:** *"Guardian, think aloud. How many pairs? Would you buy a spare one?"* Let the class vote with their hands.
-
-**The power flows**
-
-![The big screen with the result of a round, with numbers 1 to 4](./img/screen-test.webp)
-
-1. The cable holds, or it trips.
-2. What was bought.
-3. What everybody pays: the grid fee.
-4. The three rounds, with what they cost.
+* Read a few deals aloud: who sells, who buys, and for which price?
+* Ask a seller: *"Why €60?"* And a producer who waits: *"What are you waiting for?"*
+* Look at the line above the deals: *"✋ 12 of 13 players joined in"*. Has nearly everybody tried the board? Then press **⏭ Close the gate of the Night**. The first envelope opens.
 
 <a id="clock"></a>
 
-### Step 3 · Rounds 2 and 3
+### Step 3 · Morning, Afternoon and Evening
 
-The clock runs now while people choose: 25 seconds to write a price, 20 seconds to buy. The result still waits for you. In round 1 the East has too much (sun on the solar fields), in rounds 2 and 3 the West (wind at sea).
+Now the clock runs: 48 seconds for the Morning, and 38 seconds for each of the other two.
+
+![The trading floor just after a gate closed, with numbers 1 to 4](./img/screen-gate.webp)
+
+1. **The news.** When a gate closes, there is a new forecast for the next part of the day. Suddenly somebody has too much, and somebody else is missing bricks.
+2. A closed part of the day: were all promises kept? And what was in the envelope?
+3. The part that closes next.
+4. The part after that is already open too.
 
 **What you do**
 
-* After round 1, before you press **Round 2 ▶**: *"What was the highest price that was still chosen? What will you do now?"*
-* Has the surprise brick come already? Ask the Guardian what that means for the next round.
-* Did the Guardian press **"Too expensive!"**? Then ask: *"Who went lower, and why?"*
+* Read the news aloud. It changes the prices at once.
+* Ask: *"Why did the price of the Evening change?"*
+* Look at the Guardian: *"How many emergency bricks do you buy, and why?"*
 
 <a id="results"></a>
 
 ### Step 5 · Results and real life
 
-Click on a helper who earned a lot, and on one who was never chosen. Compare their three prices with their three costs. Then press **🎭 In real life ▶**. The same button takes you through the four pages, and then to the podium.
+![Page 1 of the debrief of Level 4](./img/screen-numbers.webp)
 
-<a id="podium"></a>
-
-### Step 6 · The podium
-
-![The podium, with numbers 1 to 4](../img/screen-podium.webp)
-
-1. The three richest players. The little faces show which cards they played: now everybody can see it! Below their money: how much of it came from the cards.
-2. What paid best in the whole game: playing fair, playing dirty, or betting on the dark.
-3. The best player of every role, who climbed most now that the money of the cards is counted, the richest honest player, and who was never caught.
-4. Everybody else.
-
-**You ask:** *"Four problems, four ways to solve them. Which one was which?"*
-
-| When | Problem | Solution | Level |
-|---|---|---|---|
-| The day before | How much power do we need, and who makes it? | One price per part of the day | 1 |
-| The evening before | Does it fit through the cables? | Pairs of helpers on both sides | 4 |
-| Until just before | The forecast was wrong | Trade with each other | 3 |
-| Right now | There is too little or too much | A price for help | 2 |
+Press **🎭 In real life ▶**. The same button takes you through the four pages. Page 1 compares Level 3 and Level 4: what did a missing brick cost at the last minute, and what did it cost in advance? If your class did not play Level 3, you only see the second number.
 
 ## What to expect
 
-These numbers come from simulated classes that make normal human mistakes.
+These numbers come from simulated classes that make normal human mistakes (`npm run measure -- expect`).
 
 | | 6 students | 13 students | 30 students |
 |---|---|---|---|
-| Pairs per round | 3 | 4 | 7 or 8 |
-| Average price of a pair | €124 | €121 | €122 |
-| Bought from the factory | 1 of 7 pairs | 1 of 14 pairs | 1 of 16 pairs |
+| In how many deals is one player? | 5 | 6 | 5 |
+| Average price between players | €54 | €52 | €50 |
+| A producer pays for all repairs (and alone it would be) | €290 (€640) | €200 (€520) | €410 (€640) |
+| A missing brick in advance (in Level 3, at the last minute) | €74 (€80) | €68 (€82) | €82 (€90) |
 
-* **In round 1 the prices are all over the place.** Some students ask €200. They are not chosen, and they learn quickly.
-* **In rounds 2 and 3 the prices come closer together.** Everybody saw what the highest chosen price was.
-* **The cable trips** when the surprise brick comes and there is no spare pair. In our simulated classes that happens in about one of three games. A Guardian who *never* buys a spare pair in the first two rounds sees it in two of three games. It costs everybody €100, and it makes a very good discussion.
-* **The grid fee** is €30 to €55 per person per round. Somebody will say: *"I was not even chosen, and I still have to pay!"* Exactly. That is how it works with your own energy bill too.
-* **Dirty cards.** There are two rounds for tricks. A *fake traffic jam* is worth about €120. In about half of all classes the lights go out once in this level, because there were too many tricks.
+* **At the beginning nobody dares to put up a card.** That is normal. Ask everybody to put up one card in the Night.
+* **In the Night and the Afternoon** there is too much power, in the Morning and the Evening too little. A clever home buys in the Afternoon and sells in the Evening.
+* **Shortly before the gate** the price of missing bricks goes up, and the price of spare bricks goes down to €20. Let the class see that.
+* **In a large class** some producers are too late. They pay €200 per brick, and they will tell everybody about it.
+* **The Guardian** buys about eight emergency bricks in total. Six bricks break down on this day (0 + 1 + 2 + 3), so two or three were not needed, and sometimes one is missing at a bad moment. That is not a mistake: that is what safety costs.
+* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In a class of 13 or more the lights go out about once in this level, because there were too many tricks. In a small class that is rare.
 
 ## Questions for the class
 
 | Question | A good answer |
 |---|---|
-| Why is one helper on one side not enough? | The country must stay in balance. Less on one side means more on the other side |
-| What is a fair price for helping? | There is no single answer. At least your own cost. Some will say: as much as they want to pay |
-| What if only one person could help? What would they ask? | As much as the factory, or more if there is no factory. That is why it is good when many people can help |
-| Who pays for this in the end? | Everybody, with the grid fee. In real life too |
-| When would you charge your car if the cable in your street was full? | At another moment than your neighbours. That is why the grid operators ask you to avoid 16:00 to 21:00 |
-| What would you do: pay for help every year, or build a thicker cable? | Both. A cable takes many years, so until then you need help |
+| Who won in this deal, the buyer or the seller? | Both. The seller got rid of a brick that would be worth nothing, the buyer did not have to pay €200 |
+| Why is a spare brick worth less when the gate comes closer? | After the gate it is worth nothing, and the seller knows that |
+| Did you repair the Evening early or late? Why? | Early is cheap, but the forecast can change. Late is certain, but everybody wants the same bricks |
+| Was Level 4 cheaper than Level 3? Why? | Yes. With more time there are more ways to solve it, and you can compare prices |
+| The Guardian bought bricks that nobody needed. Was that a waste? | No. It is like insurance: you hope that you do not need it |
+| We have enough power now. But what if it cannot get to the right place? | That is the question of Level 5 |
 
 ## The debrief: page by page
 
 | Page | What you show | What you can ask |
 |---|---|---|
-| 1 Your numbers | For every round: how much too much, how many pairs, the cost, and what every person paid | *"Was the spare pair worth it?"* |
-| 2 In real life | Grid congestion, GOPACS, redispatch | *"Does your own street or company have this problem?"* |
-| 3 The game behind it | Bidding in secret, and your good name | *"Did you ask more or less in round 3? Why?"* |
-| 4 Cheating in real life | Get paid for a traffic jam that you made yourself. The rules still leave room for it | *"How would you change the rules?"* |
+| 1 Your numbers | What a missing brick cost in Level 3 and in Level 4 | *"Why is it cheaper to know it earlier?"* |
+| 2 In real life | The intraday market: trading day and night, until shortly before the power flows | *"Who needs this market the most?"* (Owners of wind and solar farms) |
+| 3 The game behind it | Win-win, and the inspection game | *"Was there a deal in which you both won?"* |
+| 4 Cheating in real life | Two companies sold power that did not exist, on three days in 2019, and the German grid was in trouble | *"Why did they do it?"* (The price was higher than the penalty that they expected) |
 
 ## If something goes wrong
 
 | What happens | What you do |
 |---|---|
-| "I asked €70 and my neighbour got €90 for the same thing. That is not fair!" | Here everybody gets what they asked. In Level 2 everybody got the same. Ask the class which one is better, and why |
-| "I handed in nothing" | A price that was on the screen goes in by itself when the time is up. Did somebody touch nothing? Then there is no offer |
-| The Guardian does not press **Buy** | When the time is up, the number of pairs on the screen is bought. In round 1 there is no clock: then *you* press the big button |
-| "We lost money, although we were chosen" | The grid fee is higher than the profit. In total the class always pays: a full cable costs money |
-| Everybody asks €200 | Then the factory does it for €160 per pair, nobody earns anything, and everybody pays a high grid fee |
+| Nobody trades | Pause. Ask one producer with spare bricks and one who is missing bricks to stand up, and let them make a deal aloud |
+| "I cannot sell" (home) | Your battery would be empty at that moment. Buy first, or sell in a later part of the day |
+| "My card is gone" | Something changed: a new forecast, or you sold your last brick somewhere else. Cards that you cannot keep disappear |
+| "I pressed, but somebody else got it" | Somebody was faster. You never pay more than the price that you saw |
+| "I cannot start my gas" | In the last 12 seconds before the gate it is too late. The robot shop still sells |
+| A Guardian says: "I do not understand the chance" | Four envelopes: 0, 1, 2, 3. In how many of them are there one or more broken bricks? Three of the four: 75% |
 
 ## Less time, or another class
 
-* **Only 5 minutes?** Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to the podium**. But keep three minutes for the podium itself: that is where everybody hears who cheated.
-* **Small class:** robots live in the East and in the West too. The factory makes sure that nobody can ask whatever they want.
-* **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Challenge: *"Can you make an agreement about the price on your side? And does everybody keep it?"* That is a cartel, and it is forbidden in real life. A nice subject to talk about.
+* **Only 7 minutes?** Take your time for the Night, because the board is new. Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 5**.
+* **Small class:** robots trade too, a bit slower than people. They only take cards that have been on the board for a few seconds.
+* **Large class:** put the producers on one side of the room and the homes on the other side. That makes it easy to find each other.
+* **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Challenge: *"Now nobody pays €200."*

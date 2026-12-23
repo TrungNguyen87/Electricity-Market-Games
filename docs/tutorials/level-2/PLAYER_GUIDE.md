@@ -1,122 +1,44 @@
-# Level 2 · The Broken Promise · Player guide
+# Level 2 · The Blind Auction · Player guide
 
 [All guides](../README.md) · [Host guide of this level](./HOST_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 1](../level-1/PLAYER_GUIDE.md) · [Level 3 ▶](../level-3/PLAYER_GUIDE.md)
 
-> **The story.** Yesterday every producer sold the same number of bricks for every part of today. That is a promise. But today the weather does
-> something else. Now there is too little power, or too much, and it has to be solved *right now*.
+> **The story.** Three evenings. Every home wants a brick of power for dinner, and there is not enough for everybody. All of you write **one number**,
+> in secret. The big screen shows nothing. Then all envelopes open at the same moment.
 
 | | In this level |
 |---|---|
-| 🎯 **Your goal** | ⚡ Producer: repair your broken promise in the cheapest way. 🏠 Home: help the country, for a good price. 🛡️ Guardian: get back to 50 Hz with the cheapest help |
-| ⏱️ **Time** | Four parts of the day. The Night has no clock. After that you get 25 seconds to choose and 20 seconds to help. The bill stays until the host goes on |
-| ⚔️ **Against you** | ⚡ The other producers: if they all wait for help, it gets very expensive. 🏠 The other homes: they can be faster than you. 🛡️ The clock |
-| 🏦 **Money** | Every point is worth €5. The euros on your bills decide how many points you get. A good [bet](#home) brings €25 extra |
+| 🎯 **Your goal** | 🏠 Home: get a brick for your dinner, and do not pay more than you have to. ⚡ Producer: sell your power for a good price, without being too expensive. 🛡️ Guardian: let in as much cheap power from abroad as your cable can carry |
+| ⏱️ **Time** | Monday has no clock. On Tuesday you have 45 seconds to write, on Wednesday 60 seconds. The open envelopes stay until the host goes on |
+| 🪜 **New in every round** | **Tuesday:** one price for everybody, a clock, and your secret card. **Wednesday:** wind that may not come, and a second brick, for the car |
+| ⚔️ **Against you** | 🏠 The other homes, and you do not know what they write. ⚡ The other producers: who asks the least sells first. 🛡️ The weather |
+| 🏦 **Money** | Every point is worth €5. The euros of the three evenings decide how many points you get |
 
-**Go to your role:** [⚡ Power Producer](#producer) · [🏠 Smart Household](#home) · [🛡️ Grid Guardian](#guardian)
+**Go to your role:** [🏠 Smart Household](#home) · [⚡ Power Producer](#producer) · [🛡️ Grid Guardian](#guardian)
 
 ## Five things that everybody needs to know
 
-1. What is made and what is used must be **equal, every second**. You can see that on the needle. In balance it stands at **50 Hz**. Too little power: it drops. Too much: it rises. Too far, and the lights go out.
-2. Every part of the day has **three steps**: first the producers choose, then the Guardian asks for help, then the bill comes.
-3. Help has **one price for everybody**: the price of the last helper. Did you help early, for a low price? Then you still get the last price.
-4. **Who made the problem, pays. Who made it smaller, gets money.** The next table shows it.
-5. Is there not enough help? Then the Guardian uses emergency power, for **€200 per brick**. There is only a little of that for the whole day. All gone, and power is still missing? Then the lights go out, and everybody loses €100.
+1. Everybody has a **secret number**. For a home it is what a brick is *worth*. For a producer it is what a brick *costs*. Do not show it to your neighbour: who knows your number, knows how to beat you.
+2. When the envelopes open, there are **two staircases**. The homes stand in a row, the highest number first. The bricks stand in a row, the cheapest first. As long as the home writes more than the brick costs, there is a deal. Everybody after that gets **nothing**.
+3. **Monday: you pay what you wrote**, and a producer gets what it asked. What is in between goes to the trader.
+4. **Tuesday and Wednesday: everybody pays one price.** It is the price where the two staircases meet. Did you write more? You pay only the price.
+5. **What happens today counts tomorrow.** No dinner? Then you are hungry, and tomorrow dinner is worth €30 more to you. Did your plant stand still? Then it is cold, and tomorrow every brick costs you €10 more.
 
-<a id="bill"></a>
+### An example
 
-### Do I pay, or do I get money?
+Four homes and four bricks:
 
-| | The country has **too little** power | The country has **too much** power |
+| | 1st | 2nd | 3rd | 4th |
+|---|---|---|---|---|
+| 🏠 The homes write | €160 | €140 | €115 | €90 |
+| ⚡ The bricks cost | €60 | €75 | €80 | €95 |
+| Deal? | ✅ | ✅ | ✅ | ❌ €90 is less than €95 |
+
+| | What do the three homes pay? | What do the three sellers get? |
 |---|---|---|
-| ⚡ You are **missing** bricks | 🔴 You **pay** the help price for each of them | 🟢 You **get** the help price for each of them |
-| ⚡ You have **extra** bricks | 🟢 You **get** the help price for each of them | 🔴 You **pay** the help price for each of them |
-| ⚡ You kept your promise exactly | You pay nothing | You pay nothing |
-| 🏠 You help | 🟢 You get the help price | 🟢 You get the help price |
+| **Monday** | €160, €140 and €115 | €60, €75 and €80. The trader keeps the other €200 |
+| **Tuesday** | all of them **€90** | all of them **€90** |
 
-So a producer does **not** always get a bill. If your mistake helps the country, you earn money with it.
-
----
-
-<a id="producer"></a>
-
-## ⚡ Power Producer
-
-**Your goal: repair your broken promise in the cheapest way.**
-
-You sold your bricks yesterday for €40 each. That money is yours. But now you make less, or more, than you promised.
-
-<table>
-<tr>
-<td width="350" valign="top"><img src="./img/producer-choose.webp" width="340" alt="The phone of a producer who chooses, with numbers 1 to 6"></td>
-<td valign="top">
-
-### Step 1: repair it yourself, or wait?
-
-1. The four parts of the day, with the help price of the parts that are over.
-2. In which step are we, and how much time is left?
-3. **The whole country**: how many bricks are missing (or too many)?
-4. **You**: what you promised, what you make, and what that means for you.
-5. **Your choice**: how many bricks of gas do you start? The top number is the price that is *certain*. Below it: how many times you pay the help price (**?**), or get it.
-6. **What would help cost?** Every step shows how many homes help for that price. The orange step is where the price ends when *no* producer does anything.
-
-**What you do**
-
-1. Look at 3: how big is the problem?
-2. Look at 6: how expensive will the help be, if nobody starts gas?
-3. Guess: how many bricks will the *other* producers start?
-4. Tap on your choice. You can change it until everybody is ready. Nobody sees it before that.
-
-**What is expected of you:** always choose something. **0** is a choice too: then you say that you wait for help. If you do not choose, nothing is done for you, and you get no points for this part of the day.
-
-</td>
-</tr>
-</table>
-
-### How do you choose?
-
-Own gas in a hurry costs **€90** per brick. That is certain. Waiting costs the **help price**, and nobody knows it yet. So €90 is the border:
-
-* Will the help cost **less than €90**? Then waiting is cheaper.
-* Will the help cost **more than €90**? Then your own gas is cheaper.
-
-An example: you promised 5 bricks, but you make 1. So 4 bricks are missing.
-
-| The help price ends at | You start 0 | You start 1 | You start 2 |
-|---|---|---|---|
-| €60 | **−€240** ⭐ | −€270 | −€300 |
-| €80 | **−€320** ⭐ | −€330 | −€340 |
-| €100 | −€400 | −€390 | **−€380** ⭐ |
-| €120 | −€480 | −€450 | **−€420** ⭐ |
-
-But be careful: *you* change the price too. If all producers start gas, hardly any help is needed, and help is cheap. If all producers wait, help is very expensive. So the best choice depends on what the others do.
-
-Is there **too much** power? Then it works the same, with other numbers. Switching off your own plant costs €50 per brick. The help price is between €20 and €80.
-
-<table>
-<tr>
-<td width="350" valign="top"><img src="./img/producer-bill.webp" width="340" alt="The bill of a producer, with numbers 1 to 3"></td>
-<td valign="top">
-
-### Step 3: your bill
-
-1. **Every line says what you pay for.** Here: you sold 6 bricks yesterday (+€240). Today 5 of them were missing. You started 1 brick of gas (−€90). The other 4 came from people who helped, and the help price was €80 (4 × €80 = −€320). Together: **−€170**.
-2. **What if?** This is what every other choice would have brought you. The star is the best one.
-3. **Your lesson.** The help was cheap this time: €80 is less than €90. So waiting would have been €10 better.
-
-**A red number is not a bad score.** You cannot change the weather, and you do not lose points for it. Only the difference with the best choice counts. All producers get the same four surprises, only in a different order.
-
-</td>
-</tr>
-</table>
-
-**What you get**
-
-| Your choices were, per brick | Stars | Points |
-|---|---|---|
-| €30 more expensive than the best choice | ★ | 40 |
-| €20 more expensive | ★★ | 60 |
-| €10 more expensive | ★★★ | 80 |
-| always the best choice | ★★★ | 100 |
+(Why €90? The last seller wants at least €80, and the first home that is out wrote €90. The higher one of these two is the price.)
 
 ---
 
@@ -124,30 +46,27 @@ Is there **too much** power? Then it works the same, with other numbers. Switchi
 
 ## 🏠 Smart Household
 
-**Your goal: help the country, for a price that is good enough for you.**
-
-You can give one brick back: you charge your car later, or cook later. That is not free. It costs you something, and that is your **price tag**. In every part of the day you get another price tag.
+**Your goal: get a brick for your dinner, and do not pay more than you have to.**
 
 <table>
 <tr>
-<td width="350" valign="top"><img src="./img/home-bet.webp" width="340" alt="The phone of a home that bets on the help price, with numbers 1 to 4"></td>
+<td width="350" valign="top"><img src="./img/home-write.webp" width="340" alt="The phone of a home that writes a number, with numbers 1 to 4"></td>
 <td valign="top">
 
-### Step 1: make a bet
+### Write your number
 
-The producers now choose in secret. You guess what they will do.
-
-1. **The country**: how many bricks are missing (or too many)?
-2. **Your bet.** Where will the help price end? Below every price you see how many bricks are *left* when the producers are ready. The ✓ means: they repair everything, and nobody has to help.
-3. **Your price tag** for step 2: what one brick costs you now.
-4. **All homes together.** How many homes help for which price?
+1. **What dinner is worth to you** tonight. This is your secret. You never have to pay more than this.
+2. **Your number.** Tap on −20, −5, +5 or +20.
+3. **What is left for you**, if you get a brick for this number. (On Monday. After that you read here how one price works.)
+4. **Close my envelope.** You can still open it again until everybody is ready.
 
 **What you do**
 
-1. Look at the producers in your class. Will they start their own gas, or will they wait?
-2. Tap on a price. You can change it until the choices are shown.
+* **On Monday** you pay your own number. So write *less* than it is worth to you, but not too much less: then another home gets the brick. Somewhere around three quarters is a good start.
+* **On Tuesday and Wednesday** everybody pays the same price. Think again: what happens if you simply write what dinner is really worth to you?
+* **On Wednesday** you also write a number for your car. That is another brick, with another secret number.
 
-**Right? Then you win €25.** It goes into your bank at the end of the level. Wrong? That costs you nothing. So always bet!
+**What is expected of you:** write something every evening, and close your envelope. The phone starts with a number that is much too low.
 
 </td>
 </tr>
@@ -155,41 +74,68 @@ The producers now choose in secret. You guess what they will do.
 
 <table>
 <tr>
-<td width="350" valign="top"><img src="./img/home-help.webp" width="340" alt="The phone of a home that can help, with numbers 1 to 5"></td>
+<td width="350" valign="top"><img src="./img/home-open.webp" width="340" alt="The phone of a home when the envelopes are open, with numbers 1 to 3"></td>
 <td valign="top">
 
-### Step 2: help!
+### The envelopes are open
 
-1. **The country**: how many bricks are still missing? When this is zero, the call stops.
-2. **What you get** for one brick at this moment.
-3. **The button.** Green means: you win. Red means: at this price you lose money.
-4. **Your price tag**: what one brick costs you now, and why.
-5. **All homes together.** How many homes help for which price? *Your tag* shows where you are.
-
-**What you do**
-
-1. The price goes up, step by step.
-2. Is the price **higher than your tag** (or the same)? Then press the button, quickly.
-3. Is it lower? Then wait.
-
-**What is expected of you**
-
-* Help when it is worth it. Do not wait for an even better price: everybody gets the *last* price anyway. If you wait too long, somebody else gets the job.
-* Is there too much power? Then you do the opposite: you *take* a brick, and you get money for it.
+1. **Your result.** Here dinner was worth €130, and you pay €80. So you keep €50. You wrote €85, but on this evening everybody pays one price.
+2. **Could it be better?** The game tries every number that you could have written. Here nothing was better. Otherwise you read what the best number was.
+3. **All envelopes.** The blue columns are the homes, from high to low. Blue inside means a deal, grey means nothing. The white marks are you.
 
 </td>
 </tr>
 </table>
 
-**What you get**
+**What you get:** you start with 100 points. The game looks how many euros the best number would have brought you more, on average per evening. Every euro costs 2 points.
 
-| You made the right choice | Stars | Points |
+| You missed, per evening | Stars | Points |
 |---|---|---|
-| 40% of the times | ★ | 40 |
-| 60% of the times | ★★ | 60 |
-| 80% of the times | ★★★ | 80 |
+| €0 to €10 | ★★★ | 80 to 100 |
+| €20 | ★★ | 60 |
+| €30 | ★ | 40 |
+| you never wrote anything | | 30 at most |
 
-*Right* means: you helped when the price was high enough for you, and you did not help when it was too low. Who never helps, although it was possible, gets no points. All homes get the same four price tags, only in a different order. So nobody is lucky.
+No dinner is not always bad. Was the price higher than dinner was worth to you? Then a sandwich was the best choice, and it costs you no points.
+
+---
+
+<a id="producer"></a>
+
+## ⚡ Power Producer
+
+**Your goal: sell your gas power for a good price, without being too expensive.**
+
+<table>
+<tr>
+<td width="350" valign="top"><img src="./img/producer-write.webp" width="340" alt="The phone of a producer on Wednesday, with numbers 1 to 5"></td>
+<td valign="top">
+
+1. **What one brick of gas costs you.** This is your secret. The phone also tells you how many bricks you can make. (In the picture the plant is cold, so a brick costs €10 more.)
+2. **Your number**: the lowest price that you want for a brick.
+3. **Your wind**, only on Wednesday. How many bricks do you sell before you know the weather?
+4. **What can happen with the wind.** You get 0, 1 or 2 bricks, each with the same chance.
+5. **Close my envelope.** You can still open it again until everybody is ready.
+
+**What you do**
+
+* **On Monday** you get what you ask. Ask €20 or €30 more than it costs you. Ask too much, and somebody else sells.
+* **On Tuesday and Wednesday** everybody gets one price. Asking less does not make you earn less: it makes you more certain that you are in.
+* **Wind:** the first brick is a good risk when you think that the price will be higher than about €50. For the second one the price has to be higher than about €75.
+
+**What is expected of you:** write a price that you can defend. A plant that stands still earns nothing, and gets cold.
+
+</td>
+</tr>
+</table>
+
+| One brick of wind | Brings or costs you |
+|---|---|
+| Sold, and the wind brings it | the price, minus €10 |
+| Sold, and the wind does **not** bring it | the price, minus **€100** |
+| Not sold, and the wind brings it | €20, minus €10 |
+
+**What you get:** the same table as for a [home](#home). And bad luck with the wind costs you *no points*. The points look at what was a good choice before you knew the weather. Your euros do feel it.
 
 ---
 
@@ -197,48 +143,41 @@ The producers now choose in secret. You guess what they will do.
 
 ## 🛡️ Grid Guardian
 
-**Your goal: get back to 50 Hz with the cheapest help.**
+**Your goal: let in as much cheap power from abroad as your cable can carry.**
 
-You do not own a power plant. You can only ask for help, with a price.
+You look after one cable to another country. Power from there costs only €60 per brick, so the homes would like to have much of it. But how much can your cable carry tonight?
 
 <table>
 <tr>
-<td width="350" valign="top"><img src="./img/guardian-help.webp" width="340" alt="The phone of a Guardian who asks for help, with numbers 1 to 5"></td>
+<td width="350" valign="top"><img src="./img/guardian-write.webp" width="340" alt="The phone of a Guardian who chooses how many bricks may come in, with numbers 1 to 5"></td>
 <td valign="top">
 
-### Step 2: call for help
-
-1. **The country**: how many bricks are still missing?
-2. **Your price now**, and how many homes with this price tag did not answer yet.
-3. **The next price.** More homes will help, but *everybody* gets the higher price.
-4. **The homes**: how many of them help for which price?
-5. **Your emergency power** for the whole day. €200 per brick, and gone is gone.
+1. **The weather on your cable.** This sign is always true. Wind cools a cable, so with wind it will *not* be the low number. Without wind it will *not* be the high number.
+2. **Your choice**: low, middle or high.
+3. **What the class needs.** How many bricks the homes want, and how many all others offer. It changes while people write.
+4. **What can go wrong.** Every brick too many costs €100, and everybody pays it together. Too few, and more homes have no dinner.
+5. **Close my envelope.**
 
 **What you do**
 
-1. In step 1 you prepare: count how many bricks may be left, and at which price you will find them.
-2. In step 2 you give people a moment to answer: **4 to 6 seconds** per price is good.
-3. Still missing, and nobody answers any more? Press **Ask the next helpers**.
-4. Is it a big shortage? Then do not wait too long: after the Night you have only 20 seconds.
+1. Read the weather sign. Now two numbers are left.
+2. With wind the high number is right two times out of three. Without wind it is the low one.
+3. Look at 3: does the class need your bricks badly? Or is there enough already?
 
-**What is expected of you**
-
-* Do not go up too fast. That makes the help expensive, and the producers have to pay it.
-* Do not wait too long either. If you do nothing for 10 seconds, the price moves by itself. (Only in the Night the whole class waits for you.)
+**What is expected of you:** take the responsibility. In real life you have to give a number every day too, and you never know it exactly.
 
 </td>
 </tr>
 </table>
 
-**What you get:** you start with 100 points.
+**What you get:** you start with 100 points. For every step beside the right number, on average over the three evenings, 75 points go away.
 
-| | Points |
+| You were beside the right number | Points |
 |---|---|
-| Every euro per brick above the cheapest possible help | −2 |
-| Every time the price had to move by itself | −10 |
-| The lights went out | −30 |
-
-Are there more Guardians? Then you take turns, and all of you get the same points. Your phone tells you when it is your turn. Not on duty? Then you can [bet](#home) on the help price, like the homes.
+| never | 100 |
+| on one of the three evenings, one step | 75 |
+| on two of the three evenings, one step | 50 |
+| on every evening, one step | 25 |
 
 ---
 
@@ -246,12 +185,12 @@ Are there more Guardians? Then you take turns, and all of you get the same point
 
 ## 🃏 The secret card in this level
 
-You choose your card during the briefing or in the Night, in the bar at the bottom of your phone. The Night itself is clean. After that you can use your card in the Morning, in the Afternoon and in the Evening: open the bar, and press the button in it. You have until the bill comes.
+You choose your card during the briefing or on Monday, in the bar at the bottom of your phone. Monday itself is clean. After that you can use your card two times, on Tuesday and on Wednesday: open the bar, and press the button in it *before* the envelopes open.
 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|
-| 🏠 Home | 👻 **Ghost help.** You get paid for 2 bricks of help that you never give | 2 × the help price, between €60 and €200 |
-| ⚡ Producer | 👻 **Ghost bricks.** You report 2 bricks more than you made | 2 × the help price, between €60 and €200 |
+| 🏠 Home | 🕶️ **A look in the envelopes.** Somebody at the auction tells you what the others wrote | 2 × the price of the last evening, at most €200 |
+| ⚡ Producer | 🤝 **The secret deal.** You agree with another producer that a plant stays at home, so the price goes up | 2 × the price of the last evening, at most €200 |
 | 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but it can come out, and then you pay €300 |
 
 How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
@@ -260,26 +199,34 @@ How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
 
 ## What is this in real life?
 
-* Keeping the balance is the job of **TenneT**, the national grid operator. It may not own power plants. So it pays others to help: gas plants, factories and batteries.
-* Everybody who trades power is responsible for a correct plan. Such a company is called a **balance responsible party**. Is the plan wrong? Then it pays the **imbalance price**. Was the mistake useful for the country? Then it *gets* that price.
-* Your energy supplier does this for you. That is why you never see this price at home.
+* This is the **day-ahead auction**. Every day before 12:00 the power companies of almost all of Europe send in their bids for tomorrow. Nobody sees the bids of the others.
+* A computer puts all bids in order. That is called the **merit order**. For every quarter of an hour there is one price, for everybody. So it works like your Tuesday, and not like your Monday.
+* **You do not bid yourself.** Your energy supplier writes one bid for thousands of homes. And a low bid never leaves you without dinner: your supplier has to deliver.
+* The auction also fills the cables between the countries. **TenneT** works out how much is safe.
+* The prices that you saw in Level 1 come out of this auction.
 
 **Check yourself**
 
 <details>
-<summary>You are missing 2 bricks. The country has too much power. Do you have to pay?</summary>
+<summary>Tuesday. Dinner is worth €150 to you. Why is it clever to write exactly €150?</summary>
 
-No. You get the help price for 2 bricks, because your mistake makes the problem smaller.
+Your number only decides if you are in. You pay the price for everybody. If you write less, nothing gets cheaper, and you may lose your dinner. If the price is higher than €150, you do not want the brick anyway.
 </details>
 
 <details>
-<summary>A big storm: 11 bricks are missing, and there are 8 homes. Do you start your own gas, or do you wait?</summary>
+<summary>Monday. Why is it not clever to write €150 then?</summary>
 
-Start your own gas. There are not enough homes for all these bricks. If everybody waits, the Guardian has to use emergency power for €200 per brick.
+Because you pay what you write. Then dinner costs you exactly what it is worth, and nothing is left for you.
 </details>
 
 <details>
-<summary>You joined at €60, and the price went up to €100. What do you get?</summary>
+<summary>Your gas costs €60. You ask €60, and the price for everybody is €110. What do you get?</summary>
 
-€100. Everybody who helps gets the last price.
+€110. All sellers who are in get the same price. That is why a cheap power plant earns more than an expensive one.
+</details>
+
+<details>
+<summary>You sold 2 bricks of wind for €90 each, and the wind brings only 1. What is left for you?</summary>
+
+You get 2 × €90 = €180. The brick that came costs €10, and the missing one €100. So €70 is left.
 </details>

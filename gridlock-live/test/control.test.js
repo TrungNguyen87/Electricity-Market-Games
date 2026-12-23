@@ -340,6 +340,25 @@ await check('the screen never tells who plays dirty, also not to the game master
   assert.ok(!/dirty|armed|generator/.test(JSON.stringify(t.desk())));
   assert.doesNotMatch(c.show(t.pub(), t.desk()).stage, new RegExp(`<b>${cheat.name}</b> (played|was the)`));
 });
+await check('too many dirty tricks: the card tells it with the result of that round, and the next round has its own text again', () => {
+  for (const level of ORDER) {
+    const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start(level);
+    const c = new ControlScreen();
+    const crowd = [...t.homes, ...t.plants];
+    const seen = [];
+    for (let i = 0; t.g.phase !== 'HUNT'; i++) {
+      assert.ok(i < 200, `stuck in ${t.g.phase}`);
+      for (const p of crowd) { t.say(p, { t: 'card', card: 'dirty' }); t.say(p, { t: 'use', on: true }); }
+      const pub = t.pub();
+      const dark = c.show(pub, t.desk()).stage.includes('The lights went out!');
+      const result = { market: 'CLEARING', trade: 'TRADE' }[level] === pub.phase || ['open', 'bill', 'result'].includes(pub.day && pub.day.stage);
+      assert.ok(!dark || result, `${level} ${pub.phase} ${pub.day && pub.day.stage}: the text of this step is not there`);
+      seen.push(dark);
+      t.next();
+    }
+    assert.ok(seen.includes(true) && seen.includes(false), level);
+  }
+});
 await check('the envelopes: closed until you ask, open for 8 seconds, with what a brick is really worth next to every number', () => {
   const t = new Table({ homes: 4, producers: 2, guardians: 1, seed: 6 }).start('auction').to('BID');
   const c = new ControlScreen();

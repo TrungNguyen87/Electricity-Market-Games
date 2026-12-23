@@ -8,10 +8,12 @@
 |---|---|
 | 📖 **The story** | Every day, everybody plans the next day. The day has four parts, and every part has one price |
 | ❗ **The problem** | Everybody wants power at the same moment. First that is the evening, and later the cheapest hour |
-| 🏛️ **The real market** | The day-ahead market, dynamic prices, and the HEMS (Home Energy Management System) |
+| 🏛️ **The real market** | Dynamic prices, and the HEMS (Home Energy Management System) |
 | 👥 **Who does what** | 🏠 Homes decide *when* they use power. ⚡ Producers decide *how much gas* is ready. 🛡️ The Guardian makes the busiest part of the day more expensive |
 | ⚔️ **The conflict** | Everybody wants the same cheap hour, and then it is not cheap any more |
-| ⏱️ **Time** | About 11 minutes, or 7 when you show only one page of the debrief. The players plan for 2½ minutes |
+| ⏱️ **Time** | About 12 minutes, or 8 when you show only one page of the debrief. The players plan for 2½ minutes |
+| 🪜 **What every round adds** | Day 1: sunny, plan by hand. Day 2: other weather, but *yesterday's plan is still in place*. And now there are the HEMS and the secret cards |
+| 💡 **To remember** | When everybody wants the same cheap hour, it is not cheap any more. |
 
 **After this level your students can**
 
@@ -26,6 +28,7 @@
 * Is this the first time for your class? Then you can choose **🏠 Level 1: everybody has a home** in the settings. Robots run the plants, and all students learn the prices first. From Level 2 on they get the role that they chose.
 * The parchment on the right is the **game master card**. In every step it tells you what to say, what to ask, and what to do.
 * **The rule for the whole game:** the clock runs while the players choose, and every result waits for you. Below the big button you always read who goes on. In Level 1 *every* step waits for you, also when the clock is at zero.
+* Do you want to walk around? [Lead the game from your phone](../../HOSTING_GUIDE.md#control). It has the same big button and the same card, and the big screen shows only the game.
 
 ## Step by step
 
@@ -37,7 +40,7 @@
 | 4 | [Day 2: with HEMS](#step4) | ⏭ Close the market | 1 min |
 | 5 | The bill of day 2 | 🕵️ Start the hunt ▶, or Results ▶ when nobody played dirty | ½ min |
 | 6 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1½ min |
-| 7 | [Results and real life](#step7) | 🎭 In real life ▶, four pages, and then Level 2 ▶ | 1 to 5 min |
+| 7 | [Results and real life](#step7) | 🎭 In real life ▶, four pages, and then the next level ▶ | 1 to 5 min |
 
 <a id="step1"></a>
 
@@ -48,7 +51,7 @@
 1. The idea of the level in one picture: four glass buckets, one for every part of the day.
 2. Who does what in this market.
 3. The goal of every role, and who works *against* you.
-4. When this happens in real life: the day before. The other three levels happen later.
+4. When this happens in real life: the day before, as soon as the prices are known. After the level you see where the other levels belong.
 5. Your card: what to say, and a question for the class.
 6. The big button. You always decide when the game goes on.
 
@@ -116,7 +119,7 @@ The weather is different, but yesterday's plan is still in place. So at the begi
 ![The results of Level 1 on the big screen, with numbers 1 to 4](./img/screen-results.webp)
 
 1. All players per role, with stars and points. **Click on a name** to see what that player did. Good for: *"How did you do that?"*
-2. **🎭 In real life ▶** opens the curtain. The same button then takes you through four pages, and after that to Level 2. You can also use the arrow keys. No time? Press **Skip to Level 2**.
+2. **🎭 In real life ▶** opens the curtain. The same button then takes you through four pages, and after that to the next level. You can also use the arrow keys. No time? Press **Skip to Level 2**.
 3. What the secret cards brought on average. Was cheating worth it?
 4. Who is the richest now. The money of the secret cards is not in this list: that stays a secret until the podium.
 
@@ -130,21 +133,21 @@ The weather is different, but yesterday's plan is still in place. So at the begi
 
 ## What to expect
 
-These numbers come from simulated classes that make normal human mistakes.
+These numbers come from simulated classes that make normal human mistakes (`npm run measure -- expect`).
 
-| What an average home pays | Old habit | Day 1, by hand | Day 2, some with HEMS | Day 2, everybody with HEMS |
+| What an average home pays | Old habit | Day 1, by hand | Day 2, with a HEMS | Day 2, still by hand |
 |---|---|---|---|---|
-| 6 students | €290 to €300 | about €125 | about €85 | about €85 |
-| 13 students | €290 to €300 | about €165 | about €125 | about €85 |
-| 30 students | €290 to €300 | about €215 | about €140 | about €80 |
+| 6 students | €290 to €300 | about €130 | about €85 | – |
+| 13 students | €290 to €300 | about €215 | about €100 | about €205 |
+| 30 students | €290 to €300 | about €205 | about €100 | about €220 |
 
-About half of that last column is the flag of the Guardian. Without a flag it is €40.
+About half of the bill with a HEMS is the flag of the Guardian. Without a flag it is €40.
 
 * **Day 1.** Most homes run to the Afternoon. It fills up, and sometimes the price jumps to €90 or €100. The Evening stays expensive, because not everybody uses the battery.
 * **Day 2.** With a HEMS the homes spread themselves within about 10 seconds. Then the town needs hardly any gas. Producers who leave their plant on lose money. That is not a mistake in the game: homes with batteries really do make gas plants less busy.
 * **Homes that do nothing** pay about as much as with the old habit, or even more, and get 0 points.
 * **The Guardian** is busy on day 1. A flag that works moves the crowd, so an active Guardian plants it about ten times. On day 2 the homes settle down quickly, and once or twice is enough.
-* **Dirty cards.** There is only one round for tricks in this level. In one out of three classes there is one trick too many, and the lights go out (in large classes: one out of two). That is a good start for a discussion. Did nobody cheat? Then everybody gets €50.
+* **Dirty cards.** There is only one round for tricks in this level. In four out of ten classes there is one trick too many, and the lights go out (in a very small class hardly ever). That is a good start for a discussion. Did nobody cheat? Then everybody gets €50.
 
 ## Questions for the class
 
@@ -155,16 +158,17 @@ About half of that last column is the flag of the Guardian. Without a flag it is
 | A wind brick costs €10, but was sold for €90. Is that fair? | Everybody gets the same price. That extra money pays for building the wind farm. The discussion about this is a real one |
 | Who did better, the HEMS or the people? | Usually the HEMS: it looks at all the plans, and also counts what its own bricks do to the price |
 | Every home in the Netherlands gets the same HEMS. What happens? | They all like the same cheap hour. If they do not look at each other, they make a new peak |
-| The weather was exactly as forecast. What if it is not? | That is the question of Level 2 |
+| You saw every price while it was made. What would you do if you could see nothing? | That is the question of Level 2 |
+| The weather was exactly as forecast. What if it is not? | That is the question of Levels 3 and 4 |
 
 ## The debrief: page by page
 
 | Page | What you show | What you can ask |
 |---|---|---|
 | 1 Your numbers | How much cheaper your class was, and how many gas bricks you saved together | *"Did we use less power, or the same power at another moment?"* (The same) |
-| 2 In real life | The day-ahead market: one auction at 12:00 for tomorrow, on exchanges such as EPEX SPOT and Nord Pool. Dynamic contracts | *"Who has a dynamic contract at home?"* |
+| 2 In real life | Dynamic prices: around 13:00 everybody can see the prices of tomorrow, for every quarter of an hour. A HEMS that plans with them | *"Who has a dynamic contract at home?"* |
 | 3 The game behind it | Nash equilibrium: it stops when nobody can do better by moving alone. And the tragedy of the commons | *"When did you stop moving? Why?"* |
-| 4 Cheating in real life | A Dutch power company got a fine of €150,000. And power theft at home | *"Who should check this, and what does that cost?"* |
+| 4 Cheating in real life | A Dutch power company got a fine of €150,000, because it did not tell the market how much its plant could make. And stolen power at home | *"Who should check this, and what does that cost?"* |
 
 ## If something goes wrong
 
@@ -181,6 +185,6 @@ About half of that last column is the flag of the Guardian. Without a flag it is
 ## Less time, or another class
 
 * **Less than 10 minutes?** Show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 2**. That saves about 4 minutes. Still too long? Switch off the secret cards in the lobby.
-* **Very small class** (1 to 6 students): it works, robots fill the rest. Let two students share one Guardian phone and discuss aloud.
+* **Very small class** (4 to 6 students): it works, robots fill the rest. Are there fewer than four of you? Then press **🤖 Robots take the empty chairs** in the lobby.
 * **Very large class** (more than 30): let students share a phone in pairs. *Most players* goes up to 30.
 * **Play it again?** Press **⚙️ More controls**, then **↺ Replay**. Ask the class to agree on a plan first: who goes where? They will be much cheaper, and that is a good moment to talk about working together.

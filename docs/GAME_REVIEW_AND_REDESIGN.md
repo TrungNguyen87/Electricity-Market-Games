@@ -201,7 +201,7 @@ After each level the debrief shows the same roles with their real names.
 * **The richest player wins.** So there are two ways to get rich: do your job well, or play your cards well.
 * **The money of the cards stays secret until the podium.** During the game everybody sees only what the others earned with their work. On the podium the masks come off, all money is counted, and the order can still turn around.
 
-What you have to do for each star is in [`ALGORITHMS.md`](./ALGORITHMS.md#7-points-stars-and-money). The borders were set with complete games of simulated players: a careless player gets 0 or 1 star, a sensible player about 2, a very good player 3.
+What you have to do for each star is in [`ALGORITHMS.md`](./ALGORITHMS.md#8-points-stars-and-money). The borders were set with complete games of simulated players: a careless player gets 0 or 1 star, a sensible player about 2, a very good player 3.
 
 ## 3.10 After every level: the debrief
 

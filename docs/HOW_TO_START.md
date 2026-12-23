@@ -6,9 +6,10 @@ After this page: **[the guides for every level](./tutorials/README.md)**, one fo
 
 ```
  phones of the players ──┐
- (1 to 30 people)        │      the same Wi-Fi
+ (4 to 30 people)        │      the same Wi-Fi
                          ├──►  your laptop runs the game  ──►  projector or TV shows THE BIG SCREEN
- you, the host ──────────┘      (npm start)                    (you press the big yellow button)
+ you, the host ──────────┘      (npm start)
+ (big yellow button on the big screen, or on your own phone)
 ```
 
 ## 0. What you need
@@ -19,9 +20,9 @@ After this page: **[the guides for every level](./tutorials/README.md)**, one fo
 | A **projector or TV** | The big screen is made for 1920×1080. It also fits on 1366×768. |
 | **Phones** for the players | Any modern browser. Nothing to install. Tested in Chromium; Safari and Firefox are not tested. |
 | **One network** for the laptop and the phones | Classroom Wi-Fi. Test it before the lesson: not every school network works (see step 3). |
-| **50 to 60 minutes** | For all four levels with talking. Less time? See [how to plan your lesson](./tutorials/README.md#time). |
+| **45 to 90 minutes** | There are five levels, and you choose which ones you play. 45 minutes is enough for three levels, 75 to 90 minutes for all five. See [how to plan your lesson](./tutorials/README.md#time). |
 
-Any number from **1 to 30** players works. Robots take the empty seats.
+You need **at least 4 players**, and at most 30. All numbers in the game grow with the number of players. With 1 to 3 people, robots can take the empty chairs.
 
 ---
 
@@ -60,7 +61,8 @@ You should see this:
 - Is port 3000 in use? Take another one: `PORT=3100 npm start`. In Windows PowerShell: `$env:PORT=3100; npm start`.
 
 > **Only want to try it, alone?** Open **http://localhost:3000/demo**. You see the big screen and two phones in one browser window (on a laptop one phone at a
-> time: switch with the buttons above it). Tap *Join game* on both phones, press *Start the game*, and robots take the other seats.
+> time: switch with the buttons above it). Tap *Join game* on both phones, press *Start the game*, and robots take the other seats. This is the only room where two people are
+> enough.
 
 ## Step 3: put the laptop and the phones on one network
 
@@ -93,12 +95,14 @@ On the laptop at the projector, open **http://localhost:3000/host** and press **
 |---|---|
 | 1 | The **room code** and the address for the phones. Is it the wrong address? Click **🔧 Other address**, and then on another address of your laptop. |
 | 2 | The **QR code**. Click on it to make it big. |
-| 3 | The three **roles**, and how many people have each one. With **+ 🤖** you add extra robots. |
-| 4 | The **players**. Click on the picture of a role to give somebody another role. ✕ removes somebody. |
-| 5 | The **settings** (step 6). |
-| 6 | The **Game Master card**: what to say, what to ask, and a tip. It changes with every step of the game. |
-| 7 | The **big button**. During the game this is the only button you really need. |
-| 8 | **🎭 Show a phone**: show on the big screen what a home, a producer or a Guardian sees. |
+| 3 | The three **roles**, and how many people have each one. With **🤖 +** you add extra robots. |
+| 4 | The **levels of today**, and about how many minutes that is. Click on a level to leave it out, or choose **45 min**, **60 min** or **All**. |
+| 5 | The **players**. Click on the picture of a role to give somebody another role. ✕ removes somebody. |
+| 6 | The **settings** (step 6). |
+| 7 | The **Game Master card**: what to say, what to ask, and a tip. It changes with every step of the game. |
+| 8 | The **big button**. During the game this is the only button you really need. With fewer than four players it says how many are missing. |
+| 9 | **🎛️ Lead the game from my phone**: put the card and all buttons on your own phone or tablet, so you can walk around. [How that works](./HOSTING_GUIDE.md#control). |
+| 10 | **🎭 Show a phone**: show on the big screen what a home, a producer or a Guardian sees. |
 
 ## Step 5: the players come in
 
@@ -117,16 +121,30 @@ Players can take another role, so have a look at the numbers before you start.
 
 | Class | Homes | Producers | Guardians |
 |---|---|---|---|
+| 4 | 2 | 1 | 1 |
 | 6 | 3 | 2 | 1 |
-| 12 | 7 | 4 | 1 |
+| 10 | 6 | 3 | 1 |
+| 13 | 7 | 4 | 2 |
 | 20 | 12 | 6 | 2 |
 | 24 | 14 | 7 | 3 |
 | 30 | 18 | 9 | 3 |
 
-It does not have to be exact. Robots take the empty seats: there are always enough homes, producers and Guardians for real prices. More than 30 people? Let some of
+It does not have to be exact. Robots take the empty seats: there are always at least four homes, two producers and one Guardian. More than 30 people? Let some of
 them share a phone and discuss.
 
-## Step 6: the settings
+**Fewer than four people?** Then the big button says how many are missing. Press **🤖 Robots take the empty chairs** next to it, and you can play.
+
+## Step 6: the levels and the settings
+
+**First choose the levels of today.** The big screen counts the minutes for you: with talking, with 5 minutes to come in, and with the podium.
+
+| Button | Levels | About |
+|---|---|---|
+| **45 min** | 1 The Sunny Bargain, 2 The Blind Auction, 5 Rush Hour | 45 minutes |
+| **60 min** | 1, 2, 4 The Fix-It Shop, 5 | 55 minutes |
+| **All** | all five, also 3 The Broken Promise | 65 to 90 minutes |
+
+Or click on the levels yourself. The game always plays them in this order.
 
 The normal settings are good for a first lesson. This is what they do:
 
@@ -142,7 +160,7 @@ The normal settings are good for a first lesson. This is what they do:
 
 The big screen and all phones now show Level 1. From here you follow the **[host guide of Level 1](./tutorials/level-1/HOST_GUIDE.md)**.
 
-**The one rule you have to know:** *the clock runs while the players choose, and every result waits for you.* Under the big button you can always read who goes on:
+**The one rule you have to know:** *the clock runs while the players choose, and every result waits for you.* Only the first round of a level has no hurry. Under the big button you can always read who goes on:
 "⏱ Goes on by itself when the time is up", or "🖐 The game waits for you".
 
 The other buttons, for when you need them:
@@ -154,7 +172,8 @@ The other buttons, for when you need them:
 | **⚙️ More controls → 📣 Announce** | Your message comes up on every phone: *"Phones down, look at the big screen"*. |
 | **⚙️ More controls → ↺ Replay** | This level again, from the start. |
 | **⚙️ More controls → 🎭 Roles** | Back to the lobby, to change roles or to let more people in. Then this level starts again. |
-| **⚙️ More controls → L1 … L4** | Go to another level. What everybody earned in the other levels stays. |
+| **⚙️ More controls → L1 … L5** | Go to another level. What everybody earned in the other levels stays. |
+| **⚙️ More controls → 🎛️ My own control screen** | All buttons on your own phone, tablet or second window. [How that works](./HOSTING_GUIDE.md#control). |
 | **⚙️ More controls → Go on by itself** | The same setting as in step 6. You can switch it on and off at any moment. |
 
 ---
@@ -166,6 +185,7 @@ The other buttons, for when you need them:
 - [ ] The big screen is on the projector, full screen, and the code can be read from the back of the room.
 - [ ] You have a plan B for the network: `npm run start:public`, or your own router (step 3).
 - [ ] You have read the host guide of the first level.
+- [ ] You have chosen the levels, and the minutes fit in your lesson.
 
 ## When something goes wrong
 
@@ -180,7 +200,8 @@ The other buttons, for when you need them:
 | A phone froze, or the battery is empty | Open the page again on the **same** phone: same seat, same money. On another phone you are a new player. |
 | Somebody does nothing | No problem. The homes keep their old plan, and the other roles get few points. The game never waits for one person: the clock goes on. |
 | The big screen was closed by accident | Open `/host` again **on the same laptop and in the same browser**. The game is still there. |
-| `npm start` was stopped | The game is gone, and the big screen makes a new room with a new code. Press **▶ Start the game**, and then **⚙️ More controls → L2, L3 or L4** to go to the level where you were. Everybody starts with €1,000 again. |
+| `npm start` was stopped | The game is gone, and the big screen makes a new room with a new code. Press **▶ Start the game**, and then **⚙️ More controls → L2 … L5** to go to the level where you were. Everybody starts with €1,000 again. |
+| The big button is grey | You need four players. Wait for more people, or press **🤖 Robots take the empty chairs**. |
 | `EADDRINUSE` | Another program uses port 3000: `PORT=3100 npm start`. |
 | The page asks for a host key | The game was started with `HOST_KEY`. Open `/host?key=<your key>` once; the browser remembers it. |
 

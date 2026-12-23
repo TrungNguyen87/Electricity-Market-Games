@@ -296,7 +296,7 @@
       first: 'No secret card yet? Pick one now. This round is still clean. From the next one on, tricks count.',
       hunt: 'Next is the hunt: who played dirty? Everybody needs the phone, and silence first.',
     },
-    // instead of the normal text, in the round after dirty tricks made the lights go out
+    // instead of the normal text, with the result of a round where dirty tricks made the lights go out
     COLLAPSE: { title: 'The lights went out!', say: ['Too many of you played dirty at the same time. No trick paid, and everybody lost €100.', 'One cheat gets rich. When everybody cheats, everybody is poor.'], ask: 'Who thought: the others will play fair, so I can do it?', tip: 'Do not ask who did it. Ask what you could agree on together, and who would keep that promise.' },
     HUNT: {
       point: {

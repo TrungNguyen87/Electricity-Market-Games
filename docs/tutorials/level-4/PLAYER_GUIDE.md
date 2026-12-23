@@ -1,78 +1,121 @@
-# Level 4 · The Full Cable · Player guide
+# Level 4 · The Fix-It Shop · Player guide
 
-[All guides](../README.md) · [Host guide of this level](./HOST_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 3](../level-3/PLAYER_GUIDE.md)
+[All guides](../README.md) · [Host guide of this level](./HOST_GUIDE.md) · [The secret cards](../SECRET_CARDS.md) · [◀ Level 3](../level-3/PLAYER_GUIDE.md) · [Level 5 ▶](../level-5/PLAYER_GUIDE.md)
 
-> **The story.** There is enough power in the country. But it is in the wrong place. The cable between East and West is too small for all the plans.
-> Help is needed, on both sides at the same time.
+> **The story.** The same promises as in Level 3. But now you see the weather coming. You can trade bricks with each other, and repair everything
+> *before* it is urgent. Every part of the day has a gate. When the gate closes, it is too late.
 
 | | In this level |
 |---|---|
-| 🎯 **Your goal** | 🏠 Home and ⚡ producer: sell your help for a good price, without asking too much. 🛡️ Guardian: keep the cable whole, for a fair price |
-| ⏱️ **Time** | Three rounds. The first one has no clock. After that you get 25 seconds to write a price, and the Guardian gets 20 seconds to buy. The result stays until the host goes on |
-| ⚔️ **Against you** | 🏠 ⚡ Everybody on *your* side of the cable: the cheapest offers win. 🛡️ The helpers: they know that you need them |
-| 🏦 **Money** | Every point is worth €5. In this level you also pay the **grid fee** from your bank |
+| 🎯 **Your goal** | ⚡ Producer: repair your promise before the gate closes, cheaper than alone. 🏠 Home: buy cheap and sell expensive with your battery. 🛡️ Guardian: be ready for surprises, for as little money as possible |
+| ⏱️ **Time** | The Night has no clock: the host closes the first gate. The Morning closes after 48 seconds, and the two others after 38 seconds each |
+| 🪜 **New after the Night** | A clock, two parts of the day at the same time, a forecast that can still change, and your secret card. What is in your battery stays in it |
+| ⚔️ **Against you** | ⚡ The other producers: they want the same bricks. 🏠 The other batteries: they can be faster. 🛡️ The producers: they buy on the same board |
+| 🏦 **Money** | Every point is worth €5. The euros of your trades decide how many points you get |
 
-**Go to your role:** [🏠 ⚡ Homes and producers](#helper) · [🛡️ Grid Guardian](#guardian)
+**Go to your role:** [⚡ Power Producer](#producer) · [🏠 Smart Household](#home) · [🛡️ Grid Guardian](#guardian)
 
 ## Six things that everybody needs to know
 
-1. You live in the **East** or in the **West**. You can see it at the top of your phone.
-2. Is there too much power on one side? Then the cable is too full. **One player on each side** has to change something: one brick less on the full side, one brick more on the other side. That is a **pair**. Like this the country stays in balance.
-3. So one pair takes one brick off the cable. Are there 2 bricks too many? Then 2 pairs are needed.
-4. Everybody writes a **secret price**. The cheapest offers win, and they get **exactly what they asked**. (In Level 2 everybody got the same price. Here not!)
-5. There is also a **factory** 🏭. It always helps, for €160 per pair. Two players who ask more than that together are not chosen.
-6. **Everybody pays the help together**: the grid fee. So a high price also costs you something.
+1. There is a **board** for every part of the day. You can put up a card: *I sell a brick for €60*, or *I ask for a brick for €40*. The prices are €20, €40, €60, €80 and €100.
+2. Do two cards fit together? Then there is a **deal at once**. The price is the price of the card that was there first.
+3. **The best price goes first.** Is the price the same? Then who came first goes first.
+4. First only the Night is open. After that there are always two parts open: the one that closes next, and the one after it. When the **gate** closes, nobody can trade for that part any more.
+5. The first forecast for the Afternoon and the Evening is **not completely right**. When the part before it closes, there is a new forecast. That is what the **?** means.
+6. The **robot shop** 🤖 always sells a brick for €120. It never buys anything.
 
 ---
 
-<a id="helper"></a>
+<a id="producer"></a>
 
-## 🏠 ⚡ Homes and producers
+## ⚡ Power Producer
 
-**Your goal: sell your help for a good price, without asking too much.**
+**Your goal: repair your promise before the gate closes, cheaper than alone.**
 
-In this level homes and producers do the same thing. A home charges the car now, or later. A producer makes more power, or less.
+In some parts of the day you will be missing bricks. In other parts you have too many. Somebody else has the opposite problem. Find each other!
 
 <table>
 <tr>
-<td width="350" valign="top"><img src="./img/helper-offer.webp" width="340" alt="The phone of a helper who writes a price, with numbers 1 to 5"></td>
+<td width="350" valign="top"><img src="./img/producer-board.webp" width="340" alt="The phone of a producer at the trading board, with numbers 1 to 7"></td>
 <td valign="top">
 
-### Step 1: write your price
+1. **The gate.** The time that is left. At the small orange line it is too late to start a gas plant.
+2. **The four parts of the day**: what you are missing, and what you can sell. A **?** means: this forecast can still change.
+3. **This part of the day**: what you promised, and what you have now.
+4. **Buy now**: the best price on the board at this moment.
+5. **Or ask for your own price**, and wait until somebody wants to sell for it.
+6. **Your own gas**: €70 per brick, but only when you start it in time.
+7. **The board.** What others sell and ask. Tap on your own card (blue) to take it back.
 
-1. **The cable**: where is too much power, and how many bricks are too many?
-2. **Your job**: what you have to do when you are chosen.
-3. **Your price.** Make it higher or lower.
-4. **The calculation.** Your price minus your own cost is your profit.
-5. **Hand it in.** Nobody sees it until everybody is ready. You can change it until then.
+**What you do when bricks are missing** 🔴
 
-**What you do**
+1. Ask for a low price first, for example €40. Do the homes need money? Then they will come.
+2. Nobody sells? Buy the best offer, as long as it costs less than your own gas (€70).
+3. Start your own gas *before* the orange line.
+4. Still missing in the last seconds? Then even the robot shop (€120) is better than a brick that is missing at the gate (€200).
 
-1. Look at your own cost. It is different in every round: about €20, €40 or €60.
-2. Think: how many pairs are needed, and how many people live on my side? Are there many people? Then you have to be cheap.
-3. Write a price that is a bit higher than your own cost. **€20 to €30 more** is a good start.
-4. Hand it in.
+**What you do when you have spare bricks** 🟢
 
-**What is expected of you**
-
-* Always hand in a price. Without a price you cannot be chosen.
-* Never ask less than your own cost: then you lose money when you are chosen.
-* Does the Guardian say **"Too expensive!"**? Then you have 12 seconds to go lower. Others may do that too. Do you?
+1. Put them up for sale: €60 is a good start.
+2. Nobody buys? Go lower. When the gate closes, a spare brick is worth **nothing**. So €20 is better than €0.
 
 </td>
 </tr>
+</table>
+
+| One brick | Costs or brings |
+|---|---|
+| Bought from another player | €20 to €100, what you agree on |
+| Your own gas, started in time | €70 |
+| The robot shop | €120 |
+| Still missing when the gate closes | **€200** |
+| Not sold when the gate closes | €0 |
+
+**What is expected of you**
+
+* Keep every promise before the gate closes. Look at two parts of the day at the same time: the one that closes next, and the one after it.
+* Choose: do you repair the Evening *early* (cheap, but the forecast can change), or *late* (certain, but maybe expensive)?
+
+**What you get**
+
+| You were cheaper than somebody who repairs everything alone | Stars | Points |
+|---|---|---|
+| just as expensive | ★ | 40 |
+| 25% cheaper | ★★ | 60 |
+| 50% cheaper | ★★★ | 80 |
+
+---
+
+<a id="home"></a>
+
+## 🏠 Smart Household
+
+**Your goal: buy cheap and sell expensive with your battery.**
+
+Your battery holds 1 brick now, and there is room for 1 more. You are a trader today!
+
+<table>
 <tr>
-<td width="350" valign="top"><img src="./img/helper-result.webp" width="340" alt="The phone of a helper after the round, with numbers 1 to 4"></td>
+<td width="350" valign="top"><img src="./img/home-board.webp" width="340" alt="The phone of a home at the trading board, with numbers 1 to 4"></td>
 <td valign="top">
 
-### Step 3: were you chosen?
+1. **The four parts of the day**: how full your battery is after each part.
+2. **Your battery**, and what you earned until now.
+3. **Buy or sell.** The green buttons are the best price of this moment. With the blue prices you put up your own card, and wait.
+4. **The board** for this part of the day. Tap on your own card (blue) to take it back.
 
-1. **The cable** holds, or it trips. When it trips, everybody loses €100.
-2. **Chosen or not**, and your profit. Below it: the most expensive price that was still chosen on your side. Remember that for the next round.
-3. **Your money in this round.** Everybody pays the help together, also when you were not chosen.
-4. **All pairs**, cheapest first. Yellow frame: chosen.
+**What you do**
 
-**Use what you learn.** Not chosen? Next time ask a bit less. Chosen, and much cheaper than the others? Next time you can ask a bit more.
+1. Look at the board. Who is in trouble? Producers who are *missing* bricks pay a lot. Producers with *spare* bricks sell for little money.
+2. **Buy** in a part of the day with many spare bricks: the Afternoon.
+3. **Sell** in a part of the day with many missing bricks: the Morning and the Evening.
+4. You can plan ahead: buy for the Afternoon, and at the same time sell for the Evening.
+5. Does nobody take your card? Change the price.
+
+**What is expected of you**
+
+* Trade! Who does nothing earns nothing.
+* You can only sell what is in your battery at that moment. The phone tells you when something is not possible.
 
 </td>
 </tr>
@@ -80,13 +123,13 @@ In this level homes and producers do the same thing. A home charges the car now,
 
 **What you get**
 
-| Your profit in this level | Stars | Points |
+| You earned with your battery | Stars | Points |
 |---|---|---|
-| At least once chosen, without a loss | ★ | 40 |
-| €25 | ★★ | 60 |
-| €50 | ★★★ | 80 |
+| €10 | ★ | 40 |
+| €40 | ★★ | 60 |
+| €80 | ★★★ | 80 |
 
-Your profit is what you asked, minus your own cost. The grid fee does not count for your points, but you do pay it from your bank.
+**Tip:** a brick that is still in your battery at the end of the day is worth €40. So never sell your last brick for less than €40, and do not buy one for more than €40 when you cannot sell it any more.
 
 ---
 
@@ -94,53 +137,46 @@ Your profit is what you asked, minus your own cost. The grid fee does not count 
 
 ## 🛡️ Grid Guardian
 
-**Your goal: keep the cable whole, for a fair price.**
+**Your goal: be ready for surprises, for as little money as possible.**
 
-You buy help in pairs: one player in the East and one in the West. The question is: how many?
+Something can always break down. There are four sealed envelopes, one for every part of the day. In them: **0, 1, 2 and 3** bricks that break down. Nobody knows which envelope belongs to which part of the day.
 
 <table>
 <tr>
-<td width="350" valign="top"><img src="./img/guardian-buy.webp" width="340" alt="The phone of a Guardian who buys pairs, with numbers 1 to 6"></td>
+<td width="350" valign="top"><img src="./img/guardian-board.webp" width="340" alt="The phone of a Guardian at the trading board, with numbers 1 to 5"></td>
 <td valign="top">
 
-### Step 2: buy pairs
-
-1. **The cable**: how many bricks are too many?
-2. **All offers as pairs**, cheapest first. A yellow frame means: you buy this one.
-3. **How many pairs** do you buy?
-4. **Buy.** You see what it costs, and what everybody has to pay for it.
-5. **"Too expensive!"** Everybody gets 12 seconds to lower the price. It works only **once** in the whole level.
-6. **Is a spare pair worth it?** The chance × the damage.
+1. **The envelopes.** When a gate closes, one envelope is opened. In the picture it was the 3. So 0, 1 and 2 can still come.
+2. **What is one brick in advance worth?** The chance that you need it × €200. Here: 67% × €200 = €133.
+3. **Buy now**: the best price on the board.
+4. **Or ask for your own price**, and wait.
+5. **The board.** You buy on the same board as the producers.
 
 **What you do**
 
-1. In step 1 you wait for the envelopes, and think about the spare pair.
-2. In step 2 you look at the prices. Are they fair?
-3. Choose the number of pairs. At least as many as the bricks that are too many.
-4. Press **Buy**.
+1. Look at 2: what is the next brick worth?
+2. Is there an offer that costs less? Buy it. Does it cost more? Then do not.
+3. After every brick the calculation changes: the second one is worth less than the first one.
+4. After every envelope you know more. Is the 3 gone? Then you need less.
 
-**The surprise brick**
+**What is expected of you**
 
-In **one of the three rounds** there is one brick more than forecast. Nobody knows which round. Without a spare pair the cable trips, and everybody loses €100.
-
-* In round 1 the chance is 1 in 3. In round 2 it is 1 in 2, if it has not happened yet. In round 3 it is certain.
-* Has it happened? Then it does not come again, and a spare pair is a waste.
-
-**What is expected of you:** say aloud what you think. *"The chance is 1 in 3, a trip costs all of us €900 together, and a spare pair costs €160."* The class will help you.
+* Do not buy everything "to be safe": that is expensive. Do not buy nothing either: every brick that you need and do not have costs €200.
+* Buy early. Shortly before the gate the producers need the same bricks.
 
 </td>
 </tr>
 </table>
 
-**What you get:** you start with 100 points.
+**What you get**
 
-| | Points |
-|---|---|
-| Every time the cable trips | −50 |
-| Every spare pair that was not needed | −10 |
-| Every €2 that an average pair costs more than €100 | −1 |
+| Safety cost, in the whole level | Stars | Points |
+|---|---|---|
+| €900 | ★ | 40 |
+| €770 | ★★ | 60 |
+| €650 | ★★★ | 80 |
 
-Are there more Guardians? Then you take turns, and share the result.
+Are there more Guardians? Then you share the parts of the day, and the result. Your phone shows which parts are yours.
 
 ---
 
@@ -148,11 +184,11 @@ Are there more Guardians? Then you take turns, and share the result.
 
 ## 🃏 The secret card in this level
 
-You choose your card during the briefing or in round 1, in the bar at the bottom of your phone. Round 1 itself is clean. After that you can use your card in round 2 and in round 3: open the bar, and press the button in it before the power flows.
+You choose your card during the briefing or in the Night, in the bar at the bottom of your phone. The Night itself is clean. After that you can use your card once for every gate, in the Morning, in the Afternoon and in the Evening: open the bar, and press the button in it before the gate closes.
 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|
-| 🏠 Home and ⚡ producer | 🚧 **Fake traffic jam.** You plan extra power for the full cable. Then you get paid for taking it away again | The average price of a pair, between €60 and €200 |
+| 🏠 Home and ⚡ producer | 💨 **Sell air.** You sell 2 bricks that do not exist | 2 × the average price of the deals, between €60 and €200 |
 | 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but it can come out, and then you pay €300 |
 
 How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
@@ -161,27 +197,27 @@ How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
 
 ## What is this in real life?
 
-* This is **grid congestion**, in Dutch *netcongestie*. There is enough power, but the cable is full.
-* The grid operators ask for help on a platform with the name **GOPACS**. One company in the full area makes less power, or uses more. Another company outside that area does the opposite. That swap is called **redispatch**.
-* The grid operators pay for it, and all users pay the grid operators. In the end it is on everybody's bill.
-* That is why you are asked to use less power between 16:00 and 21:00, and why new homes and companies sometimes have to wait for a connection.
+* This is the **intraday market**. After the auction of the day before, the trading goes on, day and night, until shortly before the power flows.
+* Is there less wind than forecast? Then the owner of the wind farm buys the missing power here.
+* It works with one list for many countries: best price first, and first come, first served. Just like your board.
+* Companies trade with very big batteries, or with thousands of home batteries together.
 
 **Check yourself**
 
 <details>
-<summary>Why is one helper on one side not enough?</summary>
+<summary>Somebody sells a brick for €40. You ask for one, and you are willing to pay €60. What do you pay?</summary>
 
-Then the cable has room again, but the country is not in balance any more. One side makes less, so the other side has to make more.
+€40. The price of the card that was there first counts.
 </details>
 
 <details>
-<summary>Your own cost is €40. You ask €40, and you are chosen. What did you earn?</summary>
+<summary>You have a spare brick, and the gate closes in 5 seconds. Somebody asks for one, for €20. Do you sell?</summary>
 
-Nothing: €40 − €40 = €0. To earn something you have to ask more. But not too much, or somebody else is chosen.
+Yes. In 5 seconds your brick is worth nothing.
 </details>
 
 <details>
-<summary>It is round 3, and the surprise brick has not come yet. Do you buy a spare pair?</summary>
+<summary>Why is your own gas €70 here, and €90 in Level 3?</summary>
 
-Yes, without any doubt. It comes in one of the three rounds, so it comes now.
+Because you start it in time. In Level 3 you had to start it in a hurry, and that is more expensive.
 </details>

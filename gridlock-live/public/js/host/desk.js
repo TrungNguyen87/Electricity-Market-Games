@@ -28,12 +28,14 @@
     return { BID: d.stage === 'wind', LIVE: d.slot === 3 && d.stage === 'bill', TRADE: d.open === 3, RACE: d.round === 2 && raceOver(d) }[pub.phase] || false;
   }
 
-  /** How many rounds of cards have been settled when this step began: that round is what the class talks about now. */
-  function settled(pub) {
+  /** The round of secret cards of which the result is on the screen now, or -1. In the next round something new comes, and that needs its own text. */
+  function shown(pub) {
     const d = pub.day;
-    if (pub.phase === 'CLEARING') return pub.dayNo + 1;
-    if (!d || pub.phase === 'RESULTS') return null;
-    return { auction: d.round + (d.stage !== 'write'), balance: d.slot + (d.stage === 'bill'), trade: d.open, race: d.round + raceOver(d) }[d.kind];
+    if (pub.phase === 'CLEARING') return landed() ? pub.dayNo : -1;
+    if (!d || pub.phase === 'RESULTS') return -1;
+    if (d.kind === 'trade') return d.open - 1; // no result here: when a gate closes, the next part of the day has begun already
+    if (d.kind === 'balance') return d.stage === 'bill' ? d.slot : -1;
+    return (d.kind === 'race' ? raceOver(d) : d.stage === 'open') ? d.round : -1;
   }
 
   /** The text for the game master at this moment. */
@@ -51,9 +53,9 @@
     }
     const page = pub.phase === 'RESULTS' && GL.host.reveal.script(pub);
     if (page) return page;
-    // too many tricks: this comes instead of the normal text, from the bill of that round until the bill of the next one
+    // too many tricks in this round: that comes instead of the normal text
     const last = pub.cards && pub.cards.rounds[pub.cards.rounds.length - 1];
-    if (last && last.dark === 'tricks' && settled(pub) === last.round + 1 && (pub.phase !== 'CLEARING' || landed())) return X.COLLAPSE;
+    if (last && last.dark === 'tricks' && last.round === shown(pub)) return X.COLLAPSE;
     const d = pub.day;
     const s = X[pub.level][pub.phase];
     if (!s) return null;

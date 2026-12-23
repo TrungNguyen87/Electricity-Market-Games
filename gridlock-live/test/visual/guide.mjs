@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { startServer } from '../net.js';
 import { launchBrowser } from './lib.mjs';
 import { phones, bigScreen } from './states.mjs';
-import { openPhone, openScreen } from './draw.mjs';
+import { openPhone, openScreen, openControl } from './draw.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DOCS = path.resolve(HERE, '../../../docs');
@@ -42,19 +42,26 @@ const PHONE = [
   { to: 'level-1/producer-plan', of: 'market-day1-busy-producer', until: '.yd-plaque.wide', hide: [COACH], marks: ['.yd-top', '.yd-tabs', '.yd-need', '.yd-stepper', '[data-act="yard:autofit"]', '.yd-plaque.wide'] },
   { to: 'level-1/guardian-plan', of: 'market-day1-busy-guardian', until: '.ds-coach', hide: [COACH], marks: ['.ds-status', '.ds-town', '.ds-coach'] },
 
-  { to: 'level-2/producer-choose', of: 'balance-2morning-own-producer', until: LAST_CARD, marks: ['.pt-days', '.lv-clock', '.lv-country', '.lv-promise', '.lv-opts', '.pt-ladder'] },
-  { to: 'level-2/producer-bill', of: 'balance-5well-bill-producer', until: LAST_CARD, marks: ['.lv-rows', '.lv-what', '.lv-verdict'] },
-  { to: 'level-2/home-bet', of: 'balance-2morning-own-home', until: LAST_CARD, marks: ['.lv-country', '.lv-opts', '.lv-tag', '.pt-ladder'] },
-  { to: 'level-2/home-help', of: 'balance-4evening-good-price-home', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.lv-tag', '.pt-ladder'] },
-  { to: 'level-2/guardian-help', of: 'balance-2morning-help-guardian', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.pt-ladder', '.lv-card .lv-mute'] },
+  { to: 'level-2/home-write', of: 'auction-1monday-write-home', until: '.lv-go', marks: ['.lv-tag', '.lv-wheel', '.lv-math', '.lv-go'] },
+  { to: 'level-2/home-open', of: 'auction-2tuesday-open-home', until: LAST_CARD, marks: ['.lv-rows', '.lv-verdict', '.pt-stairs'] },
+  { to: 'level-2/producer-write', of: 'auction-3wednesday-write-producer', until: '.lv-go', marks: ['.lv-tag', '.lv-wheel', '.lv-opts', '.lv-opts + .lv-mute', '.lv-go'] },
+  { to: 'level-2/guardian-write', of: 'auction-1monday-write-guardian', until: '.lv-go', marks: ['.lv-say', '.lv-opts', '.lv-opts + .lv-say', '.lv-say + .lv-mute', '.lv-go'] },
 
-  { to: 'level-3/producer-board', of: 'trade-2morning-board-producer', until: LAST_CARD, marks: ['.lv-clock', '.pt-days', '.lv-promise', '.lv-go[data-act="trade:take"]', '.lv-prices', '.lv-go.is-gas', '.lv-board'] },
-  { to: 'level-3/home-board', of: 'trade-2morning-board-home', until: LAST_CARD, marks: ['.pt-days', '.lv-bat', '.lv-two', '.lv-board'] },
-  { to: 'level-3/guardian-board', of: 'trade-2morning-board-guardian', until: LAST_CARD, marks: ['.lv-envs', '.lv-math', '.lv-go', '.lv-prices', '.lv-board'] },
+  { to: 'level-3/producer-choose', of: 'balance-2morning-own-producer', until: LAST_CARD, marks: ['.pt-days', '.lv-clock', '.lv-country', '.lv-promise', '.lv-opts', '.pt-ladder'] },
+  { to: 'level-3/producer-bill', of: 'balance-5well-bill-producer', until: LAST_CARD, marks: ['.lv-rows', '.lv-what', '.lv-verdict'] },
+  { to: 'level-3/home-bet', of: 'balance-2morning-own-home', until: LAST_CARD, marks: ['.lv-country', '.lv-opts', '.lv-tag', '.pt-ladder'] },
+  { to: 'level-3/home-help', of: 'balance-4evening-good-price-home', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.lv-tag', '.pt-ladder'] },
+  { to: 'level-3/guardian-help', of: 'balance-2morning-help-guardian', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.pt-ladder', '.lv-card .lv-mute'] },
 
-  { to: 'level-4/helper-offer', of: 'cable-1offer-start-home', until: LAST_CARD, marks: ['.lv-cable', '.lv-job', '.lv-wheel', '.lv-math', '.lv-go'] },
-  { to: 'level-4/helper-result', of: 'cable-1test-chosen-home', until: LAST_CARD, marks: ['.lv-cable', '.lv-verdict', '.lv-rows', '.lv-pairs'] },
-  { to: 'level-4/guardian-buy', of: 'cable-1buy-guardian', until: LAST_CARD, marks: ['.lv-cable', '.lv-pairs', '.lv-wheel', '.lv-go', '.lv-shout', '.lv-card:last-child .lv-math'] },
+  { to: 'level-4/producer-board', of: 'trade-2morning-board-producer', until: LAST_CARD, marks: ['.lv-clock', '.pt-days', '.lv-promise', '.lv-go[data-act="trade:take"]', '.lv-prices', '.lv-go.is-gas', '.lv-board'] },
+  { to: 'level-4/home-board', of: 'trade-2morning-board-home', until: LAST_CARD, marks: ['.pt-days', '.lv-bat', '.lv-two', '.lv-board'] },
+  { to: 'level-4/guardian-board', of: 'trade-2morning-board-guardian', until: LAST_CARD, marks: ['.lv-envs', '.lv-math', '.lv-go', '.lv-prices', '.lv-board'] },
+
+  { to: 'level-5/home-forecast', of: 'race-4evening-forecast-home', until: LAST_CARD, marks: ['.pt-plan', '.lv-say', '.lv-open', '.pt-rungs', '.lv-bat', '.pt-heat'] },
+  { to: 'level-5/home-race', of: 'race-1morning-race-start-home', until: LAST_CARD, marks: ['.lv-clock .pt-bar', '.lv-price', '.lv-go', '.lv-slots', '.lv-say', '.lv-bat'] },
+  { to: 'level-5/home-result', of: 'race-3sun-result-home', until: LAST_CARD, marks: ['.lv-say', '.lv-rows', '.lv-bat', '.pt-heat'] },
+  { to: 'level-5/guardian-places', of: 'race-1morning-forecast-guardian', until: LAST_CARD, marks: ['.lv-say', '.lv-band', '.lv-band + .lv-say', '.lv-wheel', '.pt-heat'] },
+  { to: 'level-5/guardian-race', of: 'race-1morning-race-start-guardian', until: LAST_CARD, marks: ['.lv-price', '.lv-slots', '.lv-go', '.pt-heat'] },
 
   { to: 'cards-choose', of: 'C4-must-choose', hide: [COACH], marks: ['.cd-opt.is-fair', '.cd-opt.is-dirty', '.cd-opt.is-generator', '.cd-danger'] },
   { to: 'cards-dirty', of: 'C4-dirty', hide: [COACH], marks: ['.cd-act .cd-lead', '.cd-use', '.cd-last', '.cd-swap', '.cd-bar'] },
@@ -69,7 +76,7 @@ const PHONE = [
   { to: 'screenshots/phone-secret-card', of: 'C4-must-choose', hide: [COACH], marks: [] },
 ];
 const SCREEN = [
-  { to: 'screen-lobby', of: 'lobby', marks: ['.hf-hero-join', '.hf-qrcard', '.hf-roles', '.hf-roster', '.hf-plate', '.hb-gm', '.hb-go', '[data-act="demo:open"]'] },
+  { to: 'screen-lobby', of: 'lobby', marks: ['.hf-hero-join', '.hf-qrcard', '.hf-roles', '.hf-today', '.hf-roster', '.hf-plate', '.hb-gm', '.hb-go', '[data-act="remote:open"]', '[data-act="demo:open"]'] },
   { to: 'screen-hunt', of: 'balance-hunt', marks: ['.hl-clues', '.hl-board-s', '.pt-bar', '.hb-go'] },
   { to: 'screen-podium', of: 'final', marks: ['.hf-podium', '.hf-paid', '.hf-awards', '.hf-rest'] },
 
@@ -79,26 +86,41 @@ const SCREEN = [
   { to: 'level-1/screen-results', of: 'market-results', marks: ['.rv-cols', '.hb-go', '.rv-paid', '.hb-roster'] },
   { to: 'level-1/screen-real-life', of: 'market-results-page2', marks: ['.rv-tabs', '.rv-real', '.rv-diff', '.rv-who', '.pt-when'] },
 
-  { to: 'level-2/screen-choose', of: 'balance-4evening-own', marks: ['.pt-steps', '.hl-dial', '.hl-side .hl-list', '.hl-duel', '.pt-days', '.hb-go'] },
-  { to: 'level-2/screen-help', of: 'balance-4evening-help', marks: ['.hl-dial', '.hl-side .pt-ladder', '.hl-side .hl-list', '.hl-side .hl-note', '.hb-go'] },
-  { to: 'level-2/screen-bill', of: 'balance-4evening-bill', marks: ['.hl-dial', '.hl-duel', '.hl-side .hl-list', '.hl-side .hl-note', '.hb-go'] },
-  { to: 'level-2/screen-chicken', of: 'balance-results-page3', marks: [] },
+  { to: 'level-2/screen-write', of: 'auction-1monday-write', marks: ['.hl-count', '.hl-envs', '.hl-rule', '.hl-rounds', '.hb-go'] },
+  { to: 'level-2/screen-open', of: 'auction-1monday-open', marks: ['.hl-facts', '.pt-stairs', '.hl-rounds', '.hb-go'] },
+  { to: 'level-2/screen-one-price', of: 'auction-2tuesday-open', marks: ['.pt-one b', '.hl-facts', '.hl-rounds'] },
+  { to: 'level-2/screen-wind', of: 'auction-3wednesday-wind', marks: ['.pt-stairs', '.hl-side', '.hb-go'] },
 
-  { to: 'level-3/screen-board', of: 'trade-2morning-board', marks: ['.hl-board > .pt-bar', '.hl-col.is-now .hl-need', '.hl-col.is-now .hl-book.is-sell', '.hl-col.is-now .hl-book.is-buy', '.hl-col.is-now .hl-env', '.hl-deals', '.hb-go'] },
-  { to: 'level-3/screen-gate', of: 'trade-2morning-gate', marks: ['.hl-now', '.hl-col.is-shut:nth-of-type(2)', '.hl-col.is-now', '.hl-col:nth-of-type(4)'] },
-  { to: 'level-3/screen-numbers', of: 'trade-results-page1', marks: [] },
+  { to: 'level-3/screen-choose', of: 'balance-4evening-own', marks: ['.pt-steps', '.hl-dial', '.hl-side .hl-list', '.hl-duel', '.pt-days', '.hb-go'] },
+  { to: 'level-3/screen-help', of: 'balance-4evening-help', marks: ['.hl-dial', '.hl-side .pt-ladder', '.hl-side .hl-list', '.hl-side .hl-note', '.hb-go'] },
+  { to: 'level-3/screen-bill', of: 'balance-4evening-bill', marks: ['.hl-dial', '.hl-duel', '.hl-side .hl-list', '.hl-side .hl-note', '.hb-go'] },
+  { to: 'level-3/screen-chicken', of: 'balance-results-page3', marks: [] },
 
-  { to: 'level-4/screen-offers', of: 'cable-1afternoon-offer', marks: ['.pt-steps', '.pt-cable', '.hl-facts', '.hl-halves', '.hl-rounds', '.hb-go'] },
-  { to: 'level-4/screen-buy', of: 'cable-1afternoon-buy', marks: ['.hl-pairs', '.hl-pair.is-factory', '.hl-facts', '.hb-go'] },
-  { to: 'level-4/screen-test', of: 'cable-1afternoon-test', marks: ['.pt-cable', '.hl-pairs', '.hl-side .hl-note', '.hl-rounds'] },
+  { to: 'level-4/screen-board', of: 'trade-2morning-board', marks: ['.hl-board > .pt-bar', '.hl-col.is-now .hl-need', '.hl-col.is-now .hl-book.is-sell', '.hl-col.is-now .hl-book.is-buy', '.hl-col.is-now .hl-env', '.hl-deals', '.hb-go'] },
+  { to: 'level-4/screen-gate', of: 'trade-2morning-gate', marks: ['.hl-now', '.hl-col.is-shut:nth-of-type(2)', '.hl-col.is-now', '.hl-col:nth-of-type(4)'] },
+  { to: 'level-4/screen-numbers', of: 'trade-results-page1', marks: [] },
+
+  { to: 'level-5/screen-forecast', of: 'race-4evening-forecast', marks: ['.pt-region', '.pt-heat', '.hl-facts', '.hl-count', '.pt-rungs', '.pt-plan', '.hb-go'] },
+  { to: 'level-5/screen-race', of: 'race-4evening-race', marks: ['.hl-board > .pt-bar', '.hl-price', '.hl-places', '.pt-rungs', '.hb-go'] },
+  { to: 'level-5/screen-result', of: 'race-4evening-result', marks: ['.hl-sum', '.hl-places', '.pt-heat', '.pt-plan', '.hb-go'] },
+  { to: 'level-5/screen-numbers', of: 'race-results-page1', marks: [] },
 
   { to: 'screenshots/screen-lobby', of: 'lobby', marks: [] },
   { to: 'screenshots/screen-level-1', of: 'market-day1-busy', marks: [] },
-  { to: 'screenshots/screen-level-2', of: 'balance-4evening-help', marks: [] },
-  { to: 'screenshots/screen-level-3', of: 'trade-2morning-board', marks: [] },
-  { to: 'screenshots/screen-level-4', of: 'cable-1afternoon-buy', marks: [] },
+  { to: 'screenshots/screen-level-2', of: 'auction-1monday-open', marks: [] },
+  { to: 'screenshots/screen-level-3', of: 'balance-4evening-help', marks: [] },
+  { to: 'screenshots/screen-level-4', of: 'trade-2morning-board', marks: [] },
+  { to: 'screenshots/screen-level-5', of: 'race-1morning-race', marks: [] },
   { to: 'screenshots/screen-real-life', of: 'market-results-page2', marks: [] },
   { to: 'screenshots/screen-podium', of: 'final', marks: [] },
+];
+
+// The screen of the game master, on a phone.
+const CONTROL = [
+  { to: 'control-lobby', of: 'lobby', marks: ['.ct-card.is-now', '.ct-levels', '.hb-go'] },
+  { to: 'control-write', of: 'auction-1monday-write', marks: ['.ct-card.is-now', '[data-act="desk:look"]', '.ct-card.is-say', '.ct-note', '.hb-go'] },
+  { to: 'control-race', of: 'race-1morning-forecast', marks: ['.ct-card.is-now', '.ct-card.is-say', '.hb-go'] },
+  { to: 'screenshots/control', of: 'race-1morning-forecast', marks: [] },
 ];
 
 // ───────────── the pages ─────────────
@@ -143,6 +165,14 @@ async function shootScreen(page, job, state) {
   return shot;
 }
 
+async function shootControl(page, job, { pub, desk }) {
+  await page.draw({ pub, desk });
+  const marks = await page.evaluate(find, marksOf(job.marks));
+  const foot = await page.evaluate(() => document.querySelector('.ct-foot').getBoundingClientRect().top);
+  for (const m of marks) if (m.y < foot) m.h = Math.min(m.h, foot - m.y - 6); // a card that goes on behind the buttons
+  return { width: 390, height: 844, marks, png: await page.screenshot({ animations: 'disabled' }) };
+}
+
 /** The picture with the numbers. A phone gets a margin with brackets, the big screen gets the numbers on top of it. */
 function compose({ width, height, marks, png }, phone) {
   const margin = phone && marks.some((m) => !m.on) ? 46 : 0;
@@ -181,7 +211,7 @@ const toWebp = async (page, png, quality) => Buffer.from(await page.evaluate(asy
 
 // ───────────── go ─────────────
 if (list) {
-  for (const j of [...PHONE, ...SCREEN]) if (only.test(j.to)) console.log(`${j.to.padEnd(32)} ${j.of}`);
+  for (const j of [...PHONE, ...SCREEN, ...CONTROL]) if (only.test(j.to)) console.log(`${j.to.padEnd(32)} ${j.of}`);
   process.exit(0);
 }
 const server = await startServer({ PUBLIC_URL: 'http://192.168.1.20:3000' }); // the address on the big screen looks like the one in a classroom
@@ -189,12 +219,15 @@ const browser = await launchBrowser();
 const problems = [];
 let made = 0;
 
-async function run(list, states, phone) {
+const KINDS = { phone: [openPhone, shootPhone], screen: [openScreen, shootScreen], control: [openControl, shootControl] };
+async function run(list, states, kind) {
   const jobs = list.filter((j) => only.test(j.to));
   if (!jobs.length) return;
   const all = new Map(states().map((s) => [s.name, s]));
-  const scale = phone ? 2 : 1;
-  const page = await (phone ? openPhone : openScreen)(browser, server.port, { scale });
+  const small = kind !== 'screen';
+  const scale = small ? 2 : 1;
+  const [open, shoot] = KINDS[kind];
+  const page = await open(browser, server.port, { scale });
   const desk = await (await browser.newContext({ deviceScaleFactor: scale })).newPage();
   for (const job of jobs) {
     const state = all.get(job.of);
@@ -203,10 +236,10 @@ async function run(list, states, phone) {
       continue;
     }
     if (job.dark) await page.draw(all.get(job.dark));
-    const shot = await (phone ? shootPhone : shootScreen)(page, job, state);
+    const shot = await shoot(page, job, state);
     for (const m of shot.marks.filter((x) => x.missing)) problems.push(`${job.to}: ${m.at} is not on the screen`);
     if (shot.marks.some((m) => m.missing)) continue;
-    await desk.setContent(compose(shot, phone));
+    await desk.setContent(compose(shot, small));
     await desk.waitForFunction(() => document.images[0].complete);
     const png = await desk.locator('body').screenshot();
     const file = path.join(DOCS, job.to.startsWith('screenshots/') ? '' : 'tutorials', path.dirname(job.to), job.to.startsWith('screenshots/') ? '' : 'img', `${path.basename(job.to)}.webp`);
@@ -219,8 +252,9 @@ async function run(list, states, phone) {
 }
 
 try {
-  await run(PHONE, phones, true);
-  await run(SCREEN, () => bigScreen(), false);
+  await run(PHONE, phones, 'phone');
+  await run(SCREEN, () => bigScreen(), 'screen');
+  await run(CONTROL, () => bigScreen(), 'control');
 } finally {
   await browser.close();
   server.stop();

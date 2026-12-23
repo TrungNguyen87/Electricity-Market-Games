@@ -4,9 +4,10 @@ Where does the game run, and how do phones find it? This page is for the person 
 **[HOW_TO_START.md](./HOW_TO_START.md)** and the **[guides per level](./tutorials/README.md)**.
 
 ```
- phones (1 to 30)  ──┐                              ┌── the big screen  /host   (laptop → projector)
- http(s)://server/join/ABCD   ── one Node server ───┘
-                              (rules, clocks, points; WebSocket on /ws)
+ phones of the players (4 to 30)  ──┐                     ┌──  the big screen          /host       (laptop → projector)
+ http(s)://server/join/ABCD         ├── one Node server ──┼──  you lead the game       /control    (your phone or tablet, if you like)
+                                    │                     └──  one more big screen     /screen     (only to look at, if you like)
+                                    └── rules, clocks, points; WebSocket on /ws
 ```
 
 Everything is in `gridlock-live/`. No build step, no database. It needs **Node 18 or newer**.
@@ -23,9 +24,9 @@ npm start
 
 The console prints the host URL and your LAN address(es), e.g. `Players (LAN): http://192.168.1.20:3000`.
 Open **http://localhost:3000/host** on the laptop. The host screen shows a QR code and a 4‑letter room code. Phones scan the QR (or open the address and type the code).
+You need at least four players. Fewer? Press **🤖 Robots take the empty chairs**.
 
-Does everything work? `npm test` runs all tests in about 20 seconds. `npm run play` plays a whole game in seven real browsers (about 2 minutes; it needs Playwright with
-Chromium).
+Does everything work? `npm test` runs all tests in less than a minute. `npm run play` plays a complete game in real browsers (it needs Playwright with Chromium).
 
 ## 2. Choose a hosting option
 
@@ -34,7 +35,7 @@ Chromium).
 | **A. Local network** | Classroom, workshop, no internet needed | Same Wi‑Fi as the laptop | ★ | Cheapest, most reliable if Wi‑Fi allows device‑to‑device traffic |
 | **B. Tunnel (Cloudflare Tunnel / ngrok)** | Quick public HTTPS link from your laptop | Any internet | ★★ | Laptop must stay on; good for hybrid/remote groups |
 | **C. VPS + Docker + Caddy** | Recurring use, own domain, HTTPS | Any internet | ★★★ | Full control, a few € per month |
-| **D. PaaS (Render / Fly.io / Railway)** | No server admin | Any internet | ★★ | Use a plan that does **not** sleep and **one** instance (see §6) |
+| **D. PaaS (Render / Fly.io / Railway)** | No server admin | Any internet | ★★ | Use a plan that does **not** sleep and **one** instance (see §7) |
 
 **How much network does it need?** Not much. A phone loads 0.4 MB when it opens the page, and about 2 MB during a complete game. A class of 30 needs less than 2 Mbit/s for all phones
 together. A phone with a weak signal skips a few updates, and always shows the newest state of the game.
@@ -131,12 +132,47 @@ Everything about the lesson is somewhere else, so it is written down only once:
 |---|---|
 | Phones into the game, roles, settings, checklist | [HOW_TO_START.md](./HOW_TO_START.md) |
 | How long it takes, what to skip, all levels in one table | [tutorials/README.md](./tutorials/README.md) |
-| What to say and do in every step | the host guide of [Level 1](./tutorials/level-1/HOST_GUIDE.md), [2](./tutorials/level-2/HOST_GUIDE.md), [3](./tutorials/level-3/HOST_GUIDE.md) and [4](./tutorials/level-4/HOST_GUIDE.md) |
+| What to say and do in every step | the host guide of [Level 1](./tutorials/level-1/HOST_GUIDE.md), [2](./tutorials/level-2/HOST_GUIDE.md), [3](./tutorials/level-3/HOST_GUIDE.md), [4](./tutorials/level-4/HOST_GUIDE.md) and [5](./tutorials/level-5/HOST_GUIDE.md) |
 | Cheating, the hunt and the fines | [tutorials/SECRET_CARDS.md](./tutorials/SECRET_CARDS.md) |
+| The instruction video | [VIDEO_GUIDE.md](./VIDEO_GUIDE.md) |
 
-Open a room on **one** big screen only. Reloading that page is fine: it comes back in the same room.
+Open `/host` on **one** big screen only. Reloading that page is fine: it comes back in the same room. Do you want a second big screen? Then use `/screen` (see section 5).
 
-## 5. When something goes wrong
+<a id="control"></a>
+
+## 5. Lead the game from your phone: the control screen
+
+You do not have to stand at the laptop. Your phone, a tablet or a second window can be **your own control screen**. The big screen then shows only the game.
+
+| | |
+|---|---|
+| ![The control screen in the lobby, with numbers 1 to 3](./tutorials/img/control-lobby.webp) | **Before the game**<br>1. Who is in, the roles, and about how many minutes it takes.<br>2. The levels of today.<br>3. The big button. |
+| ![The control screen during the Blind Auction, with numbers 1 to 5](./tutorials/img/control-write.webp) | **During the game**<br>1. What happens now, and who is still busy.<br>2. In the Blind Auction only: a quick look in the closed envelopes. After a few seconds they close again, because people walk by.<br>3. What you can say, a question for the class, and a tip.<br>4. What the big button does or costs at this moment.<br>5. The same big button as on the big screen. |
+| ![The control screen during Rush Hour, with numbers 1 to 3](./tutorials/img/control-race.webp) | **Before a race**<br>1. The forecast, the bricks that are left, and the heat of the cable.<br>2. What you can say.<br>3. Start the race. While a race runs, *Pause* is the big button. |
+
+When a result is on the screen you also see **🙋 Ask one of these**: names of players with something to tell, for example who paid the most, and who just missed it. Lower on the page you find the players and their roles, all other controls, and a small picture of the big screen.
+
+**Connect it (once per game)**
+
+1. On the big screen, press **🎛️ Lead the game from my phone**. (During the game: **⚙️ More controls → 🎛️ My own control screen**.)
+2. Scan the QR code in that window with your phone. The phone shows a number of four digits.
+3. Type that number on the big screen, and press **Connect**.
+
+The address of the control screen stands on the projector, so every student can open it. That is why there is a number: a phone gets the buttons only when *you* type its number. A wrong number does no harm: you simply try again.
+
+| Your room | What works best |
+|---|---|
+| **One laptop, and the projector shows the same picture** | Your phone as control screen. Or no control screen at all: then all buttons are on the big screen, as always |
+| **One laptop, and the projector is a second screen** (extended) | In the window of step 1, press **🪟 In a window on this computer**. No number needed. Drag that window to your own screen |
+| **A tablet or a second laptop** | On the same Wi-Fi, exactly like a phone |
+| **A fixed computer in the classroom** | Type the number on that computer once. After that you can walk around |
+| **Two rooms, or an online class** | Open `/screen/ABCD` (with your room code) on every extra computer. That page shows the same big screen without buttons. Nobody can press anything there |
+
+* Your phone locks itself? No problem. Wake it up, and you are still the game master. Until then the big screen shows 🎛️ in grey. Press on it to get the buttons back on the big screen for a moment.
+* Take the buttons back for good: **⚙️ More controls → 🎛️ Stop the other control screen**, or *Stop leading from this screen* on your phone.
+* Do you want to play along yourself? Use another phone, or another browser. One page is either a player or the game master.
+
+## 6. When something goes wrong
 
 | What you see | Why, and what to do |
 |---|---|
@@ -149,8 +185,10 @@ Open a room on **one** big screen only. Reloading that page is fine: it comes ba
 | The game is gone in the middle of a lesson | The process was started again, or a free server fell asleep. Use a plan that is always on. |
 | `/host` asks for a key | `HOST_KEY` is set. Open `/host?key=<your key>`. |
 | Somebody closed the page | The same phone and browser get the same seat back. A new phone is a new player. |
+| The control screen says *Not connected* | Somebody took the buttons back, or the server was started again. Press **Connect again**, and type the new number on the big screen. |
+| The big screen has no buttons | A control screen is connected. Press 🎛️ at the top right to see the buttons here too. |
 
-## 6. How big, how safe
+## 7. How big, how safe
 
 - One Node process is enough for many classes at the same time. A message is a few kilobytes, and it is only sent when something changes.
 - **More classes = more rooms, not more servers.** A room lives in the memory of one process, so never run two copies behind a load balancer. `MAX_ROOMS` sets the limit.
@@ -159,18 +197,20 @@ Open a room on **one** big screen only. Reloading that page is fine: it comes ba
 - The server checks every action: messages are at most 4 KB and 30 per second, names at most 16 characters, and all rules run on the server. A changed phone page cannot cheat.
   (Playing dirty is something else. That is a [card](./tutorials/SECRET_CARDS.md).)
 
-## 7. Changing the game
+## 8. Changing the game
 
 | You want to change | Look in |
 |---|---|
 | Prices, clocks, limits, fines, points | `server/rules.js`. Every number of the game is in this one file |
-| How a level works | `server/engine.js` (Level 1), `server/level2.js`, `server/level3.js`, `server/level4.js` |
+| Which levels there are, and in which order | `ORDER` in `server/rules.js` |
+| How a level works | `server/engine.js` and `server/market.js` (Level 1), `server/auction.js` (Level 2), `server/balance.js` (Level 3), `server/trade.js` (Level 4), `server/race.js` (Level 5) |
 | The secret cards and the hunt | `server/cards.js` |
 | The HEMS | `server/hems.js` |
 | How points and results are made | `server/results.js` |
 | Every text on the screens, and the Game Master card | `public/js/content.js`; the pages after a level: `public/js/host/reveal.js` |
 | The phones | `public/js/views/` |
 | The big screen | `public/js/host/` |
+| The control screen | `public/js/control.js`; what it says about every step: `public/js/host/desk.js` and `monitor.js` |
 
 How everything is calculated is in **[ALGORITHMS.md](./ALGORITHMS.md)**. Run `npm test` after every change: the tests also check that the amounts in the texts are the same as
 in `rules.js`. `npm run dev` starts the server again after every change (and that ends all running games).

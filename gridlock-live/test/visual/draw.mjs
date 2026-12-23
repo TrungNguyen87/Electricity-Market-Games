@@ -146,7 +146,7 @@ export async function openControl(browser, port, options = {}) {
   await p.addStyleTag({ content: '.is-long .ct-foot { position: static } .is-long .ct-main { padding-bottom: 12px }' }); // a picture of the whole page, with the buttons at its end
   p.draw = async ({ pub, desk, open }) => {
     await p.evaluate((o) => document.body.classList.toggle('is-long', o), !!open);
-    socket.send(JSON.stringify({ t: 'state', pub, me: desk }));
+    socket.send(JSON.stringify({ t: 'state', pub: { ...pub, code: 'WATT' }, me: desk }));
     await wait(90);
     await p.evaluate((o) => {
       const { S, render } = GL.controlApp;

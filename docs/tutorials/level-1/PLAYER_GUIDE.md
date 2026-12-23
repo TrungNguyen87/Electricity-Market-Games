@@ -10,7 +10,7 @@
 | 🎯 **Your goal** | 🏠 Home: pay as little as possible. ⚡ Producer: have exactly enough gas ready. 🛡️ Guardian: keep your flag on the busiest part of the day |
 | ⏱️ **Time** | Two days to plan: 90 seconds and 60 seconds |
 | ⚔️ **Against you** | 🏠 The other homes. ⚡ The other producers. 🛡️ The crowd, that runs away from your flag |
-| 🏦 **Money** | Every point is worth €5. Who has the most money after four levels wins |
+| 🏦 **Money** | Every point is worth €5. Who has the most money after the last level wins |
 
 **Go to your role:** [🏠 Smart Household](#home) · [⚡ Power Producer](#producer) · [🛡️ Grid Guardian](#guardian)
 
@@ -20,7 +20,7 @@
 2. **Cheap power goes first:** sun (€0), then wind (€10), then gas (€90). Is there not enough gas ready? Then the town imports the rest for €100.
 3. **The last brick sets the price for everybody.** If the town needs only one brick of gas in the Evening, *all* bricks in the Evening cost €90.
 4. So a part of the day is cheap **until it is full**. That is why you see *4 left* or *full* below every price.
-5. **Day 1 is sunny**, and you plan it by hand. **Day 2 is grey and windy.** Then every home gets a **HEMS**: a Home Energy Management System.
+5. **Day 1 is sunny**, and you plan it by hand. **Day 2 is grey and windy**, and your plan of day 1 is still in place. Then every home gets a **HEMS**: a Home Energy Management System.
 6. In the **last 12 seconds** you cannot make power more expensive any more. All other changes are still possible.
 
 ---
@@ -203,9 +203,9 @@ You cannot switch anybody off. But where your flag stands, every brick costs **�
 
 | Your flag was on the busiest part of the day | Stars | Points |
 |---|---|---|
-| 30% of the time | ★ | 40 |
-| 55% of the time | ★★ | 60 |
-| 80% of the time | ★★★ | 80 |
+| 40% of the time | ★ | 40 |
+| 65% of the time | ★★ | 60 |
+| 90% of the time | ★★★ | 80 |
 
 A part that is almost as busy (90%) also counts. The first 9 seconds do not count, so you have time to look.
 Are there more Guardians? Then every Guardian has a day of their own, and the others help to look. All Guardians get the same points.
@@ -232,9 +232,10 @@ Too many tricks in one round, and the lights go out. How that works, and how you
 
 ## What is this in real life?
 
-* This is the **day-ahead market**. Every day at 12:00 there is one auction for the power of tomorrow, for almost all of Europe.
+* These are **dynamic prices**. Around 13:00 everybody can see the prices of tomorrow, for every quarter of an hour. They come out of one big auction. That auction is Level 2.
 * The rule is the same as in the game: the last power plant that is needed sets the price for everybody.
-* With a **dynamic contract** your home pays these prices, and they change during the day. In August 2026, 8% of the Dutch households had one.
+* With a **dynamic contract** your home pays these prices. In August 2026, 8% of the Dutch households had one.
+* One thing is different. At home you see the prices first, and plan after that. In the game the price changes while you plan.
 * A **HEMS** really exists. It plans your car, your heat pump and your battery.
 
 **Check yourself**

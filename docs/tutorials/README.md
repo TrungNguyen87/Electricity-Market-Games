@@ -1,6 +1,6 @@
 # GridLock Live · All guides
 
-A game about the Dutch electricity market for a class of 1 to 30 players. Everybody has a phone, and there is one big screen. The richest player wins.
+A game about the Dutch electricity market for a class of 4 to 30 players. Everybody plays on a phone, and there is one big screen. You, the host, can lead the game from your own phone. The richest player wins.
 
 | | Start here |
 |---|---|
@@ -9,32 +9,46 @@ A game about the Dutch electricity market for a class of 1 to 30 players. Everyb
 
 <a id="levels"></a>
 
-## The four levels
+## The five levels
 
 One problem per level. Every level is about one market of real life, and in every level somebody is *against* you.
 
-| | Level 1 | Level 2 | Level 3 | Level 4 |
+| Level | The problem | The real market | The conflict | The guides |
 |---|---|---|---|---|
-| **Name** | The Sunny Bargain | The Broken Promise | The Fix-It Shop | The Full Cable |
-| **The problem** | When do we use power, and is there enough for everybody? | The sun and the wind do something else than promised. Help is needed *now* | You know some hours before that your plan is wrong. Can you still repair it? | There is enough power, but the cable between two parts of the country is too full |
-| **The real market** | Day-ahead market and dynamic prices | Imbalance market | Intraday market | Congestion market |
-| **The conflict** | All homes want the same cheap hour. All producers want to sell the same bricks | Repair it yourself, or wait until the others do it? | Sell now, or wait for a better price? | How much can you ask, before somebody else gets the job? |
-| **Player guide** | [▶ Level 1](./level-1/PLAYER_GUIDE.md) | [▶ Level 2](./level-2/PLAYER_GUIDE.md) | [▶ Level 3](./level-3/PLAYER_GUIDE.md) | [▶ Level 4](./level-4/PLAYER_GUIDE.md) |
-| **Host guide** | [▶ Level 1](./level-1/HOST_GUIDE.md) | [▶ Level 2](./level-2/HOST_GUIDE.md) | [▶ Level 3](./level-3/HOST_GUIDE.md) | [▶ Level 4](./level-4/HOST_GUIDE.md) |
+| **1 · The Sunny Bargain** | When do we use power, and is there enough for everybody? | Dynamic prices | All homes want the same cheap hour. All producers want to sell the same bricks | [Player](./level-1/PLAYER_GUIDE.md) · [Host](./level-1/HOST_GUIDE.md) |
+| **2 · The Blind Auction** | There is not enough for everybody. Everybody writes one number in secret, and the big screen shows nothing | The day-ahead auction | What do the others write? | [Player](./level-2/PLAYER_GUIDE.md) · [Host](./level-2/HOST_GUIDE.md) |
+| **3 · The Broken Promise** | The sun and the wind do something else than promised. Help is needed *now* | Balancing, and the imbalance price | Repair it yourself, or wait until the others do it? | [Player](./level-3/PLAYER_GUIDE.md) · [Host](./level-3/HOST_GUIDE.md) |
+| **4 · The Fix-It Shop** | You know some hours before that your plan is wrong. Can you still repair it? | The intraday market | Sell now, or wait for a better price? | [Player](./level-4/PLAYER_GUIDE.md) · [Host](./level-4/HOST_GUIDE.md) |
+| **5 · Rush Hour** | There is enough power, but it does not fit through the cable to our region. Only a few places, and the time runs | The full grid (*netcongestie*) | Who goes first? And what do you keep for later? | [Player](./level-5/PLAYER_GUIDE.md) · [Host](./level-5/HOST_GUIDE.md) |
 
 In all levels there are **[secret cards](./SECRET_CARDS.md)**: play fair, play dirty, or bet that the lights go out.
 
-**Why this order?** On a real day the order is 1, 4, 3, 2: first the plan for tomorrow, then "does it fit through the cables?", then trading, and at the end the balance of every second. The game has the order of *learning*. In Level 2 you feel how expensive it is to repair a plan at the last moment. Then you understand why people want to trade earlier (Level 3). The big screen shows the real order after every level.
+### Every level starts simple
+
+The first round is there to understand the idea: no clock that ends it, and no tricks. Every next round adds one or two new things, and the phone and the big screen show them with a red **NEW**. And what you did in one round, you still feel in the next one.
+
+| Level | It starts with | Then comes | What stays for the next round |
+|---|---|---|---|
+| 1 | A sunny day, planned by hand | Other weather, the HEMS, the secret cards | Your plan of yesterday |
+| 2 | Monday: every pair makes its own price | Tuesday: one price for everybody, and a clock. Wednesday: wind that may not come, and a brick for the car | Who missed dinner is hungry, a plant that stood still is cold |
+| 3 | The Night: a few bricks missing | The clock and bets, then too *much* power, then a storm | The emergency power that is left |
+| 4 | The Night: one part of the day | Two parts at the same time, and a forecast that can still change | Your battery, and everything that you traded already |
+| 5 | The Morning: one race | Too much sun, and a cable that gets hot. Then four races in an evening that nobody can predict | The bricks in your battery, and the heat of the cable |
+
+**Why this order?** On a real day the order is 2, 1, 5, 4, 3. First the auction for tomorrow, then everybody sees the prices, then "does it fit through the cables?", then trading, and at the end the balance of every second. The game has the order of *learning*: first you feel the problem, and then you get the tool. In Level 3 you feel how expensive it is to repair a plan at the last moment. Then you understand why people want to trade earlier (Level 4). The big screen shows the real order after every level.
 
 <a id="roles"></a>
 
 ## The three roles
 
-| | Level 1 | Level 2 | Level 3 | Level 4 | Who is this in real life? |
-|---|---|---|---|---|---|
-| 🏠 **Smart Household** | Uses power when it is cheap, by hand and with a **HEMS** (Home Energy Management System) | Helps for a good price | Buys cheap and sells expensive, with a battery | Offers to use less or more power | A home with solar panels, an electric car or a battery |
-| ⚡ **Power Producer** | Starts exactly enough gas | Repairs its own broken promise, or waits for help | Buys the missing bricks, or sells the extra ones | Offers to make more or less power | An energy company. It is a *balance responsible party* |
-| 🛡️ **Grid Guardian** | Spreads the crowd with a flag | Calls the helpers, step by step | Buys emergency bricks in advance | Buys pairs of helpers around the full cable | TenneT and the regional grid operators |
+| | 🏠 **Smart Household** | ⚡ **Power Producer** | 🛡️ **Grid Guardian** |
+|---|---|---|---|
+| **Level 1** | Uses power when it is cheap, by hand and with a **HEMS** (Home Energy Management System) | Starts exactly enough gas | Spreads the crowd with a flag |
+| **Level 2** | Writes how much a brick for dinner may cost | Writes a price for its gas, and sells wind that may not come | Decides how much power comes in from another country |
+| **Level 3** | Helps for a good price | Repairs its own broken promise, or waits for help | Calls the helpers, step by step |
+| **Level 4** | Buys cheap and sells expensive, with a battery | Buys the missing bricks, or sells the extra ones | Buys emergency bricks in advance |
+| **Level 5** | Gives or takes a brick at the right moment | The same as a home | Decides how many people may help, and can call the factory |
+| **Who is this in real life?** | A home with solar panels, an electric car or a battery | An energy company. It is a *balance responsible party* | TenneT and the regional grid operators |
 
 **Who is responsible for what?** That question comes back in every level: who made the problem, who can help, who solves it, and who pays? The big screen shows it in every briefing.
 
@@ -47,7 +61,7 @@ In all levels there are **[secret cards](./SECRET_CARDS.md)**: play fair, play d
 * 40, 60 and 80 points are one, two and three stars.
 * The **secret cards** bring extra money, or cost it. That part stays secret: during the game the list of players shows everybody's money *without* the cards. Only your own phone shows what you really have.
 * Your points depend on *your own choices*. The weather is not your fault, and does not cost you points. The guides tell for every role how you get them.
-* After Level 4 comes the **podium**: all cards are open, all money is counted, and the list can still turn around.
+* After the last level comes the **podium**: all cards are open, all money is counted, and the list can still turn around.
 
 ![The podium at the end of the game](./img/screen-podium.webp)
 
@@ -60,27 +74,32 @@ In all levels there are **[secret cards](./SECRET_CARDS.md)**: play fair, play d
 
 ## How much time do you need?
 
-These times come from simulated classes, with a host who talks calmly. A bigger class is not much slower.
+You choose the levels in the lobby. The big screen tells you at once about how many minutes that is, with talking, with 5 minutes to come in, and with the podium. These times come from simulated classes and a host who talks calmly. A bigger class is not much slower.
 
-| | Play and the hunt, and one page of the debrief | With all four pages of the debrief |
+| | Play, the hunt, and one page of the debrief | With all four pages of the debrief |
 |---|---|---|
 | Phones into the game | 5 min | 5 min |
-| Level 1 | 7 min | 11 min |
-| Level 2 | 6 min | 11 min |
-| Level 3 | 6 min | 10 min |
-| Level 4 | 5 min | 10 min |
+| Level 1 | 8 min | 12 min |
+| Level 2 | 8 min | 12 min |
+| Level 3 | 8 min | 12 min |
+| Level 4 | 7 min | 10 min |
+| Level 5 | 8 min | 11 min |
 | Podium and talking about it | 5 min | 5 to 10 min |
-| **Together** | **about 35 min** | **50 to 60 min** |
+| **All five levels** | **about 50 min** | **65 to 75 min** |
 
 **Choose your plan**
 
 | You have | Do this |
 |---|---|
-| **45 minutes** | All four levels. In the debrief only page 2, *In real life*. Leave the questions for the next lesson |
-| **60 minutes** | Everything in the guides |
-| **2 × 45 minutes** | First lesson: Levels 1 and 2 with all pages. Next lesson: make a new room, press **▶ Start the game**, then **⚙️ More controls → L3**. Everybody starts with €1,000 again |
+| **45 minutes** | Levels **1, 2 and 5**: the button **45 min** in the lobby. Between Level 2 and 5 you say: *"The auction is closed. In real life people now trade, and repair their mistakes. We do that next time. But does all this power fit through our cable?"* |
+| **45 minutes, and your class likes to trade** | Levels **1, 4 and 5** |
+| **60 minutes** | Levels **1, 2, 4 and 5**: the button **60 min** |
+| **2 × 45 minutes** | First lesson: Levels 1, 2 and 3. Next lesson: a new room with Levels 4 and 5, and the podium. Everybody starts with €1,000 again |
+| **75 to 90 minutes** | All five levels, with all pages. Have a short break after Level 3 |
 | **20 minutes** | Only Level 1, without secret cards (switch them off in the lobby) |
-| **A second time with the same class** | Play all levels with *Fast* speed, and let the players make deals with each other. Now it is really about strategy |
+| **A second time with the same class** | Play with *Fast* speed, and let the players make deals with each other. Now it is really about strategy |
+
+Do you run out of time? The debrief waits for you, so you can always press **Skip to Level …**. Page 2, *In real life*, is the page that you should not skip.
 
 <a id="class"></a>
 
@@ -88,8 +107,9 @@ These times come from simulated classes, with a host who talks calmly. A bigger 
 
 | Your class | What to do |
 |---|---|
-| **1 to 5 players** | Works: robots play all other seats. Great for trying it out. The conflict is less exciting |
-| **6 to 30 players** | The best size. The game gives everybody a role, and robots take the empty seats |
+| **1 to 3 people** | The game needs at least four players. Press **🤖 Robots take the empty chairs** in the lobby: good for trying it out, alone or with a colleague |
+| **4 to 8 players** | Works very well. Everybody can see what everybody else does, so it is a bit like a board game. Robots play some extra homes and plants |
+| **9 to 30 players** | The best size for a lesson. The numbers in the game grow with the class: the bricks, the places, the limit for dirty tricks, the inspections |
 | **More than 30** | Let two people share a phone. That is even better for the discussion |
 | **Too few producers or Guardians?** | Click on the picture of a role in the lobby to change it. During the game: **⚙️ More controls → 🎭 Roles** starts the level again with other roles |
 | **Somebody does nothing** | The game goes on. Give this student the job to read the big screen aloud |
@@ -100,7 +120,8 @@ These times come from simulated classes, with a host who talks calmly. A bigger 
 | | |
 |---|---|
 | [The secret cards](./SECRET_CARDS.md) | Cheating, tips, the hunt, and how to keep it friendly |
+| [Lead the game from your phone](../HOSTING_GUIDE.md#control) | The screen of the game master: buttons, what to say, and who is busy |
 | [How the Dutch electricity market works](../DUTCH_MARKET_RESEARCH.md) | The facts behind the game, with sources |
 | [All algorithms](../ALGORITHMS.md) | Every rule and every number, and why it is like that |
 | [What was wrong, and what changed](../GAME_REVIEW_AND_REDESIGN.md) | The review of the old game, and the reasons for the redesign |
-| [Hosting](../HOSTING_GUIDE.md) | The game on the internet, or without a local network |
+| [The instruction video](../VIDEO_GUIDE.md) | How to show it in the lesson, and how to make it again |
