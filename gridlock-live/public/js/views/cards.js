@@ -152,7 +152,7 @@
     if (m.accused) out.push(['bad', '👉', `You pointed at an innocent player: −€${m.accused}.`]);
     if (over && m.tricks.length && !m.inspected) out.push(sum(m.tricks) ? ['good', '😈', `You got away with it: ${euro(sum(m.tricks))}.`] : ['', '😈', 'Nobody caught you, but the lights went out, so your trick earned nothing.']);
     if (over && !out.length) out.push(['', '🏦', m.card === 'fair' ? 'You played fair, and you share the fines.' : 'Nobody looked at you.']);
-    return out.map(([tone, icon, text]) => `<p class="cd-say${tone ? ` is-${tone}` : ''}"><i aria-hidden="true">${icon}</i><span>${esc(text)}</span></p>`).join('');
+    return out.map(([tone, icon, text]) => `<p class="cd-say${tone ? ` is-${tone}` : ''}"><i aria-hidden="true">${icon}</i><span>${GL.withEuros(text)}</span></p>`).join('');
   }
 
   function hunt(ctx) {
@@ -176,7 +176,7 @@
     };
     const tips = pub.cards.tips.length ? `<ul class="cd-tips">${pub.cards.tips.map((t, i) => `<li data-key="tip${i}"><b>👀 ${esc(GL.SLOTS[t.slot])}</b><span>${t.names.map((n) => `<em class="${n === nameOf(pub, sel) ? 'is-sel' : ''}">${esc(n)}</em>`).join(', ')}</span></li>`).join('')}</ul>` : '';
     const how = guard
-      ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. ${listen ? 'First see who the others point at (👉).' : `A cheat: +€${pub.cards.eur.reward}. An innocent player gets €${pub.cards.eur.wrong} from you.`}` : `No inspections left. Now the class: with <b>${h.fingers} fingers</b> at one player it can inspect too.`
+      ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. ${listen ? 'First see who the others point at (👉).' : `A cheat: <span class="nb">+€${pub.cards.eur.reward}</span>. An innocent player gets €${pub.cards.eur.wrong} from you.`}` : `No inspections left. Now the class: with <b>${h.fingers} fingers</b> at one player it can inspect too.`
       : right ? 'Your suspect is caught!'
         : cleared && !me.cards.pointed ? `Nothing found at <b>${esc(cleared.name)}</b>. Point again. You do not believe it? Then point at ${esc(cleared.name)} once more.`
           : `Point at your suspect. Is that one caught? Then you earn €${pub.cards.eur.finder}. With <b>${h.fingers} fingers</b> at one player, the class inspects too.`;

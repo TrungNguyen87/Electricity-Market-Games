@@ -6,6 +6,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /**
  * Runs inside the page: which texts lie on top of each other, and which ones run out of the card that they belong to?
  * What a box with a scroll bar or a soft edge hides does not count, and neither does a stamp or a label with its own background.
+ * A button that floats over the page may cover a text, but only if the text does not shine through.
  */
 function crowded(boxes) {
   const out = [];
@@ -37,10 +38,19 @@ function crowded(boxes) {
       texts.push({ el, label, l: x.l, r: x.r, t: x.t + trim, b: x.b - trim, say: node.textContent.trim().slice(0, 28) });
     }
   }
+  const solid = (el) => {
+    const c = getComputedStyle(el);
+    return c.opacity === '1' && (/^rgb\(/.test(c.backgroundColor) || (/gradient/.test(c.backgroundImage) && !/rgba|transparent/.test(c.backgroundImage)));
+  };
+  const covered = (a, b) => {
+    const pile = document.elementsFromPoint((Math.max(a.l, b.l) + Math.min(a.r, b.r)) / 2, (Math.max(a.t, b.t) + Math.min(a.b, b.b)) / 2);
+    const [top, low] = [pile.indexOf(a.el), pile.indexOf(b.el)].sort((x, y) => x - y);
+    return top >= 0 && pile.slice(top, low).some(solid);
+  };
   texts.forEach((a, i) => {
     for (const b of texts.slice(i + 1)) {
       if (a.el === b.el || a.label !== b.label) continue;
-      if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 3 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3) out.push(`text on text: "${a.say}" and "${b.say}"`);
+      if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 3 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3 && !covered(a, b)) out.push(`text on text: "${a.say}" and "${b.say}"`);
     }
     if (a.label) return;
     const box = a.el.closest(boxes);

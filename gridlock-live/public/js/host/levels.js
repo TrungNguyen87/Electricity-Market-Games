@@ -21,7 +21,10 @@
   const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
   const tricks = (n) => many(n, 'dirty trick');
   const meeple = (role, size = 's') => A.meeple((ROLE[role] || ROLE.HOUSEHOLD).color, { size, shadow: true });
-  const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0] || '');
+  const list = (all) => {
+    const names = all.map((n) => n.replace(/ /g, '\u00a0')); // "Home 4" stays on one line
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0] || '';
+  };
   /** The time bar of a step. The first round of a level has no clock, and every result waits for the host. */
   const barOf = (d, label) => P.bar(d.stageAt, d.stageEnd, d.stageEnd ? label : ['bill', 'open', 'wind', 'result'].includes(d.stage) ? `${label} · the host goes on` : `${label} · no clock now, but it counts`);
   /** Who is still missing comes first: that is who everybody waits for. */

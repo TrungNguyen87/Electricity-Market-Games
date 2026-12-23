@@ -444,7 +444,7 @@
         <h2 class="cm-res-h">${esc(r.headline)}</h2>
         <ul class="cm-notes">${r.rows.map(resultRow).join('')}</ul>
         <p class="cm-tip">${svgUse('spark', 'cm-tip-ic')}<span>${esc(r.tip)}</span></p>
-        <p class="cm-how">${esc(r.how)}.</p>
+        <p class="cm-how">${esc(r.how).replace(/ = /g, '\u00a0=\u00a0')}.</p>
       </article>
       ${GL.views.cards.money(ctx)}
       ${nextRole(ctx)}
