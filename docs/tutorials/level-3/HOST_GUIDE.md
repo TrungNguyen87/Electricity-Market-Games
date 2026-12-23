@@ -60,7 +60,7 @@ Every part of the day has three steps. Explain each of them in the Night. (The p
 1. The three steps. In the first one the producers choose, and all the others bet.
 2. The needle and the bricks: how big is the problem of the whole country?
 3. All producers: how many bricks they are missing (or have too many). A ✓ means: this one has chosen. *What* they chose is secret.
-4. The choice of every producer: €90 for sure, or the help price that nobody knows yet. Below it: how many people have placed a bet.
+4. The choice of every producer: €90 for sure, or the help price that nobody knows yet. Below it: what the batteries remember, and how many people have placed a bet.
 5. The four parts of the day. *Waited: €60* means: who waited for help there paid €60 per brick.
 6. Your button. You need it only when somebody forgets to choose.
 

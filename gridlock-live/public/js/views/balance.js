@@ -107,9 +107,10 @@
   /** What does it mean for me that I am `d` bricks away from my promise? */
   function problem(day, d) {
     const short = day.dir < 0;
+    const them = Math.abs(d) === 1 ? 'it' : 'them';
     if (!d) return say('✅', 'Exactly what you promised. You owe nothing.', 'good');
-    if (d * day.dir > 0) return short ? say('⚠️', `<b>${bricks(-d)} missing.</b> You promised them, so you pay for them.`, 'bad') : say('⚠️', `<b>${bricks(d)} too many.</b> The country cannot use them now, so you pay for them.`, 'bad');
-    return short ? say('🍀', `<b>${bricks(d)} extra</b>, and the country needs them. You <b>get</b> the help price for them.`, 'good') : say('🍀', `<b>${bricks(-d)} less</b>, while the country has too much. You <b>get</b> the help price for them.`, 'good');
+    if (d * day.dir > 0) return short ? say('⚠️', `<b>${bricks(-d)} missing.</b> You promised ${them}, so you pay for ${them}.`, 'bad') : say('⚠️', `<b>${bricks(d)} too many.</b> The country cannot use ${them} now, so you pay for ${them}.`, 'bad');
+    return short ? say('🍀', `<b>${bricks(d)} extra</b>, and the country needs ${them}. You <b>get</b> the help price for ${them}.`, 'good') : say('🍀', `<b>${bricks(-d)} less</b>, while the country has too much. You <b>get</b> the help price for ${them}.`, 'good');
   }
 
   function choices(day, me) {

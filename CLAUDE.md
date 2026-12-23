@@ -55,6 +55,10 @@ the start file for Google AI Studio).
   finds the room with its key. Old phones go out.
 - The QR code can be as big as the screen at any moment (`h:qr`, `showCode`); the next step closes it. Does the tunnel of `start:public` break off? Then there is a new address (`newAddress`), the clock
   waits, and who types the same name gets the own seat back (`lostSeat`). Only then: at any other moment the same name is a new player.
+- What a round leaves behind. Level 1: day 2 starts with the plans, the gas and the flag of day 1 (`newDay`, `GL.stays`), and producers sell in turns, so *My share* is always sold (`inTurns`).
+  Level 2: hunger, a cold plant, your last number. Level 3: a battery remembers what the home did in the last part of the day (`rungOf`, `GL.carry`), and emergency power that is used is gone. Level 4: the battery,
+  the deals. Level 5: the bricks, the heat.
+- The first part of the day in Level 3: one brick per plant, and always more bricks missing than there are plants (`least`, `max`). So every class sees the call for help once without a clock.
 - Secret cards (`cards.js`): too many tricks in one round → lights out, and the cards are over for the rest of that level (`cards.over`). Darkness by a hot cable or
   too little help does not end them. Hush money from the same cheat to the same Guardian comes out the second time in a game (`paid`).
 - A level that you miss gives 30 points (`BANK.missed`): who came in late, and who had the phone off (a robot plays then where the others need you: every role in Level 3, and the Guardian). Off in a part

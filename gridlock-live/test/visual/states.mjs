@@ -102,6 +102,7 @@ function balance(out) {
     while (d().slot < i + 1) t.next();
     t.wait(300).all(`balance-${name}-own`);
     if (helper && !i) t.shot('balance-2morning-own-helper', helper); // ... so the price tag went up
+    if (!i) t.shot('balance-2morning-own-short-producer', t.plants.reduce((a, b) => (t.me(b).day.delta < t.me(a).day.delta ? b : a))); // the biggest broken promise, for the tutorial
     if (i) t.do(t.home(), act('bet', { price: 60 })).wait(300).shot(`balance-${name}-bet-home`, t.home()); // right in the Afternoon, wrong in the Evening
     t.do(t.plant(), act('choose', { n: Math.min(i + 1, d().max) }));
     if (i === 1) t.do(t.plant(1), act('choose', { n: 1 })).do(t.plant(2), act('choose', { n: 1 }));

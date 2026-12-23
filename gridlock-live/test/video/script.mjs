@@ -92,11 +92,11 @@ export const CHAPTERS = [
       await f.skip('the second day', () => f.g.phase === 'PLAN');
       await f.see('screen', 'sanne');
     });
-    await f.say('Now your home has a **HEMS**: a Home Energy Management System.', async () => {
+    await f.say('Her old plan **still stands**. But now she has a **HEMS**: a Home Energy Management System.', async () => {
       await f.wait(1.5);
       await f.tap('sanne', on('house:hems', { strategy: 'bill' }));
     });
-    await f.say('It looks at the prices, and moves your car and your laundry **for you**.', () => f.ring('sanne', '.house-tabs'));
+    await f.say('It looks at the prices, and moves her car and her laundry **for her**.', () => f.ring('sanne', '.house-tabs'));
   }),
 
   level('auction', 'One number, and nobody can see it', async (f) => {

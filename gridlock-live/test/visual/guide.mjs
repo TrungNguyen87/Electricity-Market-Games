@@ -57,7 +57,7 @@ const PHONE = [
   { to: 'level-2/producer-write', of: 'auction-3wednesday-write-producer', until: '.lv-go', marks: ['.lv-tag', '.lv-wheel', '.lv-opts', '.lv-opts + .lv-mute', '.lv-go'] },
   { to: 'level-2/guardian-write', of: 'auction-1monday-write-guardian', until: '.lv-go', marks: ['.lv-say', '.lv-opts', '.lv-opts + .lv-say', '.lv-say + .lv-mute', '.lv-go'] },
 
-  { to: 'level-3/producer-choose', of: 'balance-2morning-own-producer', until: LAST_CARD, marks: ['.pt-days', '.lv-clock', '.lv-country', '.lv-promise', '.lv-opts', '.pt-ladder'] },
+  { to: 'level-3/producer-choose', of: 'balance-2morning-own-short-producer', until: LAST_CARD, marks: ['.pt-days', '.lv-clock', '.lv-country', '.lv-promise', '.lv-opts', '.pt-ladder'] },
   { to: 'level-3/producer-bill', of: 'balance-5well-bill-producer', until: LAST_CARD, marks: ['.lv-rows', '.lv-what', '.lv-verdict'] },
   { to: 'level-3/home-bet', of: 'balance-2morning-own-home', until: LAST_CARD, marks: ['.lv-country', '.lv-opts', '.lv-tag', '.pt-ladder'] },
   { to: 'level-3/home-help', of: 'balance-4evening-good-price-home', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.lv-tag', '.pt-ladder'] },
