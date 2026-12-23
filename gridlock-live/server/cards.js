@@ -166,9 +166,9 @@ export class SecretCards {
     return this.players.map((a) => ({ id: a.id, tips: tips(a.id), votes: this.votesFor(a.id) })).sort((x, y) => y.tips - x.tips);
   }
 
-  /** Everybody who can point: the people who play a home or a producer, and who are here. */
+  /** Everybody who can point: the people who play a home or a producer, and whose phone was on in this level. It may be asleep now: the class is talking. */
   get pointers() {
-    return this.players.filter((a) => a.human && !a.away);
+    return this.players.filter((a) => a.human && a.here !== false);
   }
 
   /** With so many fingers at one player the class inspects that one itself. */
@@ -208,8 +208,13 @@ export class SecretCards {
   }
 
   /** Everybody who can point has pointed at somebody. */
-  get allPointed() {
+  get everyFinger() {
     return this.pointers.every((a) => this.points.has(a.id));
+  }
+
+  /** The same, but nobody waits for a phone that is off. */
+  get allPointed() {
+    return this.pointers.every((a) => this.points.has(a.id) || a.away);
   }
 
   /** Nothing can happen any more: no inspection is left, and all fingers are up. */
@@ -262,10 +267,13 @@ export class SecretCards {
     }
   }
 
-  /** A robot Guardian (or one who is away) takes the suspect with the most tips; the crowd decides when that is a draw. */
-  robotInspects() {
+  /**
+   * A robot Guardian takes the suspect with the most tips; the crowd decides when that is a draw. For a person it only does that when the hunt is over
+   * (`last`) and there is no line to the phone: a phone that fell asleep while the class was talking must not cost the inspection.
+   */
+  robotInspects(last = false) {
     for (const g of this.guards) {
-      if (this.stage !== 'point' || (g.human && !g.away) || !this.picksLeft(g)) continue;
+      if (this.stage !== 'point' || (g.human && !(last && g.offAt)) || !this.picksLeft(g)) continue;
       const list = this.suspects().filter((s) => !this.picks.some((p) => p.id === s.id));
       if (!list.length) return false;
       const best = this.rng.shuffle(list).sort((x, y) => y.tips - x.tips || y.votes - x.votes)[0];
@@ -277,7 +285,7 @@ export class SecretCards {
   /** The time is up, nothing can happen any more, or the host ends the hunt. Robot Guardians who did not inspect yet do it now. */
   endHunt() {
     if (this.stage !== 'point') return;
-    while (this.robotInspects());
+    while (this.robotInspects(true));
     this.classInspects();
     this.secondTime();
     this.stage = 'verdict';

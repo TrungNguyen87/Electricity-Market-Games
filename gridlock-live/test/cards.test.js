@@ -239,8 +239,14 @@ const everybodyAt = (g, id, fingers) => { g.players.filter((p) => p.id !== id &&
 await check('one third of the homes and producers points at the same player: then the class inspects that one itself', () => {
   assert.deepEqual([4, 6, 8, 12, 27, 30].map((n) => group(n).c.fingers), [2, 2, 3, 4, 9, 10]);
   const small = group(12);
-  small.players.forEach((p, i) => { if (i > 4) p.human = false; if (i === 0) p.away = true; });
-  assert.equal(small.c.fingers, 2, 'robots and people who are gone cannot point, and one finger is never enough');
+  small.players.forEach((p, i) => { p.human = i < 7; });
+  assert.equal(small.c.fingers, 3, 'robots cannot point');
+  small.players[0].away = small.players[1].away = true;
+  assert.equal(small.c.fingers, 3, 'a phone that fell asleep still counts: the number does not move while the class is talking');
+  small.players[0].here = false;
+  assert.equal(small.c.fingers, 2, 'a phone that was off the whole level does not count');
+  small.players.forEach((p, i) => { p.human = i < 2; });
+  assert.equal(small.c.fingers, 2, 'one finger is never enough');
   for (const [fingers, caught] of [[3, false], [4, true]]) {
     const g = group(12);
     cheat(g, 1, 150);

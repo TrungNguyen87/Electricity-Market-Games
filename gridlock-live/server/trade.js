@@ -410,7 +410,7 @@ export class TradingDay {
     for (const a of [...this.producers, ...this.homes, ...this.guards]) {
       if (this.done) return;
       const b = this.bots.get(a.id);
-      if ((a.human && !(a.role === 'GUARDIAN' && a.away)) || now < b.at) continue;
+      if ((a.human && !(a.role === 'GUARDIAN' && a.away && !this.noClock)) || now < b.at) continue; // no clock: the class is talking, and the phone may only be asleep
       const acted = this.isProducer(a) ? this.robotProducer(a, now) : a.role === 'GUARDIAN' ? this.robotGuardian(a, now) : this.robotHome(a, b, now);
       b.at = now + (acted ? this.rng.int(1800, 4200) : this.rng.int(900, 1800));
     }

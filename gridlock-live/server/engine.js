@@ -631,10 +631,13 @@ export class Game {
     if (this.deadline && !this.L.cards.left) this.deadline = Math.max(this.deadline, now + CARDS.classMs * this.pace());
   }
 
-  /** After every finger and every inspection: can anything happen yet? If not, it is time to look at who was caught. */
+  /**
+   * After every finger and every inspection: can anything happen yet? If not, it is time to look at who was caught. Without a clock the class is
+   * talking, and a phone that is off may only be asleep. So then the hunt waits for every finger, or for the game master.
+   */
   afterHunt(now) {
     const c = this.L.cards;
-    if (c.stage === 'point' && c.settled) c.endHunt();
+    if (c.stage === 'point' && c.settled && (this.deadline || c.everyFinger)) c.endHunt();
     if (c.stage === 'verdict') this.deadline = this.settings.auto ? now + CARDS.verdictMs * this.pace() : null;
   }
 
@@ -950,17 +953,20 @@ export class Game {
   // ───────────────────────── time ─────────────────────────
   /**
    * Whose phone is off (`away`)? A robot plays for it, so that nobody has to wait. But its good work is not yours: see `absent` in results.js. A line that
-   * is gone for a moment is not a phone that is off, so this takes OFF_MS. And when not one phone has a line, it is the Wi-Fi: then the game waits for all of them.
+   * is gone for a moment is not a phone that is off, so this takes OFF_MS. Every clock that starts gives that time too: phones fall asleep while the class is
+   * talking. And when not one phone has a line, it is the Wi-Fi: then the game waits for all of them.
    */
   whoIsThere(now) {
     const { L } = this;
     const day = DAY[this.phase] ? L.day : null;
     const noWifi = ![...this.players.values()].some((p) => p.connected);
+    if (!this.deadline) this.clockAt = null;
+    else if (!this.clockAt) this.clockAt = now;
     for (const a of L.actors.values()) {
       if (!a.human) continue;
       const on = this.hasLine(a);
       if (on || noWifi || !a.offAt) a.offAt = on ? null : now;
-      a.away = !on && now - a.offAt >= OFF_MS;
+      a.away = !on && now - Math.max(a.offAt, this.clockAt || 0) >= OFF_MS;
       if (this.phase !== 'PLAN' && !day) continue; // a briefing, a bill or a hunt: nobody plays
       a.here = a.here || on; // at least one moment in this level
       const round = day ? (day.standIn ? day.standIn(a) : null) : a === this.onDuty() ? L.dayNo : null;
@@ -1029,6 +1035,7 @@ export class Game {
       this.pausedLeft = this.deadline ? Math.max(0, this.deadline - now) : null; // null: this step has no clock
     } else {
       const gone = now - this.pausedAt;
+      this.clockAt = null; // a pause is a talk too
       this.phaseStarted += gone;
       for (const k of ['hemsAt', 'flagAt', 'watchAt', 'hurry']) if (this.L[k]) this.L[k] += gone;
       if (DAY[this.phase]) {

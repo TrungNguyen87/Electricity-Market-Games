@@ -284,7 +284,7 @@ After too many tricks the cards are over for this level: all screens say it. Tri
 1. **What we know**: how many tricks in every round, and the tips.
 2. **The suspects**: 👀 = named in so many tips, 👉 = so many fingers. A yellow border means: enough fingers, the class will inspect this one.
 3. **The bar** tells how many players have pointed, and if the Guardians listen or inspect.
-4. **Your button.** The hunt ends by itself when all inspections are used and everybody has pointed, or when the time is up. In the first hunt you can end it here. Is the button grey? Then somebody can still inspect.
+4. **Your button.** The hunt ends by itself when all inspections are used and everybody has pointed, or when the time is up. In the first hunt you can end it here. Is the button grey? Then somebody can still inspect. A phone that fell asleep counts too, so say: "Is your phone awake? Did you point?"
 
 > *"Read the tips. At least one name in every tip is right. Point at your suspect! Anna, your name is there two times: what did you do this evening?"*
 

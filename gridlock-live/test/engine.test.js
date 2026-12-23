@@ -502,6 +502,65 @@ await check('after the Wi-Fi is back the phones come one by one: nobody is "off"
   t.wait(1500);
   assert.equal(people.filter((p) => t.seat(p).away).length, people.length - 1, 'who does not come back at all is off');
 });
+await check('no clock: the class is talking, and phones fall asleep. No robot makes a choice that you can make only once', () => {
+  const table = (level) => new Table({ homes: 7, producers: 4, guardians: 1, seed: 5 }).start(level).to(LEVELS[level].phases[1]);
+  const sleep = (list, t, ms = 60000) => { list.forEach((p) => { p.connected = false; }); t.wait(ms); };
+  // the first part of The Broken Promise: a producer chooses once
+  let t = table('balance');
+  sleep(t.plants.slice(0, 3), t);
+  assert.deepEqual([t.day.noClock, t.day.stage, t.day.choice.size], [true, 'own', 0]);
+  t.plants[0].connected = true;
+  t.wait(300);
+  assert.equal(t.say(t.plants[0], { t: 'act', kind: 'choose', n: 1 }), null);
+  // ... and with a clock a robot plays for the ones who are still away
+  while (t.day.slot === 0) t.next();
+  assert.equal(t.day.stage, 'own');
+  t.wait(OFF_MS - 1000);
+  assert.equal(t.day.choice.has(t.plants[1].id), false, 'ten seconds to wake the phone up');
+  t.wait(10000);
+  assert.ok(t.day.stage !== 'own' || t.plants.slice(1, 3).every((p) => t.day.choice.has(p.id)));
+  // the first gate of The Fix-It Shop: emergency bricks cost money
+  t = table('trade');
+  sleep(t.guards, t);
+  assert.deepEqual([t.day.noClock, t.day.booked[0], t.day.orders.filter((o) => o.pid === t.guards[0].id).length], [true, 0, 0]);
+  // the first hunt: the numbers on the screens do not move when phones fall asleep, and the Guardian still has the inspection
+  t = table('trade');
+  t.say(t.homes[0], { t: 'card', card: 'dirty' });
+  t.next();
+  assert.equal(t.say(t.homes[0], { t: 'use', on: true }), null);
+  t.to('HUNT').wait(1000);
+  const others = [...t.homes, ...t.plants].filter((p) => p !== t.homes[0]);
+  others.slice(0, 5).forEach((p) => assert.equal(t.say(p, { t: 'point', id: t.homes[0].id }), null));
+  const see = () => { const h = t.pub().cards.hunt; return [h.stage, h.pointed, h.people, h.fingers, h.left]; };
+  assert.deepEqual(see(), ['point', 5, 11, 4, 1]);
+  sleep([...others.slice(0, 8), t.guards[0]], t);
+  assert.deepEqual(see(), ['point', 5, 11, 4, 1]);
+  t.guards[0].connected = true;
+  t.wait(300);
+  assert.equal(t.say(t.guards[0], { t: 'inspect', id: t.homes[0].id }), null);
+  others.slice(8).forEach((p) => t.say(p, { t: 'point', id: t.homes[1].id }));
+  t.say(t.homes[0], { t: 'point', id: t.homes[1].id });
+  t.wait(300);
+  assert.equal(see()[0], 'point', 'three people sleep and did not point yet: the game master ends this hunt');
+  t.next();
+  assert.equal(see()[0], 'verdict');
+});
+await check('a Guardian who is not there when the hunt ends: a robot inspects, and not before', () => {
+  for (const auto of [false, true]) {
+    const t = new Table({ homes: 7, producers: 4, guardians: 1, seed: 5, settings: { auto } }).start('trade').to('TRADE');
+    t.say(t.homes[0], { t: 'card', card: 'dirty' });
+    t.next();
+    assert.equal(t.say(t.homes[0], { t: 'use', on: true }), null);
+    t.to('HUNT').wait(300);
+    t.guards[0].connected = false;
+    [...t.homes, ...t.plants].forEach((p, i, all) => t.say(p, { t: 'point', id: all[(i + 1) % all.length].id }));
+    t.wait(15000);
+    assert.deepEqual([t.cards.stage, t.cards.picks.length], ['point', 0], `auto ${auto}`);
+    if (auto) t.until(() => t.cards.stage !== 'point', 60000);
+    else t.wait(60000).next();
+    assert.deepEqual([t.cards.stage, t.cards.picks.filter((p) => p.by === t.guards[0].id).length], ['verdict', 1], `auto ${auto}`);
+  }
+});
 /** One person in this role, and robots who play well in all other chairs. Returns [table, person], at the briefing of the level. */
 const alone = (level, role, seed) => {
   const t = new Table({ homes: 0, producers: 0, guardians: 0, [role]: 1, seed, settings: { auto: true, cards: false } }).start(level);

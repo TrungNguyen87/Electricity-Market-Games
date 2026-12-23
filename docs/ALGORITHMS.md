@@ -989,7 +989,7 @@ Without the class, hush money comes out one time in three, and then the Guardian
 | The Guardian finds "nothing" at a friend who cheats in every level | The friend wins 70 to 75% | The class can inspect: 2% (class of 10) to 17% (class of 20 and more) |
 | A dirty Guardian finds two friends in every level and gets €200 hush money each time | The Guardian wins 73, 90, 93, 80, 60 and 77% in a class of 6, 10, 13, 16, 20 and 30 | The second time comes out: 9 to 25%, also when the team uses every friend only once |
 
-The hunt ends when no inspection is left and everybody has pointed, when the time is up, or when the host ends it. After the last inspection of a Guardian the class still has 12 seconds. A robot Guardian is always honest. It waits until everybody has pointed, but not longer than 24 seconds (40 seconds in the first hunt, which has no clock), and then takes the
+The hunt ends when no inspection is left and everybody has pointed, when the time is up, or when the host ends it. After the last inspection of a Guardian the class still has 12 seconds. When the hunt ends and there is no line to the phone of a Guardian, a robot does that inspection, and not earlier. A robot Guardian is always honest. It waits until everybody has pointed, but not longer than 24 seconds (40 seconds in the first hunt, which has no clock), and then takes the
 player who was named in the most tips. If that is a draw, the one with the most fingers.
 
 ## 7.5 Who pays what
@@ -1110,6 +1110,8 @@ off in a part of it       at most 100 − 70 × rounds that you missed ÷ all ro
 Only rounds in which you had something to do count, and a round is missed only when the phone was off all that time. So a phone that falls asleep while the teacher talks costs nothing (`whoIsThere` in `engine.js`, `absent` in `results.js`).
 
 **When is a phone off?** After 10 seconds without a connection (`OFF_MS`), not earlier: on the Wi-Fi of a school a line is often gone for a second. And when *not one* phone has a connection, it is the Wi-Fi. Then nobody counts as off, no robot takes over, and no step ends because "everybody is ready". When the first phone is back, the others get their 10 seconds again. Before this rule, one second without Wi-Fi opened all envelopes of the Blind Auction while the class was still writing.
+
+**Phones fall asleep while the class is talking.** Therefore every clock that starts gives the 10 seconds again. And as long as no clock runs, no robot makes a choice that you can make only once: the bricks of a producer and the help of a home in the first part of Level 3, a deal of the Guardian at the first gate of Level 4, and the inspection in the hunt. Asleep phones also stay in the count ("5 of 11 pointed"), so the number of fingers that the class needs does not move while everybody is talking. Without a clock the hunt waits for every finger, or until the game master ends it.
 
 Results between the borders are calculated in proportion (`grade`): 40% saved lies halfway between 25% (40 points) and 55% (60 points), so it gives 50 points.
 

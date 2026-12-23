@@ -55,7 +55,7 @@ the start file for Google AI Studio).
   too little help does not end them. Hush money from the same cheat to the same Guardian comes out the second time in a game (`paid`).
 - A level that you miss gives 30 points (`BANK.missed`): who came in late, and who had the phone off (a robot plays then where the others need you: every role in Level 3, and the Guardian). Off in a part
   of the rounds: so many points less are possible (`absent` in `results.js`). A phone is off after 10 seconds without a line (`OFF_MS`), and never when no phone at all has
-  one: that is the Wi-Fi, and the game waits.
+  one: that is the Wi-Fi, and the game waits. Without a clock the class is talking and phones are asleep: no robot makes a choice that you can make only once.
 - Rush Hour is an auctioneer, not a race of fingers: at every price first the time to tap (`RACE.tapMs`), then the places are given (too many hands: the dice), then the
   next price. A tap is a hand in the air; the server gives the place later.
 - All texts of the game are in `public/js/content.js`; real life is in `public/js/host/reveal.js`, with sources in `docs/DUTCH_MARKET_RESEARCH.md`.

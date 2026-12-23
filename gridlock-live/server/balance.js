@@ -126,9 +126,14 @@ export class PromiseDay {
     return this.handheld && this.slot === 0;
   }
 
-  /** A robot plays for empty chairs, and also for a player whose phone is asleep or away. */
+  /** A robot plays for empty chairs, and also for a player whose phone is off. */
   robotic(a) {
     return !a.human || !!a.away;
+  }
+
+  /** ... but what you can choose only once waits for you as long as no clock runs: then the class is talking, and a phone may only be asleep. */
+  decides(a) {
+    return !a.human || (!!a.away && !this.noClock);
   }
 
   /** The round in which a robot plays now for this seat when the phone is off, or null when this seat has nothing to do at this moment. */
@@ -469,13 +474,13 @@ export class PromiseDay {
       const half = sum(this.ladder().slice(0, 2).map((x) => x.homes));
       const chance = clamp((this.need - half) / (this.producers.length * this.max), 0, 1);
       for (const a of this.producers) {
-        if (!this.robotic(a) || this.choice.has(a.id) || now < this.bots.get(a.id)) continue;
+        if (!this.decides(a) || this.choice.has(a.id) || now < this.bots.get(a.id)) continue;
         this.choose(a, Array.from({ length: this.max }, () => this.rng() < chance).filter(Boolean).length, now);
         if (this.stage !== 'own') return;
       }
     } else if (this.stage === 'help') {
       for (const a of this.homes) {
-        if (!this.robotic(a) || this.helps.some((h) => h.id === a.id) || this.price < this.tagOf(a)) continue;
+        if (!this.decides(a) || this.helps.some((h) => h.id === a.id) || this.price < this.tagOf(a)) continue;
         if (now - this.priceAt < 1900 + ((this.bots.get(a.id) * 7) % 1300)) continue; // people first
         this.help(a, now);
         if (this.stage !== 'help') return;
