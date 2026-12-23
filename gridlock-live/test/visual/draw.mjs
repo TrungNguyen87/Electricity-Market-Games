@@ -82,6 +82,7 @@ export async function openPhone(browser, port, options = {}) {
       }, ui);
     }
     await wait(140);
+    await p.evaluate(() => window.scrollTo(0, 0)); // some screens move to what is new
   };
   p.after = () => p.evaluate(() => document.querySelectorAll('.cd-dark').forEach((e) => e.remove()));
   return p;
@@ -140,7 +141,10 @@ export async function openControl(browser, port, options = {}) {
     await p.evaluate((o) => {
       const { S, render } = GL.controlApp;
       S.look = o && document.querySelector('[data-act="desk:look"]') ? Date.now() + 60000 : 0;
-      for (const d of document.querySelectorAll('details')) d.open = !!o;
+      for (const d of document.querySelectorAll('details')) { // `open` = everything. Else as the page opens by itself
+        if (d.first === undefined) d.first = d.open;
+        d.open = !!o || d.first;
+      }
       render();
     }, !!open);
     await wait(60);
@@ -156,7 +160,7 @@ export async function openControl(browser, port, options = {}) {
 export function lookAtPhone() {
   const out = [];
   const range = document.createRange();
-  const W = innerWidth;
+  const W = document.documentElement.clientWidth; // not innerWidth: a phone zooms out when a page is too wide, and then that one grows too
   const least = W < 350 ? 41.5 : 43.5;
   if (document.documentElement.scrollWidth > W) out.push(`the page is wider than the screen: ${document.documentElement.scrollWidth}`);
   for (const el of document.querySelectorAll('#root *')) {
@@ -187,7 +191,7 @@ export function lookAtPhone() {
 /** The same for the big screen: everything has to fit without scrolling, and be readable from the back of the room. */
 export function lookAtScreen() {
   const out = [];
-  const W = innerWidth;
+  const W = document.documentElement.clientWidth; // not innerWidth: a phone zooms out when a page is too wide, and then that one grows too
   const H = innerHeight;
   const page = document.documentElement;
   const scrolls = page.classList.contains('is-narrow'); // a phone or an upright tablet: one column, and there you may scroll down

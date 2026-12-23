@@ -414,7 +414,7 @@
 
   // ───────────────────────────── 8. RESULTS ─────────────────────────────
   const eurCoin = (n) => art('coin', `${n > 0 ? '+' : n < 0 ? '−' : ''}€${Math.abs(n).toLocaleString('en-US')}`, { kind: coinKind(n), size: 's' });
-  const resultRow = (r, i) => `<li class="cm-note${r.tone ? ' is-' + r.tone : ''}" data-key="n${i}"><span class="cm-note-ic" aria-hidden="true">${esc(r.icon)}</span><span class="cm-note-t">${esc(r.text)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span><span class="cm-note-v">${r.eur != null ? eurCoin(r.eur) : r.value ? `<b class="cm-nv">${esc(r.value)}</b>` : ''}</span></li>`;
+  const resultRow = (r, i) => `<li class="cm-note${r.tone ? ' is-' + r.tone : ''}" data-key="n${i}"><span class="cm-note-ic" aria-hidden="true">${esc(r.icon)}</span><span class="cm-note-t">${esc(r.text)}${r.note ? `<small>${GL.withEuros(r.note)}</small>` : ''}</span><span class="cm-note-v">${r.eur != null ? eurCoin(r.eur) : r.value ? `<b class="cm-nv">${esc(r.value)}</b>` : ''}</span></li>`;
 
   /** Other role for the next level? The seat of this level is not touched. Not shown after the last level. */
   function nextRole(ctx) {

@@ -340,7 +340,7 @@
   function person(pub) {
     const r = pub.results[pub.who];
     if (!r) return '';
-    const row = (x) => `<li><i aria-hidden="true">${x.icon}</i><span><b>${esc(x.text)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}</span>${x.eur !== undefined ? `<strong class="${x.eur > 0 ? 'is-good' : x.eur < 0 ? 'is-bad' : ''}">${x.eur ? GL.signed(x.eur) : '€0'}</strong>` : x.value ? `<strong class="${x.tone ? `is-${x.tone}` : ''}">${esc(x.value)}</strong>` : ''}</li>`;
+    const row = (x) => `<li><i aria-hidden="true">${x.icon}</i><span><b>${esc(x.text)}</b>${x.note ? `<small>${GL.withEuros(x.note)}</small>` : ''}</span>${x.eur !== undefined ? `<strong class="${x.eur > 0 ? 'is-good' : x.eur < 0 ? 'is-bad' : ''}">${x.eur ? GL.signed(x.eur) : '€0'}</strong>` : x.value ? `<strong class="${x.tone ? `is-${x.tone}` : ''}">${esc(x.value)}</strong>` : ''}</li>`;
     return `<div class="gl-modal rv-ov" role="dialog" aria-modal="true" aria-label="${esc(r.name)}" ${does('reveal:who', 'data-id=""')}><section class="rv-person gl-panel parch" ${does('reveal:stay')}>
       <header>${meeple(r.role, 'l')}<div><h2>${esc(r.name)}</h2><p>${esc(r.headline)}</p></div>${stars(r.stars)}<b>${r.points} points</b></header>
       <ul>${r.rows.map(row).join('')}</ul><p class="rv-diff">${esc(r.how)}.</p>${GL.watching ? '' : '<button type="button" class="btn hb-btn" data-act="reveal:who" data-id="">Close</button>'}</section></div>`;

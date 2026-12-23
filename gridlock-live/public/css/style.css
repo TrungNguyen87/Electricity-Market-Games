@@ -47,6 +47,7 @@ h1, h2, h3 { margin: 0; }
 @keyframes pulse { 50% { opacity: .45; } }
 
 .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; text-align: center; background: var(--red); color: #1d0204; padding: 10px 16px; border-radius: 12px; font-weight: 700; z-index: 60; max-width: 92vw; pointer-events: none; animation: fadein .2s; }
+.nb { white-space: nowrap; }
 .toast.is-good { background: var(--green); color: #03210f; }
 @keyframes fadein { from { opacity: 0; transform: translate(-50%, 10px); } }
 

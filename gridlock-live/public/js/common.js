@@ -30,6 +30,8 @@
     n = Math.round(n || 0);
     return (n < 0 ? '−' : '') + '€' + Math.abs(n).toLocaleString('en-US');
   };
+  /** A text with amounts, as html: a minus sign stays on the line of its amount. */
+  GL.withEuros = (text) => GL.esc(text).replace(/−€[\d,]*\d/g, '<span class="nb">$&</span>');
   GL.signed = (n) => {
     n = Math.round(n || 0);
     return (n > 0 ? '+' : n < 0 ? '−' : '±') + '€' + Math.abs(n).toLocaleString('en-US');

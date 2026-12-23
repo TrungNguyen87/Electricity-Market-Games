@@ -31,10 +31,11 @@
 
   /** Every stage: what is this, what happens now, what is new, which step, how long; then the picture, and at the bottom how the grid is doing. */
   function frame(pub, o) {
-    return `<div class="hl-stage is-${o.cls}"><div class="hl-board gl-panel navy">
+    const fresh = o.fresh ? P.fresh(pub, 'is-big') : '';
+    return `<div class="hl-stage is-${o.cls}${fresh ? ' has-news' : ''}"><div class="hl-board gl-panel navy">
       <header class="hl-head"><h2><i aria-hidden="true">${o.icon}</i><span>${esc(o.title)}</span></h2>${o.steps || ''}</header>
       <p class="hl-now" aria-live="polite"><span>${o.text}</span></p>
-      ${o.fresh ? P.fresh(pub, 'is-big') : ''}
+      ${fresh}
       ${o.bar}
       <div class="hl-main">${o.main}</div>
       ${o.foot || ''}
@@ -184,12 +185,13 @@
     const d = pub.day;
     if (!d) return '';
     const at = { own: 0, help: 1, bill: 2 }[d.stage];
+    const known = d.stage === 'own' && d.slot > 0; // the open places: after the Night everybody knows them
     const solved = [[d.started, '⚡', d.dir < 0 ? 'gas' : 'switched off by producers'], [d.helps.length, '🏠', 'from homes'], [d.emergency, d.dir < 0 ? '🚨' : '✂️', force(d)]].filter(([n]) => n);
     return frame(pub, {
       cls: 'live', icon: SLOT_ICON[d.slot], title: SLOTS[d.slot], text: liveText(d), fresh: d.stage === 'own',
       steps: P.steps(LIVE_STEPS, at, 'is-big'), bar: barOf(d, LIVE_STEPS[at]),
       main: `<section class="hl-dial">${P.hzDial(d, 'l')}${P.tray(d, 'm', 48)}
-          <p class="hl-note">${solved.length ? `Bricks: ${solved.map(([n, i, t]) => `${i} <b>${n}</b> ${t}`).join(' · ')}` : d.dir ? 'One open place = one brick to solve.' : ''}</p></section>
+          ${known ? '' : `<p class="hl-note">${solved.length ? `Bricks: ${solved.map(([n, i, t]) => `${i} <b>${n}</b> ${t}`).join(' · ')}` : d.dir ? 'One open place = one brick to solve.' : ''}</p>`}</section>
         <section class="hl-side" data-key="st-${d.stage}">${[ownStep, helpStep, billStep][at](d)}</section>`,
       foot: P.days((s) => {
         const x = d.days[s];
@@ -210,9 +212,10 @@
     const missing = shut ? sum(d.producers.map((p) => p.missing[s])) : d.totals[s].missing;
     const spare = shut ? sum(d.producers.map((p) => p.spare[s])) : d.totals[s].spare;
     const orders = (side) => d.orders.filter((o) => o.slot === s && o.side === side).sort((a, b) => (side === 'sell' ? a.price - b.price : b.price - a.price));
+    const rows = orders('sell').length > 4 && orders('buy').length > 4 ? 2 : 3; // two long lists in one column
     const book = (side, title, none) => {
       const l = orders(side);
-      return `<div class="hl-book is-${side}"><h4>${title}</h4><ol>${cut(l, l.length > 4 ? 3 : 4, (o) => `<li data-key="or-${esc(o.id)}"><b>€${o.price}</b><span>${esc(o.name)}</span></li>`) || `<li class="hl-more">${none}</li>`}</ol></div>`;
+      return `<div class="hl-book is-${side}"><h4>${title}</h4><ol>${cut(l, l.length > 4 ? rows : 4, (o) => `<li data-key="or-${esc(o.id)}"><b>€${o.price}</b><span>${esc(o.name)}</span></li>`) || `<li class="hl-more">${none}</li>`}</ol></div>`;
     };
     const avg = average(d.prices[s]);
     const seen = d.seen[s];

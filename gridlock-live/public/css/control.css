@@ -18,11 +18,11 @@ body.control p { margin: 0; }
 .ct-room { padding: 3px 8px; border-radius: 8px; font-size: 16px; font-weight: 900; letter-spacing: .08em; background: var(--brass-flat); color: var(--ink-brass); }
 .ct-clock { min-width: 2.4em; text-align: right; font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ct-clock.is-low { color: #ff8a8e; }
-.ct-top-2 { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: var(--ct-mute); }
+.ct-top-2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--ct-mute); }
 .ct-phase { white-space: nowrap; }
 .ct-left { margin-left: auto; white-space: nowrap; }
-.ct-steps { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.ct-steps li { width: 14px; height: 8px; border-radius: 4px; background: #33406e; }
+.ct-steps { flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ct-steps li { flex: 0 1 auto; min-width: 5px; width: 14px; height: 8px; border-radius: 4px; background: #33406e; }
 .ct-steps li.is-past { background: #8a6a22; }
 .ct-steps li.is-on { width: 24px; background: var(--ct-gold); }
 
