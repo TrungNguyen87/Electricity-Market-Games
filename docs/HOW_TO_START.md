@@ -169,7 +169,8 @@ The other buttons, for when you need them:
 
 | Problem | What to do |
 |---|---|
-| A phone cannot open the page | Same Wi-Fi, not 4G? Is it the address after `Players (LAN)`, and not `localhost`? Firewall allowed? Then it is the school network: use `npm run start:public` or your own router (step 3). |
+| No phone can open the page | Same Wi-Fi, not 4G? Is it the address after `Players (LAN)`, and not `localhost`? Firewall allowed? Then it is the school network: use `npm run start:public` or your own router (step 3). |
+| One phone cannot open the page, and others can | Same Wi-Fi as the others? Is there a VPN on that phone? Switch it off. An iPhone with Chrome or Firefox needs permission: *Settings → Privacy & Security → Local Network*. Or open the page in Safari. |
 | The QR code has the wrong address | Click **🔧 Other address**. Or start with the right address: `PUBLIC_URL=http://192.168.1.20:3000 npm start`. |
 | `No room "ABCD"` | A typing mistake, or the game was started again and has a new code. Look at the big screen. |
 | Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. |
