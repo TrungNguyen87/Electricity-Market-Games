@@ -64,7 +64,6 @@
   }
   const evHere = (m, s) => m.ev.indexOf(s) >= 0;
   const evCount = (m, s) => m.ev.filter((x) => x === s).length;
-  const socBefore = (m, s) => (s === 0 ? SOC_CAP : m.soc[s - 1]);
 
   function summaryText(m) {
     const s = m.slot;
@@ -383,14 +382,6 @@
       </div>
       <div class="house-rocker" role="radiogroup" aria-label="Battery in the ${esc(SLOT_NAME[s])}: ${state}"><div class="hr-segs">${seg}</div></div>
     </div>`;
-  }
-
-  // battery state-of-charge: battery bricks (the unit of energy) next to the wall unit
-  function batteryHud(m) {
-    const s = m.slot;
-    const after = m.soc[s];
-    const bricks = [0, 1].map((i) => A().brick(i < after ? 'battery' : 'ghost', { size: 'xs', decorative: true })).join('');
-    return `<div class="house-soc" style="${at(274, 318)}" role="img" aria-label="Battery holds ${after} of ${SOC_CAP} bricks after the ${esc(SLOT_NAME[s])}"><span class="bk">${bricks}</span><b>${after}/${SOC_CAP}</b></div>`;
   }
 
   function bubbleHtml(m) {

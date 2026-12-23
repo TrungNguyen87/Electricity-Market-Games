@@ -90,7 +90,6 @@
 .yd-bricks .gl-brick { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
 .yd-bricks .gl-brick.k-ghost { filter: none; opacity: .75; }
 .yd-note { font-size: .875rem; font-weight: 800; line-height: 1.2; color: #cdd7f0; }
-.yd-zz { font-style: normal; font-weight: 900; color: #b6a8ff; letter-spacing: .04em; }
 .yd-fac.is-none .yd-plaque { border-style: dashed; }
 
 /* ---------- 5. gas plant: boiler house; the lever or the stepper is in the status plate above it ---------- */

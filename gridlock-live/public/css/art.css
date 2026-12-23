@@ -122,7 +122,7 @@
 .gl-panel.plain { background: var(--gl-panel-face) padding-box, var(--brass-frame) border-box; background-origin: padding-box, border-box; background-clip: padding-box, border-box; }
 .gl-panel-head { display: flex; justify-content: center; margin: -2px 0 8px; }
 .gl-panel-body { position: relative; }
-.gl-panel .mute, .gl-panel-mute { color: var(--gl-panel-mute); }
+.gl-panel .mute { color: var(--gl-panel-mute); }
 
 .gl-plaque { display: inline-block; position: relative; padding: .3em 1.15em; border-radius: 6px; font-weight: 900; font-size: .85rem; line-height: 1.15; letter-spacing: .07em; text-transform: uppercase;
   color: var(--ink-brass); text-shadow: 0 1px 0 rgba(255, 244, 200, .8); text-align: center;
@@ -288,7 +288,6 @@
 @keyframes gl-spin { to { transform: rotate(360deg); } }
 @keyframes gl-needle-in { from { transform: rotate(-90deg); } }
 @keyframes gl-needle-shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.6px); } }
-@keyframes gl-bob { 50% { transform: translateY(-4px); } }
 
 .gl-spin { animation: gl-spin 2.4s linear infinite; transform-origin: center; transform-box: fill-box; }
 .gl-spin.slow { animation-duration: 6s; } .gl-spin.fast { animation-duration: 1s; }
@@ -313,6 +312,6 @@
    Every animated primitive keeps a meaningful static state: bricks are simply there, the cracked brick keeps its ember
    glow, the dial still shows the needle position + zone word, the rocker shows ON/OFF text + LED, wires stay dotted. */
 @media (prefers-reduced-motion: reduce) {
-  .gl-brick, .gl-dial .gl-needle, .gl-dial .gl-nshake, .gl-rk-cap, .gl-lv-arm, .gl-sparkle::before, .gl-sparkle::after, .gl-spin, .gl-flow, .gl-bob { animation: none !important; transition: none !important; }
+  .gl-brick, .gl-dial .gl-needle, .gl-dial .gl-nshake, .gl-rk-cap, .gl-lv-arm, .gl-spin, .gl-flow { animation: none !important; transition: none !important; }
 }
 :root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; }

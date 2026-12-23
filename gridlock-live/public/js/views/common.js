@@ -24,7 +24,6 @@
     }
   };
   const ROLE_SHORT = { HOUSEHOLD: 'Household', PRODUCER: 'Producer', GUARDIAN: 'Guardian' };
-  const ROLE_PLURAL = { HOUSEHOLD: 'Smart Households', PRODUCER: 'Power Producers', GUARDIAN: 'Grid Guardians' };
   const ROLE_TOY = { HOUSEHOLD: 'house', PRODUCER: 'pylon', GUARDIAN: 'shield' };
   const roleOf = (k) => ROLE[k] || ROLE.HOUSEHOLD;
   const rcol = (k) => roleOf(k).color;

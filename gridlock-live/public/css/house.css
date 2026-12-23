@@ -143,8 +143,6 @@
 .house .hr-seg.is-no { opacity: .42; }
 .house .hr-seg:focus-visible { outline: 3px solid #ffe27a; outline-offset: 1px; }
 
-.house .house-soc { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border-radius: 999px; background: rgba(12, 18, 36, .84); border: 2px solid rgba(255, 255, 255, .85); color: #fff; font-size: .875rem; font-weight: 800; z-index: 1; pointer-events: none; }
-.house .house-soc .bk { display: inline-flex; gap: 0; }
 
 .house .house-bubble { --tx: 50%; position: absolute; transform: translate(calc(var(--tx) * -1), calc(-100% - 12px)); z-index: 6; width: max-content; max-width: min(92%, 290px); padding: 9px 12px; border-radius: 16px; background: #fff; color: #172036; border: 3px solid #2a3350; font-size: .95rem; font-weight: 700; line-height: 1.25; box-shadow: 0 6px 14px rgba(0, 0, 0, .4); animation: hs-pop .28s cubic-bezier(.3, 1.6, .5, 1); }
 .house .house-bubble.side-l { --tx: 18%; }
