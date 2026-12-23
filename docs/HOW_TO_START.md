@@ -56,7 +56,7 @@ You should see this:
 ```
 
 - **Keep this window open** until the lesson is over. A game lives in the memory of the laptop: close the window, and the game is gone.
-- `Players (LAN)` is the address for the phones. Your number is different. You can see more than one line when your laptop has more than one network.
+- `Players (LAN)` is the address for the phones. Your number is different. You can see more than one line when your laptop has more than one network. The first one is the most likely.
 - Is port 3000 in use? Take another one: `PORT=3100 npm start`. In Windows PowerShell: `$env:PORT=3100; npm start`.
 
 > **Only want to try it, alone?** Open **http://localhost:3000/demo**. You see the big screen and two phones in one browser window (on a laptop one phone at a
@@ -91,7 +91,7 @@ On the laptop at the projector, open **http://localhost:3000/host** and press **
 
 | | What you see |
 |---|---|
-| 1 | The **room code** and the address for the phones. Is it the wrong address? Click **🔧 Other address**: it shows all addresses of your laptop. |
+| 1 | The **room code** and the address for the phones. Is it the wrong address? Click **🔧 Other address**, and then on another address of your laptop. |
 | 2 | The **QR code**. Click on it to make it big. |
 | 3 | The three **roles**, and how many people have each one. With **+ 🤖** you add extra robots. |
 | 4 | The **players**. Click on the picture of a role to give somebody another role. ✕ removes somebody. |
@@ -173,7 +173,8 @@ The other buttons, for when you need them:
 |---|---|
 | No phone can open the page | Same Wi-Fi, not 4G? Is it the address after `Players (LAN)`, and not `localhost`? Firewall allowed? Then it is the school network: use `npm run start:public` or your own router (step 3). |
 | One phone cannot open the page, and others can | Same Wi-Fi as the others? Is there a VPN on that phone? Switch it off. An iPhone with Chrome or Firefox needs permission: *Settings → Privacy & Security → Local Network*. Or open the page in Safari. |
-| The QR code has the wrong address | Click **🔧 Other address**. Or start with the right address: `PUBLIC_URL=http://192.168.1.20:3000 npm start`. |
+| The QR code has the wrong address | Click **🔧 Other address**, and then on the next address in the list. Or start with the right address: `PUBLIC_URL=http://192.168.1.20:3000 npm start`. |
+| You take the laptop to another room | Leave the page open. The big screen shows the new address within 10 seconds. |
 | `No room "ABCD"` | A typing mistake, or the game was started again and has a new code. Look at the big screen. |
 | Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. |
 | A phone froze, or the battery is empty | Open the page again on the **same** phone: same seat, same money. On another phone you are a new player. |

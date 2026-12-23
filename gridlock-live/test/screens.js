@@ -59,7 +59,8 @@ class FakeElement {
 }
 for (const name of ['removeEventListener', 'dispatchEvent', 'append', 'prepend', 'insertBefore', 'insertAdjacentHTML', 'insertAdjacentElement', 'setAttribute', 'removeAttribute', 'focus', 'blur', 'click', 'scrollIntoView', 'scrollTo']) FakeElement.prototype[name] = function () {};
 
-function openPage(bundle, search = '', skip = []) {
+/** `stored` = what the browser remembers from before. `info` = what the server says about its addresses. `hostname` = what is in the address bar. */
+function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, hostname = 'localhost' } = {}) {
   const byId = new Map();
   const $ = (id) => byId.get(id) || byId.set(id, new FakeElement('div', id)).get(id);
   const listeners = {};
@@ -82,7 +83,7 @@ function openPage(bundle, search = '', skip = []) {
     }
     time.now = end;
   };
-  const storage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+  const storage = (all = {}) => { const m = new Map(Object.entries(all)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
   const document = Object.assign(new FakeElement('#document'), {
     body: new FakeElement('body'), documentElement: new FakeElement('html'), head: new FakeElement('head'), activeElement: null, hidden: false, fonts: { ready: Promise.resolve() },
     getElementById: (id) => (['root', 'conn', 'top', 'stage', 'side'].includes(id) || byId.has(id) ? $(id) : null), createElement: (tag) => new FakeElement(tag), createElementNS: (_, tag) => new FakeElement(tag),
@@ -96,8 +97,8 @@ function openPage(bundle, search = '', skip = []) {
   window.parent = { postMessage: (m) => void posted.push(m) };
   $('root').contains = () => true;
   const sandbox = {
-    window, document, location: { search, pathname: '/', hostname: 'localhost', origin: 'http://localhost', protocol: 'http:', host: 'localhost' }, history: { replaceState() {} }, navigator: {}, localStorage: storage(), sessionStorage: storage(),
-    URLSearchParams, URL, CustomEvent: class {}, WebSocket: class {}, fetch: async () => ({ json: async () => ({ lan: ['http://192.168.1.20:3000'], needsKey: false, publicUrl: '' }) }), getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    window, document, location: { search, pathname: '/', hostname, origin: `http://${hostname}`, protocol: 'http:', host: hostname }, history: { replaceState() {} }, navigator: {}, localStorage: storage(stored), sessionStorage: storage(),
+    URLSearchParams, URL, CustomEvent: class {}, WebSocket: class {}, fetch: async () => ({ json: async () => ({ lan: ['http://192.168.1.20:3000'], needsKey: false, publicUrl: '', ...info }) }), getComputedStyle: () => ({ getPropertyValue: () => '' }),
     Date: PageDate, setTimeout: (fn, ms = 0) => { time.timers.set(++time.id, { fn, at: time.now + ms }); return time.id; }, clearTimeout: (id) => void time.timers.delete(id), setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, performance,
     console: { ...console, error: (...a) => errors.push(a.map((x) => (x && x.stack) || String(x)).join(' ')) },
   };
@@ -123,7 +124,7 @@ function openPage(bundle, search = '', skip = []) {
   }
   /** What lies on top of the page: the texts of the elements with this class. */
   const over = (cls) => document.querySelectorAll(`.${cls}`).map((el) => el.textContent || el.html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
-  return { GL: window.GL, $, listeners, errors, posted, window, document, wait, over };
+  return { GL: window.GL, $, listeners, errors, posted, window, document, wait, over, stored: sandbox.localStorage };
 }
 
 /** The buttons in a piece of html that are not grey: [{ act, data, tag, cls, text }]. */
@@ -208,12 +209,12 @@ export class Phone {
 }
 
 export class BigScreen {
-  static async open() {
+  static async open({ code = 'TEST', ...world } = {}) {
     const b = new BigScreen();
-    Object.assign(b, openPage('/bundle/host.js', '', ['js/morph.js']));
+    Object.assign(b, openPage('/bundle/host.js', '', ['js/morph.js'], world));
     b.acts = new Set([...Object.keys(b.GL.host.actions), 'next', 'reset', 'pause', 'time', 'level', 'restart', 'replayRoles', 'set', 'step', 'kick', 'cycle', 'note', 'editurl', 'setting']);
     for (let i = 0; i < 20 && !b.GL.wire; i++) await null; // the shell asks the server for its address first
-    b.GL.wire.onMessage({ t: 'host:ok', code: 'TEST', hostToken: 'x' });
+    b.GL.wire.onMessage({ t: 'host:ok', code, hostToken: 'x' });
     return b;
   }
 

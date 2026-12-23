@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { check, assert, Table } from './kit.js';
 import { Phone, BigScreen } from './screens.js';
 import { BUNDLES } from '../server/bundles.js';
+import { lanUrls } from '../server/lan.js';
 
 const HERE = { at: [120, 300] }; // a finger, always on the same place
 const big = await BigScreen.open();
@@ -431,6 +432,47 @@ await check('old browsers: nothing in the phone needs one from after 2019', () =
   }
 });
 
+console.log('the address in the QR code');
+await check('Wi-Fi comes first. A network that only exists inside the laptop, or a VPN, comes last', () => {
+  const net = (address, internal = false) => [{ family: 'IPv6', address: 'fe80::1', internal }, { family: 'IPv4', address, internal }];
+  const first = (networks) => lanUrls(3000, networks)[0];
+  const windows = { 'vEthernet (WSL (Hyper-V firewall))': net('172.24.80.1'), 'Ethernet 2': net('192.168.56.1'), 'Ethernet 3': net('169.254.10.9'), Ethernet: net('10.20.1.5'), 'Wi-Fi': net('10.30.4.7'), 'Loopback Pseudo-Interface 1': net('127.0.0.1', true) };
+  assert.deepEqual(lanUrls(3000, windows), ['10.30.4.7', '10.20.1.5', '172.24.80.1', '192.168.56.1', '169.254.10.9'].map((x) => `http://${x}:3000`));
+  assert.equal(first({ ...windows, 'Local Area Connection* 10': net('192.168.137.1') }), 'http://192.168.137.1:3000', 'the hotspot of the laptop is on');
+  assert.equal(first({ lo0: net('127.0.0.1', true), utun4: net('10.8.0.2'), bridge100: net('192.168.64.1'), en0: net('192.168.1.20') }), 'http://192.168.1.20:3000', 'a Mac with a VPN');
+  assert.equal(first({ lo: net('127.0.0.1', true), docker0: net('172.17.0.1'), enp3s0: net('145.74.1.2'), wlp2s0: net('145.74.9.9') }), 'http://145.74.9.9:3000', 'Linux with Docker');
+  assert.equal(first({ docker0: net('172.17.0.1'), eth0: net('10.0.0.4') }), 'http://10.0.0.4:3000', 'no Wi-Fi: the cable');
+  assert.deepEqual(lanUrls(3000, { lo: net('127.0.0.1', true), wlan0: undefined }), [], 'no network at all');
+});
+await check('the big screen remembers which address you chose, but not longer than it can be right', async () => {
+  const [home, office, tunnel] = ['http://192.168.1.20:3000', 'http://10.30.4.7:3000', 'https://abc.ngrok.app'];
+  const screen = async (kept, world = {}) => {
+    const b = await BigScreen.open({ info: { lan: [office, home] }, stored: kept ? { 'gl.base': typeof kept === 'string' ? kept : JSON.stringify(kept) } : {}, ...world });
+    return Object.assign(b, { url: b.GL.hostState.joinBase });
+  };
+  const b = await screen();
+  assert.equal(b.url, office, 'the most likely one');
+  for (const [text, url] of [[home, home], ['192.168.1.20', home], [`${home}/host`, home], [' 10.30.4.7:3000 ', office], ['laptop.local:3000', 'http://laptop.local:3000'], [`${tunnel}/`, tunnel]]) {
+    b.GL.hostApp.setAddress(text);
+    assert.equal(b.GL.hostState.joinBase, url, text);
+    assert.equal(b.GL.hostState.joinUrl(), `${url}/join/TEST`);
+  }
+  for (const text of ['', 'hello world', 'http://']) b.GL.hostApp.setAddress(text);
+  assert.equal(b.GL.hostState.joinBase, tunnel, 'nonsense changes nothing');
+  const kept = JSON.parse(b.stored.getItem('gl.base'));
+  assert.equal((await screen(kept)).url, tunnel, 'reload the page: the same room');
+  assert.equal((await screen(kept, { code: 'NEXT' })).url, office, 'a tunnel of last week is gone');
+  b.GL.hostApp.setAddress(home);
+  const own = JSON.parse(b.stored.getItem('gl.base'));
+  assert.equal((await screen(own, { code: 'NEXT' })).url, home, 'the next lesson in the same place');
+  for (const code of ['TEST', 'NEXT']) assert.equal((await screen(own, { code, info: { lan: [office] } })).url, office, 'the laptop is in another place');
+  assert.equal((await screen(own, { code: 'NEXT', info: { lan: [office, home], publicUrl: tunnel } })).url, tunnel, 'PUBLIC_URL');
+  assert.equal((await screen(own, { code: 'NEXT', hostname: 'game.example.com' })).url, 'http://game.example.com', 'a server somewhere else');
+  assert.equal((await screen(home)).url, office, 'the way in which older versions kept it');
+  const table = new Table({ homes: 1, producers: 0, guardians: 0 });
+  assert.match(b.show(table.pub()).stage, /same Wi-Fi/);
+  assert.match((await screen(null, { info: { lan: [] } })).show(table.pub()).stage, /no network/);
+});
 console.log('what stays, and what goes');
 await check('the sheet of the card and your suspect do not come back in the next level', () => {
   const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start(2);

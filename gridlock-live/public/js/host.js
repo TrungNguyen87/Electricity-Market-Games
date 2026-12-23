@@ -32,8 +32,8 @@
     setTimeout(() => t.remove(), 2800);
   }
 
-  /** hostDialog({title, message, inputDefault, confirmLabel, onConfirm(value)}). inputDefault !== undefined adds a text field. */
-  function hostDialog({ title, message, inputDefault, confirmLabel = 'Confirm', onConfirm }) {
+  /** hostDialog({title, message, choices, inputDefault, confirmLabel, onConfirm(value)}). choices = buttons that answer at once. inputDefault !== undefined adds a text field. */
+  function hostDialog({ title, message, choices = [], inputDefault, confirmLabel = 'Confirm', onConfirm }) {
     const old = document.getElementById('gl-modal');
     if (old) old.remove();
     const opener = document.activeElement;
@@ -43,6 +43,7 @@
     wrap.innerHTML = `<div class="card col gl-modal-card" role="dialog" aria-modal="true" aria-labelledby="gl-modal-t">
       <h3 id="gl-modal-t">${esc(title)}</h3>
       ${message ? `<p class="mute gl-modal-msg">${esc(message)}</p>` : ''}
+      ${choices.length ? `<div class="row gl-modal-list">${choices.map((c) => `<button type="button" class="btn small" data-choice="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
       ${inputDefault !== undefined ? `<input id="gl-modal-in" class="gl-modal-in" value="${esc(inputDefault)}" aria-label="${esc(title)}" autocomplete="off">` : ''}
       <div class="row gl-modal-btns"><button type="button" class="btn small" id="gl-modal-cancel">Cancel</button><button type="button" class="btn small primary" id="gl-modal-ok">${esc(confirmLabel)}</button></div>
     </div>`;
@@ -60,6 +61,7 @@
       close();
       onConfirm(val);
     };
+    for (const b of wrap.querySelectorAll('[data-choice]')) b.onclick = () => { close(); onConfirm(b.dataset.choice); };
     wrap.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter' && ev.repeat) ev.preventDefault(); // the key that opened this window is still down: that is not a yes
       else if (ev.key === 'Escape') { ev.preventDefault(); close(); }
@@ -83,11 +85,45 @@
   }
 
   async function loadInfo() {
-    try { H.info = await (await fetch('/api/info')).json(); } catch { H.info = { lan: [], needsKey: false }; }
-    const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-    const rawBase = H.info.publicUrl || store.get('gl.base') || (local && H.info.lan[0]) || location.origin;
-    H.joinBase = String(rawBase || '').trim().replace(/\/+$/, '');
+    try { H.info = await (await fetch('/api/info')).json(); } catch { H.info = H.info || { lan: [], needsKey: false }; }
   }
+
+  // ── the address for the phones, in the QR code ──
+  /**
+   * What the host chose in this room. Otherwise PUBLIC_URL, or the address in this browser, or when that is only "localhost": the most likely
+   * address of this computer. An address of the computer that was chosen in an earlier room is still good, as long as the computer has it.
+   */
+  function pickAddress() {
+    const { publicUrl, lan } = H.info;
+    const here = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    let kept = null;
+    try { kept = JSON.parse(store.get('gl.base')); } catch {}
+    const good = kept && (!kept.own || lan.includes(kept.url)) && (kept.code === H.code || (kept.own && here && !publicUrl));
+    H.joinBase = (good && kept.url) || publicUrl || (here && lan[0]) || location.origin;
+  }
+  /** What somebody typed, as an address: also without http://, with /host behind it, or without the port. '' = that can not be an address. */
+  function toAddress(text) {
+    try {
+      const u = new URL(/^https?:\/\//i.test(text) ? text : `http://${text}`);
+      if (!/^[\w.-]+$|^\[[\da-f:.]+\]$/i.test(u.hostname)) return ''; // Chrome also takes "hello world"
+      return (!u.port && H.info.lan.find((x) => new URL(x).hostname === u.hostname)) || u.origin;
+    } catch { return ''; }
+  }
+  function setAddress(text) {
+    const url = toAddress(text.trim());
+    if (!url) return void toast('That is not an address. It looks like http://192.168.1.20:3000');
+    store.set('gl.base', JSON.stringify({ code: H.code, url, own: H.info.lan.includes(url) }));
+    newAddress();
+  }
+  function newAddress() {
+    const old = H.joinBase;
+    pickAddress();
+    if (H.joinBase === old || !H.pub) return;
+    H.last.stage = H.last.top = '';
+    render();
+  }
+  // A laptop gets another address when it goes to another room, or when the hotspot is switched on
+  setInterval(() => void loadInfo().then(newAddress), 10000);
 
   function startSession() {
     const saved = store.get('gl.host');
@@ -117,7 +153,7 @@
     api.send({ t: 'host:create', key });
   }
 
-  H.joinUrl = () => `${(H.joinBase || '').trim().replace(/\/+$/, '')}/join/${H.code}`;
+  H.joinUrl = () => `${H.joinBase || ''}/join/${H.code}`;
   H.send = (o) => api && api.send(o);
 
   root.innerHTML = `<div class="h-wrap"><div class="hb-top"><div class="hb-logo"><span class="hb-logo-t">⚡ GridLock Live</span></div><div class="grow"></div>${GL.embed ? '' : '<nav class="hb-nav"><a class="hb-nav-a" href="/join">📱 Player join</a><a class="hb-nav-a" href="/demo">🧪 Split preview</a></nav>'}</div><div class="h-body"><div class="h-stage"><div class="card col center" style="padding:32px"><h2>Connecting to GridLock Live host room…</h2><p class="mute">Setting up live WebSocket market engine</p></div></div><div class="h-side"></div></div></div>`;
@@ -129,6 +165,7 @@
       onMessage: (m) => {
         if (m.t === 'host:ok') {
           H.code = m.code;
+          pickAddress();
           GL.stayAwake();
           store.set('gl.host', JSON.stringify({ code: m.code, token: m.hostToken }));
           if (GL.embed && window.parent !== window) {
@@ -305,12 +342,12 @@
           onConfirm: (t) => { if (t && String(t).trim()) api.send({ t: 'h:note', text: String(t).trim().slice(0, 140) }); } });
         break;
       case 'editurl':
-        hostDialog({ title: 'Change the join address', message: `The phones need an address of this computer on the same network, for example http://192.168.1.20:3000.${H.info.lan.length ? ` This computer has: ${H.info.lan.join(' or ')}.` : ''} Not one of them works? Then the network keeps devices apart: use another Wi-Fi, or start the game with npm run start:public.`, inputDefault: H.joinBase || '', confirmLabel: 'Update address',
-          onConfirm: (v) => { if (v && String(v).trim()) { H.joinBase = String(v).trim(); store.set('gl.base', H.joinBase); H.last.stage = ''; H.last.top = ''; render(); } } });
+        hostDialog({ title: 'Which address for the phones?', choices: H.info.lan, inputDefault: H.joinBase || '', confirmLabel: 'Use this address', onConfirm: setAddress,
+          message: `The phones have to be on the same network as this computer. ${H.info.lan.length > 1 ? 'It has these addresses, the most likely one first. Click on one, or type another.' : 'It has this address. Click on it, or type another.'} Does nothing work? Then the network keeps devices apart: use another Wi-Fi, or start the game with npm run start:public.` });
         break;
     }
   });
 
   // test hooks / other files: GL.hostApp.H, .send, .api, .render()
-  GL.hostApp = { H, send: (o) => H.send(o), render, dialog: hostDialog, toast, get api() { return api; } };
+  GL.hostApp = { H, send: (o) => H.send(o), render, dialog: hostDialog, toast, setAddress, get api() { return api; } };
 })();

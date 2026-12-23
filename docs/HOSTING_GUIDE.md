@@ -44,7 +44,7 @@ together. A phone with a weak signal skips a few updates, and always shows the n
 1. Connect the laptop and all phones to the **same Wi‑Fi**. Many school and guest networks keep devices apart ("client isolation"). Then use option B, or bring your own Wi‑Fi router (it needs no internet). The hotspot of a phone is only for a small group: Android allows [about 10 devices](https://support.google.com/android/answer/9059108), and for an iPhone it [depends on the phone and the provider](https://support.apple.com/en-us/111785).
 2. On the laptop: `npm start`. Note the `Players (LAN)` address.
 3. Allow inbound connections to port 3000 if the OS asks (Windows Defender Firewall → "Allow access"; Linux: `sudo ufw allow 3000/tcp`).
-4. Open `http://localhost:3000/host`. The QR code uses the LAN address by itself. Is it the wrong network? Click **🔧 Other address**: it lists all addresses of the laptop. Or start with `PUBLIC_URL=http://192.168.1.20:3000 npm start`.
+4. Open `http://localhost:3000/host`. The QR code uses the LAN address by itself. Is it the wrong network? Click **🔧 Other address**: it lists all addresses of the laptop, the most likely one first (Wi-Fi, then a cable, and at the end WSL, VirtualBox, Docker and VPNs). Or start with `PUBLIC_URL=http://192.168.1.20:3000 npm start`.
 5. Plain `http` on a local network means that the page cannot keep the phone awake. Ask players to switch **Auto-lock** off during the game. A phone that fell asleep comes back by itself, about three seconds after you unlock it, and keeps its seat.
 
 ### Option B – Tunnel from your laptop

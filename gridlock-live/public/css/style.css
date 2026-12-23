@@ -90,3 +90,4 @@ body.host { height: 100vh; overflow: hidden; }
 .gl-modal-in:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .gl-modal-btns { justify-content: flex-end; margin-top: 6px; }
 .gl-modal-btns .btn { min-width: 96px; }
+.gl-modal-list { flex-wrap: wrap; gap: 10px; }

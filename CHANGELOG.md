@@ -35,6 +35,9 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
 - **A weak Wi-Fi.** A phone gets only what changed, and always the newest state of the game. Before, a phone with a slow line fell further and further behind: 17
   seconds after half a minute in a class of 30. A whole class now needs less than 2 Mbit/s.
 - **Cheap phones and old laptops.** The house of Level 1 and the clock bar no longer keep the processor busy when nothing happens.
+- **The QR code** has the right address more often. On a laptop with a VPN, WSL, VirtualBox or Docker it could be one that no phone can reach, and an address that
+  you once typed came back in the next lesson. Now Wi-Fi comes first, you click on another address instead of typing it, and the big screen notices it when the
+  laptop goes to another room.
 - **Security.** The package `ws`, which carries all messages, had a known fault: one hostile client could fill the memory of a server on the internet. It is
   updated. So run `npm install` once more when you already had the game.
 - **The start in the root of the repository** (`npm run dev` over there, and Google AI Studio) works again. It had its own copy of the server, and that did not know

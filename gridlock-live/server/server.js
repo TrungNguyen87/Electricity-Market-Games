@@ -4,7 +4,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +11,7 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { Game } from './engine.js';
 import { BUNDLES, ENGINE } from './bundles.js';
+import { lanUrls } from './lan.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, '..', 'public');
@@ -83,13 +83,6 @@ const safeEq = (a, b) => {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 };
 
-function lanUrls() {
-  const out = [];
-  for (const list of Object.values(os.networkInterfaces()))
-    for (const i of list || []) if (i.family === 'IPv4' && !i.internal) out.push(`http://${i.address}:${PORT}`);
-  return out;
-}
-
 // ───────────────────────── HTTP ─────────────────────────
 function sendFile(req, res, file, isAssetImg, headers) {
   fs.readFile(file, (err, buf) => {
@@ -122,7 +115,7 @@ export const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/info') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers });
-      return res.end(JSON.stringify({ publicUrl: PUBLIC_URL, lan: lanUrls(), needsKey: !!HOST_KEY, port: PORT }));
+      return res.end(JSON.stringify({ publicUrl: PUBLIC_URL, lan: lanUrls(PORT), needsKey: !!HOST_KEY, port: PORT }));
     }
     if (url.pathname === '/api/qr') {
       const text = (url.searchParams.get('text') || '').trim().replace(/\s+/g, '');
@@ -443,7 +436,7 @@ setInterval(() => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n  GridLock Live is running on port ${PORT}`);
   console.log(`  Host screen : http://localhost:${PORT}/host`);
-  for (const u of lanUrls()) console.log(`  Players (LAN): ${u}`);
+  for (const u of lanUrls(PORT)) console.log(`  Players (LAN): ${u}`);
   if (PUBLIC_URL) console.log(`  PUBLIC_URL   : ${PUBLIC_URL}`);
   if (HOST_KEY) console.log('  Host key protection: ON');
   console.log('');

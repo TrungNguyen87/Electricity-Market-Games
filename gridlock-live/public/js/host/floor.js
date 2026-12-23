@@ -35,6 +35,7 @@
   const ROLE_IS = { HOUSEHOLD: 'A car, a washer and a battery', PRODUCER: 'Sun, wind and gas', GUARDIAN: 'Nothing but the grid' };
   let zoom = false; // the big QR code
   /** An address that only works inside one network: then the phones have to be on that network too. */
+  const NOWHERE = /^(localhost|127\.|\[::1\])/i; // an address that only works on this computer itself
   const isLocal = (host) => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[|[\w-]+(:\d+)?$|[\w.-]+\.local\b)/i.test(host);
 
   const knob = (key, step, label, off) => `<button type="button" class="hf-knob" data-act="step" data-key="${key}" data-step="${step}" aria-label="${label}"${off ? ' disabled' : ''}>${step > 0 ? '+' : '−'}</button>`;
@@ -54,7 +55,7 @@
       <div class="hf-hero-t"><h1 class="hf-title gl-brass-text">GridLock Live</h1>
         <p class="hf-sub">${pub.replayLevel ? `Level ${pub.replayLevel} once more. You can change roles now.` : 'Four levels, one electricity grid. The richest player wins. If the lights stay on…'}</p>
         <div class="hf-hero-join"><div class="hf-code" role="img" aria-label="Room code ${esc(code.split('').join(' '))}">${tiles}</div>
-          <div class="hf-addr"><span>On your phone, go to</span><b>${addr}</b><button type="button" class="hf-link" data-act="editurl">🔧 Other address</button>${isLocal(addr) ? '<small>📶 Phones need the <b>same Wi-Fi</b> as this computer, not 4G or 5G. The page does not open? Try “Other address”.</small>' : ''}</div></div></div>
+          <div class="hf-addr"><span>On your phone, go to</span><b>${addr}</b><button type="button" class="hf-link" data-act="editurl">🔧 Other address</button>${NOWHERE.test(addr) ? '<small>⚠️ This computer has <b>no network</b> now. Phones can only come in when it is on the Wi-Fi.</small>' : isLocal(addr) ? '<small>📶 Phones need the <b>same Wi-Fi</b> as this computer, not 4G or 5G. The page does not open? Try “Other address”.</small>' : ''}</div></div></div>
       <button type="button" class="hf-qrcard" data-act="floor:qr" aria-label="Show the QR code big"><span class="hf-qr">${qr('QR code to join')}</span><b>Scan me 🔍</b></button></header>`;
 
     const roles = ROLES.map((k) => {
