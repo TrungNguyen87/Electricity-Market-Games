@@ -1039,6 +1039,7 @@ export class Game {
       if (L.day) v.day = L.day.view(now);
     }
     if (L.cards.on) v.cards = { ...L.cards.view(), inspectAt: this.inspectAt > this.clock(now) ? this.inspectAt : 0, open: this.cardsOpen(), round: this.trickRound(), ...(L.results ? { stats: L.cards.stats() } : {}) };
+    if (this.phase === 'BRIEF') v.repair = this.repair; // "Before this": what a repair at the last minute cost
     if (this.phase === 'RESULTS' || this.phase === 'FINAL') {
       v.repair = this.repair;
       if (this.phase === 'FINAL') v.paid = this.cardsPaid();

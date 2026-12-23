@@ -119,7 +119,7 @@
     auction: {
       name: 'Honest bidding',
       text: ['On Monday it was clever to write less than your real number. But how much less? For that you had to guess what all the others write.', 'When everybody pays one price, your number only decides if you are in. For a home the best is then simple: write what a brick is really worth to you. William Vickrey studied auctions like this, and won the Nobel Prize in 1996.'],
-      cheat: ['The prisoner’s dilemma', 'Two producers agree to keep a plant at home, so the price goes up. But each of them earns even more by breaking that promise. So a secret deal is hard to keep, and that is good for all the others.'],
+      cheat: ['The prisoner’s dilemma', 'Two producers agree to keep a plant switched off, so the price goes up. But each of them earns even more by breaking that promise. So a secret deal is hard to keep, and that is good for all the others.'],
     },
     balance: {
       name: 'The game of chicken',
@@ -142,7 +142,7 @@
   const CASES = {
     market: {
       head: 'Power company fined €150,000',
-      text: 'The Dutch market watchdog punished a power company in 2022. It had not told the market properly how much power its plant could make. Then all others trade with the wrong picture.',
+      text: 'The Dutch “market police”, the ACM, punished a power company in 2022. It had not told the market properly how much power its plant could make. Then all others trade with the wrong picture.',
       source: 'ACM, decision of 29 April 2022, PZEM Energy',
       also: ['🪛', 'And at home? In one year the Dutch grid operators found 2,300 cannabis farms that ran on stolen power.', 'Netbeheer Nederland, in DutchNews, 9 March 2020'],
       ask: ['Who catches them?', 'In the Netherlands the ACM watches the power market. A European law, REMIT, forbids cheating on that market, and also trying it.'],
@@ -150,15 +150,15 @@
     auction: {
       head: 'Two quiet days cost 13.8 million dollars',
       text: 'In June 2000 an American power company offered less power than normal in the auction for tomorrow. It did that for two days. Some of its traders said why: to push the price up. The company had to pay 13.8 million dollars to the buyers of those two days.',
-      source: 'FERC, the American watchdog, 31 January 2003, about Reliant in California',
-      also: ['⚖️', 'In July 2026 an Italian power company got a fine of €5 million, for very high prices in such an auction. It goes to court.', 'ARERA, the Italian watchdog, 30 July 2026, about A2A'],
-      ask: ['Is a high price forbidden?', 'No, not when you can explain it. Keeping a plant at home to push the price up is forbidden. And so is agreeing on a price together.'],
+      source: 'FERC, the American market police, 31 January 2003, about Reliant in California',
+      also: ['⚖️', 'In July 2026 an Italian power company got a fine of €5 million, for very high prices in such an auction. It goes to court.', 'ARERA, the Italian market police, 30 July 2026, about A2A'],
+      ask: ['Is a high price forbidden?', 'No, not when you can explain it. Keeping a plant switched off to push the price up is forbidden. And so is agreeing on a price together.'],
     },
     balance: {
       head: 'A lie about four evenings costs £37 million',
       text: 'In the winter of 2016 a British power company said that its plants would not run in the evening peak. That was not true. The grid operator bought millions of pounds of extra help. The company earned £12.8 million, and had to pay £37.3 million.',
-      source: 'Ofgem, the British watchdog, about InterGen',
-      ask: ['Who found out?', 'Another company on the market saw that something was strange, and warned the watchdog. In Europe power companies also have to publish important news about their plants at once.'],
+      source: 'Ofgem, the British market police, about InterGen',
+      ask: ['Who found out?', 'Another company on the market saw that something was strange, and warned the market police. In Europe power companies also have to publish important news about their plants at once.'],
     },
     trade: {
       head: 'Sold: power that did not exist',
@@ -170,7 +170,7 @@
       head: 'Paid for a traffic jam that was never solved',
       text: 'In 2000 traders of the American company Enron got money to take power away from a full cable. But they sent it round in a circle, only on paper. Its own lawyers wrote that Enron was paid “without actually moving any energy”. The traders called the trick “Death Star”. Its inventor pleaded guilty in 2004.',
       source: 'Memo of the lawyers of Enron, in the news on 7 May 2002, and the US Department of Justice, 5 August 2004',
-      also: ['🌬️', 'In 2024 a Scottish wind farm paid £33 million. It had asked too much money for turning down when the cable was full.', 'Ofgem, the British watchdog, 28 May 2024, about Beatrice'],
+      also: ['🌬️', 'In 2024 a Scottish wind farm paid £33 million. It had asked too much money for turning down when the cable was full.', 'Ofgem, the British market police, 28 May 2024, about Beatrice'],
       ask: ['And in the Netherlands?', 'Plan extra power for a cable that is already full, and you get paid to take it away again: the “increase-decrease game”. The Dutch rules leave room for it <small>(Hirth and Schlecht, 2020; arXiv 2510.07102)</small>.'],
     },
   };
@@ -182,7 +182,7 @@
    *  balance { rows, repair { eur, bricks }, emergency, dark (bricks that never came), helps, own (bricks) }
    *  trade { early, late { eur, bricks }, missed (bricks that were too late), deals, price, broken, booked, needed }
    *  auction { rounds, homes, dinners, gap (for the trader), wind { sold, late } (bricks of wind sold, and how many of them never came) }
-   *  race { races, need, got, bill, fee (per person), dark, price (average per brick), factory (bricks), keep } */
+   *  race { races, need, got, bill, fee (per person), dark, price (average for a brick that a player gave), factory (bricks), keep } */
   function numbers(pub) {
     const { level, day } = pub;
     if (level === 'market') {
@@ -209,7 +209,9 @@
     }
     const r = day.results;
     const got = sum(r.map((x) => x.got));
-    return { races: r, need: sum(r.map((x) => x.need)), got, bill: day.bill, fee: Math.round(day.bill / pub.actors.length), dark: day.limitHit, price: got ? Math.round(day.bill / got) : null, factory: sum(r.map((x) => x.factory)), keep: day.keep };
+    const rush = r.filter((x) => x.kind === 'rush');
+    const given = sum(rush.map((x) => x.got - x.factory));
+    return { races: r, need: sum(r.map((x) => x.need)), got, bill: day.bill, fee: Math.round(day.bill / pub.actors.length), dark: day.limitHit, price: given ? Math.round(sum(rush.map((x) => x.cost - x.factory * day.factory.price)) / given) : null, factory: sum(r.map((x) => x.factory)), keep: day.keep };
   }
   const per = (r) => (r && r.bricks ? Math.round(r.eur / r.bricks) : null);
 
@@ -255,8 +257,8 @@
         <div class="rv-tiles">${tile(eur(x.gap), 'was between the numbers on Monday. That money went to a trader who does nothing.')}${tile(`${x.dinners} of ${3 * x.homes}`, 'dinners in three evenings.', 'is-good')}${x.wind.sold ? tile(many(x.wind.sold, 'brick'), x.wind.late ? `of wind sold in advance, and ${x.wind.late} of them never came. That cost €100${GL.each(x.wind.late)}.` : 'of wind sold in advance, and the wind brought them all.', x.wind.late ? 'is-bad' : 'is-good') : tile('Nobody', 'sold wind in advance.')}</div>`;
     }
     return `<h2>${x.dark ? `The cable got too hot, ${times(x.dark)}` : 'Your cable held, the whole day'}</h2>
-      <table class="rv-table is-dense"><thead><tr><th>Race</th><th>Problem</th><th>Needed</th><th>Came</th><th>Best price</th><th>Result</th></tr></thead><tbody>${x.races.map((r) => `<tr><th>${SLOT_ICON[r.slot]} ${SLOTS[r.slot]}</th><td>${r.kind === 'rush' ? 'too much demand' : 'too much sun'}</td><td>${r.need}</td><td>${r.got}</td><td>${r.got ? P.priceText(r.price) : '–'}</td><td>${r.dark ? '<b class="is-bad">lights out</b>' : r.missing ? `<b class="is-bad">${r.missing} missing</b>` : r.spare ? `${r.spare} too many` : 'exactly enough'}</td></tr>`).join('')}</tbody></table>
-      <div class="rv-tiles">${tile(eur(x.bill), `for all help together. Everybody paid ${eur(x.fee)} for that.`)}${x.price === null ? '' : tile(eur(x.price), `for an average brick. Who kept a brick until the end had ${eur(x.keep)}.`)}${x.factory ? tile(many(x.factory, 'brick'), 'from the factory, because nobody else came in time.', 'is-bad') : ''}</div>`;
+      <table class="rv-table is-dense"><thead><tr><th>Race</th><th>Problem</th><th>Needed</th><th>Came</th><th>Best price</th><th>Result</th></tr></thead><tbody>${x.races.map((r) => `<tr><th>${SLOT_ICON[r.slot]} ${SLOTS[r.slot]}</th><td>${GL.TROUBLE[r.kind].name}</td><td>${r.need}</td><td>${r.got}${r.factory ? ` <small>(factory: ${r.factory})</small>` : ''}</td><td>${r.got > r.factory ? P.priceText(r.price) : '–'}</td><td>${r.dark ? '<b class="is-bad">lights out</b>' : r.missing ? `<b class="is-bad">${r.missing} missing</b>` : r.spare ? `${r.spare} too many` : 'exactly enough'}</td></tr>`).join('')}</tbody></table>
+      <div class="rv-tiles">${tile(eur(x.bill), `for all help together. Everybody paid ${eur(x.fee)} for that.`)}${x.price === null ? '' : tile(eur(x.price), `on average for a brick that somebody gave. Who kept a brick until the end had ${eur(x.keep)}.`)}${x.factory ? tile(many(x.factory, 'brick'), `from the factory, for €200${GL.each(x.factory)}, because nobody else came in time.`, 'is-bad') : ''}</div>`;
   }
 
   // ───────────── what did the secret cards pay? ─────────────
@@ -295,7 +297,7 @@
     tip: ['Turn the pages with the big button, or with the arrow keys.', 'Read the left side aloud. On the right the class can find its own role.', 'Read the text aloud, or let a student do it.', 'Read the newspaper aloud, or let a student do it. After this page the next level starts.'],
     ask: {
       market: ['The town used just as much power as before. So why was it cheaper?', 'Who has a contract at home with another price for every hour? Would you want one?', 'When did you change your plan because of what the others did?', 'Would €150,000 stop a big power company? What would?'],
-      auction: ['Who paid the most on Monday, and who the least? For exactly the same brick!', 'Who writes the bid for your home? And what if your supplier writes too little?', 'What did you write on Tuesday: your real number, or less? Why?', 'How can a watchdog see that a company keeps a plant at home on purpose?'],
+      auction: ['Who paid the most on Monday, and who the least? For exactly the same brick!', 'Who writes the bid for your home? And what if your supplier writes too little?', 'What did you write on Tuesday: your real number, or less? Why?', 'How can the market police see that a company keeps a plant switched off on purpose?'],
       balance: ['In which part of the day was help most expensive? What happened there?', 'Your supplier has promised how much power you use today. What if everybody comes home an hour earlier?', 'Own gas, or waiting: what did you choose, and what did you expect from the others?', 'The company had to pay three times what it earned. Is that enough?'],
       trade: ['Which bricks did you repair in time, and which ones not? What was the difference in euros?', 'Why does the owner of a wind farm still trade, one hour before the wind blows?', 'Who can tell us about one deal? Why were both of you happy with it?', 'They sold power that they did not have. Who got the problem?'],
       race: ['Who gave a brick early, and who waited? Who got more for it?', 'Who knows a school, a house or a company that has to wait for a power connection?', 'When did you think: somebody else will do it? And what happened then?', 'Which rule would stop these tricks?'],

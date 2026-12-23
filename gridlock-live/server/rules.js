@@ -151,24 +151,25 @@ export const AUCTION = {
 };
 
 // ── Rush Hour: the race for a place on the cable ──
+const TAKE = [-40, -20, 0, 20, 40, 60]; // what you get for taking a brick, step by step. Below zero: you pay
 export const RACE = {
   start: 2, // bricks in every battery at the beginning
   max: 3, // more does not fit
   keep: BATTERY_VALUE, // what a brick is worth that is still in the battery at the end
-  // The three rounds. A call is RUSH (too much demand: give a brick) or SUN (too much sun: take a brick), and `share` = how many bricks, per home and producer.
+  // The three rounds. A call is RUSH (too much demand: give a brick), SUN or WIND (too much power: take a brick), and `share` = how many bricks, per home and producer.
   rounds: [
     { slot: 1, calls: [{ kind: 'rush', share: 0.4 }] },
     { slot: 2, calls: [{ kind: 'sun', share: 0.25 }, { kind: 'sun', share: 0.25 }] },
-    { slot: 3, calls: [{ kind: 'rush', share: 0.6 }, { kind: 'rush', share: 0.6 }, { kind: 'sun', share: 0.25 }, { kind: 'rush', share: 0.6 }] },
+    { slot: 3, calls: [{ kind: 'rush', share: 0.6 }, { kind: 'rush', share: 0.6 }, { kind: 'wind', share: 0.25 }, { kind: 'rush', share: 0.6 }] },
   ],
-  prices: { rush: [40, 60, 80, 100, 120, 140], sun: [-40, -20, 0, 20, 40, 60] }, // what you get for your help, step by step. Below zero: you pay
+  prices: { rush: [40, 60, 80, 100, 120, 140], sun: TAKE, wind: TAKE },
   peak: [0, 0, 0.2, 0.25, 0.33, 1], // the chance that the peak comes at the end of this step, and then the race is over
   width: 0.3, // how far the forecast can be wrong, as a share of the bricks (at least one)
   evening: [0.67, 1.33], // a calm or a cold evening: so many times the usual bricks in every RUSH of the evening
   news: 2, // after this many calls of the evening everybody knows which one it is
   heat: 0.3, // the cable can take so many missing bricks per home and producer, plus one. They add up from the second round on
   stepMs: [4000, 3000, 3000], // how long one price stands, per round
-  forecastMs: 13000, // before every race: how much is needed, and how many places does the Guardian open?
+  forecastMs: 13000, // before every race: how much is needed, and how many places does the Guardian open? The first race of every round waits for the host (without a host: twice this time)
   resultMs: 7000, // after a race. At the end of a round the host goes on
   factory: 200, // the big factory helps for this price per brick
   factoryCalls: 3, // ... so many times per level, all Guardians together (at least once each)

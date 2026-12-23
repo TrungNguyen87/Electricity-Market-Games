@@ -116,11 +116,24 @@
     return card(`${DAYS[day.round]}: all envelopes`, `${P.stairs(day, { me: ctx.me.id })}
       <p class="lv-mute lv-center">${r.deals ? `${bricks(r.deals)} sold${day.round ? ` for <b>€${r.price}</b>${GL.each(r.deals)}` : ''}. <b>${r.dinners} of ${day.homes}</b> homes have dinner.` : 'Nothing was sold: all prices were higher than all bids.'} ${ctx.role === 'guardian' ? 'The purple lines are your bricks.' : 'The white marks are you.'}</p>`);
   };
-  /** How much better could it be? Euros that were left on the table, against the same envelopes of all the others. */
-  function verdict(e, what) {
+  /** How much better could it be? Euros that were left on the table, against the same envelopes of all the others. `why` = nothing sold or bought, and still no better number: what stood in the way? */
+  function verdict(e, what, why = '') {
     if (e.lost === null) return '';
     const lost = Math.round(e.lost);
-    return lost < 1 ? '<p class="lv-verdict is-good">🎯 With these envelopes nobody could do better!</p>' : `<p class="lv-verdict">The best was ${what}: <b>${eur(lost)}</b> more for you.</p>`;
+    if (lost >= 1) return `<p class="lv-verdict">The best was ${what}: <b>${eur(lost)}</b> more for you.</p>`;
+    return why ? `<p class="lv-verdict">No other number was better for you tonight: ${why} So there was nothing to win.</p>` : '<p class="lv-verdict is-good">🎯 You could not do better tonight!</p>';
+  }
+  /** What a home has to beat for one more brick: the last home that is in, or the price of the next brick. */
+  function tooDear({ bids, asks }, worth) {
+    const last = bids.filter((b) => b.in).pop();
+    const next = asks.find((s) => !s.in);
+    return `dinner is worth ${eur(worth)} to you, and the ${next && (!last || next.price <= last.price) ? `next brick cost ${eur(next.price)}` : `last brick went to a home that wrote ${eur(last.price)}`}.`;
+  }
+  /** The same for a producer: the last seller who is in, or what the next home wants to pay. */
+  function tooCheap({ bids, asks }, cost) {
+    const last = asks.filter((s) => s.in).pop();
+    const next = bids.find((b) => !b.in);
+    return `one brick costs you ${eur(cost)}, and the ${next && (!last || next.price >= last.price) ? `next home wrote ${eur(next.price)}` : `last seller asked ${eur(last.price)}`}.`;
   }
 
   function homeOpen(ctx) {
@@ -134,8 +147,16 @@
     const both = e.car ? `dinner €${e.best.price}, car €${e.best.car}` : `€${e.best.price}`;
     const tomorrow = e.paid === null && day.round < 2 ? say('🥪', `A sandwich tonight. Tomorrow you are hungry: then dinner is worth <b>€${day.eur.hungry} more</b> to you.`, 'bad') : '';
     return card(e.paid === null ? 'No dinner tonight' : 'You have dinner!', `<ul class="lv-rows">${line('🍲', 'dinner', e.worth, e.price, e.paid)}${e.car ? line('🚗', 'car', e.car.worth, e.car.price, e.car.paid) : ''}${e.car ? total('Together', e.eur) : ''}</ul>
-        ${e.auto ? say('⏰', 'You did not write anything, so the number on your phone counted.', 'bad') : ''}${verdict(e, both)}${tomorrow}${K.moneyNote()}`)
+        ${e.auto ? say('⏰', 'You did not write anything, so the number on your phone counted.', 'bad') : ''}${verdict(e, both, e.paid === null ? tooDear(day.lists, e.worth) : '')}${tomorrow}${K.moneyNote()}`)
       + mini(ctx);
+  }
+
+  /** The evening with the wind: a good plan can have bad luck. So the plan is compared with all kinds of wind, and not only with the wind that came. */
+  function gamble(e) {
+    const lost = Math.round(e.lost);
+    const luck = e.wind.sold > e.wind.came ? '🍃 Bad luck with the wind! ' : '';
+    return lost < 1 ? `<p class="lv-verdict is-good">${luck || '🎯 '}Your plan was good: over all kinds of wind, no other plan brings more.</p>`
+      : `<p class="lv-verdict">${luck}Over all kinds of wind, €${e.best.price} and ${bricks(e.best.wind)} of wind brings you on average <b>${eur(lost)}</b> more.</p>`;
   }
 
   function producerOpen(ctx) {
@@ -158,7 +179,7 @@
     const cold = !e.sold && day.round < 2 ? say('🥶', `Your plant gets cold. Tomorrow every brick costs you <b>€${day.eur.cold} more</b>.`, 'bad') : '';
     const wait = w && !blown ? say('🌬️', w.sold ? `You sold <b>${bricks(w.sold)}</b> of wind that is not there yet. Now wait for the weather.` : 'You sold no wind, so nothing can go wrong for you.') : '';
     return card(title, `<ul class="lv-rows">${rows.join('')}${rows.length > 1 ? total(blown ? 'Together' : 'So far', sum) : ''}</ul>
-        ${e.auto ? say('⏰', 'You did not write anything, so the number on your phone counted.', 'bad') : ''}${wait}${e.best ? verdict(e, `€${e.best.price}${w ? ` and ${bricks(e.best.wind)} of wind, before you know the weather` : ''}`) : ''}${cold}${K.moneyNote()}`)
+        ${e.auto ? say('⏰', 'You did not write anything, so the number on your phone counted.', 'bad') : ''}${wait}${!e.best ? '' : w ? gamble(e) : verdict(e, `€${e.best.price}`, e.sold ? '' : tooCheap(day.lists, e.cost))}${cold}${K.moneyNote()}`)
       + mini(ctx);
   }
 
@@ -167,7 +188,7 @@
     const me = ctx.me.day;
     const e = me.evenings[day.round];
     const [gave, real] = [me.rooms[e.room], me.rooms[e.real]];
-    const text = e.over ? `💥 ${bricks(e.over)} too many. That costs all of you ${eur(e.over * day.eur.tooMany)} together.` : !e.off ? '🎯 Exactly right!' : gave > real ? `You were lucky: you gave ${bricks(gave - real)} too many, but nobody used ${gave - real === 1 ? 'it' : 'them'}.` : `Your cable was safe, but ${bricks(real - gave)} more had fitted.`;
+    const text = e.over ? `💥 ${bricks(e.over)} too many. That costs all of you ${eur(e.over * day.eur.tooMany)} together.` : !e.off ? '🎯 Exactly right!' : gave > real ? `You were lucky: you gave ${bricks(gave - real)} too many, but nobody used ${gave - real === 1 ? 'it' : 'them'}.` : `Your cable was safe, but there was room for ${real - gave} more ${real - gave === 1 ? 'brick' : 'bricks'}.`;
     return card(`Your cable to ${esc(me.to)}`, `<ul class="lv-rows">${row('🔓', 'You gave room for', bricks(gave))}${row(e.windy ? '🌬️' : '🌡️', 'Your cable could carry', bricks(real), e.off ? 'bad' : 'good')}${row('🔌', 'Came in from abroad', bricks(e.used))}</ul><p class="lv-verdict ${e.off || e.over ? '' : 'is-good'}">${text}</p>${e.auto ? say('⏰', 'You did not choose, so the middle number counted.', 'bad') : ''}`)
       + mini(ctx);
   }

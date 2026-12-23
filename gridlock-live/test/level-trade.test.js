@@ -4,6 +4,7 @@ import { TRADE, GAS_FUEL, BATTERY_VALUE, NORMAL_PRICE, SOC_CAP } from '../server
 import { SHOP, aloneCost, forecasts } from '../server/trade.js';
 import { scaleOf } from '../server/rules.js';
 import { makeRng } from '../server/random.js';
+import { Phone } from './screens.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 const offer = (slot, side, price) => act('offer', { slot, side, price });
@@ -134,6 +135,36 @@ await check('the battery: one brick to start with, room for one more, and no bri
   assert.match(t.say(home, offer(0, 'sell', 100)), /empty|already/);
   assert.ok(t.me(home).day.battery.every((x) => x >= 0 && x <= SOC_CAP));
 });
+await check('your brick is on the board already: the small buttons sleep, and the phone says why and where to take it back', () => {
+  const t = trade();
+  const [h] = t.homes;
+  const phone = new Phone();
+  const sell = () => /<div class="lv-counter k-sell">.*?<\/div><\/div>/s.exec(phone.show(t.pub(), t.me(h)))[0];
+  assert.doesNotMatch(sell(), /on the board already/);
+  assert.equal(t.say(h, offer(0, 'sell', 120)), null);
+  assert.match(sell(), /Your card is on the board already. Another price\? Tap on it below to take it back/);
+  assert.ok([...sell().matchAll(/<button[^>]*trade:offer[^>]*>/g)].every((b) => / disabled/.test(b[0])), 'and none of them can be tapped');
+  assert.equal(t.say(h, act('cancel', { id: t.me(h).day.mine[0].id })), null);
+  assert.doesNotMatch(sell(), /on the board already/);
+});
+await check('the last part of the day: a brick that a home buys now is worth €40 tonight, and the big button knows it', () => {
+  const t = trade();
+  const [h, other] = t.homes;
+  const phone = new Phone();
+  const text = () => phone.show(t.pub(), t.me(h)).replace(/<[^>]+>/g, ' ');
+  assert.equal(t.say(other, offer(0, 'sell', 80)), null);
+  assert.doesNotMatch(text(), /than it is worth/, 'in the Night nobody knows yet what a brick will bring');
+  while (t.day.open < 3) t.next();
+  t.day.hm.get(h.id).sold[0] = 1; // the battery is empty
+  t.day.hm.get(other.id).sold.fill(0);
+  t.day.orders = [];
+  for (const [price, says] of [[80, 'more than it is worth'], [40, 'exactly what it is worth'], [20, 'less than it is worth']]) {
+    t.day.orders = [];
+    assert.equal(t.say(other, offer(3, 'sell', price)), null);
+    assert.match(text(), new RegExp(`Buy now: €${price}[^]*?${says}`));
+    assert.match(text(), /Last part of the day. A brick that you buy now and do not sell is worth only €40 tonight/);
+  }
+});
 await check('own gas: only against a missing brick, only until twelve seconds before the gate, and never more than the plant can do', () => {
   const t = trade({ homes: 8, producers: 4, settings: { auto: true } });
   t.until(() => t.day.open === 1);
@@ -246,6 +277,20 @@ await check('four envelopes with 0, 1, 2 and 3 broken bricks, and the chance tha
   assert.deepEqual(t.pub().day.envelopes, left);
   assert.equal(d.chance(0), left.filter((x) => x > 0).length / 3);
   assert.equal(t.pub().day.seen[1], null, 'the others are still secret');
+});
+await check('one closed envelope left: the Guardian knows what is in it, and the phone says so', () => {
+  for (const seed of range(6)) {
+    const t = trade({ seed });
+    const phone = new Phone();
+    const text = () => phone.show(t.pub(), t.me(t.guards[0])).replace(/<[^>]+>/g, '');
+    while (t.day.open < 3) {
+      assert.match(text(), /Nobody knows which is which/);
+      t.next();
+    }
+    const [, n] = /Only one envelope is still closed. So you know what is in it: (no brick|\d) ?\w* will fail in the Evening/.exec(text());
+    t.next();
+    assert.equal(n === 'no brick' ? 0 : Number(n), t.day.view(t.now).seen[3].lost);
+  }
 });
 await check('emergency bricks in advance cost the price on the board; what was not booked costs €200', () => {
   const t = trade({ seed: 6 });

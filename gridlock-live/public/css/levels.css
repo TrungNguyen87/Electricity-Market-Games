@@ -80,7 +80,7 @@
 .lv-go.is-gas { color: #2b1400; background: linear-gradient(180deg, #ffc46a, #ee8a1e); border-color: #ffe6bd; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 4px 0 #6a3604; } .lvl .lv-go em[data-count].is-low { color: #8a0f0f; }
 .lvl.lv-trade .lv-go { min-height: 58px; padding: 7px 8px 8px; }
 .lv-prices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.lv-prices button { min-height: 46px; border-radius: 12px; font-size: 1.08rem; font-weight: 900; color: #fff1b8; touch-action: manipulation; background: linear-gradient(180deg, #41527f, #263458); border: 2px dashed rgba(243, 220, 142, .75); transition: transform .08s; }
+.lv-prices button { min-height: 46px; padding-inline: 0; border-radius: 12px; font-size: 1.08rem; font-weight: 900; color: #fff1b8; touch-action: manipulation; background: linear-gradient(180deg, #41527f, #263458); border: 2px dashed rgba(243, 220, 142, .75); transition: transform .08s; }
 .lv-prices button:active { transform: translateY(2px); } .lv-prices button:disabled { opacity: .42; }
 .lv-none { padding: 10px; border-radius: 12px; text-align: center; font-size: .95rem; line-height: 1.3; font-weight: 700; color: var(--gl-panel-mute); border: 2px dashed var(--gl-panel-line); }
 .lv-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .lv-two .lv-prices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .lv-two .lv-prices button { font-size: .95rem; letter-spacing: -.02em; } .lv-two .lv-go b { font-size: 1.15rem; } .lv-two .lv-go span { font-size: .9rem; }
@@ -122,5 +122,5 @@
 
 @media (max-width: 359px) { .lv-country { grid-template-columns: 96px minmax(0, 1fr); } .lv-what li { grid-template-columns: 82px minmax(0, 1fr) 54px 46px; } .lv-opt .rest { font-size: .875rem; letter-spacing: -.02em; } }
 @media (max-width: 359px) { .lv-wheel:not(.is-pairs) { grid-template-columns: repeat(2, minmax(0, 1fr)) 78px repeat(2, minmax(0, 1fr)); gap: 4px; } .lv-two .lv-prices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 380px) { .lv-tag { grid-template-columns: 40px minmax(0, 1fr); } .lv-tag p { grid-column: 1 / -1; } .lv-prices { gap: 4px; } .lv-prices button, .lv-two .lv-prices button { font-size: .95rem; letter-spacing: -.05em; } }
+@media (max-width: 380px) { .lv-tag { grid-template-columns: 40px minmax(0, 1fr); } .lv-tag p { grid-column: 1 / -1; } .lv-prices { gap: 4px; } .lv-prices button, .lv-two .lv-prices button { font-size: .9rem; letter-spacing: -.06em; } }
 @media (prefers-reduced-motion: reduce) { .lv-price > b { animation: none; } }

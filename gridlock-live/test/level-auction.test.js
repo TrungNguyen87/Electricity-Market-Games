@@ -1,9 +1,9 @@
 // "The Blind Auction": secret envelopes, two ways to make a price, and wind that may not come (server/auction.js).
 import { check, assert, total, range, Table, seatsOf } from './kit.js';
 import { AUCTION, GRADES, MIN_PLAYERS } from '../server/rules.js';
-import { AuctionDay, meet } from '../server/auction.js';
+import { AuctionDay, EVENINGS, meet } from '../server/auction.js';
 import { makeRng } from '../server/random.js';
-import { Phone } from './screens.js';
+import { Phone, BigScreen } from './screens.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 const write = (more) => act('write', more);
@@ -256,6 +256,49 @@ await check('nothing for you: the phone says why, also when your number is exact
     }
   }
   assert.ok(same > 5, `only ${same} times the own number was the price`);
+});
+await check('no brick, and still no better number: the phone says what stood in the way, and there was really nothing to win', () => {
+  const seen = { home: 0, producer: 0 };
+  for (const [seed, [homes, producers, guardians]] of [[1, [4, 2, 1]], [2, [7, 4, 1]], [3, [3, 2, 1]], [4, [12, 6, 2]]]) {
+    const t = auction({ homes, producers, guardians, seed });
+    const odd = makeRng(seed);
+    for (const round of range(3)) {
+      evening(t, (p) => { const { worth, cost } = t.me(p).day; return p.role === 'HOUSEHOLD' ? { price: worth - 5 * odd.int(0, 4), car: 40 } : p.role === 'PRODUCER' ? { price: cost + 5 * odd.int(0, 4), wind: 1 } : null; });
+      for (const p of [...t.homes, ...t.plants]) {
+        const e = t.me(p).day.evenings[round];
+        const text = new Phone().show(t.pub(), t.me(p)).replace(/<[^>]+>/g, '');
+        const m = /No other number was better for you tonight: (.*?) So there was nothing to win/.exec(text);
+        const none = e.lost !== null && e.lost < 1 && (p.role === 'HOUSEHOLD' ? e.paid === null : !e.sold && !e.wind);
+        assert.equal(!!m, none, `${EVENINGS[round]}, ${p.name}: ${JSON.stringify(e)}`);
+        if (!m) continue;
+        const [mine, wall] = [...m[1].matchAll(/€(\d+)/g)].map((x) => Number(x[1]));
+        const home = p.role === 'HOUSEHOLD';
+        assert.equal(mine, home ? e.worth : e.cost);
+        assert.ok(home ? mine <= wall + 5 : mine >= wall - 5, `${p.name}: ${m[1]}`); // one step above the wall you pay exactly what it is worth: also nothing to win
+        seen[home ? 'home' : 'producer']++;
+      }
+      if (round === 2) t.next();
+      t.next();
+    }
+  }
+  assert.ok(seen.home > 5 && seen.producer > 2, JSON.stringify(seen));
+});
+await check('one price for everybody: the big screen says who made it, and that is true', async () => {
+  const screen = await BigScreen.open();
+  const seen = { late: 0, last: 0 };
+  for (const seed of range(14)) {
+    const t = tomorrow(evening(auction({ homes: 5, producers: 3, guardians: 1, seed })));
+    evening(t, (p) => (p.role === 'HOUSEHOLD' ? { price: t.me(p).day.worth - 5 * (seed % 5) } : p.role === 'PRODUCER' ? { price: t.me(p).day.cost + 5 * (seed % 4) } : null));
+    const { lists, rounds } = t.pub().day;
+    const text = screen.show(t.pub()).stage.replace(/<[^>]+>/g, '');
+    const [, name, late] = /everybody: €\d+\. (.*?) (wrote €\d+ and is just out|sold the last brick)/.exec(text) || [];
+    if (!name) { assert.match(text, /The last brick (was wind|came from \w+), for €\d+: that makes the price/); continue; }
+    const out = late.startsWith('wrote');
+    const x = out ? lists.bids.find((b) => !b.in) : lists.asks.filter((a) => a.in).pop();
+    assert.deepEqual([x.name, x.price], [name, rounds[1].price]);
+    seen[out ? 'late' : 'last']++;
+  }
+  assert.ok(seen.late && seen.last, JSON.stringify(seen));
 });
 await check('Tuesday: writing what it is worth to you is the best plan for a home, whatever the others write', () => {
   for (const size of [[2, 1, 1], [5, 2, 1], [12, 6, 2], [18, 9, 3]]) for (const seed of range(6)) {

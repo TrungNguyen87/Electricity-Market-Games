@@ -300,7 +300,7 @@
     if (!txt) return '';
     return `<aside class="coach cm-coach" role="note" data-key="coach" aria-label="Tip from Spark">
       ${svgUse('spark', 'cm-spark')}
-      <div class="cm-coach-txt"><span>${esc(txt)}</span></div>
+      <div class="cm-coach-txt"><span>${pub.dayNo ? '<b class="pt-new">NEW</b> ' : ''}${esc(txt)}</span></div>
       <button class="cm-coach-x" data-act="coachoff" aria-label="Hide tip">${svgUse('x')}</button>
     </aside>`;
   }

@@ -185,7 +185,8 @@ button.pt-day { touch-action: manipulation; }
 
 /* ---------- 9. what is new in this round --------------------------------------------------------------------------------------- */
 .pt-fresh { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; margin: 0; padding: 8px 12px 9px 10px; border-radius: 13px; font-size: 1rem; line-height: 1.32; font-weight: 700; text-align: left; color: #2b1d05; background: linear-gradient(180deg, #fff6cf, #ffe08a); box-shadow: inset 0 0 0 2px #c99a2e, 0 2px 4px rgba(0, 0, 0, .3); }
-.pt-fresh > b { padding: 2px 9px 3px; border-radius: 6px; font-size: .9rem; line-height: 1.2; font-weight: 900; letter-spacing: .08em; color: #fff; background: linear-gradient(180deg, #ee6a58, #b8232e); transform: rotate(-3deg); }
+.pt-fresh > b, .pt-new { padding: 2px 9px 3px; border-radius: 6px; font-size: .9rem; line-height: 1.2; font-weight: 900; letter-spacing: .08em; color: #fff; background: linear-gradient(180deg, #ee6a58, #b8232e); transform: rotate(-3deg); }
+.pt-new { display: inline-block; margin-right: 3px; } /* the same sign inside a sentence */
 .pt-fresh.is-big { gap: 18px; padding: 12px 22px 14px 18px; border-radius: 18px; font-size: 1.45rem; } .pt-fresh.is-big > b { padding: 4px 14px 5px; font-size: 1.3rem; }
 
 @media (max-width: 380px) { .pt-day { padding-inline: 1px; } .pt-day-n, .pt-day-t, .pt-day-b { letter-spacing: -.035em; } .pt-day-t, .pt-day-b { padding-inline: 3px; } }

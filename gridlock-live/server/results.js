@@ -292,7 +292,7 @@ function auction(L) {
     const lost = missed(list);
     const asleep = a.human && list.every((e) => e.auto);
     const { points, how } = minus([[g.perEuro * lost, `${g.perEuro} for every euro you missed per evening`]]);
-    out[a.id] = pack(a, { points: Math.min(asleep ? g.passive : 100, points), score: lost < 1 ? 'nothing missed' : `${euro(Math.round(lost))} missed per evening`, how: `${how}${asleep ? `. Who never writes anything gets ${g.passive} at most` : '. Missed: what the best envelope had brought you more'}`, ...r, ...(asleep ? { headline: 'You never wrote anything' } : {}) });
+    out[a.id] = pack(a, { points: Math.min(asleep ? g.passive : 100, points), score: lost < 1 ? 'nothing missed' : `${euro(Math.round(lost))} missed per evening`, how: `${how}${asleep ? `. Who never writes anything gets ${g.passive} at most` : '. Missed: so much more the best envelope would have brought you'}`, ...r, ...(asleep ? { headline: 'You never wrote anything' } : {}) });
   };
   const better = (e) => (e.lost >= 1 ? `. The best envelope: ${euro(Math.round(e.lost))} better` : ', and nothing was better');
   for (const h of L.hh) {
@@ -304,9 +304,11 @@ function auction(L) {
     });
     const dinners = list.filter((e) => e.paid !== null).length;
     const shy = list.find((e, i) => i > 0 && e.paid === null && e.lost >= 1); // one price for everybody, and still too careful
+    const low = list.find((e, i) => i > 0 && e.paid !== null && e.price < e.worth); // too careful, but lucky
     report(h, G.home, list, { headline: dinners === list.length ? 'Dinner on all three evenings!' : `You had dinner ${times(dinners) === 'once' ? 'on one evening' : `on ${dinners} evenings`}`, rows,
       tip: shy ? `On ${EVENINGS[shy.round]} the price was ${euro(day.results[shy.round].price)}, and dinner was worth ${euro(shy.worth)} to you. With one price for everybody you can write what it is really worth: you never pay more than the price.`
-        : list[0].lost >= 5 ? 'When you pay what you wrote, you have to guess what the others write. With one price for everybody you do not have to guess.' : 'You wrote what it is worth to you, and never more. With one price for everybody that is the best plan.' });
+        : list[0].lost >= 5 ? 'When you pay what you wrote, you have to guess what the others write. With one price for everybody you do not have to guess.'
+          : low ? `On ${EVENINGS[low.round]} dinner was worth ${euro(low.worth)} to you, and you wrote ${euro(low.price)}. That went well, but it brought you nothing: you pay the price anyway. A lower number can only cost you your dinner.` : 'With one price for everybody you wrote what dinner is really worth to you. That is a good plan: you never pay more than the price.' });
   }
   for (const p of L.prod) {
     const list = day.st.get(p.id).evenings;
@@ -317,9 +319,12 @@ function auction(L) {
       if (e.wind) rows.push({ icon: '💨', text: `Wind: you sold ${e.wind.sold}, and ${e.wind.came} came`, note: e.wind.came < e.wind.sold ? `${bricks(e.wind.sold - e.wind.came)} missing × ${euro(AUCTION.missing)}` : e.wind.came > e.wind.sold ? `${bricks(e.wind.came - e.wind.sold)} to spare × ${euro(AUCTION.spare)}` : 'exactly right', eur: e.wind.sold * (e.each || day.results[i].price || 0) + e.wind.eur, tone: tone(e.wind.eur) });
     });
     const sold = list.filter((e) => e.sold).length;
-    const dear = list.find((e) => !e.sold && e.lost >= 1);
+    const missed = list.filter((e) => !e.sold && e.lost >= 1);
+    const dear = missed.find((e) => e.round) || missed[0]; // on Monday everybody has an own price, and after that one price for all
     report(p, G.producer, list, { headline: sold === list.length ? 'Your plant ran every evening' : `Your plant ran ${sold ? `on ${sold} of 3 evenings` : 'on no evening at all'}`, rows,
-      tip: dear ? `On ${EVENINGS[dear.round]} you asked ${euro(dear.price)}, but your cost was only ${euro(dear.cost)}. When everybody gets the same price, asking your own cost is enough: you get the price of the auction anyway.` : 'You were cheap enough to be in, and everybody got the same price. That is how a cheap plant earns money.' });
+      tip: !dear ? 'You were cheap enough to be in, and everybody got the same price. That is how a cheap plant earns money.'
+        : dear.round ? `On ${EVENINGS[dear.round]} you asked ${euro(dear.price)}, but your cost was only ${euro(dear.cost)}. When everybody gets the same price, asking your own cost is enough: you get the price of the auction anyway.`
+          : `On Monday you asked ${euro(dear.price)}, and nobody wanted to pay that. ${euro(dear.best.price)} would have brought you ${euro(Math.round(dear.lost))}. When you get what you ask, you have to guess what the others want to pay.` });
   }
   for (const g of L.guards) {
     const list = day.st.get(g.id).evenings;
@@ -329,13 +334,14 @@ function auction(L) {
     const { points, how } = minus([[G.guardian.off * off, `${G.guardian.off} for every step beside the right one, on average`]]);
     const many = sum(list.map((e) => e.over));
     out[g.id] = pack(g, { points: Math.min(asleep ? G.guardian.passive : 100, points), score: `${list.filter((e) => !e.off).length} of 3 right`, how: `${how}${asleep ? `. Who never decides gets ${G.guardian.passive} at most` : ''}`, headline: many ? `Your cable got ${bricks(many)} too many` : off ? 'Your cable was safe, but there was more room' : 'Your cable was always used exactly right!',
-      rows: list.map((e, i) => ({ icon: e.over ? '💥' : '🔌', text: `${EVENINGS[i]}: you gave ${bricks(rooms[e.room])}, there was room for ${rooms[e.real]}`, note: e.over ? `${bricks(e.over)} too many × ${euro(AUCTION.tooMany)}: everybody pays` : e.room < e.real ? 'more bricks from abroad had made power cheaper' : '', value: e.off ? '✗' : '✓', tone: e.off ? 'bad' : 'good' })),
+      rows: list.map((e, i) => ({ icon: e.over ? '💥' : '🔌', text: `${EVENINGS[i]}: you gave ${bricks(rooms[e.room])}, there was room for ${rooms[e.real]}`, note: e.over ? `${bricks(e.over)} too many × ${euro(AUCTION.tooMany)}: everybody pays` : e.room < e.real ? 'more bricks from abroad would have made power cheaper' : '', value: e.off ? '✗' : '✓', tone: e.off ? 'bad' : 'good' })),
       tip: many ? `Too much is worse than too little: the cable to ${to} cannot carry it, and repairing that costs everybody money.` : 'A lot of wind cools a cable, so it can carry more. The real grid operators look at the weather too.' });
   }
   return out;
 }
 
 // ───────────── Rush Hour ─────────────
+const RACE_ICON = { rush: '🔌', sun: '☀️', wind: '💨' };
 function race(L) {
   const out = {};
   const day = L.day;
@@ -344,22 +350,36 @@ function race(L) {
   const own = (a) => day.st.get(a.id).eur + day.stock.get(a.id) * RACE.keep;
   const average = Math.max(1, Math.round(sum(players.map(own)) / players.length));
   const late = day.results[day.results.length - 1];
+  const top = Math.max(RACE.keep, ...day.results.filter((r) => r.kind === 'rush').map((r) => RACE.prices.rush[r.step])); // the highest price of the day that you could get
+  /** The bricks that somebody gave (how many, for what price on average, and the best price), and how many this player took from the sun and the wind. */
+  const trade = (helps) => {
+    const given = helps.filter((h) => day.calls[h.at].kind === 'rush').map((h) => h.price);
+    return { n: given.length, each: given.length ? sum(given) / given.length : 0, best: Math.max(0, ...given), took: helps.length - given.length };
+  };
+  const all = trade(players.flatMap((a) => day.st.get(a.id).helps));
+  const stopped = late.dark && late.at < day.calls.length - 1; // the lights went out, and the other races of the evening were not played
   for (const a of players) {
     const { helps } = day.st.get(a.id);
     const left = day.stock.get(a.id);
+    const mine = trade(helps);
     const rows = helps.map(({ at, price }) => {
       const c = day.calls[at];
-      return { icon: c.kind === 'sun' ? '☀️' : '🔋', text: `${SLOT_NAMES[c.slot]}: ${c.kind === 'sun' ? 'you took a brick' : 'you gave a brick'}`, note: price < 0 ? 'you had to pay for it' : c.kind === 'sun' && !price ? 'it was free' : '', eur: price, tone: tone(price) };
+      const took = c.kind !== 'rush';
+      return { icon: took ? RACE_ICON[c.kind] : '🔋', text: `${SLOT_NAMES[c.slot]}: ${took ? 'you took a brick' : 'you gave a brick'}`, note: price < 0 ? 'you had to pay for it' : took && !price ? 'it was free' : '', eur: price, tone: tone(price) };
     });
     rows.push({ icon: '🏠', text: left ? `${bricks(left)} still in your battery` : 'Your battery is empty', note: left ? `worth ${euro(RACE.keep)} each` : '', eur: left * RACE.keep, tone: left ? 'good' : undefined });
     const eur = own(a);
     const asleep = a.human && !helps.length;
     const points = Math.min(asleep ? G.player.passive : 100, plain((G.player.average * eur) / average));
-    const empty = !helps.some((h) => h.at === late.at) && late.kind === 'rush' && !left;
+    const few = mine.took < all.took / players.length; // who takes no bricks has little to sell
+    const empty = !helps.some((h) => h.at === late.at) && late.kind === 'rush' && !left && late.price > mine.best;
     out[a.id] = pack(a, { points, score: `${euro(eur)} earned`, how: asleep ? `Who never helps gets ${G.player.passive} points at most` : `Points: ${G.player.average} × ${euro(eur)} ÷ ${euro(average)} (the average player) = ${points}`,
-      headline: asleep ? 'You never helped' : eur >= average * 1.15 ? 'You used your bricks at the right moments!' : eur >= average * 0.9 ? 'You did about as well as the others' : left > 1 ? 'You waited too long' : 'You sold your bricks too cheaply', rows,
-      tip: left > 1 ? `At the end you still had ${left} bricks. At home a brick is worth ${euro(RACE.keep)}, and the last call paid up to ${euro(Math.max(late.price, RACE.keep))}. Waiting for the best price is a risk: the peak does not wait for you.`
-        : empty ? `Your battery was empty in the last call, and that one paid ${euro(late.price)}. A brick that you use now is gone later.` : 'Every brick can be used only once. The question is not if you help, but when.' });
+      headline: asleep ? 'You never helped' : eur >= average * 1.15 ? 'You used your bricks at the right moments!' : eur >= average * 0.9 ? 'You did about as well as the others' : left > 1 ? (stopped ? `The lights went out, and you still had ${left} bricks` : 'You waited too long') : mine.each < all.each ? 'You sold your bricks too cheaply'
+        : few ? `Good prices, but you had only ${bricks(mine.n)} to sell` : left ? 'Good prices, but one brick was left' : 'Good prices, but you paid too much for your bricks', rows,
+      tip: left > 1 && stopped ? `The lights went out, so the last races were not played, and you still had ${left} bricks. When everybody waits for a better price, the cable gets too hot, and then nobody can sell any more.`
+        : left > 1 ? `At the end you still had ${left} bricks. At home a brick is worth ${euro(RACE.keep)}, and in the races of today you could get up to ${euro(top)}. Waiting for the best price is a risk: the peak does not wait for you.`
+        : empty ? `Your battery was empty in the last race, and that one paid ${euro(late.price)}. A brick that you use now is gone later.`
+          : few ? 'When there is too much sun or wind, you can take a brick for little money, or for free. In the evening you can sell it.' : 'Every brick can be used only once. The question is not if you help, but when.' });
   }
   const g = L.guards[0];
   const list = day.results;
@@ -371,7 +391,11 @@ function race(L) {
   out[g.id] = pack(g, { points: Math.min(asleep ? G.guardian.passive : 100, points), score: `${list.filter((r) => r.places === r.need).length} of ${list.length} exactly right`, how: `${how}${asleep ? `. Who never decides gets ${G.guardian.passive} at most` : ''}`,
     headline: asleep ? 'The clock decided for you' : dark ? `The cable got too hot ${times(dark)}` : 'The cable held all day!',
     rows: [
-      ...list.map((r) => ({ icon: r.kind === 'sun' ? '☀️' : '🔌', text: `${SLOT_NAMES[r.slot]}: ${r.places} ${r.places === 1 ? 'place' : 'places'}, ${r.need} needed`, note: `${r.got} came${r.factory ? ` (${r.factory} from the factory)` : ''}${r.missing ? `, ${r.missing} missing` : r.spare ? `, ${r.spare} for nothing` : ''}`, value: r.dark ? 'lights out' : r.missing ? `heat ${r.heat} of ${day.limit}` : '✓', tone: r.dark || r.missing ? 'bad' : 'good' })),
+      ...list.map((r) => {
+        const more = r.places - r.need;
+        const came = `${r.got} came${r.factory ? ` (${r.factory} from the factory)` : ''}`;
+        return { icon: RACE_ICON[r.kind], text: `${SLOT_NAMES[r.slot]}: ${r.places} ${r.places === 1 ? 'place' : 'places'}, ${r.need} needed`, note: `${came}${r.dark ? `, ${r.missing} missing: lights out` : r.missing ? `, ${r.missing} missing${r.round ? `: heat ${r.heat} of ${day.limit}` : ''}` : r.spare ? `, ${r.spare} not needed` : ''}`, value: r.dark ? '🌑' : more ? `${Math.abs(more)} too ${more > 0 ? 'many' : 'few'}` : '✓', tone: r.dark ? 'bad' : more ? undefined : 'good' };
+      }),
       { icon: '🧾', text: 'All help together', note: 'everybody pays it as a grid fee', eur: -day.bill },
     ],
     tip: dark ? 'Your weather station is always right: more than the middle, or less. And the factory is for the moment when nobody comes.' : 'Enough places, and not too many: help that nobody needs also has to be paid.' });

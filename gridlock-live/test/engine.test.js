@@ -142,7 +142,10 @@ await check('after the first round the clock runs while people choose, and every
     assert.equal(!!bids.g.deadline, auto, 'The Blind Auction: the open envelopes');
     const race = new Table({ settings: { auto } }).start('race').to('RACE');
     while (race.day.round === 0) race.next();
-    assert.ok(race.g.deadline, 'Rush Hour, step 1: a clock');
+    assert.equal(!!race.g.deadline, auto, 'Rush Hour: the first race of the afternoon is new, so the host starts it');
+    race.next();
+    race.until(() => race.day.at === 2, 60000);
+    assert.ok(race.g.deadline, 'Rush Hour, the next race: a clock');
     race.until(() => race.day.at === 2 && race.day.stage === 'result', 120000);
     assert.equal(!!race.g.deadline, auto, 'Rush Hour: the end of the afternoon');
     if (auto) continue;

@@ -3,7 +3,7 @@
 //
 // Three rounds: Morning, Afternoon and Evening, with one, two and four calls for help:
 //   rush   too much demand for our cable: give a brick from your battery
-//   sun    too much sun for our cable: take a brick into your battery
+//   sun, wind   too much power for our cable: take a brick into your battery, and sell it later
 // The stages of a call:
 //   forecast   about how many bricks are needed? The Guardian opens a number of places
 //   race       every few seconds the price for your help gets better. One tap, and you have a place for the price of that moment, until all
@@ -15,6 +15,8 @@
 // Time comes in as `now` (milliseconds), money goes out through actor.ledger. No rooms, no web.
 import { RACE, CARDS, SLOT_NAMES } from './rules.js';
 import { clamp, int, sum } from './market.js';
+
+const TROUBLE = { rush: ['🔌', 'demand'], sun: ['☀️', 'sun'], wind: ['💨', 'wind'] };
 
 export class RaceDay {
   constructor({ homes, producers, guards, rng, log = () => {}, onRound = () => {}, now, pace = 1, handheld = false }) {
@@ -49,9 +51,9 @@ export class RaceDay {
     return this.call.round;
   }
 
-  /** Before the first race the clock stands still: the host starts it. */
+  /** Every part of the day brings something new. So before its first race the clock stands still: the host talks about it, and starts the race. */
   get noClock() {
-    return this.handheld && this.at === 0;
+    return this.handheld && !this.call.i;
   }
 
   /** The secret cards: only in the quiet moments before a race. When the cable is nearly too hot, a bet on a blackout would be too easy. */
@@ -101,17 +103,18 @@ export class RaceDay {
     this.peak = RACE.peak.findIndex((chance) => rng() < chance); // the last step before the peak (secret)
     // when does every robot jump in? The last call of the day is the last chance, so then nobody waits long
     const lastChance = at === this.calls.length - 1;
-    this.bots = new Map(this.players.map((a) => [a.id, { step: rng.pick(lastChance ? [0, 1, 1, 2, 2, 3] : c.kind === 'sun' ? [1, 2, 2, 3, 3] : this.stock.get(a.id) === RACE.max ? [0, 1, 2, 2, 3] : [1, 2, 2, 3, 3, 4]), wait: rng.int(300, 2600) }]));
+    this.bots = new Map(this.players.map((a) => [a.id, { step: rng.pick(lastChance ? [0, 1, 1, 2, 2, 3] : c.kind !== 'rush' ? [1, 2, 2, 3, 3] : this.stock.get(a.id) === RACE.max ? [0, 1, 2, 2, 3] : [1, 2, 2, 3, 3, 4]), wait: rng.int(300, 2600) }]));
     this.setStage('forecast', now);
     const f = this.forecast();
-    this.log(c.kind === 'sun' ? '☀️' : '🔌', SLOT_NAMES[c.slot], `too much ${c.kind === 'sun' ? 'sun' : 'demand'} for our cable: ${f.lo} to ${f.hi} bricks of help are needed`, 'warn', { kind: 'weather', slot: c.slot, amount: c.size });
+    const [icon, what] = TROUBLE[c.kind];
+    this.log(icon, SLOT_NAMES[c.slot], `too much ${what} for our cable: ${f.lo} to ${f.hi} bricks of help are needed`, 'warn', { kind: 'weather', slot: c.slot, amount: c.size });
   }
 
   setStage(stage, now) {
     this.stage = stage;
     this.stageAt = now;
     if (stage === 'race') this.stageEnd = null; // nobody knows when it ends: the clock on the screens is the price
-    else if (stage === 'forecast') this.stageEnd = this.noClock ? null : now + this.ms.forecast;
+    else if (stage === 'forecast') this.stageEnd = this.noClock ? null : now + this.ms.forecast * (this.call.i ? 1 : 2);
     else this.stageEnd = this.handheld && this.waits ? null : now + this.ms.result;
     if (stage === 'race') this.stepAt = now;
   }
@@ -150,10 +153,11 @@ export class RaceDay {
     if (counts) this.heat += missing;
     const dark = this.heat > this.limit;
     const cost = sum(this.taken.map((x) => x.price));
+    const paid = this.taken.filter((x) => x.id).map((x) => x.price); // what players got: the factory is no player
     this.bill += cost;
     this.results.push({
       at: this.at, round: c.round, slot: c.slot, kind: c.kind, places: this.places, need: this.need, got, missing, spare: Math.max(0, got - this.need), full: !this.free, cost, step: this.step, duty: this.onDuty().id,
-      price: got ? Math.max(...this.taken.map((x) => x.price)) : 0, off: Math.abs(this.places - this.need) / this.edge, factory: this.taken.filter((x) => !x.id).length, heat: this.heat, dark, taken: this.taken,
+      price: paid.length ? Math.max(...paid) : 0, off: Math.abs(this.places - this.need) / this.edge, factory: this.taken.filter((x) => !x.id).length, heat: this.heat, dark, taken: this.taken,
     });
     this.log(dark ? '🌑' : missing ? '🌡️' : '✅', SLOT_NAMES[c.slot], dark ? 'the cable is too hot and switches off!' : missing ? `${missing} ${missing === 1 ? 'brick' : 'bricks'} missing${counts ? ': the cable gets hotter' : ''}` : 'enough help: the cable is safe', dark ? 'bad' : missing ? 'warn' : 'good', { kind: dark ? 'burst' : missing ? 'info' : 'restore', slot: c.slot, amount: missing });
     const over = c.last || dark;
@@ -237,7 +241,7 @@ export class RaceDay {
     if (!this.stock.has(a.id)) return 'You cannot do that';
     if (this.taken.some((x) => x.id === a.id)) return 'You have a place already';
     if (this.call.kind === 'rush' && !this.stock.get(a.id)) return 'Your battery is empty';
-    if (this.call.kind === 'sun' && this.stock.get(a.id) >= RACE.max) return 'Your battery is full';
+    if (this.call.kind !== 'rush' && this.stock.get(a.id) >= RACE.max) return 'Your battery is full';
     return null;
   }
 

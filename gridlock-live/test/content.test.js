@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { check, assert, LEVELS, ORDER } from './kit.js';
+import { check, assert, Table, LEVELS, ORDER } from './kit.js';
 import { Phone, BigScreen } from './screens.js';
 import { BUNDLES, ENGINE } from '../server/bundles.js';
 import { COST, GAS_FUEL, STANDBY, FUSE_MAX, FLAG_FEE, QUIET_MS, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, BANK, CARDS, BALANCE, TRADE, AUCTION, RACE, GRADES } from '../server/rules.js';
@@ -67,7 +67,7 @@ await check('how you get points: every sentence has the numbers of the rules', (
   says(L('auction', 'GUARDIAN'), `100, minus ${GRADES.auction.guardian.off} for every step`);
   const { average } = GRADES.race.player;
   for (const role of ['HOUSEHOLD', 'PRODUCER']) says(L('race', role), `As much as the average player = ${average}, half as much = ${average / 2}`);
-  says(L('race', 'GUARDIAN'), `100, minus ${GRADES.race.guardian.edge} when you were as far off`, `minus ${GRADES.race.guardian.dark} every time the lights go out`);
+  says(L('race', 'GUARDIAN'), `every time the lights go out costs ${GRADES.race.guardian.dark}`);
 });
 await check('the bank, the cards and the hunt', () => {
   assert.deepEqual({ ...GL.MONEY }, { start: BANK.start, perPoint: BANK.perPoint });
@@ -146,6 +146,13 @@ await check('every level says what comes before it, also when the host left a le
   assert.equal(GL.before({ ...base, level: 'market', levels: [...ORDER] }), '', 'nothing comes before the first one');
   for (const round of [1, 2]) for (const level of ['auction', 'race']) assert.ok(GL.fresh({ level, day: { round } }).length > 30);
   for (const level of ['auction', 'race']) assert.equal(GL.fresh({ level, day: { round: 0 } }), '', 'the first round has nothing extra');
+});
+await check('level 3 and then level 4, in a real game: every screen says what a repair at the last minute cost', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 4 }).start('balance').to('RESULTS');
+  const { eur, bricks } = t.pub().repair.balance;
+  t.g.jumpToLevel('trade', t.now);
+  assert.equal(t.pub().phase, 'BRIEF');
+  assert.match(GL.before(t.pub()), new RegExp(`cost €${Math.round(eur / bricks)} per brick`));
 });
 await check('a problem has its place on a real day, and the clock of the game master knows how long a lesson is', () => {
   assert.deepEqual([...GL.WHEN].map((w) => w.level).sort(), [...ORDER].sort());

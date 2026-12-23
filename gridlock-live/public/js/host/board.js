@@ -78,7 +78,8 @@
         <div class="hb-wx" aria-label="${SLOTS[s]}: ${st.solar.off} sun and ${st.wind.off} wind bricks"><span class="hb-chip k-solar">${A.icon('sun', { size: 22 })}<b>${st.solar.off}</b></span><span class="hb-chip k-wind">${A.icon('turbine', { size: 22 })}<b>${st.wind.off}</b></span></div>
         ${pub.flag === s ? `<span class="hb-flag" data-key="flag" role="img" aria-label="The flag of the Guardian: every brick costs €${pub.fee} more">${P.sym('pt-flag', '0 0 30 46')}<b>+€${pub.fee}</b></span>` : ''}</div>`;
     }).join('');
-    return `<div class="hb-weather" data-key="weather"><span class="hb-tab">Day ${pub.dayNo + 1} of 2 · ${pub.weather.icon} ${esc(pub.weather.name)}</span><div class="hb-skystrip">${cells}</div></div>`;
+    const news = GL.fresh(pub); // from the second day on: every home has a HEMS
+    return `<div class="hb-weather" data-key="weather"><span class="hb-tab">Day ${pub.dayNo + 1} of 2 · ${pub.weather.icon} ${esc(pub.weather.name)}${news ? `<b class="pt-new">NEW</b>${esc(news)}` : ''}</span><div class="hb-skystrip">${cells}</div></div>`;
   }
 
   // ───────────── the buckets ─────────────

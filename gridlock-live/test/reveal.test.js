@@ -73,6 +73,8 @@ const COUNT = {
     assert.ok(x.races.length >= 5 && x.races.length <= 7, 'after a blackout the rest of that round is not played');
     const helps = total([...d.st.values()].map((s) => s.helps.length));
     assert.equal(x.got, helps + x.factory);
+    const given = [...d.st.values()].flatMap((s) => s.helps).filter((h) => d.calls[h.at].kind === 'rush');
+    assert.equal(x.price, given.length ? Math.round(total(given.map((h) => h.price)) / given.length) : null, 'only bricks that a player gave: not the free ones from the sun, and not the factory');
     assert.equal(x.bill, total([...d.st.values()].map((s) => s.eur)) + 200 * x.factory);
     assert.equal(x.dark, x.races.filter((r) => r.dark).length);
     assert.equal(x.fee, Math.round(x.bill / t.g.L.actors.size));

@@ -195,8 +195,8 @@
     const rush = day.call.kind === 'rush';
     const hot = dark ? 'is-dark' : !day.counts || share(day) < 0.34 ? 'is-cool' : share(day) < 0.75 ? 'is-warm' : 'is-hot';
     const text = dark ? '🌑 Too hot: the cable switched itself off' : !day.counts ? 'This round the cable stays cool' : day.heat ? `🌡️ The cable is ${share(day) < 0.34 ? 'a little warm' : share(day) < 0.75 ? 'warm' : 'very hot'}` : '❄️ The cable is cool';
-    return `<div class="pt-region ${hot} s${day.slot} ${o.cls || ''}" role="img" aria-label="${esc(`Our region ${rush ? 'needs too much power' : 'has too much sun'}. ${text}`)}">${sym('pt-region', '0 0 320 110', 'pt-region-a')}
-      <span class="pt-side w"><b>THE COUNTRY</b><small>enough power ✓</small></span><span class="pt-side e is-full"><b>OUR REGION</b><small>${dark ? 'no power' : rush ? 'uses too much' : 'too much sun'}</small></span>
+    return `<div class="pt-region ${hot} s${day.slot} ${o.cls || ''}" role="img" aria-label="${esc(`Our region ${rush ? 'needs too much power' : `has ${GL.TROUBLE[day.call.kind].name}`}. ${text}`)}">${sym('pt-region', '0 0 320 110', 'pt-region-a')}
+      <span class="pt-side w"><b>THE COUNTRY</b><small>enough power ✓</small></span><span class="pt-side e is-full"><b>OUR REGION</b><small>${dark ? 'no power' : rush ? 'uses too much' : GL.TROUBLE[day.call.kind].name}</small></span>
       <span class="pt-region-l">${text}</span></div>`;
   }
 
@@ -211,11 +211,14 @@
 
   /** What you get at every step: below zero you have to pay. */
   const priceText = (p) => (p < 0 ? `−€${-p}` : p ? `€${p}` : 'free');
+  /** Under every price: the chance that it comes, seen from now, if there are still places. day.risk = the chance that the peak comes at the end of a step. */
   function rungs(day, cls = '') {
-    return `<ol class="pt-rungs is-${day.call.kind} ${cls}" aria-label="The price goes up step by step">${day.prices.map((p, i) => {
-      const at = day.step === null ? -1 : day.step;
-      const end = day.risk[i];
-      return `<li class="${i === at ? 'is-now' : i < at ? 'is-past' : ''}" data-key="ru${i}"><b>${priceText(p)}</b><small class="${end >= 1 ? 'is-end' : end ? 'is-risk' : ''}">${end >= 1 ? 'last' : end ? `${Math.round(end * 100)}% end` : 'safe'}</small></li>`;
+    const at = day.step === null ? -1 : day.step;
+    let sure = 1;
+    return `<ol class="pt-rungs is-${day.call.kind === 'rush' ? 'rush' : 'sun'} ${cls}" aria-label="The price goes up step by step. Under every price: the chance that it comes, if there are still places">${day.prices.map((p, i) => {
+      if (i > Math.max(0, at)) sure *= 1 - day.risk[i - 1];
+      const text = i < at ? 'over' : i === at ? 'now' : sure > 0.99 ? 'sure' : `${Math.round(sure * 100)}%`;
+      return `<li class="${i === at ? 'is-now' : i < at ? 'is-past' : ''}" data-key="ru${i}"><b>${priceText(p)}</b><small class="${i > at && sure < 0.5 ? 'is-end' : i > at && sure < 0.99 ? 'is-risk' : ''}">${text}</small></li>`;
     }).join('')}</ol>`;
   }
 
@@ -228,7 +231,7 @@
       return `<li class="sk-${list[0].slot}${round === day.round ? ' is-now' : ''}" data-key="pl${round}" style="--n:${list.length}">${skyArt(list[0].slot)}<b>${SLOTS[list[0].slot]}</b><span>${list.map((x) => {
         const r = done.get(x.i);
         const now = x.i === day.at;
-        return `<em class="${r ? (r.dark ? 'is-dark' : r.missing ? 'is-bad' : 'is-ok') : now ? 'is-now' : over(x, x.i) ? 'is-off' : ''}" aria-label="${x.kind === 'rush' ? 'too much demand' : 'too much sun'}, ${r ? (r.missing ? `${r.missing} missing` : 'enough help') : `about ${bricks(x.size)}`}">${x.kind === 'rush' ? '🔌' : '☀️'}<u>${r ? (r.dark ? '🌑' : r.missing ? `−${r.missing}` : '✓') : over(x, x.i) ? '–' : x.size}</u></em>`;
+        return `<em class="${r ? (r.dark ? 'is-dark' : r.missing ? 'is-bad' : 'is-ok') : now ? 'is-now' : over(x, x.i) ? 'is-off' : ''}" aria-label="${GL.TROUBLE[x.kind].name}, ${r ? (r.missing ? `${r.missing} missing` : 'enough help') : `about ${bricks(x.size)}`}">${GL.TROUBLE[x.kind].icon}<u>${r ? (r.dark ? '🌑' : r.missing ? `−${r.missing}` : '✓') : over(x, x.i) ? '–' : x.size}</u></em>`;
       }).join('')}</span></li>`;
     }).join('')}</ol>`;
   }

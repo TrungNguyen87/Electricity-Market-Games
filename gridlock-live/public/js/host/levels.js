@@ -77,9 +77,17 @@
   /** The rule of this evening, in three steps. */
   const rule = (d) => [
     ['Every pair has its own price', 'The highest number of a home meets the cheapest brick, then the next two, and so on.', 'The home pays its own number. The producer gets their own number.', 'What is between the two numbers goes to the trader.'],
-    ['One price for everybody', 'The bids meet in the same way. The last brick that is sold makes the price.', 'Everybody who is in pays or gets this one price.', 'So your own number only decides if you are in.'],
-    ['One price, and the wind of tomorrow', 'The price works as yesterday. Homes can buy a second brick, for the car.', 'Producers can also sell wind that is not there yet: 0, 1 or 2 bricks.', `Sold, and the wind does not come? You pay <b>€${d.eur.missing}</b> per brick.`],
+    ['One price for everybody', 'The bids meet in the same way. But now everybody who is in pays or gets the same price.', 'The last seller who is in makes that price, or the first home that is just out.', 'For all others: your own number only decides if you are in.'],
+    ['One price, and wind that nobody knows yet', 'The price works as yesterday. Homes can buy a second brick, for the car.', 'Producers can also sell the wind of tonight: 0, 1 or 2 bricks.', `Sold, and the wind does not come? You pay <b>€${d.eur.missing}</b> per brick.`],
   ][d.round];
+
+  /** Who made the one price for everybody: the first home that is too late, or the last seller who is in. */
+  function maker(d, price) {
+    const late = d.lists.bids.find((b) => !b.in);
+    if (late && late.price === price) return `${esc(late.name)} wrote ${eur(price)} and is just out: that makes the price.`;
+    const last = d.lists.asks.filter((s) => s.in).pop();
+    return last.what === 'gas' ? `${esc(last.name)} sold the last brick and asked ${eur(price)}: that makes the price.` : `The last brick ${last.what === 'wind' ? 'was wind' : `came from ${esc(last.name)}`}, for ${eur(price)}: that makes the price.`;
+  }
 
   function bidText(pub, d) {
     const r = d.rounds[d.round];
@@ -87,7 +95,7 @@
     if (d.stage === 'wind') return r.wind ? `<b>The wind brings ${bricks(r.wind)} to every wind park.</b> Who sold more than that has to buy the rest.` : '<b>No wind at all tonight.</b> Who sold wind has to buy every brick of it.';
     if (!r.deals) return '<b>Nothing was sold.</b> All producers asked more than the homes want to pay.';
     if (!d.round) return `<b>${bricks(r.deals)} sold, and every pair has its own price.</b> The yellow part is the difference: ${eur(r.gap)} for the trader.`;
-    return `<b>One price for everybody: €${r.price}.</b> Homes that wrote more pay only that. Homes that wrote less have no dinner.`;
+    return `<b>One price for everybody: €${r.price}.</b> ${maker(d, r.price)} Homes that wrote more also pay only that.`;
   }
 
   /** While everybody writes: who has closed the envelope? Nothing else. */
@@ -98,7 +106,7 @@
     return `<section class="hl-wall"><p class="hl-count"><b>${d.ready.length}</b><span>of ${d.people} envelopes<br>are closed</span></p>
         <ul class="hl-envs${all.length > 20 ? ' is-many is-crowd' : all.length > 12 ? ' is-many' : ''}">${all.map((a) => `<li class="${ready(a) ? 'is-shut' : ''}" data-key="en-${esc(a.id)}">${P.sym('pt-env', '0 0 48 34')}<b>${esc(a.name)}</b></li>`).join('')}</ul></section>
       <section class="hl-rule"><h3>${esc(title)}</h3><ol>${steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol>
-        <p class="hl-note">🥪 No dinner today? Then it is worth <b>€${d.eur.hungry} more</b> to you tomorrow. 🥶 A plant that stands still gets cold: <b>€${d.eur.cold} more</b> per brick.</p></section>`;
+        <p class="hl-note">${d.round < 2 ? `🥪 No dinner today? Then it is worth <b>€${d.eur.hungry} more</b> to you tomorrow. 🥶 A plant that stands still gets cold: <b>€${d.eur.cold} more</b> per brick.` : '🌙 This is the last evening. What you do not buy or sell now, you cannot repair any more.'}</p></section>`;
   }
 
   function opened(pub, d) {
@@ -259,16 +267,16 @@
 
   /** The first two races explain everything, after that one line is enough. */
   function raceText(d) {
-    const rush = d.call.kind === 'rush';
+    const { kind } = d.call;
     const r = d.result;
     const known = d.at > 1;
-    if (d.stage === 'forecast') return rush ? `<b>Everybody uses power at the same moment${known ? '.' : ', and our cable is full.'}</b> ${known ? 'Our cable' : 'It'} needs help: ${about(d.forecast)}.${known ? '' : ' Nobody knows exactly how many.'}`
-      : `<b>The sun makes ${known ? 'too much power for our cable' : 'more power than our cable can take away'}.</b> Somebody here has to use it: ${about(d.forecast)}.`;
+    if (d.stage === 'forecast') return kind === 'rush' ? `<b>Everybody uses power at the same moment${known ? '.' : ', and our cable is full.'}</b> ${known ? 'Our cable' : 'It'} needs help: ${about(d.forecast)}.${known ? '' : ' Nobody knows exactly how many.'}`
+      : `<b>${GL.TROUBLE[kind].why}</b> Somebody here has to use it: ${about(d.forecast)}.`;
     if (d.stage === 'race') return `<b>Who taps first has the place.</b> ${known ? 'At every step the peak can come.' : 'The price goes up step by step. But at every step the peak can come, and then the race is over.'}`;
     const why = r.full ? 'All places are taken.' : '<b>The peak is here!</b>';
     if (r.dark) return `${why} ${bricks(r.missing)} missing, and the cable was too hot already. <b>It switched itself off.</b>`;
     if (r.missing) return `${why} ${bricks(r.need)} needed, and ${r.got || 'none'} came. <b>${bricks(r.missing)} missing:</b> ${d.counts ? 'the cable gets hotter.' : 'from the next round on that makes the cable hotter.'}`;
-    return `${why} ${bricks(r.need)} needed, and ${r.got} came. <b>The cable is safe.</b>${r.spare ? ` ${bricks(r.spare)} more than needed: that costs money for nothing.` : ''}`;
+    return `${why} ${bricks(r.need)} needed, and ${r.got} came. <b>The cable is safe.</b>${r.spare ? ` ${bricks(r.spare)} more than needed${r.cost > 0 ? ': that costs money for nothing' : ''}.` : ''}`;
   }
 
   /** One tile for every place. Who is in, and for what price. */
@@ -286,11 +294,13 @@
     const sky = GL.evening(d);
     const weather = sky ? `<p class="hl-news is-${d.news}">${sky.icon} <b>${sky.title}</b> ${sky.text}</p>` : '';
     if (d.stage === 'forecast') return `${weather}<p class="hl-count"><b>${d.places}</b><span>${d.places === 1 ? 'place is' : 'places are'} open<br>${esc(d.duty.name)} decides this</span></p>
-        <p class="hl-note">${rush ? 'Every place is one brick that somebody <b>gives</b>. You get the price of the moment when you tap.' : 'Every place is one brick that somebody <b>takes</b>. First you pay for it, later you even get money.'}</p>${P.rungs(d, 'is-big')}`;
+        <p class="hl-note">${rush ? 'Every place is one brick that somebody <b>gives</b>. You get the price of the moment when you tap.' : `Every place is one brick that somebody <b>takes</b>, and can sell ${d.round < 2 ? 'this evening' : 'in the last race'}. At the first prices you pay for it, at the last ones you even get money.`}</p>${P.rungs(d, 'is-big')}${d.at < 2 ? '<p class="hl-chance">Under every price: the chance that it comes, if there are still places</p>' : ''}`;
     if (d.stage === 'race') return `<p class="hl-price"><span>${rush ? 'Who gives a brick now gets' : d.prices[d.step] < 0 ? 'Who takes a brick now pays' : 'Who takes a brick now gets'}</span><b data-key="rp${d.step}">€${Math.abs(d.prices[d.step])}</b></p>${seats(d)}${P.rungs(d, 'is-big')}`;
     const tile = (big, text, cls) => `<p class="${cls}"><b>${big}</b><span>${text}</span></p>`;
-    return `${weather}<div class="hl-sum">${tile(r.need, 'needed', '')}<i>−</i>${tile(r.got, 'came', '')}<i>=</i>${r.missing ? tile(r.missing, 'missing', 'is-bad') : tile(r.spare || '✓', r.spare ? 'too many' : 'exactly', 'is-good')}</div>${seats(d)}
-      <p class="hl-note">🧾 This help costs <b>${eur(r.cost)}</b>. Everybody pays that together.</p>`;
+    const [need, came] = [tile(r.need, 'needed', ''), tile(r.got, 'came', '')];
+    const cost = r.cost > 0 ? `This help costs <b>${eur(r.cost)}</b>. Everybody pays that together.` : !r.got ? 'Nobody came, so nobody gets money.' : r.cost ? `The helpers paid <b>${eur(-r.cost)}</b> for these bricks. That makes the grid fee lower for everybody.` : 'This help was free.';
+    return `${weather}<div class="hl-sum">${r.spare ? `${came}<i>−</i>${need}` : `${need}<i>−</i>${came}`}<i>=</i>${r.missing ? tile(r.missing, 'missing', 'is-bad') : tile(r.spare || '✓', r.spare ? 'too many' : 'exactly', 'is-good')}</div>${seats(d)}
+      <p class="hl-note">🧾 ${cost}</p>`;
   }
 
   function race(pub) {
@@ -302,7 +312,7 @@
     const bar = d.stage === 'race' ? P.bar(d.stepAt, d.stepAt + d.stepMs, next === undefined ? 'This is the last price' : `Next price: ${P.priceText(next)}`)
       : d.stage === 'forecast' && !d.stageEnd ? P.bar(d.stageAt, null, 'No clock now: the host starts the race. But it counts!') : barOf(d, d.stage === 'forecast' ? 'The race starts in' : d.stageEnd ? 'The next race' : 'The result');
     return frame(pub, {
-      cls: `race at-${d.stage}`, icon: rush ? '🔌' : '☀️', title: `${SLOTS[d.slot]}: ${rush ? 'too much demand' : 'too much sun'}`, text: raceText(d), fresh: d.stage === 'forecast' && !d.call.i,
+      cls: `race at-${d.stage}`, icon: GL.TROUBLE[d.call.kind].icon, title: `${SLOTS[d.slot]}: ${GL.TROUBLE[d.call.kind].name}`, text: raceText(d), fresh: d.stage === 'forecast' && !d.call.i,
       steps: P.steps(RACE_STEPS, at, 'is-big'), bar,
       main: `<section class="hl-map">${P.region(d, { cls: 'is-big' })}${P.heat(d, 'is-big')}
           <div class="hl-facts">${fact(d.town, `${d.town === 1 ? 'brick' : 'bricks'} left in all batteries`)}${rush ? fact(d.empty, `of ${d.people} are empty`) : fact(d.full, `of ${d.people} are full`)}${fact(eur(d.bill), 'for all help today')}</div></section>

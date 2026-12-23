@@ -84,13 +84,16 @@
     const why = buy ? my.whyBuy : my.whySell;
     const whyWait = buy ? my.whyAsk : my.whyOffer;
     const dear = b && (o.worth == null ? b.role === 'SHOP' : b.price > o.worth);
-    const verdict = o.worth == null || !b ? '' : dear ? ': more than it is worth' : ': less than it is worth';
+    const verdict = o.worth == null || !b ? '' : dear ? ': more than it is worth' : b.price < o.worth ? ': less than it is worth' : ': exactly what it is worth';
     const now = b
       ? `<button type="button" class="lv-go ${dear ? 'is-shop' : ''}" data-act="trade:take" data-slot="${s}" data-side="${side}" data-price="${b.price}" data-key="take-${side}"${why ? ' disabled' : ''}><b>${buy ? 'Buy' : 'Sell'} now: €${b.price}</b><span>${why ? esc(why) : `${buy ? 'from' : 'to'} ${FACE[b.role]} ${esc(b.name)}${verdict}`}</span></button>`
       : `<p class="lv-none">${why ? esc(why) : 'Nobody asks for a brick now.'}</p>`;
+    // all my bricks are on the board already? Then the small buttons sleep, and the line above them says why
+    const cards = ctx.me.day.mine.filter((x) => x.slot === s && x.side === side).length;
+    const taken = !whyWait || why ? '' : cards ? `Your ${cards > 1 ? 'cards are' : 'card is'} on the board already. Another price? Tap on ${cards > 1 ? 'one of them' : 'it'} below to take it back.` : `${esc(whyWait)}.`;
     // a price that somebody already accepts would be a deal at once: that is the button above
     const tags = PRICES.filter((p) => (buy ? p < b.price : !b || p > b.price) && (!o.floor || p >= o.floor));
-    const list = !tags.length ? '' : `<p class="lv-mute">${b ? o.wait || (buy ? 'Or ask for your own price, and wait:' : 'Or set your own price, and wait:') : 'Set your own price, and wait:'}</p>
+    const list = !tags.length ? '' : `<p class="lv-mute">${taken ? taken : b ? o.wait || (buy ? 'Or ask for your own price, and wait:' : 'Or set your own price, and wait:') : 'Set your own price, and wait:'}</p>
       <div class="lv-prices" role="group" aria-label="${buy ? 'Ask for a brick for' : 'Offer a brick for'}">${tags.map((p) => `<button type="button" data-act="trade:offer" data-slot="${s}" data-side="${side}" data-price="${p}" data-key="${side}${p}"${whyWait ? ' disabled' : ''}>€${p}</button>`).join('')}</div>`;
     return `<div class="lv-counter k-${side}">${o.title ? `<h3 class="lv-side">${o.title}</h3>` : ''}${now}${list}</div>`;
   }
@@ -152,10 +155,10 @@
     const head = strip(ctx, sel, (s) => ({ bottom: `🔋 ${me.battery[s]}/2`, aria: `${SLOTS[s]}: battery ${me.battery[s]} of 2` }));
     const level = me.battery[sel];
     const status = `<div class="lv-bat">${cells(level)}<p><b>${bricks(level)} in your battery</b><span>after the ${SLOTS[sel]}</span></p>${A.coin(me.eur ? signed(me.eur) : '€0', { kind: me.eur > 0 ? 'plus' : me.eur < 0 ? 'minus' : 'plain', size: 'm' })}</div>`;
-    const tip = sel === 3 ? (level ? say('🌆', `Last part of the day. Sell for more than €${day.brickLeft}, or keep it for €${day.brickLeft}.`) : '')
+    const tip = sel === 3 ? say('🌆', level ? `Last part of the day. Sell for more than €${day.brickLeft}, or keep it for €${day.brickLeft}.` : `Last part of the day. A brick that you buy now and do not sell is worth only €${day.brickLeft} tonight.`)
       : me.deals ? '' : say('💡', 'Buy when a brick is cheap. Sell it in a later part of the day for more.');
     // the tip comes and goes, so it stands below the buttons: then they stay where they are
-    return `<div class="lvl lv-trade">${gate(ctx, 'household')}${head}${news(ctx, sel)}${card(SLOTS[sel], `${status}<div class="lv-two">${counter(ctx, sel, 'buy', { title: 'BUY', wait: 'Or ask and wait:' })}${counter(ctx, sel, 'sell', { title: 'SELL', wait: 'Or offer and wait:' })}</div>${tip}
+    return `<div class="lvl lv-trade">${gate(ctx, 'household')}${head}${news(ctx, sel)}${card(SLOTS[sel], `${status}<div class="lv-two">${counter(ctx, sel, 'buy', { title: 'BUY', wait: 'Or ask and wait:', ...(sel === 3 ? { worth: day.brickLeft } : {}) })}${counter(ctx, sel, 'sell', { title: 'SELL', wait: 'Or offer and wait:' })}</div>${tip}
       ${sel === 3 ? '' : `<p class="lv-mute">A brick that is still in your battery at the end of the day is worth €${day.brickLeft}.</p>`}${K.moneyNote()}`)}${board(ctx, sel)}</div>`;
   }
 
@@ -174,7 +177,7 @@
     const pct = Math.round(t.chance * 100);
     const nth = ['first', 'second', 'third'][me.booked[sel]];
     const envs = `<div class="lv-envs"><span class="lv-env-row" aria-hidden="true">${[0, 1, 2, 3].map((s) => (day.seen[s] ? `<span>${P.sym('pt-envopen', '0 0 48 34')}<b>${day.seen[s].lost}</b></span>` : `<span class="${s === sel ? 'is-sel' : ''}">${P.sym('pt-env', '0 0 48 34')}</span>`)).join('')}</span>
-      <p>One envelope for every part of the day: how many bricks fail? Still closed: <b>${day.envelopes.join(', ')}</b>. Nobody knows which is which.</p></div>`;
+      <p>${day.envelopes.length > 1 ? `One envelope for every part of the day: how many bricks fail? Still closed: <b>${day.envelopes.join(', ')}</b>. Nobody knows which is which.` : `Only one envelope is still closed. So you know what is in it: <b>${day.envelopes[0] ? bricks(day.envelopes[0]) : 'no brick'}</b> will fail in the ${SLOTS[3]}.`}</p></div>`;
     const math = nth
       ? `<div class="lv-math"><span><small>Chance that you need a ${nth} brick</small><b>${pct}%</b></span><i aria-hidden="true">×</i><span><small>Price at the last minute</small><b>€${me.emergency}</b></span><i aria-hidden="true">=</i><span class="is-out"><small>So it is worth</small><b>€${worth}</b></span></div>`
       : say('✅', 'Three is the most that can fail. You are ready for everything.', 'good');

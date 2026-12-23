@@ -192,7 +192,7 @@ function race(out) {
   const help = (p) => t.say(p, act('help')); // too late is fine here
   const all = (name) => (t.all(name), t.shot(`${name}-guardian2`, t.guard(1)));
   t.all('race-brief');
-  const name = () => `race-${d().at + 1}${['morning', 'sun', 'sun', 'evening', 'evening', 'sun', 'evening'][d().at]}`;
+  const name = () => `race-${d().at + 1}${['morning', 'sun', 'sun', 'evening', 'evening', 'wind', 'evening'][d().at]}`;
   t.next().wait(300);
   for (let at = 0; at < 7 && t.g.phase === 'RACE'; at++) {
     all(`${name()}-forecast`);
@@ -211,6 +211,28 @@ function race(out) {
     if (t.g.phase === 'RACE' && d().at <= at) break;
   }
   t.to('RESULTS').all('race-results');
+}
+
+/** A class that always sends enough help: the complete evening, also the race with too much wind. */
+function wind(out) {
+  const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 9 }, out).start('race').next().wait(300);
+  const all = (name) => t.day.at > 3 && t.all(`race-${t.day.at + 1}${t.day.call.kind === 'wind' ? 'wind' : 'good'}-${name}`);
+  for (let at = 0; at < 7 && t.g.phase === 'RACE'; at++) {
+    all('forecast');
+    t.do(t.guard(), act('places', { n: t.day.need }));
+    while (t.day.stage === 'forecast') t.next();
+    const players = [...t.homes, ...t.plants].filter((p) => !t.me(p).day.no).sort((a, b) => (t.me(b).day.stock - t.me(a).day.stock) * (t.day.call.kind === 'rush' ? 1 : -1));
+    if (t.day.call.kind !== 'rush') t.wait(6000);
+    players.forEach((p, i) => {
+      if (i === 1) all('race');
+      if (t.day.stage === 'race') t.say(p, act('help'));
+    });
+    if (t.day.stage === 'race') t.say(t.guard(), act('factory'));
+    t.until(() => t.day.stage === 'result', 60000).wait(150);
+    all('result');
+    t.next().wait(300);
+  }
+  t.to('RESULTS').all('race-results-good');
 }
 
 /** The money, the secret cards, the hunt and the help window. */
@@ -280,7 +302,7 @@ function cards(out) {
 }
 
 /** Every phone situation, in groups that do not depend on each other. */
-export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, cards };
+export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, wind, cards };
 export function phones(groups = Object.keys(PHONES)) {
   const out = [];
   for (const name of groups) PHONES[name](out);

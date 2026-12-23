@@ -42,18 +42,19 @@
   }
   const swap = (m) => `<div class="cd-swap" role="radiogroup" aria-label="Take another card">${['fair', 'dirty', 'generator'].map((id) => `<button type="button" role="radio" aria-checked="${m.card === id}" class="${m.card === id ? 'is-sel' : ''}" data-act="card:pick" data-card="${id}"><i aria-hidden="true">${GL.CARDS[id].icon}</i>${GL.CARDS[id].name}</button>`).join('')}</div>`;
   const options = (ctx) => `<div class="cd-opts" role="radiogroup" aria-label="Your secret card">${['fair', 'dirty', 'generator'].map((id) => option(ctx, id)).join('')}</div>`;
-  const danger = (pub) => `<p class="cd-danger"><i aria-hidden="true">⚠️</i><span>The grid can take <b>${tricks(pub.cards.limit)}</b> per round. One more, and the lights go out: no trick pays, and everybody loses €${pub.cards.eur.loss}. Also who plays fair.</span></p>`;
+  const danger = (pub) => `<p class="cd-danger"><i aria-hidden="true">⚠️</i><span>The grid can take <b>${tricks(pub.cards.limit)}</b> per round, from all players together. One more, and the lights go out: no trick pays, and everybody loses €${pub.cards.eur.loss}. Also who plays fair.</span></p>`;
 
   // ───────────── the bar and the sheet ─────────────
   const lastRound = (pub) => pub.cards.rounds.filter((r) => r.round > 0).pop();
   const roundKey = (pub) => `${pub.level}:${pub.cards.round}`;
 
-  /** What everybody knows: the tricks of the last round. */
-  function status(pub) {
+  /** What everybody knows: the tricks of the last round. `full` = in the open sheet, where there is room to explain the limit. */
+  function status(pub, full) {
     const last = lastRound(pub);
-    if (!last) return `Limit: ${tricks(pub.cards.limit)} per round`;
+    const { limit } = pub.cards;
+    if (!last) return `The grid can take ${tricks(limit)} per round${full ? ', from all players together. One more, and the lights go out.' : ''}`;
     if (last.dark && last.dark !== 'tricks') return `Last round: lights out, ${tricks(last.count)}`;
-    return `${last.dark ? 'Lights out!' : 'Last round:'} ${tricks(last.count)}, limit ${pub.cards.limit}`;
+    return `${last.dark ? 'Lights out!' : 'Last round:'} ${tricks(last.count)}${full ? ` from all players together. The grid can take ${limit}.` : `, limit ${limit}`}`;
   }
 
   /** Is there still something to do with your card in this round? Who plays fair is ready after one look at the card. */
@@ -117,7 +118,7 @@
         <header class="cd-sheet-h">${must ? `<span class="cd-back" aria-hidden="true">${K.svgUse('spark')}</span>` : face(m.card)}<h2>${must ? 'Choose your secret card' : m.card === 'dirty' ? esc(t.name) : c.name}</h2><button type="button" class="cd-x" data-act="card:close" aria-label="Close">${K.svgUse('x')}</button></header>
         ${must ? '' : `<div class="cd-act">${action(ctx)}</div>`}
         ${sofar(ctx)}
-        ${must ? '' : `<p class="cd-last">${last ? meter(last.count, pub.cards.limit) : ''}<span>${esc(status(pub))}</span></p>`}
+        ${must ? '' : `<p class="cd-last">${last ? meter(last.count, pub.cards.limit) : ''}<span>${esc(status(pub, true))}</span></p>`}
         ${m.open ? `<div class="cd-change">${must ? options(ctx) + danger(pub) : swap(m)}<p class="cd-foot">${must ? 'Your card is secret until the podium, at the end of the game. No choice? Then you play fair.' : `✓ Chosen. You can change it ${until}.`}</p></div>` : ''}
       </section>` : '';
     return `<div class="cd-dock" data-key="cd-dock">${sheet}

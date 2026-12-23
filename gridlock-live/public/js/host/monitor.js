@@ -115,9 +115,9 @@
       const out = stock.filter((x) => (rush ? !x.n : x.n >= d.max)).map((x) => esc(nameOf(pub, x.id)));
       const heat = fact('🌡️', `The cable is at <b>${d.heat} of ${d.limit}</b>${d.heat >= d.limit ? '. One brick too few, and the lights go out' : ''}`, d.heat >= d.limit ? 'bad' : d.heat ? 'warn' : '');
       const bricks = fact('🔋', `<b>${P.bricks(d.town)}</b> left in all batteries. ${out.length ? `${rush ? 'Empty' : 'Full'}: ${names(out.length > 5 ? [...out.slice(0, 5), `${out.length - 5} more`] : out)}` : rush ? 'Nobody is empty' : 'Nobody is full'}`);
-      const title = `${SLOTS[d.slot]}: ${rush ? 'too much demand' : 'too much sun'}`;
+      const title = `${SLOTS[d.slot]}: ${GL.TROUBLE[d.call.kind].name}`;
       if (d.stage === 'forecast') return { title, count: { n: d.places, text: `${d.places === 1 ? 'place' : 'places'}, chosen by ${esc(d.duty.name)}` }, facts: [fact('🔮', `Needed: <b>${d.forecast.lo === d.forecast.hi ? d.forecast.lo : `${d.forecast.lo} to ${d.forecast.hi}`}</b> bricks`), bricks, heat] };
-      if (d.stage === 'race') return { title, count: { n: d.taken.length, of: d.places, text: 'places are taken' }, facts: [fact('💶', `The price is <b>${P.priceText(d.prices[d.step])}</b>. ${d.risk[d.step + 1] ? `Chance that the peak comes at the next step: ${Math.round(d.risk[d.step + 1] * 100)}%` : 'The next step is safe'}`), bricks, heat] };
+      if (d.stage === 'race') return { title, count: { n: d.taken.length, of: d.places, text: 'places are taken' }, facts: [fact('💶', `The price is <b>${P.priceText(d.prices[d.step])}</b>. ${d.risk[d.step] >= 1 ? 'This is the last price' : d.risk[d.step] ? `Chance that the peak comes before the next price: ${Math.round(d.risk[d.step] * 100)}%` : 'The next price will certainly come, if there are still places'}`), bricks, heat] };
       return { title: `${SLOTS[d.slot]}: the result`, facts: [r.dark ? fact('🌑', `Lights out: ${P.bricks(r.missing)} missing`, 'bad') : r.missing ? fact('⚠️', `<b>${P.bricks(r.missing)} missing</b> of ${r.need}`, 'warn') : fact('✅', `${r.need} needed, ${r.got} came`, 'good'), bricks, heat] };
     },
     HUNT(pub) {
