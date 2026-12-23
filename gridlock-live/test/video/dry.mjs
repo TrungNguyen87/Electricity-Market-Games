@@ -6,8 +6,6 @@ import { BigScreen, ControlScreen, Phone, problems, tappable } from '../screens.
 /** How long a line stays in the picture when there is no voice: people read slowly in another language. */
 export const readingTime = (text) => Math.max(2.4, 0.9 + text.replace(/\*\*/g, '').length / 15);
 
-const NUMBER = '4821'; // on the phone that opens /control
-
 // ───────────── a small piece of CSS: `.a.b`, `[data-x="1"]`, `tag`, `#id`, and a space between them ─────────────
 const parts = (selector) => selector.match(/(?:[^\s[]|\[[^\]]*\])+/g);
 const kebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -57,7 +55,12 @@ export class Dry {
   async room(film) {
     this.film = film;
     this.game = new Game('TEST', 'host-token', 1);
-    this.pages = { screen: { kind: 'screen', page: await BigScreen.open() } };
+    const page = await BigScreen.open();
+    this.pages = { screen: { kind: 'screen', page } };
+    this.window = null; // the question that lies on top of the big screen
+    this.url = null; // the address of the window that it opened
+    page.GL.hostState.dialog = (o) => { this.window = o; return { isConnected: false }; };
+    page.window.open = (url) => { this.url = url; return { closed: true, focus() {} }; };
   }
 
   has(who) { return who in this.pages; }
@@ -70,12 +73,15 @@ export class Dry {
     page.$('code').value = 'TEST'; // the address in the QR code has it
   }
 
-  /** A phone opens /control. */
-  async desk() {
-    this.pages.master = { kind: 'master', page: new ControlScreen({ in: false }) };
-    this.pages.master.page.open();
-    this.pages.master.page.server({ t: 'control:number', code: 'TEST', number: NUMBER });
-    return NUMBER;
+  /** The window that the big screen opened just now: the control screen, in the same browser. */
+  async opened(who) {
+    if (this.url !== '/control/TEST') throw new Error(`the big screen opened ${this.url || 'no window'}`);
+    const page = new ControlScreen({ in: false, stored: { 'gl.host': JSON.stringify({ code: 'TEST', token: 'host-token' }) } });
+    this.pages[who] = { kind: 'desk', page };
+    page.open();
+    const [m] = page.GL.sent.splice(0);
+    if (m.hostToken !== this.game.hostToken || m.as !== 'control') throw new Error(`the control screen has no key: ${JSON.stringify(m)}`);
+    page.server({ t: 'control:ok', code: 'TEST', key: 'k' });
   }
 
   /** What is on this device now, as one piece of html. */
@@ -84,8 +90,8 @@ export class Dry {
     if (!page) throw new Error(`there is no device "${who}"`);
     const pub = JSON.parse(JSON.stringify(this.game.publicView(this.t)));
     if (kind === 'phone') return id ? page.show(pub, JSON.parse(JSON.stringify(this.game.privateView(id, this.t)))) : page.html;
-    if (kind === 'screen') return Object.values(page.show({ ...pub, remote: this.film.master === 'screen' ? null : 'on' })).join('');
-    if (!this.pages.master.on) return page.door;
+    const top = (o) => (o ? `<div class="gl-modal"><h3>${o.title}</h3>${o.body}<button type="button" id="gl-modal-ok">${o.confirmLabel}</button></div>` : '');
+    if (kind === 'screen') return Object.values(page.show({ ...pub, remote: this.film.master === 'screen' ? null : 'on' })).join('') + top(this.window) + page.document.body.children.map((x) => `<div class="${x.className}">${x.html}</div>`).join('');
     return Object.values(page.show(pub, { ...JSON.parse(JSON.stringify(this.game.deskView())), screens: 1 })).join('');
   }
 
@@ -127,7 +133,6 @@ export class Dry {
     const all = tappable(html);
     const button = all.find((b) => fits(tag(b), last));
     if (!button || !outer.every((part) => has(html, part))) throw new Error(`${who} (${this.game.phase}): there is no button ${selector}. There is: ${[...new Set(all.map((b) => `${b.act}${JSON.stringify({ ...b.data, act: undefined })}`))].join(', ')}`);
-    if (button.act === 'remote:open') return; // a window opens, and that does not exist here: see answer()
     this.send(who, page.tap(button, { at: [150, 600] }));
     this.check(who);
   }
@@ -137,12 +142,12 @@ export class Dry {
     this.pages[who].page.$(selector.slice(1)).value = text;
   }
 
-  /** The only window that the story uses: the big screen asks for the number of the phone that wants to lead the game. */
   async answer(who) {
-    const { page, on } = this.pages.master;
-    if (on || this.pages[who].page.$('gl-modal-in').value !== NUMBER) throw new Error(`${who}: that is not the number on the phone`);
-    this.pages.master.on = true;
-    page.server({ t: 'control:ok', code: 'TEST', key: 'k' });
+    const o = this.window;
+    if (!o) throw new Error(`${who}: nobody asked anything`);
+    this.window = null;
+    o.onConfirm();
+    this.check(who);
   }
 
   /** What a page says goes to the game, like in server.js. */

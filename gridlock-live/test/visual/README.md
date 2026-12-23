@@ -1,15 +1,17 @@
 # Look at the game, and play it in a real browser
 
-Four tools. They start their own server on a free port and stop it at the end. They need Playwright with Chromium; the game itself does not.
+Five tools. They start their own server on a free port and stop it at the end. They need Playwright with Chromium; the game itself does not.
 
 | You want to | Command | Time |
 |---|---|---|
 | play a complete game with real taps, and see whether it works | `npm run play` | about 3 minutes |
 | the same, one level | `npm run play -- --level trade` | under a minute |
 | ten phones on a Wi-Fi that stands still again and again | `npm run wifi` | more than a minute |
+| the two screens of the game master on one computer | `npm run windows` | half a minute |
 | a picture of every screen, and a list of what does not fit | `npm run shoot` | about a minute |
 | the phone screens of one role in one level | `npm run shoot -- phones --only "trade.*home"` | seconds |
 | the big screen with a class of 30 | `npm run shoot -- screen --class 18+9+3` | seconds |
+| the big screen for every class from 4 to 30 people | `npm run shoot -- screen --class all` | about 4 minutes |
 | the screen of the game master | `npm run shoot -- control` | seconds |
 | the pictures of the guides and the README files again | `npm run guide` | about a minute |
 
@@ -36,6 +38,14 @@ the Wi-Fi becomes good again. Then every phone must be up to date by itself, wit
 Run it after every change in how phones and server talk to each other. Options: `--rounds N`, `--seconds N` (of trouble per round), `--phones N`,
 `--seed N` (the same luck again: the number is in the result).
 
+## `npm run windows`: two screens on one computer
+
+`windows.mjs` opens the game in a browser that thinks it has two displays: a laptop of 1440 x 900 and a projector of 1920 x 1080. It presses **🖥️ Two screens on this
+computer**, looks on which display every window really opens, leads the game from the laptop, closes a window and opens it again. It does that in eight situations, for
+example in a browser that cannot place windows (like Firefox and Safari), when somebody does not choose *Allow*, when new windows are blocked, and when the laptop and the
+projector show the same picture. It asks nobody to type a number. `--pictures DIR` also makes pictures of the windows. The same rules, faster and without a browser:
+`test/windows.test.js`.
+
 ## `npm run shoot`: how does it look?
 
 `shoot.mjs` draws about 470 situations without waiting for a clock, and looks at every one of them: text that is cut off, text or buttons that
@@ -51,6 +61,7 @@ npm run shoot -- --list                                   the names of all pictu
 npm run shoot -- phones --size 320x640,390x844            small and normal phones
 npm run shoot -- phones --only "balance-.*guardian" --theme dark
 npm run shoot -- screen --screen 1366x768,1920x1080
+npm run shoot -- screen --class all                       every class from 4 to 30 people. Do this after a change of a layout
 npm run shoot -- control --control 390x844,820x1180      a phone and a tablet as control screen
 ```
 

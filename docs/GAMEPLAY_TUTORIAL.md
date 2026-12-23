@@ -23,7 +23,7 @@ Read this first. After that, take the guide of the level that you play: [all gui
  who solves it  other players                                            and who does what?
 ```
 
-The clock runs while players choose. Every result waits until the host goes on, so there is time to talk about it. The host presses the buttons on the big screen, or on [an own phone or tablet](./HOSTING_GUIDE.md#control).
+The clock runs while players choose. Every result waits until the host goes on, so there is time to talk about it. The host presses the buttons on the big screen, or on [an own control screen](./HOSTING_GUIDE.md#control) on the laptop or phone.
 
 | Level | The problem | What you do | The guides |
 |---|---|---|---|

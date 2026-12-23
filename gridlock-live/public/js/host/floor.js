@@ -212,7 +212,7 @@
     return wrap('hf-fin', `<header class="hf-fhero"><div class="hf-fttl"><h1 class="hf-title gl-brass-text">The podium</h1><p class="hf-sub">The richest player wins. And now the masks come off: all secret cards, and the money they brought.</p>${paid}</div>
         <section class="hf-podium" aria-label="Podium">${all.length ? [1, 0, 2].map((i) => step(all[i], i)).join('') : '<p class="hf-wait">Nobody played this time.</p>'}</section>${confetti()}</header>
       <section class="hf-awards" aria-label="Prizes">${awards}</section>
-      ${rest.length ? `<section class="hf-rest" aria-label="Everybody else"><ol>${rest.map((p) => `<li data-key="rk-${esc(p.id)}"><b>${rank(p)}</b>${meeple(p.role, 'xs')}<span title="${esc(p.name)}">${esc(p.name)}</span>${masks(p)}<strong>${eur(p.bank)}</strong></li>`).join('')}</ol></section>` : ''}`, rest.length > 27 ? 'is-full is-over' : rest.length > 12 ? 'is-full' : '');
+      ${rest.length ? `<section class="hf-rest" aria-label="Everybody else"><ol>${rest.map((p) => `<li data-key="rk-${esc(p.id)}"><b>${rank(p)}</b>${meeple(p.role, 'xs')}<span title="${esc(p.name)}">${esc(p.name)}</span>${masks(p)}<strong>${eur(p.bank)}</strong></li>`).join('')}</ol></section>` : ''}`, rest.length > 27 ? 'is-full is-low is-over' : rest.length > 24 ? 'is-full is-low' : rest.length > 12 ? 'is-full' : '');
   }
 
   Object.assign(GL.host.stages, { LOBBY: lobby, BRIEF: brief, FINAL: finalStage });

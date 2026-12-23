@@ -27,7 +27,7 @@ export async function launchBrowser(options = {}) {
 }
 
 /** Everything that goes wrong in a page ends up in page.wrong: errors of scripts, on the console, in the network. */
-function listen(page) {
+export function listen(page) {
   page.wrong = [];
   const say = (what, text) => page.wrong.push(`${what}: ${String(text).slice(0, 300)}`);
   page.on('pageerror', (e) => say('error', (e && (e.stack || e.message)) || e));

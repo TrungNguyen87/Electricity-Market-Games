@@ -28,14 +28,20 @@ export const total = (list) => list.reduce((a, b) => a + b, 0);
 export const range = (n) => Array.from({ length: n }, (_, i) => i);
 const NAMES = ['Sanne', 'Daan', 'Fatima', 'Bram', 'Noor', 'Yusuf', 'Lotte', 'Thijs', 'Mila', 'Finn', 'Zoë', 'Omar', 'Eva', 'Ravi', 'Julia', 'Sem', 'Aisha', 'Tom', 'Emma', 'Luuk', 'Nina', 'Koen', 'Leyla', 'Max', 'Iris', 'Amir', 'Tess', 'Gijs', 'Sara', 'Jip'];
 
-/** The seats when `n` people join and nobody picks a role: [homes, producers, Guardians], robots included. */
-export function seatsOf(n) {
+const crowd = (n) => {
   const g = new Game('TEST', 'host-token', n);
   g.settings.robots = true;
   range(n).forEach((i) => g.addPlayer(`P${i}`));
   g.start();
-  return [g.L.hh.length, g.L.prod.length, g.L.guards.length];
+  return g;
+};
+/** The seats when `n` people join and nobody picks a role: [homes, producers, Guardians], robots included. */
+export function seatsOf(n) {
+  const { L } = crowd(n);
+  return [L.hh.length, L.prod.length, L.guards.length];
 }
+/** The same without the robots: which role do those people get? */
+export const peopleOf = (n) => ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'].map((role) => [...crowd(n).players.values()].filter((p) => p.role === role).length);
 
 export class Table {
   constructor({ homes = 3, producers = 2, guardians = 1, seed = 7, settings = {} } = {}) {

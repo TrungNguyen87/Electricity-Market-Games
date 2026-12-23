@@ -39,7 +39,10 @@
     const about = lo === hi ? `<b>${bricks(lo)}</b>` : `<b>${lo} to ${hi} bricks</b>`;
     return day.call.kind === 'rush' ? `Everybody uses power at the same moment. Our cable needs help: ${about}.` : `There is more sun than our cable can take away. Somebody has to use it: ${about}.`;
   }
-  const news = (day) => (day.news ? say(day.news === 'cold' ? '❄️' : '🌙', day.news === 'cold' ? '<b>It is a cold evening.</b> The next races need more help than usual.' : '<b>It is a calm evening.</b> The next races need less help than usual.', day.news === 'cold' ? 'bad' : 'good') : '');
+  const news = (day) => {
+    const sky = GL.evening(day);
+    return sky ? say(sky.icon, `<b>${sky.title}</b> ${sky.text}`, sky.cold ? 'bad' : 'good') : '';
+  };
   /** One open circle for every place, filled as soon as somebody has it. */
   const slots = (ctx) => {
     const { day } = ctx.pub;

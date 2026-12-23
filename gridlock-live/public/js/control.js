@@ -3,7 +3,8 @@
 // is only here.
 //
 // How a device gets in (server: "who may do what"):
-//   - in the browser of the big screen: that one keeps the secret of the room in localStorage('gl.host'), so it works at once
+//   - in the browser of the big screen: that one keeps the secret of the room in localStorage('gl.host'), so it works at once. That is the second window
+//     on one computer (js/host/windows.js). It may also open first: then it waits until the big screen has made a room
 //   - another device: it shows a number, and somebody types that number on the big screen. After that it has a key of its own, localStorage('gl.control'):
 //     so it comes back by itself after a reload, and when the phone wakes up.
 (function () {
@@ -82,14 +83,16 @@
 
   // ───────────── before you are in ─────────────
   const card = (key, title, inner, cls = '') => `<section class="ct-card ${cls}" data-key="${key}"><h2>${title}</h2>${inner}</section>`;
+  const bigButton = (text) => `<button type="button" class="ct-btn" data-act="windows:big">${text}</button>`;
   const DOOR = {
     wait: () => '<p class="ct-door-p">Looking for the room…</p>',
     form: () => `<h1>🎛️ The screen of the game master</h1><p class="ct-door-p">Which room? The code is at the top of the big screen.</p>
       <input id="ct-code" class="ct-code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code" data-keep>
-      <button type="button" class="ct-btn is-go" data-act="desk:enter">Go on ▶</button>${S.text ? `<p class="ct-door-err" role="alert">${esc(S.text)}</p>` : ''}`,
+      <button type="button" class="ct-btn is-go" data-act="desk:enter">Go on ▶</button>${S.text ? `<p class="ct-door-err" role="alert">${esc(S.text)}</p>` : ''}
+      ${GL.windows.computer() ? `<p class="ct-door-p">Is there no big screen yet?</p>${bigButton('🖥️ Open the big screen')}` : ''}`,
     number: () => `<h1>🎛️ Lead the game from this screen</h1><p class="ct-door-p">Type this number on the big screen of room <b>${esc(S.code)}</b>:</p>
       <p class="ct-number" aria-label="Number ${esc(S.number.split('').join(' '))}">${S.number.split('').map((c) => `<b>${c}</b>`).join('')}</p>
-      <p class="ct-door-p is-small">On the big screen, press <b>🎛️ Lead the game from my phone</b>. During the game: <b>⚙️ More controls</b>, and then <b>🎛️ My own control screen</b>.</p>
+      <p class="ct-door-p is-small">On the big screen, press <b>🎛️ Lead the game from my phone</b>. During the game you find it in <b>⚙️ More controls</b>.</p>
       <p class="ct-door-p is-small">Do you play along? <a href="/join/${esc(S.code)}">Then join as a player</a></p>`,
     stop: () => `<h1>🎛️ Not connected</h1><p class="ct-door-p">${esc(S.text)}</p><button type="button" class="ct-btn is-go" data-act="desk:again">Connect again</button>`,
   };
@@ -100,8 +103,9 @@
     const left = lobby ? GL.minutes(pub.levels, pub.settings.pace) : GL.host.minutesLeft(pub);
     const title = lobby ? 'Lobby' : pub.phase === 'FINAL' ? 'The podium' : `<i>${GL.levelNo(pub.level)}</i><span>${esc(GL.LEVELS[pub.level].name)}</span>`;
     const steps = lobby || pub.phase === 'FINAL' ? '' : `<ol class="ct-steps" aria-hidden="true">${pub.phases.map((p, i) => `<li class="${i < pub.step ? 'is-past' : i === pub.step ? 'is-on' : ''}"></li>`).join('')}</ol>`;
+    const phase = steps ? `<span class="ct-phase">${esc(GL.PHASE_SHORT[pub.phase] || GL.PHASE[pub.phase])}</span>` : ''; // the lobby and the podium have it in the title
     return `<div class="ct-top-1"><span class="ct-room" aria-label="Room ${esc(pub.code)}">${esc(pub.code)}</span><h1>${title}</h1><b class="ct-clock" id="tmr" data-keep></b></div>
-      <div class="ct-top-2">${steps}<span class="ct-phase">${esc(GL.PHASE_SHORT[pub.phase] || GL.PHASE[pub.phase])}</span>${left ? `<span class="ct-left">about ${left} min ${lobby ? '' : 'left'}</span>` : ''}</div>`;
+      <div class="ct-top-2">${steps}${phase}${left ? `<span class="ct-left">about ${left} min ${lobby ? '' : 'left'}</span>` : ''}</div>`;
   }
 
   function now(pub, me) {
@@ -110,6 +114,7 @@
     const bar = c && c.of ? `<div class="ct-bar" role="img" aria-label="${c.n} of ${c.of}"><i style="width:${Math.min(100, Math.round((c.n / c.of) * 100))}%"></i></div>` : '';
     return card('now', m.title, `${c ? `<p class="ct-count${c.of && c.n >= c.of ? ' is-full' : ''}"><b>${c.n}${c.of ? `<small> of ${c.of}</small>` : ''}</b> ${c.text}</p>${bar}` : ''}
       ${busy.length && busy.length <= FEW ? `<p class="ct-busy"><span>⏳ Waiting for</span>${busy.map((n) => `<b>${esc(n)}</b>`).join('')}</p>` : ''}
+      ${me.screens === 0 && GL.windows.computer() ? bigButton('🖥️ Open the big screen again') : ''}
       ${m.facts.length ? `<ul class="ct-facts">${m.facts.map((f) => `<li class="${f.tone ? `is-${f.tone}` : ''}"><i aria-hidden="true">${f.icon}</i><span>${f.text}</span></li>`).join('')}</ul>` : ''}`, 'is-now');
   }
 
@@ -213,7 +218,7 @@
       S.live = false;
       root.innerHTML = door ? '<main class="ct-door" id="door"></main>'
         : `<header class="ct-top" id="top"></header><main class="ct-main"><div class="ct-col" id="stage"></div><div class="ct-col"><div class="ct-col" id="side"></div>
-            <section class="ct-card ct-live"><button type="button" class="ct-btn" data-act="desk:live" id="live"></button><div id="view"></div></section><div class="ct-col" id="more"></div></div></main><footer class="ct-foot" id="foot"></footer>`;
+            <section class="ct-card ct-live"><button type="button" class="ct-btn" data-act="desk:live" id="live"></button><div id="view"></div>${GL.windows.computer() ? bigButton('🖥️ Open a big screen in a window') : ''}</section><div class="ct-col" id="more"></div></div></main><footer class="ct-foot" id="foot"></footer>`;
     }
     if (door) return patch('door', DOOR[S.page === 'desk' ? 'wait' : S.page]());
     const lobby = pub.phase === 'LOBBY';
@@ -251,6 +256,8 @@
     if (box) box.style.setProperty('--k', box.clientWidth / 1920);
   }
   window.addEventListener('resize', fit);
+  // The big screen has made a room in this browser, and this page still waits at the door: go in
+  window.addEventListener('storage', (e) => { if (e.key === 'gl.host' && e.newValue && ['form', 'number'].includes(S.page)) enter(); });
 
   Object.assign(GL.host.actions, {
     'desk:enter': { click: () => {

@@ -22,9 +22,13 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 
 **For the game master**
 
-- **A control screen.** Lead the game from your own phone, a tablet or a second window: the big button, what to say, who is still busy, whom to ask something, the
-  players and all settings. In the Blind Auction you can have a quick look in the envelopes. The big screen is then only for the class.
-  [How it works](docs/HOSTING_GUIDE.md#control).
+- **A control screen.** Lead the game from your own screen: the big button, what to say, who is still busy, whom to ask something, the players and all settings. In
+  the Blind Auction you can have a quick look in the envelopes. The big screen is then only for the class. [How it works](docs/HOSTING_GUIDE.md#control).
+- **Both screens on your own computer.** Press **🖥️ Two screens on this computer** in the lobby: the big screen goes to the projector, and the control screen stays on
+  your laptop. Nobody types a number. Chrome and Edge put every window in the right place; in another browser you drag one of them. The page also tells how to
+  give the laptop and the projector different pictures. It works the other way round too: the control screen can open the big screen, and open it again.
+- Or lead the game **from your phone** or a tablet, with a number of four digits.
+- A button for full screen.
 - `/screen/ABCD` shows the big screen without buttons, for a second projector or an online class.
 - The four pages after a level come one by one, and the names of players with something to tell are on the control screen.
 
@@ -35,6 +39,10 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 
 **Repaired**
 
+- **The big screen fits for every class from 4 to 30 people.** In some classes a long list of trades, envelopes, places or players went under the edge.
+  `npm run shoot -- screen --class all` now looks at every screen for every size.
+- The top bar stays on one line, also with a long internet address.
+- Rush Hour: the news about a cold or a calm evening said "the next races" when only one of them was left, and it stayed after the last race.
 - The hint "the lights went out" stayed on the screen of the host during the next round.
 - In a big class the prices in the staircases of the auction touched each other.
 - A button of the secret card moved 20 pixels when the text above it changed.
@@ -48,7 +56,8 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 
 - Levels have a name in the code (`market`, `auction`, `balance`, `trade`, `race`) and never a number.
 - `npm run measure` lets simulated classes play, and prints the tables of the documents again.
-- 24 test files. The browser game (`npm run play`) also leads the game from a phone, and works for every class from 4 to 11 people.
+- 25 test files. The browser game (`npm run play`) also leads the game from a phone, and works for every class from 4 to 11 people. `npm run windows` opens the
+  two screens in a real browser with two pretended displays, in eight situations: no permission, new windows blocked, one picture on both displays, and so on.
 - **Cleaned up**, still in the history of git: the old video tool and its scenes (also `add-audio.py`, which made the voice with an online service), eleven helper
   scripts for screenshots, old pictures, the code and the guides of The Full Cable, and 650 lines of `test/visual/lib.mjs` that nobody used.
 

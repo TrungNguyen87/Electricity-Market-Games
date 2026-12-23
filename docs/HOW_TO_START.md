@@ -9,7 +9,7 @@ After this page: **[the guides for every level](./tutorials/README.md)**, one fo
  (4 to 30 people)        │      the same Wi-Fi
                          ├──►  your laptop runs the game  ──►  projector or TV shows THE BIG SCREEN
  you, the host ──────────┘      (npm start)
- (big yellow button on the big screen, or on your own phone)
+ (you lead the game from the big screen, from your own screen on the laptop, or from your phone)
 ```
 
 ## 0. What you need
@@ -87,7 +87,15 @@ npm run start:public
 
 ## Step 4: open the big screen
 
-On the laptop at the projector, open **http://localhost:3000/host** and press **F11** for full screen.
+On the laptop at the projector, open **http://localhost:3000/host**.
+
+**Two screens, and you see more than the class.** Let the laptop and the projector show different pictures (Windows: press the **Windows key + P**, and choose **Extend**. Mac: **System Settings →
+Displays**, and switch mirroring off). Then press **🖥️ Two screens on this computer** (9 in the picture). The big screen opens on the projector, and your laptop becomes your own **control screen**: all buttons,
+what to say, and who is still busy. [How that works](./HOSTING_GUIDE.md#two-screens).
+
+![Your laptop shows the control screen, and the projector shows the big screen](./tutorials/img/two-screens.webp)
+
+Is that too much for the first time? Then use only the big screen: all buttons are on it too. Click on the button with the four corners at the top right (or press **F11**) for full screen.
 
 ![The room before the game starts](./tutorials/img/screen-lobby.webp)
 
@@ -101,8 +109,9 @@ On the laptop at the projector, open **http://localhost:3000/host** and press **
 | 6 | The **settings** (step 6). |
 | 7 | The **Game Master card**: what to say, what to ask, and a tip. It changes with every step of the game. |
 | 8 | The **big button**. During the game this is the only button you really need. With fewer than four players it says how many are missing. |
-| 9 | **🎛️ Lead the game from my phone**: put the card and all buttons on your own phone or tablet, so you can walk around. [How that works](./HOSTING_GUIDE.md#control). |
-| 10 | **🎭 Show a phone**: show on the big screen what a home, a producer or a Guardian sees. |
+| 9 | **🖥️ Two screens on this computer**: the big screen on the projector, and your own control screen on the laptop. [How that works](./HOSTING_GUIDE.md#two-screens). |
+| 10 | **🎛️ Lead the game from my phone**: put the card and all buttons on your own phone or tablet, so you can walk around. [How that works](./HOSTING_GUIDE.md#control). |
+| 11 | **🎭 Show a phone**: show on the big screen what a home, a producer or a Guardian sees. |
 
 ## Step 5: the players come in
 
@@ -173,7 +182,8 @@ The other buttons, for when you need them:
 | **⚙️ More controls → ↺ Replay** | This level again, from the start. |
 | **⚙️ More controls → 🎭 Roles** | Back to the lobby, to change roles or to let more people in. Then this level starts again. |
 | **⚙️ More controls → L1 … L5** | Go to another level. What everybody earned in the other levels stays. |
-| **⚙️ More controls → 🎛️ My own control screen** | All buttons on your own phone, tablet or second window. [How that works](./HOSTING_GUIDE.md#control). |
+| **⚙️ More controls → 🖥️ Two screens on this computer** | Your own control screen on the laptop, and the big screen on the projector. [How that works](./HOSTING_GUIDE.md#two-screens). |
+| **⚙️ More controls → 🎛️ Lead the game from my phone** | The same, on your own phone or tablet. |
 | **⚙️ More controls → Go on by itself** | The same setting as in step 6. You can switch it on and off at any moment. |
 
 ---
@@ -182,7 +192,7 @@ The other buttons, for when you need them:
 
 - [ ] `npm start` runs, and the laptop is on power and does not go to sleep.
 - [ ] Your own phone, on the network of the players, opens the address and gets into the room. (Remove yourself with ✕.)
-- [ ] The big screen is on the projector, full screen, and the code can be read from the back of the room.
+- [ ] The big screen is on the projector, full screen, and the code can be read from the back of the room. Do you use two screens? Then try that button too.
 - [ ] You have a plan B for the network: `npm run start:public`, or your own router (step 3).
 - [ ] You have read the host guide of the first level.
 - [ ] You have chosen the levels, and the minutes fit in your lesson.
@@ -199,7 +209,8 @@ The other buttons, for when you need them:
 | Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. |
 | A phone froze, or the battery is empty | Open the page again on the **same** phone: same seat, same money. On another phone you are a new player. |
 | Somebody does nothing | No problem. The homes keep their old plan, and the other roles get few points. The game never waits for one person: the clock goes on. |
-| The big screen was closed by accident | Open `/host` again **on the same laptop and in the same browser**. The game is still there. |
+| The big screen was closed by accident | Open `/host` again **on the same laptop and in the same browser**. The game is still there. With a control screen: press **🖥️ Open the big screen again**. |
+| **🖥️ Two screens on this computer**: no window opens | Your browser keeps new windows closed. Look for a small icon in the address bar, allow them for this page, and press the button again. |
 | `npm start` was stopped | The game is gone, and the big screen makes a new room with a new code. Press **▶ Start the game**, and then **⚙️ More controls → L2 … L5** to go to the level where you were. Everybody starts with €1,000 again. |
 | The big button is grey | You need four players. Wait for more people, or press **🤖 Robots take the empty chairs**. |
 | `EADDRINUSE` | Another program uses port 3000: `PORT=3100 npm start`. |

@@ -23,7 +23,7 @@ players, and one real market behind it. It starts simple, and every round adds s
 The richest player wins. With a **secret card** you can play dirty for extra money, but when too many people cheat, the lights go out for everybody.
 After every level there is a hunt for the cheats, and then the curtain opens: what is the real name of this market, and who does what?
 
-The game master can lead the game from the big screen, or from an own phone, tablet or second window.
+The game master can lead the game from the big screen, or from an own control screen: next to it on the same computer (the big screen on the projector, the control screen on the laptop), or on a phone or tablet.
 
 ```bash
 cd gridlock-live
@@ -39,6 +39,7 @@ npm start            # then open http://localhost:3000/host and let players scan
 | know how the real Dutch market works, with sources | [How the Dutch electricity market works](docs/DUTCH_MARKET_RESEARCH.md) |
 | know every rule, number and algorithm | [All algorithms](docs/ALGORITHMS.md) |
 | know what was wrong with the old game, and why it is different now | [Review and redesign, December 2026](docs/GAME_REVIEW_AND_REDESIGN.md) |
+| have two screens on my own computer: one for the class and one for me | [Two screens](docs/HOSTING_GUIDE.md#two-screens) |
 | lead the game from my own phone | [The control screen](docs/HOSTING_GUIDE.md#control) |
 | play over the internet (tunnel, Docker, Render, Fly.io) | [Hosting](docs/HOSTING_GUIDE.md) |
 | make the instruction video, or make it again after a change | [The instruction video](docs/VIDEO_GUIDE.md) |

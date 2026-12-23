@@ -15,6 +15,7 @@
     "play": "node test/visual/play.mjs",
     "shoot": "node test/visual/shoot.mjs",
     "wifi": "node test/visual/wifi.mjs",
+    "windows": "node test/visual/windows.mjs",
     "guide": "node test/visual/guide.mjs",
     "measure": "node test/measure.mjs",
     "video": "node test/video/make.mjs"

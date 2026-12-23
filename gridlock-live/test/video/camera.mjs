@@ -19,7 +19,7 @@ const DEVICES = {
   sanne: { kind: 'phone', ...PHONE, host: '127.0.0.2', label: 'Sanne · home', color: '#2f6fd6' },
   bram: { kind: 'phone', ...PHONE, host: '127.0.0.3', label: 'Bram · producer', color: '#c8781a' },
   lotte: { kind: 'phone', ...PHONE, host: '127.0.0.4', label: 'Lotte · Guardian', color: '#2a9150' },
-  master: { kind: 'phone', ...PHONE, host: '127.0.0.5', label: 'The game master', color: '#8a6a1f' },
+  laptop: { kind: 'laptop', w: 1100, h: 700, host: '127.0.0.1', label: 'Your laptop', color: '#8a6a1f' }, // the same computer as the big screen, so the same memory
 };
 const MARGIN = 0.3; // seconds: the voice starts a moment after the words are there
 const NOISES = ['click', 'clack', 'coin', 'bell', 'alarm', 'whoosh', 'ding', 'zap', 'buzz'];
@@ -127,6 +127,7 @@ export class Camera {
     await frame.evaluate(() => {
       const { play } = GL.sfx;
       GL.sfx.play = (name, o) => { window.filmSound(name, o && o.vol != null ? o.vol : 1); return play(name, o); };
+      window.open = (url) => { window.filmOpened = url; return { closed: true, focus() {} }; };
     });
     return frame;
   }
@@ -168,10 +169,11 @@ export class Camera {
     await sleep(600);
   }
 
-  async desk() {
-    const frame = await this.add('master', `/control/${this.code}`);
-    await frame.waitForSelector('.ct-number');
-    return (await frame.textContent('.ct-number')).trim();
+  /** The window that the game opened just now is this device. (A new window would not be on the stage, so add() keeps its address.) */
+  async opened(who) {
+    await this.true(this.frame('screen'), () => window.filmOpened);
+    const frame = await this.add(who, await this.frame('screen').evaluate(() => window.filmOpened));
+    await this.true(frame, () => GL.controlApp.H.pub);
   }
 
   // ───────────── the picture ─────────────
@@ -241,7 +243,7 @@ export class Camera {
     let r = await spot();
     if (!r) throw new Error(`${who} (${this.game && this.game.phase}): there is no ${selector}`);
     const top = 78; // the bar at the top of a phone
-    if (DEVICES[who].kind === 'phone' && (r.y < top || r.y + r.h > r.tall - 14)) {
+    if (DEVICES[who].kind !== 'screen' && (r.y < top || r.y + r.h > r.tall - 14)) {
       await frame.evaluate(([what, quick]) => document.querySelector(what).scrollIntoView({ block: 'center', behavior: quick ? 'instant' : 'smooth' }), [selector, !this.live]);
       for (let i = 0, y = null; i < 30 && y !== r.y; i++) {
         y = r.y;

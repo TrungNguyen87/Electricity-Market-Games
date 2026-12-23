@@ -63,9 +63,10 @@ for (const name of ['removeEventListener', 'dispatchEvent', 'append', 'prepend',
 const PLACES = ['root', 'conn', 'top', 'stage', 'side']; // the parts of a page that are always there
 /**
  * `stored` = what the browser remembers from before. `info` = what the server says about its addresses. `hostname`, `pathname` = what is in the
- * address bar. `places` = the parts of this page.
+ * address bar. `places` = the parts of this page. `computer` = { window, navigator } with more than a browser has here, like two displays.
+ * `beat` = setInterval works too, on the clock of wait(ms).
  */
-function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, hostname = 'localhost', pathname = '/', places = PLACES } = {}) {
+function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, hostname = 'localhost', pathname = '/', places = PLACES, computer = {}, beat = false } = {}) {
   const byId = new Map();
   const $ = (id) => byId.get(id) || byId.set(id, new FakeElement('div', id)).get(id);
   const listeners = {};
@@ -98,13 +99,20 @@ function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, host
     innerWidth: 1920, innerHeight: 1080, scrollX: 0, scrollY: 0, scrollTo() {}, devicePixelRatio: 1,
     addEventListener: (type, fn) => (listeners[type] = listeners[type] || []).push(fn), removeEventListener() {}, dispatchEvent() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
   };
+  Object.assign(window, computer.window);
   const posted = []; // what a phone in "Show a phone" sends to the page around it
   window.parent = { postMessage: (m) => void posted.push(m) };
   $('root').contains = () => true;
+  const every = (fn, ms) => {
+    const id = ++time.id;
+    const next = () => time.timers.set(id, { fn: () => { next(); fn(); }, at: time.now + ms });
+    next();
+    return id;
+  };
   const sandbox = {
-    window, document, location: { search, pathname, hostname, origin: `http://${hostname}`, protocol: 'http:', host: hostname }, history: { replaceState() {} }, navigator: {}, localStorage: storage(stored), sessionStorage: storage(),
+    window, document, location: { search, pathname, hostname, origin: `http://${hostname}`, protocol: 'http:', host: hostname }, history: { replaceState() {} }, navigator: computer.navigator || {}, localStorage: storage(stored), sessionStorage: storage(),
     URLSearchParams, URL, CustomEvent: class {}, WebSocket: class {}, fetch: async () => ({ json: async () => ({ lan: ['http://192.168.1.20:3000'], needsKey: false, publicUrl: '', ...info }) }), getComputedStyle: () => ({ getPropertyValue: () => '' }),
-    Date: PageDate, setTimeout: (fn, ms = 0) => { time.timers.set(++time.id, { fn, at: time.now + ms }); return time.id; }, clearTimeout: (id) => void time.timers.delete(id), setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, performance,
+    Date: PageDate, setTimeout: (fn, ms = 0) => { time.timers.set(++time.id, { fn, at: time.now + ms }); return time.id; }, clearTimeout: (id) => void time.timers.delete(id), setInterval: beat ? every : () => 0, clearInterval: (id) => void time.timers.delete(id), requestAnimationFrame: () => 0, cancelAnimationFrame() {}, performance,
     console: { ...console, error: (...a) => errors.push(a.map((x) => (x && x.stack) || String(x)).join(' ')) },
   };
   vm.createContext(sandbox);
@@ -134,7 +142,7 @@ function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, host
   }
   /** What lies on top of the page: the texts of the elements with this class. */
   const over = (cls) => document.querySelectorAll(`.${cls}`).map((el) => el.textContent || el.html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
-  return { GL: window.GL, $, listeners, errors, posted, window, document, wait, over, stored: sandbox.localStorage };
+  return { GL: window.GL, $, listeners, errors, posted, window, document, location: sandbox.location, wait, over, stored: sandbox.localStorage };
 }
 
 /** The buttons in a piece of html that are not grey (`grey` = those too): [{ act, data, tag, cls, text }]. */
@@ -289,7 +297,7 @@ export class ControlScreen {
   }
 
   buttons() {
-    return tappable(this.$('root').dataset.page === 'door' ? this.door : Object.values(this.html).join(''));
+    return tappable(this.$('root').dataset.page === 'door' ? this.door : [this.$('root').html, ...Object.values(this.html)].join('')); // the page, and what was drawn in its parts
   }
 
   find(act, data = {}) {

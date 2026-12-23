@@ -76,7 +76,7 @@ const PHONE = [
   { to: 'screenshots/phone-secret-card', of: 'C4-must-choose', hide: [COACH], marks: [] },
 ];
 const SCREEN = [
-  { to: 'screen-lobby', of: 'lobby', marks: ['.hf-hero-join', '.hf-qrcard', '.hf-roles', '.hf-today', '.hf-roster', '.hf-plate', '.hb-gm', '.hb-go', '[data-act="remote:open"]', '[data-act="demo:open"]'] },
+  { to: 'screen-lobby', of: 'lobby', marks: ['.hf-hero-join', '.hf-qrcard', '.hf-roles', '.hf-today', '.hf-roster', '.hf-plate', '.hb-gm', '.hb-go', '[data-act="windows:two"]', '[data-act="remote:open"]', '[data-act="demo:open"]'] },
   { to: 'screen-hunt', of: 'balance-hunt', marks: ['.hl-clues', '.hl-board-s', '.pt-bar', '.hb-go'] },
   { to: 'screen-podium', of: 'final', marks: ['.hf-podium', '.hf-paid', '.hf-awards', '.hf-rest'] },
 
@@ -120,6 +120,8 @@ const CONTROL = [
   { to: 'control-race', of: 'race-1morning-forecast', marks: ['.ct-card.is-now', '.ct-card.is-say', '.hb-go'] },
   { to: 'screenshots/control', of: 'race-1morning-forecast', marks: [] },
 ];
+// Two screens on one computer: the laptop of the game master, and the projector.
+const PAIR = [{ to: 'two-screens', of: 'auction-1monday-write' }];
 
 // ───────────── the pages ─────────────
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -196,6 +198,18 @@ function compose({ width, height, marks, png }, phone) {
   </style><img src="data:image/png;base64,${png.toString('base64')}">${items.join('')}`;
 }
 
+/** The control screen on a laptop, and next to it the big screen on the wall. */
+const pair = (laptop, wall) => {
+  const img = (png) => `<img src="data:image/png;base64,${png.toString('base64')}">`;
+  return `<!doctype html><style>
+    *{box-sizing:border-box}body{margin:0;width:1600px;height:640px;background:#fff;display:flex;gap:44px;align-items:flex-end;padding:14px 20px;font:700 25px/1.35 Arial,sans-serif;color:#1b2540;text-align:center}
+    figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}img{display:block;width:100%}p{margin:0}b{color:#d32f45}
+    .lid{width:600px;border:13px solid #1d2230;border-radius:16px 16px 0 0;background:#1d2230}.base{width:680px;height:18px;margin-top:-14px;border-radius:3px 3px 16px 16px;background:linear-gradient(#cfd5e0,#98a1b2)}
+    .wall{width:830px;border:8px solid #fff;outline:3px solid #aab2c2;box-shadow:0 8px 26px rgba(20,30,60,.35)}
+  </style><figure><div class="lid">${img(laptop)}</div><div class="base"></div><p>Your laptop: <b>the control screen</b><br>only you can see it</p></figure>
+  <figure><div class="wall">${img(wall)}</div><p>The projector: <b>the big screen</b><br>for the class, without buttons</p></figure>`;
+};
+
 /** WebP is about a third of the size of a PNG. */
 const toWebp = async (page, png, quality) => Buffer.from(await page.evaluate(async ({ data, q }) => {
   const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
@@ -209,7 +223,7 @@ const toWebp = async (page, png, quality) => Buffer.from(await page.evaluate(asy
 
 // ───────────── go ─────────────
 if (list) {
-  for (const j of [...PHONE, ...SCREEN, ...CONTROL]) if (only.test(j.to)) console.log(`${j.to.padEnd(32)} ${j.of}`);
+  for (const j of [...PHONE, ...SCREEN, ...CONTROL, ...PAIR]) if (only.test(j.to)) console.log(`${j.to.padEnd(32)} ${j.of}`);
   process.exit(0);
 }
 const server = await startServer({ PUBLIC_URL: 'http://192.168.1.20:3000' }); // the address on the big screen looks like the one in a classroom
@@ -218,6 +232,13 @@ const problems = [];
 let made = 0;
 
 const KINDS = { phone: [openPhone, shootPhone], screen: [openScreen, shootScreen], control: [openControl, shootControl] };
+const save = async (page, to, png) => {
+  const shots = to.startsWith('screenshots/');
+  const file = path.join(DOCS, shots ? '' : 'tutorials', path.dirname(to), shots ? '' : 'img', `${path.basename(to)}.webp`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, await toWebp(page, png, 0.86));
+  made++;
+};
 async function run(list, states, kind) {
   const jobs = list.filter((j) => only.test(j.to));
   if (!jobs.length) return;
@@ -239,11 +260,7 @@ async function run(list, states, kind) {
     if (shot.marks.some((m) => m.missing)) continue;
     await desk.setContent(compose(shot, small));
     await desk.waitForFunction(() => document.images[0].complete);
-    const png = await desk.locator('body').screenshot();
-    const file = path.join(DOCS, job.to.startsWith('screenshots/') ? '' : 'tutorials', path.dirname(job.to), job.to.startsWith('screenshots/') ? '' : 'img', `${path.basename(job.to)}.webp`);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, await toWebp(desk, png, 0.86));
-    made++;
+    await save(desk, job.to, await desk.locator('body').screenshot());
   }
   problems.push(...page.errors);
   await page.context().close();
@@ -253,6 +270,23 @@ try {
   await run(PHONE, phones, 'phone');
   await run(SCREEN, () => bigScreen(), 'screen');
   await run(CONTROL, () => bigScreen(), 'control');
+  for (const job of PAIR.filter((j) => only.test(j.to))) {
+    const state = bigScreen().find((s) => s.name === job.of);
+    const shots = [];
+    for (const [open, size, change] of [[openControl, { width: 1240, height: 775 }, {}], [openScreen, { width: 1920, height: 1080 }, { remote: 'on' }]]) {
+      const page = await open(browser, server.port, size);
+      await page.draw({ ...state, pub: { ...state.pub, ...change } });
+      await wait(60);
+      shots.push(await page.screenshot({ animations: 'disabled' }));
+      problems.push(...page.errors);
+      await page.context().close();
+    }
+    const desk = await (await browser.newContext({ viewport: { width: 1600, height: 640 } })).newPage();
+    await desk.setContent(pair(...shots));
+    await desk.waitForFunction(() => [...document.images].every((i) => i.complete));
+    await save(desk, job.to, await desk.locator('body').screenshot());
+    await desk.context().close();
+  }
 } finally {
   await browser.close();
   server.stop();

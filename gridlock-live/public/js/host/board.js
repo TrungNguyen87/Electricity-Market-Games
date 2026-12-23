@@ -257,6 +257,8 @@
         ${sc.tip ? `<p class="hb-gm-tip"><span aria-hidden="true">💡</span> ${esc(sc.tip)}</p>` : ''}</section>` : '';
     const running = pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
     const btn = (act, text, attrs = '') => `<button type="button" class="btn small hb-btn" data-act="${act}" ${attrs}>${text}</button>`;
+    // the game master can take all this to another screen: on this computer, or a phone
+    const lead = pub.remote ? btn('remote:stop', '🎛️ Stop the other control screen') : GL.embed ? '' : btn('windows:two', '🖥️ Two screens on this computer') + btn('remote:open', '🎛️ Lead the game from my phone');
     const ctl = `<section class="hb-ctl" aria-label="Controls" data-key="ctl">
       <button type="button" class="btn ${go.calm ? 'is-calm' : 'primary'} big hb-btn hb-go" data-act="${go.act}"${go.off ? ' disabled' : ''}>${go.text}</button>
       ${go.note ? `<p class="hb-go-note${go.calm ? ' is-warn' : ''}">${go.note}</p>` : ''}
@@ -266,8 +268,8 @@
         <div class="hb-ctl-3">${btn('note', '📣 Announce')}${btn('restart', '↺ Replay')}${btn('replayRoles', '🎭 Roles')}</div>
         <div class="hb-levels" role="group" aria-label="Jump to a level">${GL.ORDER.map((l) => `<button type="button" class="btn small hb-btn${pub.level === l ? ' is-on' : ''}" data-act="level" data-level="${l}"${pub.level === l ? ' aria-current="true"' : ''}>L${GL.levelNo(l)}</button>`).join('')}</div>
         <label class="hb-auto"><input type="checkbox" data-act="setting" data-key="auto"${pub.settings.auto ? ' checked' : ''}> <span>Go on by itself when the time is up</span></label>
-        ${pub.remote ? btn('remote:stop', '🎛️ Stop the other control screen') : btn('remote:open', '🎛️ My own control screen')}
-      </div></details>` : lobby && !pub.remote ? btn('remote:open', '🎛️ Lead the game from my phone') : ''}</section>`;
+        ${lead}
+      </div></details>` : lobby ? lead : ''}</section>`;
     const after = pub.phase === 'RESULTS' ? pub.level : GL.levelBefore(pub); // the last level that changed the money
     const players = pub.players.slice().sort((a, b) => b.bank - a.bank);
     const even = players.every((p) => p.bank === players[0].bank);
@@ -286,14 +288,16 @@
     const at = GL.levelNo(pub.level);
     const dots = GL.ORDER.filter((l) => l === pub.level || pub.levels.includes(l)).map(GL.levelNo).map((l) => `<span class="${at === l ? 'on' : at > l || pub.phase === 'FINAL' ? 'done' : ''}"${at === l ? ' aria-current="step"' : ''}>L${l}</span>`).join('');
     const steps = (pub.phases || []).map((p, i) => `<li class="${i === pub.step ? 'on' : i < pub.step ? 'past' : ''}"${i === pub.step ? ' aria-current="step"' : ''} title="${esc(GL.PHASE[p])}">${i === pub.step ? esc(GL.PHASE[p]) : i < pub.step ? '✓' : i + 1}</li>`).join('');
-    return `<div class="hb-top">
+    const address = (lobby ? H.joinUrl() : H.joinBase || '').replace(/^https?:\/\//, ''); // during the game the code next to it is enough: the bar is full
+    return `<div class="hb-top${!lobby && address.length > 24 ? ' is-long' : ''}">
       <div class="hb-logo"><span class="hb-logo-ic" aria-hidden="true">${A.icon('bolt', { size: 30 })}</span><span class="hb-logo-t">GridLock Live</span></div>
-      ${H.code ? `<div class="hb-room pill" aria-label="Room code ${esc(H.code)}"><span class="hb-room-l">Room</span><b class="hb-room-c">${esc(H.code)}</b></div><div class="hb-url pill">${esc(H.joinUrl().replace(/^https?:\/\//, ''))}</div>` : ''}
+      ${H.code ? `<div class="hb-room pill" aria-label="Room code ${esc(H.code)}"><span class="hb-room-l">Room</span><b class="hb-room-c">${esc(H.code)}</b></div><div class="hb-url pill">${esc(address)}</div>` : ''}
       ${lobby ? '' : `<div class="lv" role="group" aria-label="Level">${dots}</div>`}
       ${pub.phases && pub.phases.length && !lobby && pub.phase !== 'FINAL' ? `<ol class="hb-steps" aria-label="Steps of this level">${steps}</ol>` : '<span class="grow"></span>'}
       ${lobby && !GL.embed && !bare(pub, H) ? '<nav class="hb-nav" aria-label="More pages"><a class="hb-nav-a" href="/join">📱 Join as a player</a><a class="hb-nav-a" href="/demo">🧪 One-screen preview</a></nav>' : ''}
       ${GL.host.demo && !GL.watching ? `<button type="button" class="hb-nav-a" data-act="demo:open" aria-label="Show a phone">🎭${pub.remote ? '' : ' Show a phone'}</button>` : ''}
       ${pub.remote ? `<button type="button" class="hb-snd hb-remote${pub.remote === 'on' ? '' : ' is-asleep'}" data-act="remote:here" aria-pressed="${!!H.here}" aria-label="${H.here ? 'Hide the buttons of the game master' : 'Show the buttons of the game master here'}">🎛️</button>` : ''}
+      ${GL.windows.canFull() && !GL.embed ? `<button type="button" class="hb-snd" data-act="windows:full" aria-label="Full screen">${GL.windows.corners}</button>` : ''}
       <button type="button" class="hb-snd" data-act="board:sound" aria-pressed="${!muted}" aria-label="${muted ? 'Sound is off, turn on' : 'Sound is on, turn off'}">${muted ? '🔇' : '🔊'}</button>
       <div class="hb-watch"><span class="hb-watch-crown" aria-hidden="true"></span><div class="hb-watch-face"><span class="timer" id="tmr" data-keep></span></div></div>
     </div>`;

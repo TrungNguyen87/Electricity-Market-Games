@@ -95,7 +95,7 @@
     const all = lateFirst(pub.actors, ready);
     const [title, ...steps] = rule(d);
     return `<section class="hl-wall"><p class="hl-count"><b>${d.ready.length}</b><span>of ${d.people} envelopes<br>are closed</span></p>
-        <ul class="hl-envs${all.length > 24 ? ' is-many is-crowd' : all.length > 16 ? ' is-many' : ''}">${all.map((a) => `<li class="${ready(a) ? 'is-shut' : ''}" data-key="en-${esc(a.id)}">${P.sym('pt-env', '0 0 48 34')}<b>${esc(a.name)}</b></li>`).join('')}</ul></section>
+        <ul class="hl-envs${all.length > 20 ? ' is-many is-crowd' : all.length > 12 ? ' is-many' : ''}">${all.map((a) => `<li class="${ready(a) ? 'is-shut' : ''}" data-key="en-${esc(a.id)}">${P.sym('pt-env', '0 0 48 34')}<b>${esc(a.name)}</b></li>`).join('')}</ul></section>
       <section class="hl-rule"><h3>${esc(title)}</h3><ol>${steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol>
         <p class="hl-note">🥪 No dinner today? Then it is worth <b>€${d.eur.hungry} more</b> to you tomorrow. 🥶 A plant that stands still gets cold: <b>€${d.eur.cold} more</b> per brick.</p></section>`;
   }
@@ -112,7 +112,7 @@
     const came = d.rounds[2].wind;
     const parks = pub.actors.filter((a) => a.role === 'PRODUCER').map((a) => ({ ...a, sold: d.lists.asks.filter((x) => x.id === a.id && x.what === 'wind' && x.in).length })).sort((a, b) => b.sold - a.sold);
     const pay = (n) => (n > came ? `−${eur((n - came) * d.eur.missing)}` : n < came ? `+${eur((came - n) * d.eur.spare)}` : 'exactly right');
-    return `${opened(pub, d)}<section class="hl-side" data-key="wind"><h3>💨 ${came ? `${bricks(came)} of wind for everybody` : 'No wind'}</h3>
+    return `${opened(pub, d)}<section class="hl-side" data-key="wind"><h3>💨 ${came ? `${bricks(came)} of wind each` : 'No wind'}</h3>
       <ul class="hl-list is-rows${parks.length > 7 ? ' is-many' : ''}">${cut(parks, 12, (p) => `<li class="hl-tag" data-key="wi-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span>sold ${p.sold}</span><strong class="${p.sold > came ? 't-bad' : 't-good'}">${pay(p.sold)}</strong></li>`)}</ul></section>`;
   }
 
@@ -154,7 +154,7 @@
     const chosen = d.producers.filter((p) => p.chosen).length;
     const wait = d.alone ? `If nobody does it, help will cost <b>€${d.alone} per brick</b>.` : `If nobody does it, there are too few helpers: <b>€${d.emergencyPrice} per brick</b>.`;
     return `<h3>${chosen} of ${d.producers.length} producers have chosen</h3>
-      <ul class="hl-list is-wide${d.producers.length > 6 ? ' is-many' : ''}">${cut(lateFirst(d.producers, (p) => p.chosen), 12, (p) => `<li class="hl-tag${p.chosen ? ' is-ok' : ''}" data-key="ow-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span class="${p.delta ? (p.delta < 0 ? 't-bad' : 't-warn') : 't-good'}">${p.delta < 0 ? `${-p.delta} missing` : p.delta > 0 ? `${p.delta} too many` : 'exact'}</span><i aria-label="${p.chosen ? 'has chosen' : 'is thinking'}">${p.chosen ? '✓' : '…'}</i></li>`)}</ul>
+      <ul class="hl-list is-wide${d.producers.length > 4 ? ' is-many' : ''}">${cut(lateFirst(d.producers, (p) => p.chosen), 12, (p) => `<li class="hl-tag${p.chosen ? ' is-ok' : ''}" data-key="ow-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span class="${p.delta ? (p.delta < 0 ? 't-bad' : 't-warn') : 't-good'}">${p.delta < 0 ? `${-p.delta} missing` : p.delta > 0 ? `${p.delta} too many` : 'exact'}</span><i aria-label="${p.chosen ? 'has chosen' : 'is thinking'}">${p.chosen ? '✓' : '…'}</i></li>`)}</ul>
       <div class="hl-duel"><p><b>€${d.unit}</b><span>${short ? 'Own gas' : 'Switch off'}: that is certain</span></p><i>or</i><p class="is-risk"><b>€?</b><span>${wait}</span></p></div>
       <p class="hl-note">${d.bets === null ? `🏠 What the producers leave over goes to the homes. The first call is €${d.prices[0]}, and it goes up.` : `🎯 <b>${many(d.bets, 'bet')}</b> on the help price. A good bet brings €${d.bet}.`}</p>`;
   }
@@ -189,7 +189,7 @@
     if (!d) return '';
     const at = { own: 0, help: 1, bill: 2 }[d.stage];
     const known = d.stage === 'own' && d.slot > 0; // the open places: after the Night everybody knows them
-    const solved = [[d.started, '⚡', d.dir < 0 ? 'gas' : 'switched off by producers'], [d.helps.length, '🏠', 'from homes'], [d.emergency, d.dir < 0 ? '🚨' : '✂️', force(d)]].filter(([n]) => n);
+    const solved = [[d.started, '⚡', d.dir < 0 ? 'gas' : 'switched off'], [d.helps.length, '🏠', 'from homes'], [d.emergency, d.dir < 0 ? '🚨' : '✂️', force(d)]].filter(([n]) => n);
     return frame(pub, {
       cls: 'live', icon: SLOT_ICON[d.slot], title: SLOTS[d.slot], text: liveText(d), fresh: d.stage === 'own',
       steps: P.steps(LIVE_STEPS, at, 'is-big'), bar: barOf(d, LIVE_STEPS[at]),
@@ -215,10 +215,11 @@
     const missing = shut ? sum(d.producers.map((p) => p.missing[s])) : d.totals[s].missing;
     const spare = shut ? sum(d.producers.map((p) => p.spare[s])) : d.totals[s].spare;
     const orders = (side) => d.orders.filter((o) => o.slot === s && o.side === side).sort((a, b) => (side === 'sell' ? a.price - b.price : b.price - a.price));
-    const rows = orders('sell').length > 4 && orders('buy').length > 4 ? 2 : 3; // two long lists in one column
-    const book = (side, title, none) => {
+    // there is room for six lines, for both lists together. The best prices are at the top; with more of them the title tells how many there are
+    const book = (side, other, title, none) => {
       const l = orders(side);
-      return `<div class="hl-book is-${side}"><h4>${title}</h4><ol>${cut(l, l.length > 4 ? rows : 4, (o) => `<li data-key="or-${esc(o.id)}"><b>€${o.price}</b><span>${esc(o.name)}</span></li>`) || `<li class="hl-more">${none}</li>`}</ol></div>`;
+      const top = l.slice(0, Math.max(3, 6 - Math.max(1, orders(other).length)));
+      return `<div class="hl-book is-${side}"><h4>${title}${l.length > top.length ? `<b>${l.length}</b>` : ''}</h4><ol>${top.map((o) => `<li data-key="or-${esc(o.id)}"><b>€${o.price}</b><span>${esc(o.name)}</span></li>`).join('') || `<li class="hl-more">${none}</li>`}</ol></div>`;
     };
     const avg = average(d.prices[s]);
     const seen = d.seen[s];
@@ -226,13 +227,13 @@
     const sealed = seen ? `${P.sym('pt-envopen', '0 0 48 34')}<span>${seen.lost ? `${bricks(seen.lost)} broke down, ${seen.booked} bought in advance` : 'Nothing broke down'}</span>` : `${P.sym('pt-env', '0 0 48 34')}<span>What will break down?</span>`;
     const body = shut ? `<p class="hl-shut ${missing ? 't-bad' : 't-good'}">${missing ? `${missing} × €${d.fee} for promises that were not kept` : 'All promises were kept'}</p>`
       : later ? `<p class="hl-later">🔒 Trading starts when the ${SLOTS[Math.max(0, s - 2)]} is closed</p>` // two parts are open at the same time, only the Night is alone
-        : book('sell', 'For sale', 'no offers') + book('buy', 'Wanted', 'nobody asks');
+        : book('sell', 'buy', 'For sale', 'no offers') + book('buy', 'sell', 'Wanted', 'nobody asks');
     return `<section class="hl-col${shut ? ' is-shut' : now ? ' is-now' : later ? ' is-later' : ''}" data-key="co-${s}" aria-label="${SLOTS[s]}">
       <header class="sk-${s}">${P.skyArt(s)}<b>${SLOTS[s]}</b><small>${shut ? 'closed' : now ? 'closes next' : later ? 'opens later' : 'open'}</small></header>
       <div class="hl-need"><p class="${missing ? 't-bad' : 't-good'}"><b>${missing || '✓'}</b><span>${missing ? 'missing' : 'nothing missing'}</span>${pile('cracked', missing)}</p>
         <p class="${spare ? 't-spare' : ''}"><b>${spare || '–'}</b><span>${spare ? (shut ? 'not sold' : 'to spare') : 'nothing to spare'}</span>${pile('solar', spare)}</p></div>
       ${body}
-      <p class="hl-avg">${avg !== null ? `Average deal: <b>€${avg}</b>` : later ? '' : 'No deals between players yet'}</p>
+      <p class="hl-avg">${avg !== null ? `Average deal: <b>€${avg}</b>` : later ? '' : 'No deals yet'}</p>
       <p class="hl-env${seen ? ' is-open' : ''}">${sealed}</p></section>`;
   }
 
@@ -271,7 +272,7 @@
   /** One tile for every place. Who is in, and for what price. */
   function seats(d) {
     const n = Math.max(d.places, d.taken.length);
-    return `<ul class="hl-places${n > 12 ? ' is-many' : ''}">${Array.from({ length: n }, (_, i) => {
+    return `<ul class="hl-places${n > 20 ? ' is-many is-crowd' : n > 12 ? ' is-many' : ''}">${Array.from({ length: n }, (_, i) => {
       const x = d.taken[i];
       return x ? `<li class="is-on" data-key="pl${i}">${x.id ? meeple(x.role) : '<i aria-hidden="true">🏭</i>'}<b>${esc(x.id ? x.name : 'Factory')}</b><em>${P.priceText(x.price)}</em></li>` : `<li data-key="pl${i}"><span>free</span></li>`;
     }).join('')}</ul>`;
@@ -280,7 +281,8 @@
   function raceSide(pub, d) {
     const rush = d.call.kind === 'rush';
     const r = d.result;
-    const weather = d.news ? `<p class="hl-news is-${d.news}">${d.news === 'cold' ? '❄️ <b>It is a cold evening.</b> The next races need more help than usual.' : '🌙 <b>It is a calm evening.</b> The next races need less help than usual.'}</p>` : '';
+    const sky = GL.evening(d);
+    const weather = sky ? `<p class="hl-news is-${d.news}">${sky.icon} <b>${sky.title}</b> ${sky.text}</p>` : '';
     if (d.stage === 'forecast') return `${weather}<p class="hl-count"><b>${d.places}</b><span>${d.places === 1 ? 'place is' : 'places are'} open<br>${esc(d.duty.name)} decides this</span></p>
         <p class="hl-note">${rush ? 'Every place is one brick that somebody <b>gives</b>. You get the price of the moment when you tap.' : 'Every place is one brick that somebody <b>takes</b>. First you pay for it, later you even get money.'}</p>${P.rungs(d, 'is-big')}`;
     if (d.stage === 'race') return `<p class="hl-price"><span>${rush ? 'Who gives a brick now gets' : d.prices[d.step] < 0 ? 'Who takes a brick now pays' : 'Who takes a brick now gets'}</span><b data-key="rp${d.step}">€${Math.abs(d.prices[d.step])}</b></p>${seats(d)}${P.rungs(d, 'is-big')}`;

@@ -5,7 +5,7 @@ Where does the game run, and how do phones find it? This page is for the person 
 
 ```
  phones of the players (4 to 30)  ──┐                     ┌──  the big screen          /host       (laptop → projector)
- http(s)://server/join/ABCD         ├── one Node server ──┼──  you lead the game       /control    (your phone or tablet, if you like)
+ http(s)://server/join/ABCD         ├── one Node server ──┼──  the control screen      /control    (for you: the same laptop, or your phone)
                                     │                     └──  one more big screen     /screen     (only to look at, if you like)
                                     └── rules, clocks, points; WebSocket on /ws
 ```
@@ -140,9 +140,47 @@ Open `/host` on **one** big screen only. Reloading that page is fine: it comes b
 
 <a id="control"></a>
 
-## 5. Lead the game from your phone: the control screen
+## 5. Two screens: one for the class, and one for you
 
-You do not have to stand at the laptop. Your phone, a tablet or a second window can be **your own control screen**. The big screen then shows only the game.
+The class looks at **the big screen**. You can have your own **control screen**, with all buttons, what you can say, who is still busy, and whom to ask something. Then the big screen shows only the game. You can also
+play without a control screen: then all buttons are on the big screen.
+
+![Your laptop shows the control screen, and the projector shows the big screen](./tutorials/img/two-screens.webp)
+
+<a id="two-screens"></a>
+
+### Both on your own computer
+
+1. Connect the projector. **The laptop and the projector have to show different pictures.** Windows: press the **Windows key + P**, and choose **Extend**. Mac: open **System Settings → Displays**, and switch
+   mirroring off.
+2. Open **http://localhost:3000/host** on your laptop, and press **🖥️ Two screens on this computer**. (During the game you find it in **⚙️ More controls**.)
+3. Does your browser ask if this page may manage windows on all your displays? Choose **Allow**. Now the big screen opens on the projector, and the window on your laptop becomes the control screen.
+4. On the projector, click on **Full screen**. That click also switches the sound on.
+
+Nobody types a number, and you need no second device.
+
+| What you see | What to do |
+|---|---|
+| **Chrome or Edge** | Every window opens in the right place. For that, the address must begin with `http://localhost` or with `https` |
+| **Firefox or Safari**, or you did not choose *Allow* | The control screen opens next to the big screen, as small as a phone. Drag the big screen to the projector |
+| **No window opens** | Your browser keeps new windows closed. Allow them for this page (look for a small icon in the address bar), and press the button again |
+| **You closed the big screen** | Press **🖥️ Open the big screen again** on the control screen. The game goes on |
+| **You closed the control screen** | The big screen has all buttons again. Press **🖥️ Two screens on this computer** once more |
+
+You can also begin with the control screen: open **http://localhost:3000/control**, and press **🖥️ Open the big screen**.
+
+### From your phone or tablet
+
+So you can walk around in the classroom. Connect it once per game:
+
+1. On the big screen, press **🎛️ Lead the game from my phone**. (During the game you find it in **⚙️ More controls**.)
+2. Scan the QR code in that window with your phone. The phone shows a number of four digits.
+3. Type that number on the big screen, and press **Connect**.
+
+Every student can see the address of the control screen on the projector, and can open it. That is why there is a number: a phone gets the buttons only when *you* type its number. A wrong number does no harm: you simply
+try again.
+
+### What is on the control screen
 
 | | |
 |---|---|
@@ -150,26 +188,20 @@ You do not have to stand at the laptop. Your phone, a tablet or a second window 
 | ![The control screen during the Blind Auction, with numbers 1 to 5](./tutorials/img/control-write.webp) | **During the game**<br>1. What happens now, and who is still busy.<br>2. In the Blind Auction only: a quick look in the closed envelopes. After a few seconds they close again, because people walk by.<br>3. What you can say, a question for the class, and a tip.<br>4. What the big button does or costs at this moment.<br>5. The same big button as on the big screen. |
 | ![The control screen during Rush Hour, with numbers 1 to 3](./tutorials/img/control-race.webp) | **Before a race**<br>1. The forecast, the bricks that are left, and the heat of the cable.<br>2. What you can say.<br>3. Start the race. While a race runs, *Pause* is the big button. |
 
-When a result is on the screen you also see **🙋 Ask one of these**: names of players with something to tell, for example who paid the most, and who just missed it. Lower on the page you find the players and their roles, all other controls, and a small picture of the big screen.
+When a result is on the screen you also see **🙋 Ask one of these**: names of players with something to tell, for example who paid the most, and who just missed it. Lower on the page (on a laptop: at the right side) you find the players and their roles, all other controls, and a small picture of the big screen.
 
-**Connect it (once per game)**
-
-1. On the big screen, press **🎛️ Lead the game from my phone**. (During the game: **⚙️ More controls → 🎛️ My own control screen**.)
-2. Scan the QR code in that window with your phone. The phone shows a number of four digits.
-3. Type that number on the big screen, and press **Connect**.
-
-The address of the control screen stands on the projector, so every student can open it. That is why there is a number: a phone gets the buttons only when *you* type its number. A wrong number does no harm: you simply try again.
+### Which one for your room?
 
 | Your room | What works best |
 |---|---|
-| **One laptop, and the projector shows the same picture** | Your phone as control screen. Or no control screen at all: then all buttons are on the big screen, as always |
-| **One laptop, and the projector is a second screen** (extended) | In the window of step 1, press **🪟 In a window on this computer**. No number needed. Drag that window to your own screen |
-| **A tablet or a second laptop** | On the same Wi-Fi, exactly like a phone |
-| **A fixed computer in the classroom** | Type the number on that computer once. After that you can walk around |
+| **A laptop and a projector**, or a fixed computer with a monitor and a projector | Both screens on that computer |
+| **You want to walk around** | Your phone or a tablet |
+| **The projector can only show the same picture as the computer** | Your phone. Or no control screen: then all buttons are on the big screen |
+| **Your own laptop next to the computer of the classroom** | Exactly like a phone: the same Wi-Fi, and type the number once |
 | **Two rooms, or an online class** | Open `/screen/ABCD` (with your room code) on every extra computer. That page shows the same big screen without buttons. Nobody can press anything there |
 
 * Your phone locks itself? No problem. Wake it up, and you are still the game master. Until then the big screen shows 🎛️ in grey. Press on it to get the buttons back on the big screen for a moment.
-* Take the buttons back for good: **⚙️ More controls → 🎛️ Stop the other control screen**, or *Stop leading from this screen* on your phone.
+* Take the buttons back for good: **⚙️ More controls → 🎛️ Stop the other control screen**, or *Stop leading from this screen* on the control screen.
 * Do you want to play along yourself? Use another phone, or another browser. One page is either a player or the game master.
 
 ## 6. When something goes wrong
@@ -211,6 +243,7 @@ The address of the control screen stands on the projector, so every student can 
 | The phones | `public/js/views/` |
 | The big screen | `public/js/host/` |
 | The control screen | `public/js/control.js`; what it says about every step: `public/js/host/desk.js` and `monitor.js` |
+| Two windows on one computer | `public/js/host/windows.js`; a phone as control screen: `remote.js` |
 
 How everything is calculated is in **[ALGORITHMS.md](./ALGORITHMS.md)**. Run `npm test` after every change: the tests also check that the amounts in the texts are the same as
 in `rules.js`. `npm run dev` starts the server again after every change (and that ends all running games).

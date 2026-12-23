@@ -330,40 +330,41 @@ export const CHAPTERS = [
   },
 
   {
-    id: 'master', title: 'For the game master', text: 'Lead the game from your own phone',
+    id: 'master', title: 'For the game master', text: 'Two screens on your own computer',
     async play(f) {
-      let number;
       await f.card(f.chapter, async () => {
         await f.room({ master: 'screen' });
         for (const [name, role] of Object.values(STARS)) f.sit(name, role);
         await f.everybody();
-        number = await f.w.desk();
-        await f.see('screen', 'master');
+        await f.see('screen');
       });
-      await f.say('Open **/control** on your own phone. It shows a number.', () => f.ring('master', '.ct-number'));
-      await f.say('Type that number on the big screen.', async () => {
-        await f.tap('screen', on('remote:open'));
-        await f.type('screen', '#gl-modal-in', number);
-        await f.answer('screen');
-      });
-      f.master = 'master';
-      await f.say('Now your phone leads the game. The big screen is only for the **class**.');
+      await f.say('The class looks at the big screen. But you can have your **own screen**.');
+      await f.say('On your **phone**, when you like to walk around ...', () => f.ring('screen', on('remote:open')));
+      await f.say('... or on the **same computer**: press this button.', () => f.tap('screen', on('windows:two')));
+      await f.say('The laptop and the projector have to show **different pictures**. Here you read how.', () => f.ring('screen', '.hb-two ul'));
+      await f.answer('screen');
+      f.master = 'laptop';
+      await f.w.opened('laptop');
+      await f.see('laptop', 'screen');
+      await f.say('Now there are two screens. The big one is for the **class**, on the projector ...', () => f.ring('screen', '.hb-hint'));
+      await f.say('... and this one is for **you**, on your laptop. It has all the buttons.');
       await f.say('The **big button** is always the next step.', async () => {
-        await f.wait(1);
+        await f.wait(0.6);
         await f.press();
       });
-      await f.say('Above it you can read what to **say** to the class.', () => f.ring('master', '.is-say'));
+      await f.see('laptop');
+      await f.say('Above it you can read what to **say** to the class.', () => f.ring('laptop', '.is-say'));
       await f.card({ title: 'During a level' }, async () => {
         f.g.jumpToLevel('auction');
         await f.skip('the first evening', () => f.g.phase === 'BID');
         await f.until('some people are ready', () => f.day.env.size >= 4);
         f.playing = false;
-        await f.see('screen', 'master');
+        await f.see('laptop');
       });
-      await f.say('You see who is ready, and who you can **help**.', () => f.ring('master', '.ct-card.is-now'));
+      await f.say('You see who is ready, and who you can **help**.', () => f.ring('laptop', '.ct-card.is-now'));
       await f.say('And in the Blind Auction, only **you** can look in the envelopes.', async () => {
         await f.wait(0.8);
-        await f.tap('master', on('desk:look'));
+        await f.tap('laptop', on('desk:look'));
       });
       await f.say('That is all. Have fun, and keep the **lights on**!', () => f.see('screen'));
     },

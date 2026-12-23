@@ -278,7 +278,7 @@ function auction(L) {
     const lost = missed(list);
     const asleep = a.human && list.every((e) => e.auto);
     const { points, how } = minus([[g.perEuro * lost, `${g.perEuro} for every euro you missed per evening`]]);
-    out[a.id] = pack(a, { points: Math.min(asleep ? g.passive : 100, points), score: lost < 1 ? 'always the best envelope' : `${euro(Math.round(lost))} missed per evening`, how: `${how}${asleep ? `. Who never writes anything gets ${g.passive} at most` : '. Missed: what the best envelope had brought you more'}`, ...r, ...(asleep ? { headline: 'You never wrote anything' } : {}) });
+    out[a.id] = pack(a, { points: Math.min(asleep ? g.passive : 100, points), score: lost < 1 ? 'nothing missed' : `${euro(Math.round(lost))} missed per evening`, how: `${how}${asleep ? `. Who never writes anything gets ${g.passive} at most` : '. Missed: what the best envelope had brought you more'}`, ...r, ...(asleep ? { headline: 'You never wrote anything' } : {}) });
   };
   const better = (e) => (e.lost >= 1 ? `. The best envelope: ${euro(Math.round(e.lost))} better` : ', and nothing was better');
   for (const h of L.hh) {

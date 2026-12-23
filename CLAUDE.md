@@ -21,7 +21,7 @@ the start file for Google AI Studio).
 - Every level is about another problem. No level repeats another one.
 - There is conflict between players: they choose a strategy, they can play dirty, and the grid can go dark. Game theory, a bit like Monopoly.
 - It has to be fun, and it has to teach how the Dutch market works: day-ahead, dynamic prices, imbalance, intraday, congestion, and who does what.
-- The game master can lead and watch the game on a separate screen.
+- The game master can lead and watch the game on a separate screen, and can open both screens (big screen and control screen) on the own computer.
 - The system in a home that plans by itself is called **HEMS (Home Energy Management System)**. Never call it an autopilot.
 - When a fine or a price appears, the player can see why.
 - Every level has a guide for the host and a guide for the players: goals, actions, what to expect.
@@ -48,7 +48,8 @@ the start file for Google AI Studio).
 - Levels have a name in the code, never a number. The number that people see is the place in `ORDER`.
 - The server decides everything. The pages only draw what they get.
 - Four pages: `/join` (phone), `/host` (big screen), `/control` (screen of the game master), `/screen/CODE` (big screen without buttons).
-- What the host can say and what the big button does: `public/js/host/desk.js`. Who is busy and whom to ask: `monitor.js`. Both screens of the host use them.
+- What the host can say and what the big button does: `public/js/host/desk.js`. Who is busy and whom to ask: `monitor.js`. Two windows on one computer:
+  `windows.js`. Both screens of the host use them. A phone as control screen: `remote.js`.
 - All texts of the game are in `public/js/content.js`; real life is in `public/js/host/reveal.js`, with sources in `docs/DUTCH_MARKET_RESEARCH.md`.
 - Time is always a parameter (`now`), so tests play a complete game on a fake clock.
 
@@ -68,6 +69,8 @@ the start file for Google AI Studio).
 | `npm test` | all tests, less than a minute; `node test/run-all.js cards` runs one file |
 | `npm run play` | a complete game in real browsers |
 | `npm run shoot` | a picture of every screen, and a check of sizes |
+| `npm run shoot -- screen --class all` | the same for every class from 4 to 30 people: after every change of a big-screen layout |
+| `npm run windows` | the two screens on one computer, in a real browser with two pretended displays |
 | `npm run guide` | the pictures of the guides again |
 | `npm run wifi` | ten phones on a bad Wi-Fi |
 | `npm run measure` | the tables of the documents again, with simulated classes |
@@ -78,4 +81,4 @@ After a change of a rule or a screen: `npm test`, look at the pictures (`npm run
 
 ## Not tested yet
 
-A real class, an iPhone or Safari, Firefox, a school board that you touch, and Google AI Studio itself.
+A real class, a real laptop with a real projector, an iPhone or Safari, Firefox, a school board that you touch, and Google AI Studio itself.

@@ -1,7 +1,7 @@
 // The buttons of the game master. The big screen (js/host.js) and the screen of the game master (js/control.js) use the same ones.
 // One press is one step, and what cannot be taken back asks first.
 //
-//   GL.hostButtons(root, H) -> { dialog, toast, rest }        H = { pub, send(message), render(), restUntil }
+//   GL.hostButtons(root, H) -> { dialog, toast, rest }        H = { pub, send(message), render(), restUntil }, and it gets dialog and toast too
 //     a button in `root`: data-act="next|skip|pause|time|level|..."      see PRESS below
 //     GL.host.actions['ns:name'](dataset, H, event)                      an action of another file (click / input / change), tried first
 //   GL.hostButtons.names                                                 the names of all these buttons
@@ -129,6 +129,7 @@
       if (extra(e) || b.tagName === 'INPUT') return;
       if (Object.hasOwn(PRESS, b.dataset.act)) PRESS[b.dataset.act](b.dataset, H);
     });
+    Object.assign(H, { dialog, toast }); // for the files with more actions
     return { dialog, toast, rest };
   };
   GL.hostButtons.names = [...Object.keys(PRESS), 'setting'];

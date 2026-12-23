@@ -248,7 +248,7 @@ true case with its source). The host can also click on a name, to see what that 
 **The clock runs while players choose. Every result waits for the host.** So a teacher can stop at every bill and ask *why?*, and nobody misses the most important screen because the clock went on. The first round of a level has no hurry, because
 everything is new then. For a group without a teacher there is a setting *Go on by itself*.
 
-The host can lead the game from the big screen, or from **an own phone, tablet or second window**. That control screen shows what the class does not see: who is still busy, what to say, whom to ask something, and the big button. The big screen is then only for the class. A student who opens the same address only sees a number, and gets no buttons until the host types that number on the big screen. [How it works](./HOSTING_GUIDE.md#control).
+The host can lead the game from the big screen, or from **an own control screen**: a second window on the same computer (the big screen on the projector, the control screen on the laptop), or a phone or tablet. That control screen shows what the class does not see: who is still busy, what to say, whom to ask something, and the big button. The big screen is then only for the class. A student who opens the same address only sees a number, and gets no buttons until the host types that number on the big screen. [How it works](./HOSTING_GUIDE.md#control).
 
 ## 3.13 From 4 to 30 players
 
@@ -420,7 +420,7 @@ The second step, also in December 2026.
 | The result of a round is the start of the next one | Your plan, hunger, a cold plant, the emergency power, your battery, the heat of the cable. The phone and the big screen show it |
 | A race to solve congestion: few places, time that runs, uncertain forecasts, and what you use now is gone later | **Rush Hour** |
 | Blind bidding: the big screen shows nothing, and everybody decides alone | **The Blind Auction** |
-| A separate screen to lead the game | **The control screen**, on a phone, a tablet or a second window |
+| A separate screen to lead the game, and both screens on the computer of the game master | **The control screen**. One button opens the big screen on the projector and the control screen on the laptop. A phone or a tablet works too |
 | A new instruction video, made with a script | [`npm run video`](./VIDEO_GUIDE.md) plays and films the real game |
 
 ## 5.2 The advice, and the choices

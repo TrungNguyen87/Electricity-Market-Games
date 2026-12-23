@@ -261,6 +261,12 @@
   };
   const bricksOf = (n) => `${n} ${n === 1 ? 'brick' : 'bricks'}`;
   GL.fresh = (pub) => (FRESH[pub.level] && (pub.day || pub.level === 'market') ? FRESH[pub.level](pub, pub.day) : '');
+  /** Rush Hour: a cold or a calm evening. When everybody knows it, only the last race is left that feels it. After that, or in the dark, there is nothing to tell. */
+  GL.evening = (day) => {
+    if (!day.news || (day.stage === 'result' && (day.call.last || day.result.dark))) return null;
+    const cold = day.news === 'cold';
+    return { cold, icon: cold ? '❄️' : '🌙', title: `A ${cold ? 'cold' : 'calm'} evening!`, text: `${day.call.last ? 'This' : 'The last'} race needs ${cold ? 'more' : 'less'} help than usual.` };
+  };
 
   // ── "Before this": what the level before leaves behind for this one. The host can skip a level, so the text looks at what was really played ──
   const sold = (pub) => (pub.promise ? `${bricksOf(pub.promise.perSlot)} for every part of today, for €${pub.promise.price} each` : 'power for every part of today');

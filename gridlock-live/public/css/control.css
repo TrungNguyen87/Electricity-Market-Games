@@ -157,7 +157,7 @@ body.control .gl-modal-in { font-size: 17px; background: #0a1026; color: var(--c
   .ct-foot { grid-template-columns: minmax(0, 1fr) minmax(320px, 520px) minmax(0, 1fr); align-items: center; padding: 10px 20px; }
   .ct-note { text-align: left; font-size: 17px; }
   .ct-small { justify-content: flex-end; flex-wrap: wrap; }
-  .ct-small .ct-btn { flex: 0 1 auto; padding: 4px 14px; }
+  .ct-small .ct-btn { flex: 0 1 auto; padding: 4px 10px; }
   body.control .toast { bottom: 130px; }
 }
 @media (prefers-reduced-motion: reduce) { .ct-bar i { transition: none; } }

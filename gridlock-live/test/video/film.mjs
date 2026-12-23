@@ -8,7 +8,7 @@
 //   wait(ms)                    time goes by, and the class plays on
 //   room(film)                  a new room, with the big screen
 //   phone(who)                  a phone opens the page of the QR code: the form with your name
-//   desk()                      a phone opens /control: gives the number that is on it
+//   opened(who)                 the window that the game opened just now is this device: the control screen on a laptop
 //   see(names)                  only these devices are in the picture
 //   caption(text)               the words at the bottom, and the voice: gives the number of seconds
 //   card(words, work)           a title over the whole picture. What happens in `work` is not in the film

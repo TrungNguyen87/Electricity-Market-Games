@@ -1,6 +1,6 @@
 # GridLock Live · All guides
 
-A game about the Dutch electricity market for a class of 4 to 30 players. Everybody plays on a phone, and there is one big screen. You, the host, can lead the game from your own phone. The richest player wins.
+A game about the Dutch electricity market for a class of 4 to 30 players. Everybody plays on a phone, and there is one big screen. You, the host, can lead the game from [your own control screen](../HOSTING_GUIDE.md#control), on the laptop or on your phone. The richest player wins.
 
 | | Start here |
 |---|---|

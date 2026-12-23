@@ -3,6 +3,7 @@ import { check, assert, total, range, Table, seatsOf } from './kit.js';
 import { RACE, GRADES, MIN_PLAYERS } from '../server/rules.js';
 import { RaceDay } from '../server/race.js';
 import { makeRng } from '../server/random.js';
+import { Phone } from './screens.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 const HELP = act('help');
@@ -72,6 +73,40 @@ await check('a calm or a cold evening: a secret until half of the evening is ove
     toCall(t, 6, () => 7);
     const now = t.pub().day.forecast;
     assert.ok(now.hi - now.lo < wide.hi - wide.lo, 'now the forecast is better');
+  }
+});
+await check('the news says what is still to come: only the last race feels the weather, and after that race there is nothing to tell', () => {
+  const { GL } = new Phone();
+  const kinds = new Set();
+  let darks = 0;
+  for (const seed of range(16)) {
+    const t = rush({ seed });
+    const seen = [];
+    for (let i = 0; !t.day.done; i++) {
+      assert.ok(i < 60);
+      const { call, stage } = t.day;
+      const sky = GL.evening(t.pub().day);
+      if (stage === 'result' && t.day.results.at(-1).dark) assert.equal(sky, null, 'this part of the day is over: there is no last race any more');
+      if (sky) seen.push(`${call.i} ${stage} ${sky.text}`);
+      if (sky) kinds.add(sky.title);
+      if (stage === 'race') players(t).forEach((p) => t.say(p, HELP));
+      if (stage === t.day.stage) t.next(); // when all places are taken the race is over at once
+    }
+    darks += t.day.results.at(-1).dark ? 1 : 0;
+    if (t.day.results.at(-1).dark) continue;
+    const how = t.day.cold ? 'more' : 'less';
+    assert.deepEqual(seen, [`1 result The last race needs ${how} help than usual.`, ...['forecast', 'race', 'result'].map((x) => `2 ${x} The last race needs ${how} help than usual.`), ...['forecast', 'race'].map((x) => `3 ${x} This race needs ${how} help than usual.`)]);
+  }
+  assert.deepEqual([...kinds].sort(), ['A calm evening!', 'A cold evening!']);
+  assert.ok(darks > 0 && darks < 16, `${darks} of 16 evenings end in the dark`);
+  // and it is true, for every size of the class
+  for (const size of SIZES) for (const cold of [0, 1]) {
+    const d = day(size);
+    Object.assign(d, { cold, at: 5 });
+    const [sun, last] = d.calls.slice(5);
+    assert.equal(d.forecast(sun).mid, sun.size, 'the race with the sun does not feel it');
+    const { mid } = d.forecast(last);
+    assert.ok(cold ? mid > last.size : mid < last.size, `${size}: ${mid} is not ${cold ? 'more' : 'less'} than ${last.size}`);
   }
 });
 

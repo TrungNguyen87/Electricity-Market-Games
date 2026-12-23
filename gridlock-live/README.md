@@ -55,7 +55,8 @@ left behind. Not enough time for five levels? Choose them in the lobby, and the 
 - **Money:** everybody starts with €1,000. Every level gives 0 to 100 points, and a point is worth €5. Points only depend on your own choices, not on the weather.
 - **Secret cards:** play fair, play dirty, or bet that the lights go out. One cheat gets rich. One cheat too many, and everybody loses €100. After that comes the hunt.
 - **Host:** the screen tells the host in every step what to say, what to ask and what to press. The clock runs while players choose, and every result waits for the host.
-- **The control screen:** the host can take all buttons to an own phone, tablet or second window ([how](../docs/HOSTING_GUIDE.md#control)). It also shows who is still busy, and whom to ask something.
+- **The control screen:** the host can take all buttons to an own screen ([how](../docs/HOSTING_GUIDE.md#control)): next to the big screen on the same computer, or on a phone or tablet. It also shows who
+  is still busy, and whom to ask something.
 - **For a class:** 4 to 30 players. All numbers of the game grow with the class. Robots take the empty seats. Phones come back by themselves, and who comes late plays from the next level.
 - **No difficult words during the game.** The real names come after every level.
 - **Readable for everybody:** icons and shapes, never only a colour. Light and dark theme, and less movement when the phone asks for that.
@@ -74,16 +75,17 @@ All guides, for the host and for the players of every level: **[docs/tutorials/R
 | `npm start` | runs the server: big screen at `/host`, players at `/` or `/join/ABCD`, the control screen at `/control`, a big screen without buttons at `/screen/ABCD` |
 | `npm run start:public` | the same, with a public address (Cloudflare tunnel) |
 | `npm run dev` | the same as `npm start`, and starts again when a file changes |
-| `npm test` | all tests, 24 files, less than a minute. `npm test -- auction` runs only the files with this in their name |
+| `npm test` | all tests, 25 files, less than a minute. `npm test -- auction` runs only the files with this in their name |
 | `npm run play` | plays a complete game in real browsers: a big screen, six phones and the phone of the game master, every action is a real tap (about 3 minutes) |
 | `npm run wifi` | ten phones on a Wi-Fi that stands still again and again: does everybody keep one seat, and the newest state? (more than a minute) |
+| `npm run windows` | the two screens of the game master on one computer, in a real browser with two pretended displays (half a minute) |
 | `npm run shoot` | a picture of every screen, and a list of what does not fit |
 | `npm run guide` | makes the pictures of the guides and of this page again |
 | `npm run measure` | lets simulated classes play, and prints the tables of the documents again |
 | `npm run video` | films the real game, and makes the instruction video with a voice and subtitles ([how](test/video/README.md)) |
 | open `/lab.html` | the style guide: every brick, coin, dial and switch, in both themes |
 
-More about `play`, `wifi`, `shoot` and `guide`: [`test/visual/README.md`](test/visual/README.md).
+More about `play`, `wifi`, `windows`, `shoot` and `guide`: [`test/visual/README.md`](test/visual/README.md).
 
 ## Settings
 
@@ -124,8 +126,9 @@ public/js/
   host/         the big screen: board (The Sunny Bargain, side panel), levels (all other levels, hunt),
                 floor (lobby, briefing, podium), reveal (results, real life), demo, fit;
                 and for both screens of the game master: desk (what to say, the big button),
-                monitor (who is busy, whom to ask), buttons, remote (connects the control screen)
-  control.js    the control screen: the phone or tablet of the game master
+                monitor (who is busy, whom to ask), buttons, windows (two screens on one
+                computer), remote (a phone as control screen)
+  control.js    the control screen of the game master
   art · parts   bricks, dials, switches, and the pieces that phone and big screen share
   morph         changes only what is new on a screen; fx and sfx: movement and sound
 public/css/     one style file per screen
@@ -133,7 +136,7 @@ public/css/     one style file per screen
 test/           *.test.js, and three helpers: kit.js (a game on a fake clock),
                 people.js (simulated players), screens.js (draws every screen without a browser)
                 measure.mjs: the tables of the documents
-test/visual/    real browsers: play, wifi, shoot, guide
+test/visual/    real browsers: play, wifi, windows, shoot, guide
 test/video/     the instruction video: script.mjs is the story, make.mjs films it
 ```
 
