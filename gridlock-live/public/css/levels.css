@@ -62,7 +62,7 @@
 .lv-opt:first-child .sure { color: #a8f0c4; } .lv-opt.k-get .rest, .lv-opt.k-even .rest { color: #a8f0c4; }
 .lv-opt.is-on { color: #2b1d05; background: linear-gradient(180deg, #fff0a8, #e8b23e); border-color: #fff6d0; box-shadow: 0 0 0 3px rgba(255, 226, 122, .55), 0 3px 0 #7a5410; } .lv-opt.is-on .sure, .lv-opt.is-on .rest { color: #4a2c04; } .lv-opt.is-on .rest em { background: #fff; }
 .lv-go { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 66px; padding: 9px 12px 10px; border-radius: 16px; text-align: center; color: #06280f; touch-action: manipulation; background: linear-gradient(180deg, #7df09a, #2fae55); border: 3px solid #c9ffd8; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 4px 0 #12592a, 0 8px 14px rgba(0, 0, 0, .35); transition: transform .08s; }
-.lv-go:active { transform: translateY(3px); } .lv-go b { font-size: 1.35rem; line-height: 1.15; font-weight: 900; } .lv-go span { font-size: .98rem; line-height: 1.25; font-weight: 700; } .lv-go em { font-weight: 900; }
+.lv-go:active { transform: translateY(3px); } .lv-go b { font-size: 1.35rem; line-height: 1.15; font-weight: 900; } .lv-go span { max-width: 100%; overflow-wrap: anywhere; font-size: .98rem; line-height: 1.25; font-weight: 700; } .lv-go em { font-weight: 900; }
 .lv-go.is-bad { color: #fff; background: linear-gradient(180deg, #7a4a4a, #4c2a2e); border-color: #ff9a8c; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .2), 0 4px 0 #2a1214; } .lv-go.is-bad em { color: #ffb3a8; }
 .lv-go:disabled { color: #e8ecf8; background: linear-gradient(180deg, #56607a, #39415a); border-color: #8c95ae; box-shadow: none; }
 

@@ -346,7 +346,11 @@ export const CHAPTERS = [
       f.master = 'laptop';
       await f.w.opened('laptop');
       await f.see('laptop', 'screen');
-      await f.say('Now there are two screens. The big one is for the **class**, on the projector ...', () => f.ring('screen', '.hb-hint'));
+      await f.say('Now there are two screens. The big one is for the **class**, on the projector ...', async () => {
+        await f.ring('screen', '.hb-hint');
+        await f.wait(2.6);
+        await f.tap('screen', '.hb-hint [data-full]');
+      });
       await f.say('... and this one is for **you**, on your laptop. It has all the buttons.');
       await f.say('The **big button** is always the next step.', async () => {
         await f.wait(0.6);

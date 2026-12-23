@@ -189,5 +189,5 @@ button.pt-day { touch-action: manipulation; }
 .pt-fresh.is-big { gap: 18px; padding: 12px 22px 14px 18px; border-radius: 18px; font-size: 1.45rem; } .pt-fresh.is-big > b { padding: 4px 14px 5px; font-size: 1.3rem; }
 
 @media (max-width: 380px) { .pt-day { padding-inline: 1px; } .pt-day-n, .pt-day-t, .pt-day-b { letter-spacing: -.035em; } .pt-day-t, .pt-day-b { padding-inline: 3px; } }
-@media (max-width: 359px) { .pt-day-b { letter-spacing: -.06em; } }
+@media (max-width: 359px) { .pt-day-b { letter-spacing: -.06em; } .pt-day:has(> .pt-day-x) .pt-day-b { margin-right: 15px; } }
 @media (prefers-reduced-motion: reduce) { .pt-place .gl-brick { animation: none !important; } .pt-bar > i { transition: none; } }

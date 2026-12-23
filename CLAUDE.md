@@ -69,7 +69,7 @@ the start file for Google AI Studio).
 | `npm test` | all tests, less than a minute; `node test/run-all.js cards` runs one file |
 | `npm run play` | a complete game in real browsers |
 | `npm run shoot` | a picture of every screen, and a check of sizes |
-| `npm run shoot -- screen --class all` | the same for every class from 4 to 30 people: after every change of a big-screen layout |
+| `npm run shoot -- screen --class all` | the same for every class from 4 to 30 people: after every change of a big-screen layout. And once with `--names long` |
 | `npm run windows` | the two screens on one computer, in a real browser with two pretended displays |
 | `npm run guide` | the pictures of the guides again |
 | `npm run wifi` | ten phones on a bad Wi-Fi |

@@ -27,6 +27,8 @@ export const S4 = [0, 1, 2, 3];
 export const total = (list) => list.reduce((a, b) => a + b, 0);
 export const range = (n) => Array.from({ length: n }, (_, i) => i);
 const NAMES = ['Sanne', 'Daan', 'Fatima', 'Bram', 'Noor', 'Yusuf', 'Lotte', 'Thijs', 'Mila', 'Finn', 'Zoë', 'Omar', 'Eva', 'Ravi', 'Julia', 'Sem', 'Aisha', 'Tom', 'Emma', 'Luuk', 'Nina', 'Koen', 'Leyla', 'Max', 'Iris', 'Amir', 'Tess', 'Gijs', 'Sara', 'Jip'];
+/** From now on every name has the most letters that the game allows. For the pictures: does the longest name fit? */
+export const longNames = () => NAMES.forEach((name, i) => { NAMES[i] = (i % 5 ? `${name} van der Meulen` : `${name} VAN DER MEULEN`.toUpperCase()).slice(0, 16); });
 
 const crowd = (n) => {
   const g = new Game('TEST', 'host-token', n);

@@ -194,7 +194,7 @@
       icon: '😈', name: 'Play dirty',
       text: (E, trick) => trick.text,
       plus: (E) => `Caught? All that money back, and a fine of €${E.fine}.`,
-      guard: (E) => `A cheat pays you €${E.hush}. It comes out one time in three, or when the class looks there too: −€${E.scandal}.`,
+      guard: (E) => `A cheat pays you €${E.hush}. It comes out one time in three, or when the class looks there too, and then you pay €${E.scandal}.`,
     },
     generator: { icon: '🛢️', name: 'Bet on the dark', text: (E) => `Rent a generator, €${E.rent} per round.`, plus: (E) => `Lights out? You earn €${E.win}, and everybody else loses €${E.loss}.` },
   };

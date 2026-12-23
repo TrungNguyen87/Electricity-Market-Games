@@ -140,16 +140,16 @@
     const E = pub.cards.eur;
     const over = pub.cards.hunt.stage === 'verdict';
     const out = m.picks.map((p) => ({
-      caught: ['good', '🕵️', `You caught ${p.name}: +€${E.reward}.`],
-      hush: p.news ? ['bad', '📰', `${p.name} paid you €${E.hush}, but it is in the newspaper: −€${E.scandal}.`] : ['good', '🤫', `${p.name} is a cheat, and pays you €${E.hush}. Nobody knows.`],
-      exposed: ['bad', '📰', `The class caught ${p.name}. Now everybody knows about you: no hush money, and −€${E.scandal}.`],
-      innocent: ['bad', '🙈', `${p.name} did nothing wrong: −€${E.wrong}.`],
+      caught: ['good', '🕵️', `You caught ${p.name}, and you get €${E.reward}.`],
+      hush: p.news ? ['bad', '📰', `${p.name} paid you €${E.hush}, but it is in the newspaper, and you pay €${E.scandal}.`] : ['good', '🤫', `${p.name} is a cheat, and pays you €${E.hush}. Nobody knows.`],
+      exposed: ['bad', '📰', `The class caught ${p.name}. Now everybody knows about you: no hush money, and you pay €${E.scandal}.`],
+      innocent: ['bad', '🙈', `${p.name} did nothing wrong, so you pay €${E.wrong}.`],
     })[p.result]);
     if (m.inspected === 'caught') out.push(['bad', '🚨', 'You are caught. All your trick money is gone, and you pay the fine.']);
     if (m.inspected === 'hush') out.push(['bad', '🤫', `The Guardian found out, and keeps quiet for €${E.hush}. The trick money is yours.`]);
-    if (m.inspected === 'innocent') out.push(['good', '😇', `You were inspected${m.visits > 1 ? ' twice' : ''}, and you are innocent: +€${E.wrong * m.visits}.`]);
-    if (m.pointed && caught(pub, m.pointed)) out.push(['good', '👉', `You pointed at a cheat: +€${E.finder}.`]);
-    if (m.accused) out.push(['bad', '👉', `You pointed at an innocent player: −€${m.accused}.`]);
+    if (m.inspected === 'innocent') out.push(['good', '😇', `You were inspected${m.visits > 1 ? ' twice' : ''}, and you are innocent. You get €${E.wrong * m.visits}.`]);
+    if (m.pointed && caught(pub, m.pointed)) out.push(['good', '👉', `You pointed at a cheat, and you get €${E.finder}.`]);
+    if (m.accused) out.push(['bad', '👉', `You pointed at an innocent player, and you pay €${m.accused}.`]);
     if (over && m.tricks.length && !m.inspected) out.push(sum(m.tricks) ? ['good', '😈', `You got away with it: ${euro(sum(m.tricks))}.`] : ['', '😈', 'Nobody caught you, but the lights went out, so your trick earned nothing.']);
     if (over && !out.length) out.push(['', '🏦', m.card === 'fair' ? 'You played fair, and you share the fines.' : 'Nobody looked at you.']);
     return out.map(([tone, icon, text]) => `<p class="cd-say${tone ? ` is-${tone}` : ''}"><i aria-hidden="true">${icon}</i><span>${GL.withEuros(text)}</span></p>`).join('');

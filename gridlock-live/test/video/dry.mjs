@@ -129,6 +129,8 @@ export class Dry {
     const { page } = this.pages[who];
     const html = this.check(who);
     const [last, ...outer] = parts(selector).reverse();
+    const layer = page.document.body.children.find((x) => outer.includes(`.${x.className}`)); // a message on top of the page has its own buttons
+    if (layer && has(layer.html, last)) return void layer.remove();
     const tag = (b) => ({ tag: b.tag, cls: b.cls.split(/\s+/), attr: Object.fromEntries(Object.entries(b.data).map(([k, v]) => [`data-${kebab(k)}`, v])) });
     const all = tappable(html);
     const button = all.find((b) => fits(tag(b), last));

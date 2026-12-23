@@ -87,7 +87,7 @@
       : say('⚖️', `You get the price for everybody, and never less than <b>€${d.price}</b>. You want more certainty? Then ask less.`);
     const wind = me.windMax === null ? '' : card('And your wind park', `<h3 class="lv-q">How many bricks of wind do you sell?</h3>
         <div class="lv-opts n3">${[0, 1, 2].map((n) => `<button type="button" class="lv-opt is-short${d.wind === n ? ' is-on' : ''}" data-act="auction:wind" data-n="${n}" data-key="wi${n}" aria-pressed="${d.wind === n}"><b>${n}</b><span class="rest">${RISK[n]}</span></button>`).join('')}</div>
-        <p class="lv-mute">The wind brings you 0, 1 or 2 bricks, each with the same chance. Sold, and it does not come: <b>−€${day.eur.missing}</b> per brick. It comes, and you did not sell it: <b>+€${day.eur.spare}</b>.</p>`);
+        <p class="lv-mute">The wind brings you 0, 1 or 2 bricks, each with the same chance. Sold, and it does not come? You pay <b>€${day.eur.missing}</b> per brick. It comes, and you did not sell it? You get <b>€${day.eur.spare}</b>.</p>`);
     return card('Your gas plant', `${tag('🔥', 'One brick costs you', `€${me.cost}`, `${me.cold ? `Your plant is cold: <b>€${me.cold} more</b> than yesterday.` : 'This is your secret.'} You can make <b>${bricks(me.plant)}</b>.`)}
         ${past}<h3 class="lv-q">How much do you ask per brick?</h3>${dial(ctx, 'price', 'You ask')}${math}`)
       + wind + hand(ctx, 'Too expensive? Then somebody else sells');

@@ -53,6 +53,7 @@
     return `<span class="hl-meter${count > limit ? ' is-over' : ''}" role="img" aria-label="${tricks(count)}, the grid can take ${limit}">${Array.from({ length: Math.max(count, limit) }, (_, i) => `<i class="${i < count ? 'is-on' : ''}${i >= limit ? ' is-over' : ''}"></i>`).join('')}</span>`;
   }
   const playedRounds = (pub) => pub.cards.rounds.filter((r) => r.round > 0);
+  const letters = (tips) => tips.flatMap((t) => t.names).join('').length; // long names need smaller letters
 
   /** hold = the prices are still on their way, so do not tell yet what the cards did. */
   function gridStrip(pub, hold = false) {
@@ -65,7 +66,7 @@
       : `${last.dark ? `🌑 <b>${GL.DARK[last.dark].title}.</b> ` : ''}Last round: <b>${tricks(last.count)}</b>. The grid can take ${c.limit}.`;
     return `<section class="hl-grid${last && last.dark ? ' is-dark' : ''}" aria-label="Secret cards and the grid">
       ${meter(last ? last.count : 0, c.limit)}<p>${say}</p>
-      ${tip ? `<p class="hl-tip"><i aria-hidden="true">👀</i> At least one of them did it: <b>${esc(list(tip.names))}</b></p>` : ''}
+      ${tip ? `<p class="hl-tip${letters([tip]) > 60 ? ' is-long' : ''}"><i aria-hidden="true">👀</i> At least one of them did it: <b>${esc(list(tip.names))}</b></p>` : ''}
       ${c.open ? `<p class="hl-chosen"><i aria-hidden="true">🃏</i> <b>${c.chosen} of ${c.people}</b> chose a secret card</p>` : ''}
     </section>`;
   }
@@ -77,7 +78,7 @@
   const rule = (d) => [
     ['Every pair has its own price', 'The highest number of a home meets the cheapest brick, then the next two, and so on.', 'The home pays its own number. The producer gets their own number.', 'What is between the two numbers goes to the trader.'],
     ['One price for everybody', 'The bids meet in the same way. The last brick that is sold makes the price.', 'Everybody who is in pays or gets this one price.', 'So your own number only decides if you are in.'],
-    ['One price, and the wind of tomorrow', 'The price works as yesterday. Homes can buy a second brick, for the car.', 'Producers can also sell wind that is not there yet: 0, 1 or 2 bricks.', `Sold, and the wind does not come? <b>−€${d.eur.missing}</b> per brick.`],
+    ['One price, and the wind of tomorrow', 'The price works as yesterday. Homes can buy a second brick, for the car.', 'Producers can also sell wind that is not there yet: 0, 1 or 2 bricks.', `Sold, and the wind does not come? You pay <b>€${d.eur.missing}</b> per brick.`],
   ][d.round];
 
   function bidText(pub, d) {
@@ -320,7 +321,7 @@
     const total = sum(c.rounds.map((r) => r.count));
     const caught = h.picks.filter((p) => p.caught);
     const free = total - sum(caught.map((p) => p.tricks));
-    // names of the tips first, then the ones most people point at; everybody can be a suspect, so a big class shows only the first ones
+    // names of the tips first, then the ones most people point at
     const suspects = h.suspects.slice().sort((a, b) => !!pick(b.id) - !!pick(a.id) || b.tips - a.tips || b.votes - a.votes);
     const card = (s) => {
       const p = pick(s.id);
@@ -334,11 +335,11 @@
     const say = `👉 ${h.pointed} of ${h.people} pointed at somebody. ${c.inspectAt ? 'The Guardians listen first' : h.left ? `The Guardians can inspect ${many(h.left, 'more player')}` : 'The Guardians are ready. Now the class!'}`;
     return frame(pub, {
       cls: 'hunt', icon: over ? '⚖️' : '🕵️', title: over ? 'The verdict' : 'Who played dirty?', text, bar: over ? '' : P.bar(pub.phaseStarted, pub.deadline, say),
-      main: `<section class="hl-clues"><h3>What we know</h3>
+      main: `<section class="hl-clues${letters(c.tips) > 120 ? ' is-long' : ''}"><h3>What we know</h3>
           <ul>${playedRounds(pub).map((r) => `<li data-key="cl-${r.round}"><span><b>${esc(r.name)}:</b> ${tricks(r.count)}${r.dark === 'tricks' ? ': lights out!' : r.dark ? `. Lights out: ${GL.DARK[r.dark].title.toLowerCase()}` : r.count ? `, €${r.worth} each` : ''}</span></li>`).join('')}</ul>
           ${c.tips.map((t, i) => `<p class="hl-clue" data-key="ti-${i}">👀 <b>${esc(t.name)},</b> at least one of: ${esc(list(t.names))}</p>`).join('')}
           ${over ? `<p class="hl-clue is-end">${free ? `<b>${tricks(free)}</b> never found out.` : '<b>All tricks were found out.</b>'}${h.scandal ? ` <b>📰 And the Guardian took hush money!</b> That costs €${E.scandal}.` : ''}</p>` : ''}</section>
-        <ul class="hl-board-s">${cut(suspects, 24, card)}</ul>`,
+        <ul class="hl-board-s${suspects.length > 20 ? ' is-many is-crowd' : suspects.length > 12 ? ' is-many' : ''}">${suspects.map(card).join('')}</ul>`,
     });
   }
 

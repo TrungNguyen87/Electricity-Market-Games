@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from '../net.js';
-import { peopleOf } from '../kit.js';
+import { longNames, peopleOf } from '../kit.js';
 import { launchBrowser } from './lib.mjs';
 import { phones, bigScreen } from './states.mjs';
 import { openPhone, openScreen, openControl, lookAtPhone, lookAtScreen } from './draw.mjs';
@@ -27,6 +27,7 @@ npm run shoot -- [phones] [screen] [control] [options]
   --control WxH[,WxH]   size of the screen of the game master (default 390x844)
   --class H+P+G         class on the big screen: homes, producers, guardians (default 11+5+2). More than one: 2+1+1,18+9+3. Or all: 4 to 30 people
   --seed N              another game on the big screen (default 5)
+  --names long          every name has 16 letters, the most that the game allows
   --theme light|dark    colours of the phone (default light)
   --address URL         the address on the big screen (default http://192.168.1.20:3000)
   --scale 1|2           sharpness: 2 for pictures that people will see (default 1)
@@ -43,6 +44,7 @@ const all = !['phones', 'screen', 'control'].some((x) => args.includes(x));
 const only = new RegExp(option('only', '.'));
 const out = path.resolve(option('out', path.join(HERE, 'out')));
 const scale = Number(option('scale', 1));
+if (option('names') === 'long') longNames();
 const EVERY = [...Array.from({ length: 27 }, (_, i) => peopleOf(i + 4).join('+')), '26+2+2']; // every size, and a class where nearly everybody wants a home
 const classes = option('class', '11+5+2') === 'all' ? EVERY : option('class', '11+5+2').split(',');
 const sizes = (name, standard) => option(name, standard).split(',').map((s) => s.split('x').map(Number));

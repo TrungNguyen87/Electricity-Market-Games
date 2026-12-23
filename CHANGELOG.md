@@ -35,12 +35,12 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 **The instruction video**
 
 - `npm run video` makes a new instruction video: it plays the real game, films it, and adds a voice, subtitles and chapters. The story is in one file,
-  `test/video/script.mjs`, and `npm test` checks that it still fits the game. [How to use it](docs/VIDEO_GUIDE.md).
+  `test/video/script.mjs`, and `npm test` checks that it still fits the game. The last chapter shows how to open two screens. [How to use it](docs/VIDEO_GUIDE.md).
 
 **Repaired**
 
 - **The big screen fits for every class from 4 to 30 people.** In some classes a long list of trades, envelopes, places or players went under the edge.
-  `npm run shoot -- screen --class all` now looks at every screen for every size.
+  `npm run shoot -- screen --class all` now looks at every screen for every size. Long names (16 letters) fit too, and the hunt shows every suspect.
 - The top bar stays on one line, also with a long internet address.
 - Rush Hour: the news about a cold or a calm evening said "the next races" when only one of them was left, and it stayed after the last race.
 - The hint "the lights went out" stayed on the screen of the host during the next round.

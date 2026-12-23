@@ -127,7 +127,8 @@ export class Camera {
     await frame.evaluate(() => {
       const { play } = GL.sfx;
       GL.sfx.play = (name, o) => { window.filmSound(name, o && o.vol != null ? o.vol : 1); return play(name, o); };
-      window.open = (url) => { window.filmOpened = url; return { closed: true, focus() {} }; };
+      window.open = (url) => { window.filmOpened = url; return { closed: true, focus() {} }; }; // see opened()
+      Element.prototype.requestFullscreen = async () => {}; // on the stage every device stays in its own frame
     });
     return frame;
   }

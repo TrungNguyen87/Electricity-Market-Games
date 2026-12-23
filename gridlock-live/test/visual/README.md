@@ -62,6 +62,7 @@ npm run shoot -- phones --size 320x640,390x844            small and normal phone
 npm run shoot -- phones --only "balance-.*guardian" --theme dark
 npm run shoot -- screen --screen 1366x768,1920x1080
 npm run shoot -- screen --class all                       every class from 4 to 30 people. Do this after a change of a layout
+npm run shoot -- --names long                             every name has 16 letters, the most that the game allows
 npm run shoot -- control --control 390x844,820x1180      a phone and a tablet as control screen
 ```
 
