@@ -57,6 +57,36 @@ try {
     host.send({ t: 'h:kick', id: J.id });
     await until(() => !joys().length, 'the kick');
   });
+  await check('the answer to Join never arrives: the phone asks again on a new line and gets the same seat, also in a full room', async () => {
+    const full = host.pub.players.length + 1;
+    host.send({ t: 'h:setting', key: 'maxPlayers', value: full });
+    await until(() => host.pub.settings.maxPlayers === full, 'the setting');
+    const zoes = () => host.pub.players.filter((p) => /^Zoe/.test(p.name));
+    const ask = { t: 'join', code, name: 'Zoe', role: 'HOUSEHOLD', page: 'the page of Zoe' }; // without a token: that was in the answer
+    const old = await server.client('Zoe').open();
+    old.send(ask);
+    await until(() => zoes().length, 'the seat');
+    const line = await server.client('Zoe').open();
+    line.send(ask);
+    await until(() => line.me, 'the answer');
+    assert.equal(line.token, old.token);
+    assert.deepEqual(zoes().map((p) => [p.name, p.connected]), [['Zoe', true]]);
+    line.send({ t: 'role', role: 'PRODUCER' });
+    await until(() => zoes()[0].role === 'PRODUCER', 'the other role');
+    old.send({ t: 'role', role: 'GUARDIAN' }); // a tap from before, that comes in now
+    await sleep(300);
+    assert.equal(zoes()[0].role, 'PRODUCER', 'what the old line still says is too late');
+    old.ws.close();
+    await sleep(300);
+    assert.equal(zoes()[0].connected, true, 'and the old line takes nothing away');
+    const other = await server.client('Yan').open();
+    for (const page of ['another page', undefined, '', 'short', 7]) other.send({ ...ask, name: 'Yan', page });
+    await until(() => other.errors.filter((e) => /full/.test(e.msg)).length === 5, 'nobody else gets this seat');
+    assert.ok(![...A.raw, ...line.raw, ...host.raw].some((text) => text.includes(ask.page)), 'only the page itself knows its number');
+    host.send({ t: 'h:setting', key: 'maxPlayers', value: 30 });
+    host.send({ t: 'h:kick', id: line.id });
+    await until(() => !zoes().length && host.pub.settings.maxPlayers === 30, 'the kick');
+  });
   await check('a phone that opens its own room leaves this one, and hears nothing more from it', async () => {
     const X = await sit('Xavi', 'HOUSEHOLD');
     X.send({ t: 'host:create' });

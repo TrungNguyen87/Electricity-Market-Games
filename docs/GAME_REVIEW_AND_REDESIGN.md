@@ -244,6 +244,8 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 | Automatic tests, 21 files | All pass |
 | Complete game in seven real browsers (one big screen, six phones), played by a script | Works, without errors |
 | About 180 phone screens and 75 big-screen pages, drawn for classes from 1 to 40 players | No text is cut off or too small |
+| Phones held sideways, a tablet, a laptop, dark colours, and a browser that translates the page | Works |
+| A cheap phone (a processor that is 6 times slower) in a busy class of 30 | From a tap to the new picture: 0.2 seconds in Level 1, less than 0.1 in Level 3 |
 | 47,000 random taps on every screen | No crash |
 | Complete games with a scripted class (sensible, greedy, lazy and clever players) | 21 to 24 minutes with only the page *In real life* after each level, about 40 minutes with all four pages. With joining and talking: 50 to 60 minutes |
 | Every strategy against every other one: producers in Level 2, Guardians, all secret cards | No choice always wins |
@@ -309,6 +311,19 @@ busy class of 30 on a weak Wi-Fi. And every screen was drawn again, also on smal
 | After *My share*, the button *Max* came under your finger. One more tap started all gas plants | *My share* stays in its place, with a check mark |
 | In a class of 30, the list of the richest players had no room for names in some steps | It always shows names |
 | On a laptop, `/demo` (to try the game alone) hid the big button | The complete big screen, with one phone at a time next to it |
+| The house of Level 1 kept a cheap phone two thirds busy, also when nobody did anything. That costs battery | Less than a quarter |
+
+At the end a last reader tried to break exactly these repairs, again with a running game. That gave 14 findings, 5 of them important, and 3 of those 5 were
+caused by the repairs themselves. All of them are repaired, except one that does no harm: in Level 1 the picture *LIGHTS OUT!* can cover the first seconds of
+the hunt. The ones that a class would have noticed:
+
+| What was found | Now |
+|---|---|
+| The Wi-Fi stood still for a few seconds just after *Join*, and the student got two seats. In a full room the own empty seat kept the student out | The server recognises the phone, and gives the same seat |
+| A host who clicked on the big button twice per second made one step, and after that it seemed dead | It goes on, one step at a time |
+| In Level 3, quick taps on *Buy now* bought one brick, and then nothing happened | You get one brick after the other, and the phone says when the price has just changed |
+| A double tap on the picture *LIGHTS OUT!* bought a brick for €120 | The picture goes away, and nothing else happens |
+| A tap while the phone was reconnecting got lost without a word | The phone says that there is no connection |
 
 ## 4.5 What still has to be tried
 
@@ -317,3 +332,6 @@ busy class of 30 on a weak Wi-Fi. And every screen was drawn again, also on smal
 1. Is 90 seconds enough for the first plan of Level 1? If not: *Speed* on the host screen, or **+30 s**.
 2. How many people really cheat? If the lights go out in every round, talk about it before the next level. You can also switch the cards off.
 3. Do players read their bill in Level 2? It is the most important screen of the level, so give it time.
+
+**Not tested either: an iPhone, Firefox, and a school board that you touch.** All tests used Chromium, the engine of Chrome, Edge and most Android phones. The
+program uses nothing that is newer than the iPhone software of 2021 (iOS 15). Let one iPhone join before the lesson starts.

@@ -66,6 +66,10 @@
   const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', l2: 'level2', l3: 'level3', l4: 'level4', card: 'cards', common: 'common', tut: 'tutorial' };
   const uiFor = (name) => S.ui[name] || (S.ui[name] = {});
 
+  // This page, until it is loaded again. Does the answer to "Join" never arrive, because the line stands still, then the phone asks again on a new
+  // line. With this the server sees that it is the same phone, and gives the same seat.
+  const PAGE = [1, 2].map(() => Math.random().toString(36).slice(2)).join('');
+
   /** Take a seat. Is there no line yet? Then the phone asks again as soon as there is one (`asked`). */
   function join(name, code) {
     S.code = code.toUpperCase();
@@ -74,7 +78,7 @@
     store.set('gl.code', S.code);
     store.set('gl.name', name);
     const token = store.get('gl.token.' + S.code);
-    api.send({ t: 'join', code: S.code, name, token });
+    api.send({ t: 'join', code: S.code, name, token, page: PAGE });
   }
 
   if (IS_SIM) {
@@ -200,7 +204,9 @@
     S.prevSlot = at;
   }
 
-  const send = (o) => api.send(o);
+  const send = (o) => {
+    if (api.send(o) === false) refused('No connection now. Tap again in a moment.');
+  };
 
   // ───────────────────────── ctx ─────────────────────────
   function rerender() {

@@ -599,7 +599,7 @@ export class Game {
 
   /** The last seconds of the planning (and everything after them, while the host has not closed the market yet). */
   isQuiet(now = Date.now()) {
-    return this.phase === 'PLAN' && !!this.deadline && this.deadline - (this.paused ? this.pausedAt : now) < QUIET_MS;
+    return this.phase === 'PLAN' && !!this.deadline && this.deadline - this.clock(now) < QUIET_MS;
   }
 
   /**
@@ -910,6 +910,11 @@ export class Game {
     return changed;
   }
 
+  /** The clock of the game: in a pause it stands still. */
+  clock(now) {
+    return this.paused ? this.pausedAt : now;
+  }
+
   pause(v, now = Date.now()) {
     if (!this.L || !!v === this.paused) return;
     this.paused = !!v;
@@ -934,7 +939,7 @@ export class Game {
       this.L.day.extend(sec * 1000);
       this.deadline = this.L.day.deadline;
     } else {
-      if (sec > 0) this.deadline = Math.max(this.deadline, this.paused ? this.pausedAt : now); // the time was already up: count from now
+      if (sec > 0) this.deadline = Math.max(this.deadline, this.clock(now)); // the time was already up: count from now
       this.deadline += sec * 1000;
       if (this.L.hurry) this.L.hurry += sec * 1000;
     }
@@ -971,7 +976,7 @@ export class Game {
       v.promise = { perSlot: L.scale.promise, price: NORMAL_PRICE, plant: L.scale.plant };
       if (L.day) v.day = L.day.view(now);
     }
-    if (L.cards.on) v.cards = { ...L.cards.view(), inspectAt: this.inspectAt > now ? this.inspectAt : 0, open: this.cardsOpen(), round: this.trickRound(), ...(L.results ? { stats: L.cards.stats() } : {}) };
+    if (L.cards.on) v.cards = { ...L.cards.view(), inspectAt: this.inspectAt > this.clock(now) ? this.inspectAt : 0, open: this.cardsOpen(), round: this.trickRound(), ...(L.results ? { stats: L.cards.stats() } : {}) };
     if (this.phase === 'RESULTS' || this.phase === 'FINAL') {
       v.repair = this.repair;
       if (this.phase === 'FINAL') v.paid = this.cardsPaid();

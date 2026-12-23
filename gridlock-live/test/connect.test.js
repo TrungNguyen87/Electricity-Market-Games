@@ -6,7 +6,7 @@ import { check, assert } from './kit.js';
 
 const CODE = fs.readFileSync(new URL('../public/js/common.js', import.meta.url), 'utf8');
 
-/** A page with one line to a server. net = { up: the server answers, reach: new lines work }. */
+/** A page with one line to a server. net = { up: the server answers, reach: new lines work, slow: how long a question and its answer take }. */
 function page() {
   const w = { now: 1e6, timers: new Map(), lines: [], net: { up: true, reach: true }, log: [], on: {} };
   let id = 0;
@@ -20,7 +20,7 @@ function page() {
 
     send(text) {
       this.sent.push(JSON.parse(text));
-      if (w.net.up && !this.dead) later(() => this.say({ t: 'pong', now: w.now }), 30);
+      if (w.net.up && !this.dead) later(() => this.say({ t: 'pong', now: w.now }), w.net.slow || 30);
     }
 
     say(m) { this.onmessage({ data: JSON.stringify(m) }); }
@@ -74,13 +74,21 @@ await check('a line that dies without a goodbye: a new one within a quarter of a
   assert.deepEqual(w.log.filter((x) => x !== 'pong'), ['online', 'hello', 'offline', 'online', 'hello']);
   assert.equal(w.open, 1, 'the old line is hung up');
 });
+await check('a very slow line is not a dead line: six seconds for a question and its answer', () => {
+  const w = page();
+  w.net.slow = 6000;
+  w.wait(3600000);
+  assert.equal(w.lines.length, 1);
+});
 await check('a phone that was locked finds out within three seconds after somebody unlocks it, or when the network is back', () => {
   for (const type of ['visibilitychange', 'online', 'pageshow']) {
-    const w = page().wait(1000);
-    w.line.dead = true;
-    w.fire(type).wait(3200);
-    assert.equal(w.lines.length, 2, type);
-    assert.equal(w.log.pop(), 'hello', type);
+    for (const locked of [0, 3000, 60000, 600000]) { // after a few seconds the ordinary question of the page is late as well
+      const w = page().wait(5000);
+      w.line.dead = true;
+      w.sleep(locked).fire(type).wait(3200);
+      assert.equal(w.lines.length, 2, `${type}, locked for ${locked / 1000} s`);
+      assert.equal(w.log.pop(), 'hello', type);
+    }
   }
 });
 await check('waking up with a good line changes nothing, also when the page itself stood still for ten minutes', () => {
@@ -98,10 +106,12 @@ await check('a line that the phone closed while it was locked: the new one does 
   const before = w.lines.length;
   assert.ok(before > 5 && before < 14, `${before} lines in a minute`);
   assert.equal(w.open <= 1, true, 'never two at the same time');
+  assert.equal(w.api.send({ t: 'lock' }), false, 'nothing goes away now, and the page can say so');
   w.net.reach = true;
   w.line.readyState = 3;
   w.fire('visibilitychange').wait(50);
   assert.equal(w.log.pop(), 'hello');
+  assert.equal(w.api.send({ t: 'lock' }), true);
 });
 await check('what an old line still says does not count, and it never opens a second line', () => {
   const w = page().wait(1000);

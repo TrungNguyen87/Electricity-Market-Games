@@ -282,6 +282,43 @@ await check('the big button: a key that is held down is one press', () => {
   big.wait(700);
   assert.equal(big.tap(go(), { tired: true }).length, 1, 'let go, and press again');
 });
+await check('the big button: a host who keeps clicking with the mouse goes on, one step at a time', () => {
+  for (const ms of [400, 500, 650]) {
+    const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(2);
+    const go = () => big.buttons().find((x) => /hb-go/.test(x.cls));
+    big.show(t.pub());
+    big.wait(1000);
+    let steps = 0;
+    for (let i = 0; i < 5000 / ms; i++) {
+      if (big.tap(go(), { tired: true, at: [1700, 1000] }).length) {
+        steps++;
+        t.next();
+        big.wait(50);
+        big.show(t.pub());
+        big.wait(ms - 50);
+      } else big.wait(ms);
+    }
+    assert.ok(steps >= 4 && steps <= 8, `one click every ${ms} ms, for five seconds: ${steps} steps`);
+  }
+});
+await check('the button "Back" in the debrief: three quick clicks are three pages', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(2).to('RESULTS');
+  big.show(t.pub());
+  const { state } = big.GL.host.reveal;
+  const click = (act, data) => big.tap(big.buttons().find((x) => x.act === act && Object.entries(data).every(([k, v]) => x.data[k] === String(v))), { at: [220, 860] });
+  big.wait(1000);
+  click('reveal:next', {});
+  big.wait(1000);
+  click('reveal:go', { i: 3 });
+  for (const page of [2, 1, 0]) {
+    big.wait(page === 2 ? 1000 : 150);
+    click('reveal:go', { step: -1 });
+    assert.equal(state.page, page);
+  }
+  big.wait(1000);
+  click('reveal:go', { step: -1 });
+  assert.equal(state.page, null, 'and from the first page back to the results');
+});
 await check('a double click on Pause pauses the game, and does not start it again', () => {
   const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
   const button = () => big.buttons().find((x) => x.act === 'pause');
@@ -336,6 +373,17 @@ await check('"Join game" before the line is there: the phone is busy, and takes 
   other.tap(other.find('join'), HERE);
   other.server({ t: 'err', msg: 'No room "ABCD". Check the code on the big screen.', fatal: true });
   assert.match(other.find('join').text, /Join game/);
+});
+await check('a tap while there is no line: the phone says that it did not arrive, and shows what the server knows', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+  const { phone } = new Hand(t, t.homes[0], { line: true });
+  phone.GL.noLine = true;
+  assert.deepEqual(phone.tap(phone.find('lock'), HERE), []);
+  assert.deepEqual(phone.over('toast'), ['No connection now. Tap again in a moment.']);
+  assert.ok(phone.find('lock'), 'the button does not say "Done"');
+  phone.GL.noLine = false;
+  phone.wait(1000);
+  assert.deepEqual(phone.tap(phone.find('lock'), HERE), [{ t: 'lock', v: true }]);
 });
 await check('a message of the host comes up on every phone once, also after a new line, but not when it is older than your seat', () => {
   const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');

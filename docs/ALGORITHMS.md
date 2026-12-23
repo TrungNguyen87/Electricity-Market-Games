@@ -128,7 +128,9 @@ Small protections:
 * **A price that has just gone** (`late` in `level3.js`). In Level 3 a tap does not count in the first 0.7 seconds after the price on the button got worse, or after the next part of the day came. The phone tells why.
 * **A slow connection** (`sendState` in `server.js`, `GL.connect` in `common.js`). A message holds only the parts of the game that changed: about 0.5 kB while you plan in Level 1, instead of 12 kB. After every message the phone says which one it has, and at most two are on their way to it. So a
   phone with a slow line skips a few states and always gets the newest one. Before, it got every state, one after the other: on a line of 400 kbit/s, in a busy class of 30, a phone showed after half a minute a game of 17 seconds ago. Now that is less than 0.1 second.
-* **A dead connection** (`GL.connect` in `common.js`). Every 8 seconds a phone asks: are you there? No answer within 5 seconds, or within 2.5 seconds after the phone was unlocked: then it hangs up, connects again, and takes its own seat.
+* **A dead connection** (`GL.connect` in `common.js`). Every 8 seconds a phone asks: are you there? No answer within 7 seconds, or within 2.5 seconds after the phone was unlocked: then it hangs up, connects again, and takes its own seat. A tap without a connection does not get lost in silence: the phone says so.
+* **One phone, one seat** (`join` in `server.js`). Every page has a secret number, and sends it along with *Join*. Does the answer never arrive, because the Wi-Fi stands still, then the phone asks again and the server recognises the page: the same seat. What the old connection still says after that does not count.
+* **A slow phone** (`morph.js`, `household.js`). Only what is different is drawn again. Something that keeps moving may only shift, turn, grow or fade, because the graphics chip does that. The dots on the wires of the house can not, so they take eight small steps per second instead of sixty.
 
 ---
 

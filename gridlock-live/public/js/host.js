@@ -268,7 +268,7 @@
     if (!b) return;
     if (b.matches('.hb-go, [data-act="next"]')) {
       const early = Date.now() < H.restUntil;
-      rest(); // also after a press that came too early: a key that is held down is one long press
+      if (!early || !e.detail) rest(); // a key (detail 0) that is held down is one long press, so there also a press that came too early makes the rest longer
       if (early) return;
     }
     if (extra(e) || b.tagName === 'INPUT') return;

@@ -102,6 +102,7 @@
 .house-svg .hs-wire .glo { fill: none; stroke: var(--wire, #ffd23a); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .35s; }
 .house-svg .hs-wire .dots { stroke: var(--wire, #ffd23a); stroke-width: 5.5; opacity: 0; transition: opacity .35s; }
 .house-svg .hs-wire.on .glo { opacity: .26; } .house-svg .hs-wire.on .dots { opacity: 1; }
+.house-svg .hs-wire .dots { animation-play-state: paused; } /* js/views/household.js winds it on */
 .house-svg .hs-wire.dis .glo, .house-svg .hs-wire.dis .dots { stroke: #c58bff; } .house-svg .hs-wire.dis .dots { animation-direction: reverse; }
 .house-svg .hs-wire.solar .glo { stroke: #ffd23a; } .house-svg .hs-wire.solar .dots { stroke: #fff2a0; stroke-width: 5; }
 .house-svg .hs-wire.w-evf .glo, .house-svg .hs-wire.w-evc .glo { stroke: #7dffb0; } .house-svg .hs-wire.w-evf .dots, .house-svg .hs-wire.w-evc .dots { stroke: #b8ffd4; }

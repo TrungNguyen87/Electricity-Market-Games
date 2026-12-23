@@ -255,6 +255,8 @@ function handle(ws, m) {
     if (ws.ctx && (ws.ctx.kind !== 'player' || ws.ctx.room !== code)) leave(ws);
     let p = ws.ctx ? g.players.get(ws.ctx.id) || null : null;
     if (!p && m.token) p = [...g.players.values()].find((x) => safeEq(x.token, m.token));
+    const page = typeof m.page === 'string' && m.page.length > 9 ? m.page.slice(0, 40) : null; // which page asks: only that page knows it
+    if (!p && page) p = [...g.players.values()].find((x) => x.page === page); // it asked before, but the answer (with the token) never arrived
     if (!p) {
       const maxP = Number.isFinite(Number(g.settings.maxPlayers)) ? Number(g.settings.maxPlayers) : MAX_PLAYERS;
       const playerCap = Math.min(MAX_PLAYERS, Math.max(0, maxP));
@@ -262,7 +264,9 @@ function handle(ws, m) {
       p = g.addPlayer(m.name, m.role);
     }
     p.connected = true;
+    p.page = ws.page = page;
     enter(ws, r, { room: code, kind: 'player', id: p.id });
+    if (page) for (const old of [...r.sockets]) if (old !== ws && old.page === page) leave(old); // what the old line of this page still says is too late
     send(ws, { t: 'welcome', id: p.id, token: p.token, code });
     g.touch();
     return;

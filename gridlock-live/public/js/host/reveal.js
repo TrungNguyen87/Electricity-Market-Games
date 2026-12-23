@@ -289,7 +289,7 @@
     return `<div class="rv-stage is-open" data-key="rv-open-${V.key}"><div class="rv-page gl-panel parch">
         <nav class="rv-tabs" aria-label="Pages">${PAGES.map((name, i) => `<button type="button" data-act="reveal:go" data-i="${i}" class="${i === V.page ? 'is-on' : ''}"${i === V.page ? ' aria-current="page"' : ''}><i>${i + 1}</i>${name}</button>`).join('')}</nav>
         <div class="rv-body" data-key="rv-page-${V.page}">${pages[V.page](pub)}</div>
-        <footer><button type="button" class="btn hb-btn" data-act="reveal:go" data-i="${V.page - 1}">${V.page ? '◀ Back' : '◀ Results'}</button>
+        <footer><button type="button" class="btn hb-btn" data-act="reveal:go" data-step="-1">${V.page ? '◀ Back' : '◀ Results'}</button>
           ${V.page === last ? '<button type="button" class="btn hb-btn" data-act="reveal:go" data-i="-1">Back to the results</button>' : ''}</footer></div>
       <i class="rv-curtain is-l" aria-hidden="true"></i><i class="rv-curtain is-r" aria-hidden="true"></i></div>`;
   }
@@ -329,7 +329,8 @@
   Object.assign(GL.host.actions, {
     'reveal:go': { click: (d) => {
       if (V.page === null) GL.sfx.play('whoosh');
-      V.page = +d.i < 0 ? null : +d.i;
+      const to = d.step ? V.page + Number(d.step) : Number(d.i);
+      V.page = to < 0 ? null : to;
     } },
     'reveal:next': { click: () => void next() },
     'reveal:who': { click: (d) => void (V.who = d.id || null) },

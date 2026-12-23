@@ -115,7 +115,7 @@ function openPage(bundle, search = '', skip = []) {
           if (m.t === 'state') window.GL.offset = m.pub.serverNow - time.now; // like the real one
           handlers.onMessage(m);
         } };
-        return { send: (m) => window.GL.sent.push(m), close() {} };
+        return { send: (m) => !window.GL.noLine && !!window.GL.sent.push(m), close() {} };
       };
       window.GL.connect.fake = true;
       window.GL.sent = [];
@@ -174,7 +174,7 @@ export class Phone {
     return this.$('root').html;
   }
 
-  /** The server says something. */
+  /** The server says something. (Without a line, GL.noLine = true, nothing goes to the server.) */
   server(message) {
     this.GL.wire.onMessage(message);
   }

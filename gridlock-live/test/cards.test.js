@@ -555,6 +555,13 @@ await check('a Guardian first sees who the others point at: 12 seconds, or until
   const late = hunt();
   late.wait(CARDS.listenMs + 300);
   assert.equal(late.say(late.guards[0], { t: 'inspect', id: late.homes[0].id }), null);
+  const stop = hunt().wait(3000);
+  const { inspectAt } = stop.pub().cards;
+  stop.g.pause(true, stop.now);
+  stop.wait(60000);
+  assert.equal(stop.pub().cards.inspectAt, inspectAt, 'in a pause this clock stands still as well');
+  stop.g.pause(false, stop.now);
+  assert.equal(stop.pub().cards.inspectAt, inspectAt + 60000);
 });
 await check('a phone that keeps pointing after the verdict cannot stop a game that goes on by itself', () => {
   const t = new Table({ homes: 4, producers: 2, settings: { auto: true } }).start(2).to('LIVE');

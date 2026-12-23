@@ -48,9 +48,9 @@
 
   // ── connection with automatic reconnect + server clock offset ──
   GL.offset = 0;
-  // In ms. every = how often the page asks "are you there?", answer = how long it waits for an answer, awake = the same when the phone just woke
-  // up, open = how long a new line may take.
-  const LINE = { every: 8000, answer: 5000, awake: 2500, open: 8000 };
+  // In ms. every = how often the page asks "are you there?", answer = how long it waits for an answer (always less than `every`: a new question
+  // starts the waiting again), awake = the same when the phone just woke up, open = how long a new line may take.
+  const LINE = { every: 8000, answer: 7000, awake: 2500, open: 8000 };
   GL.connect = function ({ onOpen, onMessage, onStatus }) {
     let ws = null;
     let retry = 0;
@@ -59,8 +59,11 @@
     let pinger, waiter, again;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const api = {
+      /** false: there is no line now, so nothing was sent. */
       send: (o) => {
-        if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
+        if (!ws || ws.readyState !== 1) return false;
+        ws.send(JSON.stringify(o));
+        return true;
       },
       close: () => {
         api.closed = true;
@@ -79,8 +82,7 @@
         retry = 0;
         onStatus && onStatus('online');
         onOpen && onOpen(api);
-        clearInterval(pinger);
-        pinger = setInterval(() => ask(LINE.answer), LINE.every);
+        askAgain();
       };
       line.onmessage = (e) => {
         if (line !== ws) return; // an old line that wakes up again
@@ -141,11 +143,18 @@
         else hangUp();
       }, ms);
     }
+    /** From now on a question every few seconds. */
+    function askAgain() {
+      clearInterval(pinger);
+      pinger = setInterval(() => ask(LINE.answer), LINE.every);
+    }
     /** Awake again, or a network again: find out now, not at the next question. */
     function wake() {
       if (document.hidden || api.closed) return;
-      if (ws && ws.readyState === 1) ask(LINE.awake);
-      else if (!ws || ws.readyState > 1) {
+      if (ws && ws.readyState === 1) {
+        askAgain(); // the question that was due while the phone slept comes right after this one, and would make the waiting longer
+        ask(LINE.awake);
+      } else if (!ws || ws.readyState > 1) {
         clearTimeout(waiter);
         open();
       }
