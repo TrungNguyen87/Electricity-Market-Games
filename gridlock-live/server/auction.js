@@ -247,7 +247,7 @@ export class AuctionDay {
     const inside = (list) => list.slice(0, deals);
     const homesIn = inside(bids).filter((b) => b.what === 'dinner').length;
     this.results.push({ round: this.round, bids, asks, deals, price, high: deals ? (this.round ? price : bids[0].price) : null, low: deals ? (this.round ? price : bids[deals - 1].price) : null, dinners: homesIn, gap: this.round ? 0 : sum(inside(bids).map((b) => b.price)) - sum(inside(asks).map((x) => x.price)), over: tooMany, wind: null });
-    this.log('✉️', 'Auction', deals ? `${deals} bricks sold${this.round ? ` for €${price} each` : ''}, ${homesIn} of ${this.homes.length} homes have dinner` : 'no deals: all asks were higher than all bids', 'info', { kind: 'clear', slot: EVENING, amount: price || 0 });
+    this.log('✉️', 'Auction', deals ? `${deals} ${deals === 1 ? 'brick' : 'bricks'} sold${this.round ? ` for €${price} each` : ''}, ${homesIn} of ${this.homes.length} homes have dinner` : 'no deals: all asks were higher than all bids', 'info', { kind: 'clear', slot: EVENING, amount: price || 0 });
     if (tooMany) this.log('🔌', 'Border cable', `${tooMany} ${tooMany === 1 ? 'brick' : 'bricks'} too many: everybody pays €${tooMany * AUCTION.tooMany} together`, 'bad', { kind: 'overload', slot: EVENING, amount: tooMany });
     this.setStage('open', now);
     this.onRound({ round: this.round, name: EVENINGS[this.round], slot: EVENING, price: CARDS.bricks * (price || 0) });

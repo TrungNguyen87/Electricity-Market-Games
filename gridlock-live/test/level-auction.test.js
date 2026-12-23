@@ -3,6 +3,7 @@ import { check, assert, total, range, Table, seatsOf } from './kit.js';
 import { AUCTION, GRADES, MIN_PLAYERS } from '../server/rules.js';
 import { AuctionDay, meet } from '../server/auction.js';
 import { makeRng } from '../server/random.js';
+import { Phone } from './screens.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 const write = (more) => act('write', more);
@@ -233,6 +234,28 @@ await check('the place where the two staircases cross fits everybody, whatever p
     assert.ok(!bids[deals] || bids[deals].price <= price, 'nobody wrote more and still has nothing');
     assert.ok(!asks[deals] || asks[deals].price >= price, 'nobody asked less and still has everything');
   }
+});
+await check('nothing for you: the phone says why, also when your number is exactly the price', () => {
+  let same = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const t = auction({ homes: 7, producers: 3, seed });
+    for (const r of [0, 1, 2]) {
+      evening(t);
+      const { price } = t.pub().day.rounds[r];
+      for (const p of [...t.homes, ...t.plants]) {
+        const html = new Phone().show(t.pub(), t.me(p));
+        for (const [text, no, number, why] of html.matchAll(/No (dinner|car|gas sold): you (?:wrote|asked) €(\d+)(.*?)</g)) {
+          const [mine, late] = [Number(number), no === 'gas sold' ? Number(number) <= price : Number(number) >= price];
+          if (!r) assert.equal(why, '', 'on Monday there is no price for everybody');
+          else if (late) assert.match(why, no === 'gas sold' ? /^, but nobody wanted one more brick for that price$/ : /^, but there was no brick left for that price$/, text);
+          else assert.equal(why, `, the price was €${price}`);
+          if (r && mine === price) same++;
+        }
+      }
+      if (r < 2) tomorrow(t);
+    }
+  }
+  assert.ok(same > 5, `only ${same} times the own number was the price`);
 });
 await check('Tuesday: writing what it is worth to you is the best plan for a home, whatever the others write', () => {
   for (const size of [[2, 1, 1], [5, 2, 1], [12, 6, 2], [18, 9, 3]]) for (const seed of range(6)) {

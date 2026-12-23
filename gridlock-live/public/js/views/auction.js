@@ -128,7 +128,8 @@
     const e = ctx.me.day.evenings[day.round];
     const one = day.round > 0;
     const r = day.rounds[day.round];
-    const line = (icon, name, worth, wrote, paid) => (paid === null ? row(icon, `No ${name}: you wrote €${wrote}${one && r.price !== null ? `, the price was €${r.price}` : ''}`, '€0', 'bad')
+    const none = (wrote) => (!one || r.price === null ? '' : wrote >= r.price ? ', but there was no brick left for that price' : `, the price was €${r.price}`); // the first home that is too late makes the price
+    const line = (icon, name, worth, wrote, paid) => (paid === null ? row(icon, `No ${name}: you wrote €${wrote}${none(wrote)}`, '€0', 'bad')
       : row(icon, `${name[0].toUpperCase()}${name.slice(1)}: worth €${worth}, you pay €${paid}${one && wrote > paid ? ` (you wrote €${wrote})` : ''}`, plus(worth - paid), 'good'));
     const both = e.car ? `dinner €${e.best.price}, car €${e.best.car}` : `€${e.best.price}`;
     const tomorrow = e.paid === null && day.round < 2 ? say('🥪', `A sandwich tonight. Tomorrow you are hungry: then dinner is worth <b>€${day.eur.hungry} more</b> to you.`, 'bad') : '';
@@ -144,7 +145,7 @@
     const w = e.wind;
     const gas = e.sold * (e.each - e.cost);
     const blown = w && w.came !== undefined;
-    const rows = [e.sold ? row('🔥', `${bricks(e.sold)} of gas sold: ${e.sold} × (€${e.each} − €${e.cost})`, plus(gas), gas > 0 ? 'good' : '') : row('🧊', `No gas sold: you asked €${e.price}${day.round && r.price !== null ? `, the price was €${r.price}` : ''}`, '€0', 'bad')];
+    const rows = [e.sold ? row('🔥', `${bricks(e.sold)} of gas sold: <span class="nb">${e.sold} × (€${e.each} − €${e.cost})</span>`, plus(gas), gas > 0 ? 'good' : '') : row('🧊', `No gas sold: you asked €${e.price}${!day.round || r.price === null ? '' : e.price <= r.price ? ', but nobody wanted one more brick for that price' : `, the price was €${r.price}`}`, '€0', 'bad')];
     if (w) rows.push(row('💨', w.sold ? `${bricks(w.sold)} of wind sold for €${r.price}${GL.each(w.sold)}` : 'No wind sold', w.sold ? `+${eur(w.sold * r.price)}` : '€0', w.sold ? 'good' : ''));
     if (blown) {
       const gap = w.came - w.sold;
