@@ -140,7 +140,9 @@
             H.here = false;
             toast(m.pub.remote ? '🎛️ Connected. You find the buttons on your own screen now' : '🎛️ The buttons are here again', true);
           }
+          const moved = m.pub.moved && !(H.pub && H.pub.moved);
           H.pub = m.pub;
+          if (moved) loadInfo().then(newAddress); // the phones have a new address: it has to be in the QR code at once
           trackPhase(m.pub);
           render();
           emitTicker(m.pub);
@@ -203,12 +205,12 @@
     const pub = H.pub;
     if (!pub) return;
     if (!document.getElementById('stage')) {
-      root.innerHTML = `<div class="h-wrap"><div class="h-top" id="top"></div><div class="h-body"><div class="h-stage" id="stage"></div><div class="h-side" id="side"></div></div></div>`;
-      H.last = { stage: '', side: '', top: '' };
+      root.innerHTML = `<div class="h-wrap"><div class="h-top" id="top"></div><div class="h-body"><div class="h-stage" id="stage"></div><div class="h-side" id="side"></div></div><div id="code"></div></div>`;
+      H.last = { stage: '', side: '', top: '', code: '' };
     }
-    const parts = { top: part('top', GL.host.top, pub), stage: stageHtml(pub), side: part('side', GL.host.side, pub) };
+    const parts = { top: part('top', GL.host.top, pub), stage: stageHtml(pub), side: part('side', GL.host.side, pub), code: part('code', GL.host.bigCode, pub) };
     let changed = false;
-    for (const k of ['top', 'stage', 'side']) {
+    for (const k of ['top', 'stage', 'side', 'code']) {
       if (parts[k] !== H.last[k]) {
         const el = document.getElementById(k);
         GL.morph(el, parts[k]); // in place: keeps scroll, focus, running animations

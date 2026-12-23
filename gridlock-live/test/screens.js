@@ -67,7 +67,7 @@ class FakeElement {
 }
 for (const name of ['removeEventListener', 'dispatchEvent', 'append', 'prepend', 'insertBefore', 'insertAdjacentHTML', 'insertAdjacentElement', 'setAttribute', 'removeAttribute', 'focus', 'blur', 'click', 'scrollIntoView', 'scrollTo']) FakeElement.prototype[name] = function () {};
 
-const PLACES = ['root', 'conn', 'top', 'stage', 'side']; // the parts of a page that are always there
+const PLACES = ['root', 'conn', 'top', 'stage', 'side', 'code']; // the parts of a page that are always there
 /**
  * `stored` = what the browser remembers from before. `info` = what the server says about its addresses. `hostname`, `pathname` = what is in the
  * address bar. `places` = the parts of this page. `computer` = { window, navigator } with more than a browser has here, like two displays.
@@ -256,7 +256,7 @@ export class BigScreen {
   }
 
   get html() {
-    return { top: this.$('top').html, stage: this.$('stage').html, side: this.$('side').html };
+    return { top: this.$('top').html, stage: this.$('stage').html, side: this.$('side').html, code: this.$('code').html };
   }
 
   buttons() {

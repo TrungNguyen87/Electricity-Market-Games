@@ -704,6 +704,56 @@ await check('the lobby: most phones of the list are off, so another class comes 
   t.start();
   assert.deepEqual(seen(), [false, false], 'not during a game');
 });
+await check('the QR code as big as the screen, for who comes in late: from both screens, and the next step closes it', () => {
+  const t = new Table().start().to('PLAN');
+  const c = new ControlScreen();
+  const code = () => /class="gl-modal hf-qr-ov"/.test(big.show(t.pub()).code);
+  assert.equal(code(), false);
+  for (const screen of [c, big]) {
+    c.show(t.pub(), t.desk());
+    const button = screen.buttons().find((b) => b.act === 'qr');
+    assert.ok(button, 'on the big screen it is the address at the top');
+    assert.deepEqual(plain(screen.tap(button)), [{ t: 'h:qr', v: true }]);
+  }
+  assert.match(c.html.more, /Show the QR code/);
+  t.g.showCode(true);
+  assert.equal(code(), true);
+  assert.match(big.html.code, /src="\/api\/qr\?text=[^"]*TEST"/);
+  assert.doesNotMatch(big.html.code, /new address/);
+  c.show(t.pub(), t.desk());
+  assert.match(c.html.stage, /On the big screen now[^]*The QR code, as big as the screen/);
+  for (const b of c.buttons().filter((x) => x.act === 'qr')) assert.deepEqual([b.text, plain(c.tap(b))], ['📱 Close the QR code', [{ t: 'h:qr', v: false }]]);
+  assert.deepEqual(plain(big.tap(big.buttons().find((b) => b.act === 'floor:qr'))), [{ t: 'h:qr', v: false }], 'or a click on the code itself');
+  t.next();
+  assert.equal(code(), false);
+});
+await check('the phones have a new address: the game waits, both screens say what everybody has to do, and who is back has the own seat', () => {
+  const t = new Table({ homes: 4, producers: 3, guardians: 1 }).start('auction').to('BID').next().next().wait(500);
+  const c = new ControlScreen();
+  const people = [...t.g.players.values()];
+  assert.ok(t.g.deadline, 'a clock runs');
+  people[0].connected = false;
+  t.g.newAddress(t.now);
+  assert.deepEqual([t.g.paused, t.pub().qr, t.pub().moved], [false, false, 1], 'one phone was off: nobody else has to do anything');
+  people.forEach((p, i) => (p.connected = i > 5));
+  t.g.newAddress(t.now);
+  assert.deepEqual([t.g.paused, t.pub().qr, t.pub().moved], [true, true, 6]);
+  assert.match(big.show(t.pub()).code, /hf-qr-zoom is-moved[^]*The phones have a new address[^]*the same name/);
+  assert.match(c.show(t.pub(), t.desk()).stage, /The phones have a new address[^]*the same name[^]*The game waits: press <b>Go on<\/b>/);
+  assert.doesNotMatch(c.html.stage, /Look at the Wi-Fi/);
+  assert.equal(t.g.lostSeat(` ${people[2].name.toUpperCase()}`), people[2]);
+  assert.equal(t.g.lostSeat(people[7].name), undefined, 'nobody takes the seat of a phone that is on');
+  assert.equal(t.g.lostSeat('Somebody else'), undefined);
+  t.g.pause(false, t.now);
+  assert.deepEqual([t.pub().qr, t.pub().moved], [false, 6], 'the game goes on, and who comes later still has a seat');
+  // in the lobby these phones do not mean that another class comes in
+  const l = new Table({ homes: 4, producers: 3, guardians: 1 });
+  for (const p of l.g.players.values()) p.connected = false;
+  const asks = () => [c, big].map((x) => (x === c ? c.show(l.pub(), l.desk()) : big.show(l.pub()), x.buttons().some((b) => b.act === 'class')));
+  assert.deepEqual(asks(), [true, true]);
+  l.g.newAddress(l.now);
+  assert.deepEqual([l.pub().qr, ...asks()], [true, false, false]);
+});
 await check('a pause of a step without a clock: there is no time to change, on both screens', () => {
   const t = new Table().start('balance').to('LIVE').wait(300);
   const c = new ControlScreen();

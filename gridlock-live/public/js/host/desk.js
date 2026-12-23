@@ -17,7 +17,7 @@
   /** In the lobby: how many phones are off, when that are most of them. Then these are the names of the class before. */
   function before(pub) {
     const off = pub.players.filter((p) => !p.connected).length;
-    return pub.phase === 'LOBBY' && off > 1 && off * 2 >= pub.players.length ? off : 0;
+    return pub.phase === 'LOBBY' && !pub.moved && off > 1 && off * 2 >= pub.players.length ? off : 0;
   }
   /** Somebody played dirty in this level, so there will be a hunt. */
   const tricked = (pub) => !!pub.cards && pub.cards.rounds.some((r) => r.count);

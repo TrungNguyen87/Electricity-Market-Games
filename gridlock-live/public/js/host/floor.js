@@ -54,21 +54,29 @@
       <ol>${levels.map(({ level, on, to, off }) => `<li><button type="button" data-act="levels" data-v="${to}" aria-pressed="${on}"${off ? ' disabled' : ''}><i>${GL.levelNo(level)}</i><span><b>${esc(GL.LEVELS[level].name)}</b><small>${on ? esc(GL.LEVELS[level].about) : 'not today'}</small></span></button></li>`).join('')}</ol></section>`;
   }
 
+  const short = (url) => esc(url.replace(/^https?:\/\//, '').replace(/\/join\/.*/, ''));
+  const qrOf = (url, alt) => `<img alt="${alt}" src="/api/qr?text=${encodeURIComponent(url)}">`;
+  const codeOf = (H) => {
+    const code = String(H.code || '····').toUpperCase().split('');
+    return `<div class="hf-code" role="img" aria-label="Room code ${esc(code.join(' '))}">${code.map((c, i) => `<span class="hf-tile" style="--i:${i}">${esc(c)}</span>`).join('')}</div>`;
+  };
+  /** The code as big as the screen. After a click on the small one in the lobby, for who comes in late, and when the phones have a new address. */
+  GL.host.bigCode = (pub, H) => (zoom || pub.qr ? `<div class="gl-modal hf-qr-ov" role="dialog" aria-modal="true" aria-label="QR code" data-act="floor:qr"><div class="hf-qr-zoom${pub.moved ? ' is-moved' : ''}">
+      ${pub.moved ? '<p><b>📱 The phones have a new address.</b> Scan the code again, and type <b>the same name</b>: then you get your own seat back.</p>' : ''}
+      <span class="hf-qr">${qrOf(H.joinUrl(), 'Large QR code to join')}</span>${codeOf(H)}<b>${short(H.joinUrl())}</b></div></div>` : '');
+
   function lobby(pub, H) {
     const bare = GL.host.bare(pub, H); // no buttons and no settings here: the game master has them on another screen
     const url = H.joinUrl();
-    const code = String(H.code || '····').toUpperCase();
     const st = pub.settings;
     const { players } = pub;
-    const addr = esc(url.replace(/^https?:\/\//, '').replace(/\/join\/.*/, ''));
-    const tiles = code.split('').map((c, i) => `<span class="hf-tile" style="--i:${i}">${esc(c)}</span>`).join('');
-    const qr = (alt) => `<img alt="${alt}" src="/api/qr?text=${encodeURIComponent(url)}">`;
+    const addr = short(url);
     const hero = `<header class="hf-hero">
       <div class="hf-hero-t"><h1 class="hf-title gl-brass-text">GridLock Live</h1>
         <p class="hf-sub">${pub.replayLevel ? `Level ${GL.levelNo(pub.replayLevel)} once more. You can change roles now.` : `${GL.fill('{levels}', pub).replace(/^./, (x) => x.toUpperCase())}, one electricity grid. The richest player wins. If the lights stay on…`}</p>
-        <div class="hf-hero-join"><div class="hf-code" role="img" aria-label="Room code ${esc(code.split('').join(' '))}">${tiles}</div>
-          <div class="hf-addr"><span>On your phone, go to</span><b>${addr}</b>${GL.watching ? '' : '<button type="button" class="hf-link" data-act="host:address">🔧 Other address</button>'}${NOWHERE.test(addr) ? '<small>⚠️ This computer has <b>no network</b> now. Phones can only come in when it is on the Wi-Fi.</small>' : isLocal(addr) ? '<small>📶 Phones need the <b>same Wi-Fi</b> as this computer, not 4G or 5G. The page does not open? Try “Other address”.</small>' : ''}</div></div></div>
-      <button type="button" class="hf-qrcard" data-act="floor:qr" aria-label="Show the QR code big"><span class="hf-qr">${qr('QR code to join')}</span><b>Scan me 🔍</b></button></header>`;
+        <div class="hf-hero-join">${codeOf(H)}
+          <div class="hf-addr"><span>On your phone, go to</span><b${addr.length > 34 ? ' class="is-long"' : ''}>${addr}</b>${GL.watching ? '' : '<button type="button" class="hf-link" data-act="host:address">🔧 Other address</button>'}${NOWHERE.test(addr) ? '<small>⚠️ This computer has <b>no network</b> now. Phones can only come in when it is on the Wi-Fi.</small>' : isLocal(addr) ? '<small>📶 Phones need the <b>same Wi-Fi</b> as this computer, not 4G or 5G. The page does not open? Try “Other address”.</small>' : ''}</div></div></div>
+      <button type="button" class="hf-qrcard" data-act="floor:qr" aria-label="Show the QR code big"><span class="hf-qr">${qrOf(url, 'QR code to join')}</span><b>Scan me 🔍</b></button></header>`;
 
     const roles = ROLES.map((k) => {
       const { people: humans, robots } = pub.seats[k];
@@ -86,7 +94,6 @@
     const plate = `<aside class="hf-plate" aria-label="Settings"><div class="hf-row"><h2>Settings</h2><span class="hf-most">Most players ${stepper('maxPlayers', st.maxPlayers, [4, 30], 'Most players')}</span></div>
       <div class="hf-row"><span><b>Speed</b><small>How long the clocks run</small></span><span class="hf-seg">${pace}</span></div>
       ${GL.SETTINGS.checks.filter(([, , , level]) => !level || pub.levels.includes(level)).map((c) => check(st, ...c)).join('')}</aside>`;
-    const big = zoom ? `<div class="gl-modal hf-qr-ov" role="dialog" aria-modal="true" aria-label="QR code" data-act="floor:qr"><div class="hf-qr-zoom"><span class="hf-qr">${qr('Large QR code to join')}</span><div class="hf-code">${tiles}</div><b>${addr}</b></div></div>` : '';
     // at least four people. With fewer the host can still play: robots take the empty chairs
     const link = (v, text) => (bare ? '' : `<button type="button" class="hf-link" data-act="robots" data-v="${v}">${text}</button>`);
     const need = pub.missing ? `<p class="hf-need"><span>👥 <b>${plural(pub.missing, 'more player')} needed.</b> You play with at least 4 people.</span>${link(1, '🤖 Robots take the empty chairs')}</p>`
@@ -95,7 +102,7 @@
     const old = off ? `<p class="hf-need"><span>📵 <b>${off} phones are off.</b> Does another class come in?</span><button type="button" class="hf-link" data-act="class">👋 Another class</button></p>` : '';
     return wrap('hf-lobby', `${hero}<section class="hf-roles" aria-label="Roles">${roles}</section>${today(pub, bare)}
       <div class="hf-lobby-b"><section class="hf-roster" aria-label="Players"><h2><span>Players <b>${players.length}</b></span>${bare ? '' : '<small>Click a role to change it</small>'}</h2>${old}${need}
-        ${players.length ? `<ul class="hf-seats">${seats}</ul>` : '<p class="hf-wait">Waiting for the first player…</p>'}</section>${bare ? '' : plate}</div>${big}`, `${players.length > 21 ? 'is-full' : ''}${bare ? ' is-bare' : ''}`);
+        ${players.length ? `<ul class="hf-seats">${seats}</ul>` : '<p class="hf-wait">Waiting for the first player…</p>'}</section>${bare ? '' : plate}</div>`, `${players.length > 21 ? 'is-full' : ''}${bare ? ' is-bare' : ''}`);
   }
 
   // ───────────── BRIEF: small scenes made of the art pieces (in em, so they grow with the card) ─────────────
@@ -218,5 +225,10 @@
   }
 
   Object.assign(GL.host.stages, { LOBBY: lobby, BRIEF: brief, FINAL: finalStage });
-  GL.host.actions['floor:qr'] = { click: () => void (zoom = !zoom) };
+  GL.host.actions['floor:qr'] = {
+    click: (d, H) => {
+      zoom = !zoom && !H.pub.qr;
+      if (H.pub.qr && !GL.watching) H.send({ t: 'h:qr', v: false }); // it is open on every big screen
+    },
+  };
 })();

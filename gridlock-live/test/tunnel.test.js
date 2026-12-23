@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, assert } from './kit.js';
-import { Client, freePort, sleep, until } from './net.js';
+import { Client, freePort, until } from './net.js';
 
 console.log('the launcher with a tunnel');
 if (process.platform === 'win32') {
@@ -41,20 +41,37 @@ const address = async () => (await (await fetch(`http://127.0.0.1:${port}/api/in
 
 try {
   let big;
+  let pupils;
   await check('it finds an address, and starts the game with that address in the QR code', async () => {
     await says(/is running on port/, 15000);
     assert.equal(await address(), 'https://first.tunnl.gg');
     big = await new Client(port).open();
     big.send({ t: 'host:create' });
     await until(() => big.pub, 'the big screen');
+    pupils = [];
+    for (const name of ['Anna', 'Anna', 'Bram', 'Cas']) pupils.push(await new Client(port, name).join(big.code)); // one by one: who is the second Anna?
+    big.send({ t: 'h:next', seen: big.pub.stepKey });
+    await until(() => big.pub.phase === 'BRIEF', 'the first level');
   });
   await check('the tunnel breaks off in the middle of the lesson: the game goes on, and the QR code gets the address of the new tunnel', async () => {
     await says(/broke off \(code 255\)\. The game goes on/, 10000);
+    for (const c of pupils) c.ws.terminate(); // the phones came in through the tunnel
     big.send({ t: 'h:setting', key: 'robots', value: true });
     await until(() => big.pub.settings.robots, 'the big screen still works');
     await says(/new address: https:\/\/second\.tunnl\.gg/, 15000);
-    await sleep(100);
-    assert.deepEqual([await address(), big.closed, big.pub.players], ['https://second.tunnl.gg', null, []]);
+    await until(() => big.pub.qr, 'the big code');
+    assert.deepEqual([await address(), big.closed, big.pub.moved, big.pub.phase], ['https://second.tunnl.gg', null, 4, 'BRIEF']);
+  });
+  await check('for a phone the new address is another website. Who types the same name has the own seat back', async () => {
+    const [first, second, bram, cas] = big.pub.players.map((p) => p.id);
+    const back = async (name) => (await new Client(port, name).join(big.code)).me.id;
+    assert.deepEqual([await back('Anna 2'), await back(' anna'), await back('Bram')], [second, first, bram]);
+    await until(() => big.pub.moved === 1, 'three are back');
+    assert.equal(big.pub.qr, true, 'one phone still needs the code');
+    assert.ok(![first, second, bram, cas].includes(await back('Bram')), 'a second Bram is somebody else');
+    assert.equal(await back('CAS'), cas);
+    await until(() => !big.pub.moved && !big.pub.qr, 'the game is on the big screen again');
+    assert.deepEqual(big.pub.players.map((p) => [p.name, p.connected]), [['Anna', true], ['Anna 2', true], ['Bram', true], ['Cas', true], ['Bram 2', true]]);
   });
   await check('it stops: the game and the tunnel stop too', async () => {
     launcher.kill();

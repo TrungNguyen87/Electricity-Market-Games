@@ -269,7 +269,7 @@
     const address = (lobby ? H.joinUrl() : H.joinBase || '').replace(/^https?:\/\//, ''); // during the game the code next to it is enough: the bar is full
     return `<div class="hb-top${!lobby && address.length > 24 ? ' is-long' : ''}">
       <div class="hb-logo"><span class="hb-logo-ic" aria-hidden="true">${A.icon('bolt', { size: 30 })}</span><span class="hb-logo-t">GridLock Live</span></div>
-      ${H.code ? `<div class="hb-room pill" aria-label="Room code ${esc(H.code)}"><span class="hb-room-l">Room</span><b class="hb-room-c">${esc(H.code)}</b></div><div class="hb-url pill">${esc(address)}</div>` : ''}
+      ${H.code ? `<div class="hb-room pill" aria-label="Room code ${esc(H.code)}"><span class="hb-room-l">Room</span><b class="hb-room-c">${esc(H.code)}</b></div>${bare(pub, H) ? `<div class="hb-url pill">${esc(address)}</div>` : `<button type="button" class="hb-url pill" data-act="qr" title="Show the QR code" aria-label="${esc(address)}. Show the QR code">📱 ${esc(address)}</button>`}` : ''}
       ${lobby ? '' : `<div class="lv" role="group" aria-label="Level">${dots}</div>`}
       ${pub.phases && pub.phases.length && !lobby && pub.phase !== 'FINAL' ? `<ol class="hb-steps" aria-label="Steps of this level">${steps}</ol>` : '<span class="grow"></span>'}
       ${lobby && !GL.embed && !bare(pub, H) ? '<nav class="hb-nav" aria-label="More pages"><a class="hb-nav-a" href="/join">📱 Join as a player</a><a class="hb-nav-a" href="/demo">🧪 One-screen preview</a></nav>' : ''}

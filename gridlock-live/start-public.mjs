@@ -37,7 +37,10 @@ const killProc = (p) => {
   } catch {}
 };
 
-const ended = (child) => new Promise((r) => child.once('exit', (code) => r(code ?? 'null')));
+const ended = (child) => new Promise((r) => {
+  child.once('exit', (code) => r(code ?? 'null'));
+  child.on('error', () => r('it did not start'));
+});
 
 const stop = (code = 0) => {
   if (shuttingDown) return;
@@ -283,7 +286,7 @@ async function keepOpen(tunnel) {
     }
     if (server.connected) server.send({ publicUrl: now.url });
     console.log(now.url === old ? '  ✅ The tunnel is back with the same address. Every phone comes back by itself.\n'
-      : `  ✅ The tunnel is back with a new address: ${now.url}\n     It is on the big screen within 10 seconds. The phones have to open it, and come in as new players.\n`);
+      : `  ✅ The tunnel is back with a new address: ${now.url}\n     The QR code on the big screen has it. Everybody scans it again and types the same name: then they get their own seat back.\n`);
   }
 }
 

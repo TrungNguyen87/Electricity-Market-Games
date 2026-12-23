@@ -77,6 +77,7 @@
   const PRESS = {
     next: (d, H) => H.send({ t: 'h:next', seen: step(H) }),
     skip: (d, H) => H.send({ t: 'h:skip', seen: step(H) }),
+    qr: (d, H) => H.send({ t: 'h:qr', v: !H.pub.qr }),
     pause: (d, H) => H.send({ t: 'h:pause', v: d.v === '1' }),
     time: (d, H) => H.send({ t: 'h:time', sec: Number(d.step) }),
     set: (d, H) => H.send({ t: 'h:setting', key: d.key, value: Number(d.value) }),

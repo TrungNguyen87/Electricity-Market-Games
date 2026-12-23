@@ -63,6 +63,9 @@ export const DEFAULTS = {
   maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0, // extra robots, on top of the ones that every small group gets
 };
 
+/** A name as the screens can show it. */
+const cleaned = (name) => String(name || 'Player').replace(/[<>&"'`]/g, '').trim().slice(0, 16).trim() || 'Player';
+
 export class Game {
   constructor(code, hostToken, seed = randomSeed()) {
     this.code = code;
@@ -110,7 +113,7 @@ export class Game {
   }
 
   addPlayer(name, role) {
-    const cleanName = String(name || 'Player').replace(/[<>&"'`]/g, '').trim().slice(0, 16).trim() || 'Player';
+    const cleanName = cleaned(name);
     const p = {
       id: randomHex(6),
       token: randomHex(16),
@@ -126,6 +129,36 @@ export class Game {
     this.touch();
     if (p.pending) this.log('👋', p.name, `joined and will play from the next level as ${this.roleLabel(p.role)}`);
     return p;
+  }
+
+  /**
+   * The phones have another address now (start-public.mjs opened a new tunnel). For the browser of a phone that is another website, so it does not know its seat
+   * any more. Who comes in with the same name gets the own seat back (lostSeat). Is it most of the class? Then the game waits, and the big screen shows the code.
+   */
+  newAddress(now = Date.now()) {
+    for (const p of this.players.values()) p.lost = !p.connected;
+    if (this.noSeat && this.noSeat * 2 >= this.players.size) {
+      if (this.deadline) this.pause(true, now);
+      this.showCode(true);
+    }
+    this.touch();
+  }
+
+  /** How many people did not find their seat again after a new address? */
+  get noSeat() {
+    return [...this.players.values()].filter((p) => p.lost).length;
+  }
+
+  lostSeat(name) {
+    const same = (x) => cleaned(x).toLowerCase() === cleaned(name).toLowerCase();
+    const seats = [...this.players.values()].filter((p) => p.lost);
+    return seats.find((p) => same(p.name)) || seats.find((p) => same(p.asked)); // the second Anna is "Anna 2" on her phone, and she can type both
+  }
+
+  /** The code for the phones, as big as the screen: also for who comes in late. It closes by itself: at the next step, after a pause, or when nobody looks for a seat any more. */
+  showCode(on) {
+    this.qr = on ? this.stepKey : '';
+    this.touch();
   }
 
   /** The result of a level that the others played, and this player came later. A little money, or who comes in late could never win any more. */
@@ -1036,6 +1069,7 @@ export class Game {
     } else {
       const gone = now - this.pausedAt;
       this.clockAt = null; // a pause is a talk too
+      this.qr = '';
       this.phaseStarted += gone;
       for (const k of ['hemsAt', 'flagAt', 'watchAt', 'hurry']) if (this.L[k]) this.L[k] += gone;
       if (DAY[this.phase]) {
@@ -1069,6 +1103,7 @@ export class Game {
       code: this.code, phase: this.phase, step: this.step, phases: this.phasesForLevel(), level: this.level, levelName: this.level ? LEVELS[this.level].name : '', replayLevel: this.replayLevel,
       deadline: this.deadline, paused: this.paused, pausedAt: this.paused ? this.pausedAt : null, pausedLeft: this.paused ? this.pausedLeft : null, serverNow: now, phaseStarted: this.phaseStarted,
       settings: this.settings, levels: this.levels, missing: this.missing, stepKey: this.stepKey, todo: this.todo || null, page: this.page, who: this.who,
+      qr: !!this.qr && this.qr === this.stepKey, moved: this.noSeat,
       masked: !podium && Object.keys(this.cardPay).length > 0, // `bank` below is without the money of the secret cards
       players: [...this.players.values()].map((p) => {
         const a = this.actorOf(p.id);

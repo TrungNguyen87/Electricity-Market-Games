@@ -21,7 +21,12 @@ const HOST_KEY = process.env.HOST_KEY || '';
 const APP_URL = process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL' ? process.env.APP_URL.trim() : '';
 const asUrl = (x) => String(x || '').trim().replace(/\/+$/, '');
 let PUBLIC_URL = asUrl(process.env.PUBLIC_URL || APP_URL);
-process.on('message', (m) => { if (m && m.publicUrl) PUBLIC_URL = asUrl(m.publicUrl); }); // start-public.mjs has a new tunnel: the big screen asks for the address every 10 seconds
+process.on('message', (m) => { // start-public.mjs opened another tunnel
+  const url = asUrl(m && m.publicUrl);
+  if (!url || url === PUBLIC_URL) return;
+  PUBLIC_URL = url;
+  for (const { game } of rooms.values()) game.newAddress();
+});
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 60;
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 30;
 const ROOM_TTL_MS = (Number(process.env.ROOM_TTL_HOURS) || 8) * 3600 * 1000;
@@ -300,6 +305,7 @@ function handle(ws, m) {
     if (!p && m.token) p = seats.find((x) => safeEq(x.token, m.token));
     if (!p && page) p = seats.find((x) => x.page === page); // it asked before, but the answer (with the token) never arrived
     if (!p) p = seats.find((x) => !x.connected && !x.seen && x.asked === m.name); // the same, and then somebody loaded the page again
+    if (!p) p = g.lostSeat(m.name); // the address is a new one, so this phone does not know its seat any more
     if (!p) {
       const maxP = Number.isFinite(Number(g.settings.maxPlayers)) ? Number(g.settings.maxPlayers) : MAX_PLAYERS;
       const playerCap = Math.min(MAX_PLAYERS, Math.max(0, maxP));
@@ -308,6 +314,10 @@ function handle(ws, m) {
       p.asked = m.name;
     }
     p.connected = true;
+    if (p.lost) {
+      p.lost = false;
+      if (!g.noSeat) g.showCode(false); // everybody is back
+    }
     p.page = ws.page = page;
     enter(ws, r, { room: code, kind: 'player', id: p.id });
     if (page) for (const old of [...r.sockets]) if (old !== ws && old.page === page) leave(old); // what the old line of this page still says is too late
@@ -415,6 +425,9 @@ function hostAction(ws, r, m) {
     }
     case 'h:disconnect':
       unbindControl(ws, r);
+      break;
+    case 'h:qr':
+      g.showCode(!!m.v);
       break;
     case 'h:pause':
       g.pause(!!m.v);

@@ -186,6 +186,7 @@ The other buttons, for when you need them. They have the same names on the big s
 |---|---|
 | **⏸ Pause** | Everything stands still, and nobody can play. Press **▶ Go on** to continue. |
 | **+30 s**, **−10 s** | More or less time for this step. |
+| **📱** and the address, at the top of the big screen | The QR code as big as the screen, for who comes in late. On a control screen: **⚙️ More controls → 📱 Show the QR code**. Your next step closes it. |
 | **⚙️ More controls → 🏁 To the podium** | The bell rings soon? This shows at once who won, with all secret cards open. The levels that are ready count. The level that you are playing does not. |
 | **⚙️ More controls → 📣 Announce** | Your message comes up on every phone: *"Phones down, look at the big screen"*. |
 | **⚙️ More controls → ↺ Replay** | This level again, from the start. |
@@ -223,12 +224,12 @@ Does the next class come in? Press the big button **↺ Back to the lobby**, and
 | `No room "ABCD"` | A typing mistake, or the game was started again and has a new code. Look at the big screen. |
 | The next class comes in, and the names of the class before are still on the list | Press **👋 Another class** in the lobby. The big screen asks it by itself when most phones of the list are off. Or during a game: **⚙️ More controls → 🚪 Back to the lobby → 👋 Another class**. |
 | "This room is full" | The names of a class before take the places: press **👋 Another class**. Or put **Most players** higher in the lobby (30 is the most). |
-| Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. For every level that they missed they get €150, so they can still win. |
+| Somebody comes in late | Click on the address at the top of the big screen: there is the QR code again, as big as the screen. They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. For every level that they missed they get €150, so they can still win. |
 | A phone froze, or the battery is empty | Open the page again on the **same** phone: same seat, same money. On another phone you are a new player. When nobody can wait for that player, a robot plays on. But who is away for a whole level gets 30 points, however well the robot plays. |
 | All phones lose the connection at the same moment | That is the Wi-Fi. Your control screen says *Not one phone has a connection*. Is a clock running? Press **⏸ Pause**. The game waits: no robot plays, and every phone comes back to its own seat by itself. |
 | Somebody does nothing | The game goes on: homes keep their old plan, and the other roles get few points. But walk to this student. The **?** at the top of the phone shows the goal and a small exercise. With a control screen you read the names after 20 seconds: *🚶 Walk to Bram and Finn*. |
 | The big screen was closed by accident | Open `/host` again **on the same laptop and in the same browser**. The game is still there. With a control screen: press **🖥️ Open the big screen again**. |
-| With `npm run start:public` all phones lose the connection, and the big screen still works | The tunnel broke off. The game goes on, and the command opens a new tunnel by itself. A new address? It is on the big screen within 10 seconds. The phones have to scan it, and come in as new players with €150 for every level that is done. Is the class on one Wi-Fi? Then `npm start` does not need a tunnel. |
+| With `npm run start:public` all phones lose the connection, and the big screen still works | The tunnel broke off. The game stays, and the command opens a new tunnel by itself. The new address comes up on the big screen as a QR code, and a clock that was running waits. Everybody scans it again and types **the same name**: then they get their own seat and money back. |
 | **🖥️ Two screens on this computer**: no window opens | Your browser keeps new windows closed. Look for a small icon in the address bar, allow them for this page, and press the button again. |
 | `npm start` was stopped | The game is gone, and the big screen makes a new room with a new code. First everybody scans again, or types the new code. Then press **▶ Start the game**, and after that **⚙️ More controls → L2 … L5** to go to the level where you were. Everybody starts with €1,000 again. |
 | The big button is grey | You need four players. Wait for more people, or press **🤖 Robots take the empty chairs**. |

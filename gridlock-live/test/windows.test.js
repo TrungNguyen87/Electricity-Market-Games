@@ -211,7 +211,7 @@ await check('the button for full screen: on, and off again. A browser without fu
 await check('the top bar: the whole address in the lobby, and a short one during the game, so that everything stays on one line', async () => {
   const t = new Table();
   const b = await bigOn(computer(), { table: t, info: { publicUrl: 'https://a-very-long-name-of-a-tunnel.example.com' } });
-  const pill = () => /<div class="hb-url pill">(.*?)<\/div>/.exec(b.html.top)[1];
+  const pill = () => /class="hb-url pill"[^>]*>📱 (.*?)<\/button>/.exec(b.html.top)[1];
   assert.equal(pill(), 'a-very-long-name-of-a-tunnel.example.com/join/TEST');
   assert.ok(!b.html.top.includes('is-long'));
   t.start('market');

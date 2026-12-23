@@ -190,7 +190,8 @@
     return [
       ...(me.screens === 0 ? [fact('🖥️', '<b>The big screen is not connected.</b> Is that computer asleep?', 'bad')] : []),
       // one phone without a line is a phone. All of them is the Wi-Fi: the game waits for them (engine.js, whoIsThere), but the clock does not
-      ...(away.length > 1 && away.length === pub.players.length ? [fact('📶', `<b>Not one phone has a connection.</b> Look at the Wi-Fi.${pub.deadline && !pub.paused ? ' The clock goes on, so press <b>Pause</b>' : ''}`, 'bad')]
+      ...(pub.moved && pub.phase !== 'FINAL' ? [fact('📱', `<b>The phones have a new address.</b> Everybody scans the QR code on the big screen, and types <b>the same name</b>: then they have their own seat again.${pub.paused ? ' The game waits: press <b>Go on</b> when they are back' : ''}`, 'bad')] : []),
+      ...(!pub.moved && away.length > 1 && away.length === pub.players.length ? [fact('📶', `<b>Not one phone has a connection.</b> Look at the Wi-Fi.${pub.deadline && !pub.paused ? ' The clock goes on, so press <b>Pause</b>' : ''}`, 'bad')]
         : away.length ? [fact('📵', `No connection: <b>${names(away.length > 6 ? [...away.slice(0, 6), `${away.length - 6} more`] : away)}</b>`, 'warn')] : []),
       ...(over && choosing && GL.afterDark(pub, last) ? [fact('🃏', 'Too many tricks: <b>no more cards</b> in this level')] : []),
       ...(last && last.count && choosing && !over ? [last.count >= pub.cards.limit ? fact('😈', `<b>${many(last.count, 'dirty trick')}</b> in the last round. One more, and the lights go out`, 'warn') : fact('😈', `${many(last.count, 'dirty trick')} in the last round. The grid can take ${pub.cards.limit}`)] : []),

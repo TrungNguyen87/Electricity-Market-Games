@@ -133,6 +133,7 @@
   /** What the class looks at now, in words: so the game master can talk about it without turning around. */
   function wall(pub) {
     const html = GL.host.wall(pub);
+    if (pub.qr) return card('wall', '🖥️ On the big screen now', `<p>📱 The QR code, as big as the screen. It goes away with your next step.</p><button type="button" class="ct-btn" data-act="qr">📱 Close the QR code</button>`, 'is-wall');
     return html && card('wall', '🖥️ On the big screen now', html, 'is-wall');
   }
 
@@ -199,7 +200,7 @@
     const b = (act, text, attrs = '') => `<button type="button" class="ct-btn" data-act="${act}" ${attrs}>${text}</button>`;
     return `<details class="ct-card" data-key="more"><summary>⚙️ More controls</summary><div class="ct-in">
       ${over ? '' : `${b('finish', '🏁 To the podium', GL.played(pub).length ? '' : 'disabled')}
-      <div class="ct-grid">${b('note', '📣 Announce')}${b('restart', '↺ Replay')}${b('replayRoles', '🎭 New roles', `data-level="${pub.level}"`)}${b('reset', '🚪 Back to the lobby')}</div>`}
+      <div class="ct-grid">${b('note', '📣 Announce')}${b('qr', pub.qr ? '📱 Close the QR code' : '📱 Show the QR code')}${b('restart', '↺ Replay')}${b('replayRoles', '🎭 New roles', `data-level="${pub.level}"`)}${b('reset', '🚪 Back to the lobby')}</div>`}
       <h3>${over ? 'Time left? Play one more level. The money is kept' : 'Jump to a level'}</h3>${seg(GL.ORDER.map((l) => [`L${GL.levelNo(l)}`, `data-act="level" data-level="${l}" aria-label="Level ${GL.levelNo(l)}, ${esc(GL.LEVELS[l].name)}"`, !over && l === pub.level]))}
       ${over ? '' : `${check(pub, GL.SETTINGS.checks.find(([key]) => key === 'auto'))}${speed(pub)}`}
       ${b('desk:leave', '🎛️ Stop leading from this screen')}</div></details>`;

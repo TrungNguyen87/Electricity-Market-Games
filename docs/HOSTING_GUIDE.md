@@ -63,8 +63,8 @@ You (the host) open `http://localhost:3000/host` on the laptop; the phones use t
 `CLOUDFLARE_TUNNEL_TOKEN=… PUBLIC_URL=https://game.example.com npm run start:public`.
 
 **The tunnel breaks off during the lesson?** The game goes on, because it runs on your laptop, and `/host` on `localhost` does not need the tunnel. The command opens a new tunnel by itself. A free tunnel
-of Cloudflare or tunnl.gg gets a **new address** every time: it is on the big screen within 10 seconds, and the phones have to scan it. For the browser of a phone that is another website, so
-everybody comes in as a new player. With a fixed address (`CLOUDFLARE_TUNNEL_TOKEN`) every phone comes back to its own seat by itself. So use a fixed address when a lesson depends on it.
+of Cloudflare or tunnl.gg gets a **new address** every time. Then the big screen shows the new QR code, and a clock that was running waits. Everybody scans it again and types **the same name**: then
+they get their own seat back. With a fixed address (`CLOUDFLARE_TUNNEL_TOKEN`) every phone comes back by itself.
 
 By hand it works too, for example with ngrok: start the tunnel first, and then the game with `PUBLIC_URL=https://<your address> npm start`.
 

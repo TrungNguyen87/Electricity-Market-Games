@@ -434,6 +434,10 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   run(38000);
   shot('market-day1-busy');
   bare();
+  g.showCode(true);
+  shot('market-day1-qr');
+  g.showCode(false);
+  shot('market-day1-announce', { ask: 'note' });
   until(() => g.deadline - t.now < 9000);
   shot('market-day1-last-seconds');
   until(() => t.now >= g.deadline);
@@ -535,6 +539,8 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   for (const p of g.players.values()) p.connected = false;
   shot('lobby-class-before');
   shot('lobby-another-class', { ask: 'class' });
+  g.newAddress(t.now);
+  shot('lobby-new-address');
   blackout({ homes, producers, guardians, seed }, out);
   return out;
 }
