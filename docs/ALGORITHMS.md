@@ -4,6 +4,7 @@ Every calculation in the game, in the order in which you meet it: what it decide
 
 * All numbers live in one file: [`gridlock-live/server/rules.js`](../gridlock-live/server/rules.js). Change a number there and the whole game follows.
   Some texts on the phones repeat a number; `npm test` tells you when such a text no longer matches.
+* The tables with *points of a strategy* are measured. `npm run measure` makes them again, so you can see what your change does.
 * The server decides everything. Phones only show the result and send what a player taps.
 * All money is whole euros, so everybody can check every sum in their head.
 * The real market behind each part is in [`DUTCH_MARKET_RESEARCH.md`](./DUTCH_MARKET_RESEARCH.md). What was wrong before, and what changed, is in
@@ -13,7 +14,7 @@ Every calculation in the game, in the order in which you meet it: what it decide
 
 | | Algorithm | It decides | Code (`gridlock-live/server/`) |
 |---|---|---|---|
-| **1** | [The model](#1-the-model) | Bricks, parts of the day, group size, dice, clock | `rules.js`, `random.js`, `engine.js` |
+| **1** | [The model](#1-the-model) | Bricks, parts of the day, group size, dice, clock, what stays for the next round | `rules.js`, `random.js`, `engine.js` |
 | **2** | **Level 1 · The Sunny Bargain** | | |
 | 2.1 | [Weather](#21-weather-how-many-cheap-bricks-are-there) | How much sun and wind there is | `market.js` · `fleetFor` |
 | 2.2 | [The day of one home](#22-the-day-of-one-home-fuse-and-battery) | What a home takes from the street, the fuse, the battery | `market.js` · `householdPlan`, `fitBattery` |
@@ -23,25 +24,33 @@ Every calculation in the game, in the order in which you meet it: what it decide
 | 2.6 | [Gas and the equal share](#26-gas-and-the-equal-share) | How much gas a producer keeps ready | `engine.js` · `shareOf` |
 | 2.7 | [The flag](#27-the-flag-of-the-guardian) | The grid fee of the Guardian | `engine.js` · `setFlag`, `watchFlag` |
 | 2.8 | [The last twelve seconds](#28-the-last-twelve-seconds) | No nasty surprises at the end | `engine.js` · `changePlan` |
-| **3** | **Level 2 · The Broken Promise** | | |
-| 3.1 | [Fair surprises](#31-fair-surprises) | Who has too much or too little, and when | `market.js` · `dealSurprises` |
-| 3.2 | [Price tags](#32-price-tags-of-the-homes) | What helping costs a home | `level2.js` · `dealTags` |
-| 3.3 | [The three steps](#33-the-three-steps) | Own gas and bets, help, bill | `level2.js` · `PromiseDay` |
-| 3.4 | [**The bill of the producer**](#34-the-bill-of-the-producer) | Who pays what, and what would have been better | `level2.js` · `finalPrices`, `settle`, `judge` |
-| 3.5 | [Emergency power and blackout](#35-emergency-power-and-blackout) | What happens when nobody helps | `level2.js` · `closeHelp` |
-| **4** | **Level 3 · The Fix-It Shop** | | |
-| 4.1 | [Forecast and reality](#41-forecast-and-reality) | News that changes your plan | `level3.js` · `forecasts` |
-| 4.2 | [The board](#42-the-board-matching-offers-and-requests) | Who trades with whom, at which price | `level3.js` · `place`, `take`, `deal` |
-| 4.3 | [The gate](#43-the-gate) | When it is too late | `level3.js` · `closeGate` |
-| 4.4 | [The sealed envelopes](#44-the-sealed-envelopes) | What safety is worth | `level3.js` · `chance` |
-| **5** | **Level 4 · The Full Cable** | | |
-| 5.1 | [East, West and your own cost](#51-east-west-and-your-own-cost) | Who can help, and what it costs them | `level4.js` · `job` |
-| 5.2 | [Pairs](#52-pairs-the-cheapest-first) | Which offers are bought | `level4.js` · `pairs`, `cheapest` |
-| 5.3 | [The surprise brick](#53-the-surprise-brick-and-the-spare-pair) | Is a spare pair worth it? | `level4.js` · `risk` |
-| **6** | [**The secret cards**](#6-the-secret-cards) | Playing fair, playing dirty, betting on the dark | `cards.js` |
-| **7** | [Points, stars and money](#7-points-stars-and-money) | Who wins | `results.js`, `engine.js` · `bankResults` |
-| **8** | [Robots](#8-robots) | What empty chairs do | all level files |
-| **9** | [How everything was tested](#9-how-everything-was-tested) | | `gridlock-live/test/` |
+| **3** | **Level 2 · The Blind Auction** | | |
+| 3.1 | [Secret numbers](#31-secret-numbers) | What a brick is worth to you, or what it costs you | `auction.js` · `AuctionDay` |
+| 3.2 | [Two staircases](#32-two-staircases-who-gets-a-brick-and-for-how-much) | Who gets a brick, and for how much | `auction.js` · `meet`, `outcome` |
+| 3.3 | [**Which number do you write?**](#33-which-number-do-you-write) | Guess, or tell the truth | `auction.js` · `best` |
+| 3.4 | [The border cable](#34-the-border-cable) | How many bricks a Guardian lets in | `auction.js` · `cables` |
+| 3.5 | [Wind that may not come](#35-wind-that-may-not-come) | Sell what you do not have yet? | `auction.js` · `windEur`, `value` |
+| **4** | **Level 3 · The Broken Promise** | | |
+| 4.1 | [Fair surprises](#41-fair-surprises) | Who has too much or too little, and when | `market.js` · `dealSurprises` |
+| 4.2 | [Price tags](#42-price-tags-of-the-homes) | What helping costs a home | `balance.js` · `dealTags` |
+| 4.3 | [The three steps](#43-the-three-steps) | Own gas and bets, help, bill | `balance.js` · `PromiseDay` |
+| 4.4 | [**The bill of the producer**](#44-the-bill-of-the-producer) | Who pays what, and what would have been better | `balance.js` · `finalPrices`, `settle`, `judge` |
+| 4.5 | [Emergency power and blackout](#45-emergency-power-and-blackout) | What happens when nobody helps | `balance.js` · `closeHelp` |
+| **5** | **Level 4 · The Fix-It Shop** | | |
+| 5.1 | [Forecast and reality](#51-forecast-and-reality) | News that changes your plan | `trade.js` · `forecasts` |
+| 5.2 | [The board](#52-the-board-matching-offers-and-requests) | Who trades with whom, at which price | `trade.js` · `place`, `take`, `deal` |
+| 5.3 | [The gate](#53-the-gate) | When it is too late | `trade.js` · `closeGate` |
+| 5.4 | [The sealed envelopes](#54-the-sealed-envelopes) | What safety is worth | `trade.js` · `chance` |
+| **6** | **Level 5 · Rush Hour** | | |
+| 6.1 | [Seven calls for help](#61-seven-calls-for-help) | How many bricks are needed, and how many there are | `race.js` · `RaceDay` |
+| 6.2 | [The forecast and the places](#62-the-forecast-and-the-places) | How many people may help | `race.js` · `forecast`, `setPlaces` |
+| 6.3 | [**The race**](#63-the-race) | Who gets a place, and for how much | `race.js` · `tick`, `help`, `finish` |
+| 6.4 | [Heat](#64-heat-what-a-missing-brick-does) | When the cable switches itself off | `race.js` · `finish` |
+| 6.5 | [Now or later?](#65-now-or-later) | What a brick is worth that you keep | `race.js` · `goOn` |
+| **7** | [**The secret cards**](#7-the-secret-cards) | Playing fair, playing dirty, betting on the dark | `cards.js` |
+| **8** | [Points, stars and money](#8-points-stars-and-money) | Who wins | `results.js`, `engine.js` · `bankResults` |
+| **9** | [Robots](#9-robots) | What empty chairs do | all level files |
+| **10** | [How everything was tested](#10-how-everything-was-tested) | | `gridlock-live/test/` |
 
 ---
 
@@ -59,22 +68,40 @@ producers and Grid Guardians.
 | Gas brick in the auction | €90 | `COST.gas` |
 | Imported brick, when not enough gas is ready | €100 | `COST.import` |
 | Fuel for one gas brick, planned in time | €70 | `GAS_FUEL` |
-| Starting your own gas in a hurry (Level 2) | €90 | `L2.gas` |
-| Switching off your own plant (Level 2) | €50 | `L2.off` |
-| Robot shop (Level 3) | €120 | `L3.shop` |
+| A brick over the border cable (Blind Auction) | €60 | `AUCTION.abroad` |
+| Starting your own gas in a hurry (Broken Promise) | €90 | `BALANCE.gas` |
+| Switching off your own plant (Broken Promise) | €50 | `BALANCE.off` |
+| Robot shop (Fix-It Shop) | €120 | `TRADE.shop` |
 | Emergency power, or a brick missing at the gate | €200 | `EMERGENCY_PRICE` |
-| One brick in a home battery at the end of Level 3 | €40 | `BATTERY_VALUE` |
-| An average brick in yesterday's auction (Levels 2 and 3) | €40 | `NORMAL_PRICE` |
+| The big factory (Rush Hour) | €200 | `RACE.factory` |
+| One brick in a home battery at the end of the Fix-It Shop and of Rush Hour | €40 | `BATTERY_VALUE` |
+| An average brick in yesterday's auction (Broken Promise and Fix-It Shop) | €40 | `NORMAL_PRICE` |
 | The lights go out: everybody loses | €100 | `LIGHTS_OUT` |
 
 ## 1.2 Group size
 
-The game has to work for one player and for a whole class. Two rules take care of that.
+The game is made for **4 to 30 players** (`MIN_PLAYERS`). With fewer than four people the host has to say: *robots take the empty chairs*. Without that the game does not start. Three rules make every group work.
 
-**Robots fill empty chairs** (`minHomes`, `minProducers`): at least 4 homes, at least 2 producers, at least one producer for every 5 homes, at least two homes for
-every three producers, and at least one Guardian. Without a chosen role, new players are spread 6 : 3 : 1 over homes, producers and Guardians.
+**1. Everybody gets a useful role.** Who does not choose a role, gets the one that is needed most: 6 homes to 3 producers to 1 Guardian (`autoRole`).
 
-**Promises and surprises grow with the number of homes per producer** (`scaleOf`):
+**2. Robots keep the groups in proportion** (`seatsFor`, `minHomes`, `minProducers`): at least 4 homes and 2 producers, at least one producer for every 5 homes, at least two homes for every three producers, and at least one Guardian. A town that is too small has no real prices.
+
+| Players | 4 | 5 | 6 | 8 | 10 | 13 | 20 | 24 | 30 |
+|---|---|---|---|---|---|---|---|---|---|
+| Homes + producers + Guardians | 2 + 1 + 1 | 3 + 1 + 1 | 3 + 2 + 1 | 5 + 2 + 1 | 6 + 3 + 1 | 7 + 4 + 2 | 12 + 6 + 2 | 14 + 7 + 3 | 18 + 9 + 3 |
+| Robots that join | 2 homes, 1 producer | 1 home, 1 producer | 1 home | none | none | none | none | none | none |
+
+**3. All numbers grow with the group**, so that a class of 6 and a class of 30 have the same problem:
+
+| | What grows | The rule |
+|---|---|---|
+| Sunny Bargain | Sun, wind and gas | A number of bricks **per home** (2.1) |
+| Blind Auction | Secret numbers, gas, border cables | The secret numbers are spread evenly between the same two borders. All plants and cables together bring 0.8 brick **per home** (3.1) |
+| Broken Promise, Fix-It Shop | Promise, surprises, own plants, emergency power | **Homes per producer** (`scaleOf`, below) |
+| Rush Hour | Bricks per call, how wrong the forecast can be, how much heat the cable can take, the size of the factory | A share of **all homes and producers** (6.1) |
+| Secret cards | The limit of the grid, names in a tip, inspections, fingers that the class needs | A share of **all homes and producers** (7.2) |
+
+`scaleOf` for the two levels with a promise:
 
 ```
 k       = max(1, 0.7 × homes ÷ producers)
@@ -93,25 +120,43 @@ situation repeatable in a test. Each level, each replay and the secret cards hav
 * playing a level again brings a different day, and other robots that cheat;
 * the cards can never change the weather or the surprises of a level.
 
-After a replay the game goes on with the first level that has no result yet, or with the podium. The results of all other levels stay.
+After a replay the game goes on with the first level that has no result yet, or with the podium. The results of all other levels stay. The host can also leave out levels in the lobby. The number of a level never changes: Rush Hour is Level 5, also in a short lesson with three levels.
 
-## 1.4 Clock
+## 1.4 Every round adds something, and leaves something behind
+
+A level starts with one simple idea. Every next round adds **one or two** new things, never more. And what a round leaves behind is the start of the next one. The players can see it: on the phone it says *NEW* and *Before this*, and the big screen shows the same line.
+
+| Level | Round 1: simple | Then | And then | What a round leaves behind |
+|---|---|---|---|---|
+| 1 Sunny Bargain | Plan a sunny day by hand | A grey day, and the HEMS. The secret cards | | Your plan of day 1 is still there on day 2, but the weather is not |
+| 2 Blind Auction | You pay what you wrote | One price for everybody | Also a brick for the car, and wind that may not come | No dinner? Then it is worth €30 more tomorrow. Plant not used? Then it is cold: €10 more. The dial stands where you left it |
+| 3 Broken Promise | A small problem, without a clock | A clock, and bets | Too much instead of too little, and then a storm | Emergency power that you used is gone |
+| 4 Fix-It Shop | One part of the day, without a clock | Two parts of the day at the same time, and a gate that closes | News: the forecast was wrong | The bricks in your battery, and the envelopes that are still closed |
+| 5 Rush Hour | One call. Nothing can break | Two calls for sun. From now on every missing brick heats the cable | Four calls, and nobody knows if the evening is calm or cold | The bricks in your battery, and the heat of the cable |
+
+The levels follow each other in the same way. In Level 1 there is one price for everybody, and nobody asks why. In Level 2 you find out. The promises of the auction are broken in Level 3, repaired in time in Level 4, and in Level 5 there is enough power, but the cable is full. Your **money** and your **role** go along from level to level.
+
+The tests watch over this: every new round has to say what is new, and the first round of a level has no clock and no secret cards.
+
+## 1.5 Clock
 
 The game looks at the clock a few times per second (`tick`). Robots, the HEMS, price steps and closing gates all happen in a tick. A pause moves every planned moment by the
 length of the pause. The host can press the big button at any moment to finish the current step.
 
-**The clock runs while players choose. Every result waits for the host**, so there is always time to talk about it. The first round of Levels 2, 3 and 4 has no clock at all, because everything is new then. That also means: no hidden clock. In the Night of Level 2 the price stands still until the Guardian moves it, and nobody is hurried to bet.
+**The clock runs while players choose. Every result waits for the host**, so there is always time to talk about it. The first round of Levels 2, 3, 4 and 5 has no clock at all, because everything is new then. That also means: no hidden clock. In the Night of the Broken Promise the price stands still until the Guardian moves it.
 
 | Level | Step | Time (*Normal* speed) | Ends when |
 |---|---|---|---|
 | 1 | Planning | 90 s on day 1, 60 s on day 2 | The host closes the market |
-| 2 | Own gas, and the bets | 25 s | All producers have chosen and all bets are in (it does not wait longer than 10 s for bets), or the time is up |
-| 2 | Help | 20 s | There is enough help, or the time is up |
-| 3 | Trading until the gate | 48 s for the Morning, 38 s for the Afternoon and the Evening | The time is up |
-| 4 | Secret offers | 25 s | All offers are in, or the time is up |
-| 4 | The Guardian buys | 20 s, and 12 s more after "Too expensive!" | The Guardian buys, or the time is up |
+| 2 | The envelopes | 45 s on Tuesday, 60 s on Wednesday | All envelopes are in, or the time is up |
+| 3 | Own gas, and the bets | 25 s | All producers have chosen and all bets are in (it does not wait longer than 10 s for bets), or the time is up |
+| 3 | Help | 20 s | There is enough help, or the time is up |
+| 4 | Trading until the gate | 48 s for the Morning, 38 s for the Afternoon and the Evening | The time is up |
+| 5 | Before a race: forecast and places | 13 s | The time is up |
+| 5 | The race | 4 s per price in the Morning, 3 s after that | All places are taken, or the peak comes |
+| 5 | After a race | 7 s. After a round, after the weather news and after lights out the host goes on | The time is up |
 | all | The hunt | 40 s. The first hunt of a game has no clock | Everybody has pointed and no inspection is left, or the time is up |
-| all | Briefing, bills, results, debrief | No clock | The host goes on |
+| all | Briefing, bills, open envelopes, results, the four pages about real life | No clock | The host goes on |
 
 *Speed* multiplies all times: *Calm* × 1.5, *Fast* × 0.7. With *Go on by itself* every step has a clock, and only the briefing and the results wait for the host. This setting can be switched at any moment: the step that is running gets a new clock, or waits for the host from then on.
 
@@ -127,7 +172,7 @@ Small protections:
   own tap never waits for the news about other people.
 * **A finger that was too late** (`tooEarly` in `player.js`). In the first 0.4 seconds of a new step, a button that was not there before does not count.
 * **What you tap stays under your finger** (`held` in `player.js`). When the answer of the server makes a text above the button one line longer, the page scrolls along by the same distance. Otherwise the next tap lands on something else: another price, or another suspect.
-* **A price that has just gone** (`late` in `level3.js`). In Level 3 a tap does not count in the first 0.7 seconds after the price on the button got worse, or after the next part of the day came. The phone tells why.
+* **A price that has just gone** (`late` in `trade.js` of the phone). In the Fix-It Shop a tap does not count in the first 0.7 seconds after the price on the button got worse, or after the next part of the day came. The phone tells why.
 * **A slow connection** (`sendState` in `server.js`, `GL.connect` in `common.js`). A message holds only the parts of the game that changed: about 0.5 kB while you plan in Level 1, instead of 12 kB. After every message the phone says which one it has, and at most two are on their way to it. So a
   phone with a slow line skips a few states and always gets the newest one. Before, it got every state, one after the other: on a line of 400 kbit/s, in a busy class of 30, a phone showed after half a minute a game of 17 seconds ago. Now that is less than 0.1 second.
 * **A dead connection** (`GL.connect` in `common.js`). Every 8 seconds a phone asks: are you there? No answer within 7 seconds, or within 2.5 seconds after the phone was unlocked: then it hangs up, connects again, and takes its own seat. A tap without a connection does not get lost in silence: the phone says so.
@@ -274,18 +319,17 @@ the game shows it:
 
 ### Does it work?
 
-Measured in 150 games in which every player switches the HEMS on at the beginning of day 2 (25 games per class size, 1,700 homes together):
+Measured in games in which every player switches the HEMS on at the beginning of day 2 (25 games per class size):
 
 | Homes + producers + Guardians | Bill with yesterday's plan | Bill with the HEMS | Changes per home (most) | Last change after | Could any home still save something alone? |
 |---|---|---|---|---|---|
-| 1 + 0 + 0 (rest robots) | €377 | €88 | 1.6 (2) | 9 s | no |
+| 2 + 1 + 1 | €404 | €40 | 1.0 (1) | 5 s | no |
 | 3 + 2 + 1 | €362 | €41 | 1.1 (2) | 4 s | no |
 | 6 + 3 + 1 | €368 | €40 | 1.1 (3) | 6 s | no |
 | 12 + 6 + 2 | €395 | €40 | 1.1 (3) | 10 s | no |
 | 18 + 9 + 3 | €400 | €40 | 1.1 (3) | 10 s | no |
-| 28 + 1 + 1 | €409 | €40 | 1.0 (2) | 11 s | no |
 
-In these games the Guardians did nothing on day 2. When a Guardian keeps the flag on the busiest part of the day, an average bill with a HEMS is about **€85**: half of it is the grid fee. (The first row is higher for the same reason: there a robot Guardian uses the flag.)
+In these games the Guardians did nothing on day 2. When a Guardian keeps the flag on the busiest part of the day, an average bill with a HEMS is about **€85**: half of it is the grid fee.
 
 No home was worse off with its HEMS. A separate test compares its choice with *every* possible plan in the real auction, in 60 random towns: it always finds the cheapest day. "Could any home still save something alone? No" means that the town is in a *Nash equilibrium*: nobody can do better by changing only their own plan.
 
@@ -323,7 +367,7 @@ A flag that works moves the crowd, so the Guardian has to keep looking:
 
 | The Guardian looks every | 1 s | 5 s | 10 s | 20 s | 30 s | never again |
 |---|---|---|---|---|---|---|
-| Points | 94 | 81 | 76 | 69 | 64 | 43 |
+| Points | 84 | 69 | 62 | 52 | 47 | 28 |
 
 With several Guardians each one has a day, and they all get the same points. If the Guardian on duty is away, another one may act.
 
@@ -336,13 +380,151 @@ higher. Changes that make nothing more expensive are always possible. The flag s
 
 ---
 
-# 3 Level 2 · The Broken Promise
+# 3 Level 2 · The Blind Auction
 
-Yesterday every producer sold the same number of bricks for every part of the day: the promise. Today the weather is different.
+In Level 1 the price came out of a computer. Now everybody makes the price together, and nobody sees how. Three evenings: everybody writes a secret number, the big screen shows only *how many* envelopes are in, and then all envelopes open at the same moment.
 
-## 3.1 Fair surprises
+## 3.1 Secret numbers
 
-`market.js` · `dealSurprises`, `level2.js` · `surprises`
+`auction.js` · `AuctionDay`
+
+Everybody has a number that nobody else knows:
+
+| Who | The secret number | Between |
+|---|---|---|
+| Home | What one brick for dinner is **worth** to you | €90 and €180 |
+| Home, on Wednesday | What one brick for the car is worth | €60 and €120 |
+| Producer | What one brick of gas power **costs** you | €50 and €95 |
+
+The numbers are **spread evenly** over the group, and then shuffled. In a class with 4 homes that gives for example 165, 145, 120 and 100. With 18 homes the same line has more dots. So a small class has the same auction as a large one, and nobody can say: *this group was unlucky*.
+
+**There are never enough bricks for everybody.** All plants and all border cables together bring 0.8 brick per home (`AUCTION.supply`). Everybody can do well, but one in five homes eats a cold sandwich.
+
+A home can never write more than a brick is worth to it, and a producer never less than it costs. So nobody can lose money by accident.
+
+**What an evening leaves behind.** No dinner today? Then you are hungry, and dinner is worth **€30** more tomorrow. The plant did not run? Then it is cold, and starting it costs **€10** more. The dial starts at the number that you wrote yesterday.
+
+## 3.2 Two staircases: who gets a brick, and for how much?
+
+`auction.js` · `meet`, `outcome`
+
+1. Put the homes in order: the highest number first. Put the bricks on offer in order: the cheapest first. At the same price: who was first, goes first.
+2. Go down both lists at the same time. As long as the home offers at least what the seller asks, there is a deal.
+3. The first pair that does not fit ends the auction. Everybody after that gets nothing.
+
+| | 1st | 2nd | 3rd | 4th |
+|---|---|---|---|---|
+| Homes write | €160 | €140 | €115 | €90 |
+| Sellers ask | €60 | €75 | €80 | €95 |
+| Deal? | ✓ | ✓ | ✓ | ✗ (90 is less than 95) |
+
+**Monday: you pay what you wrote, and you get what you asked.** The homes pay €160, €140 and €115 for exactly the same brick. The sellers get €60, €75 and €80. The difference, €200, disappears: *who got that money?* That is the question for the class.
+
+**Tuesday and Wednesday: one price for everybody.** That is the price at which nobody has a reason to complain: nobody who is out wrote more, and nobody who sells asked more.
+
+```
+price = the higher one of: what the last seller asks, and what the first home that is out had written
+```
+
+Here that is the higher one of €80 and €90, so **€90** for all three homes and all three sellers. This is the rule of the real day-ahead market, and it is where the price of Level 1 came from.
+
+## 3.3 Which number do you write?
+
+`auction.js` · `best`
+
+After every evening the game tries **every possible envelope** of a player (all steps of €5, for a home on Wednesday also every number for the car), against the envelopes of all the others. The difference with the best one is what you *missed*. The phone shows it, and the points come from it: 100 minus 2 points for every euro that you missed per evening.
+
+On average (1,000 auctions per number; the three numbers are Monday · Tuesday · Wednesday):
+
+| A home that writes ... | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
+|---|---|---|---|
+| exactly what a brick is worth | €43 · €0 · €2 | €35 · €0 · €1 | €36 · €0 · €0 |
+| 90% of that | €32 · €0 · €1 | €24 · €1 · €1 | €25 · €2 · €1 |
+| 80% of that | €22 · €3 · €3 | €17 · €6 · €3 | €17 · €7 · €4 |
+| 70% of that | €18 · €7 · €6 | €14 · €17 · €6 | €14 · €19 · €6 |
+| 60% of that | €20 · €14 · €13 | €20 · €29 · €13 | €22 · €33 · €12 |
+| 50% of that | €31 · €29 · €30 | €34 · €43 · €39 | €35 · €45 · €42 |
+
+Two different games, although they look the same:
+
+* **Monday is guessing.** Who writes the truth gets dinner, but has nothing left over. The best is to stay just above the lowest number that still gets a brick, and nobody knows that number.
+* **From Tuesday on the truth is the best answer.** Your own number only decides *if* you get a brick. It does not decide what you pay: that number comes from somebody else. If you write less you pay just as much, and sometimes you have no dinner. In game theory this is called a *dominant strategy*, and it is one of the reasons that real electricity markets work like this.
+
+For a producer it is a bit different, because one plant can be the last one that is needed, and then its own number is the price:
+
+| A producer that asks its own cost ... | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
+|---|---|---|---|
+| and nothing more | €22 · €19 · €19 | €26 · €9 · €21 | €23 · €4 · €21 |
+| + €10 | €15 · €15 · €15 | €18 · €9 · €20 | €15 · €4 · €20 |
+| + €20 | €12 · €13 · €11 | €13 · €9 · €20 | €11 · €4 · €22 |
+| + €30 | €11 · €12 · €12 | €12 · €9 · €23 | €11 · €7 · €26 |
+| + €40 | €13 · €13 · €13 | €16 · €13 · €27 | €16 · €13 · €30 |
+| + €60 | €18 · €16 · €16 | €25 · €26 · €34 | €23 · €29 · €35 |
+
+On Monday it is best to ask €20 or €30 more. After that it makes nearly no difference in a large class: one plant is too small to move the price, so you can just ask what it costs. In a small class a plant that everybody needs can push the price up a little. That is how it is in reality too, and that is why there is a market watchdog. Asking a lot more is always worse: then your plant stands still, and it is cold tomorrow.
+
+(On Wednesday the wind is in these numbers too. Everybody promises one brick of it here.)
+
+How many homes have dinner, and what does a brick cost?
+
+|  | Monday | Tuesday | Wednesday |
+|---|---|---|---|
+| 3 + 2 + 1 | 62%, €87 | 82%, €93 | 95%, €80 |
+| 8 + 4 + 1 | 52%, €96 | 72%, €117 | 88%, €95 |
+| 18 + 9 + 3 | 55%, €96 | 75%, €117 | 89%, €96 |
+
+On Monday many homes try to get a bargain, and have no dinner. On Tuesday nearly everything is the same, only the rule is different, and many more homes have dinner. (Homes without dinner on Monday also want it more now, that is why the price goes up.) On Wednesday the wind brings more bricks, and cheap ones.
+
+## 3.4 The border cable
+
+`auction.js` · `cables`
+
+Every Guardian looks after one cable to a neighbour: Germany, Norway, Britain, Belgium or Denmark. Bricks from there cost €60, so they are welcome. But how many fit through the cable today? The Guardian picks one of three numbers, for example 1, 2 or 3 bricks.
+
+* **Too many:** the cable cannot carry them. Repairing that costs **€100 per brick**, and everybody pays it together.
+* **Too few:** the cable is safe, but there are fewer bricks. More homes have no dinner, and the price is higher.
+
+What the cable can really carry is a secret: low, middle or high, each with the same chance. There is one sign that is always true: **wind cools a cable**. If it can carry the most, there is always wind. If it can carry the least, there is never wind. If it is the middle one, the wind is a coin flip. So with wind the highest number is right two times out of three, and without wind the lowest one.
+
+Points: 100 minus 75 for every step beside the right number, on average over three evenings. Who follows the wind gets about 75 points.
+
+## 3.5 Wind that may not come
+
+`auction.js` · `windEur`, `value`
+
+On Wednesday the plants also have windmills. The auction is today, the wind blows tomorrow: 0, 1 or 2 bricks per producer, each with the same chance. How many do you promise?
+
+| You promise | No wind | 1 brick comes | 2 bricks come | On average, next to the price that you get |
+|---|---|---|---|---|
+| 0 bricks | €0 | +€10 | +€20 | +€10 |
+| 1 brick | −€100 | −€10 | €0 | −€37 |
+| 2 bricks | −€200 | −€110 | −€20 | −€110 |
+
+(A brick of wind costs €10. A brick that you promised and do not have costs €100. A brick that you did not promise still brings €20.)
+
+So the first brick is worth it when the price is above €47, and the second one when it is above €73. But every promised brick of wind makes the price lower for everybody. If the others promise much, you should promise less:
+
+| The producer promises | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
+|---|---|---|---|
+| 0 | €42 | €65 | €68 |
+| 1 | €19 | €21 | €21 |
+| 2 | €33 | €12 | €5 |
+
+(All others promise 1 brick here. In a large class it pays to promise 2 then. If all others promise 2, it pays to promise 1.)
+
+**Bad luck costs no points.** The points look at the average over all three kinds of wind, not at the wind that came. Your money does feel the real wind.
+
+This is the bridge to Level 3: what happens with all those promises when the wind does not come?
+
+---
+
+# 4 Level 3 · The Broken Promise
+
+The auction is over: every producer sold the same number of bricks for every part of the day. That is the promise. Today the weather is different.
+
+## 4.1 Fair surprises
+
+`market.js` · `dealSurprises`, `balance.js` · `surprises`
 
 **Every producer gets the same four surprises, in a different order.** With the normal mix they are +2, +1, −3 and −4 bricks. So nobody is unlucky: bad weather comes to everybody once.
 
@@ -371,22 +553,22 @@ Example with 4 producers (8 homes):
 | Producer 4 | −4 | −3 | +2 | +1 |
 | **Country** | **−5** | **−7** | **+7** | **−11** |
 
-## 3.2 Price tags of the homes
+## 4.2 Price tags of the homes
 
-`level2.js` · `dealTags`
+`balance.js` · `dealTags`
 
 One brick of help costs a home something: a cold house, a car that is not full. That is its **price tag**: €60, €80, €100 or €120 when power is missing, and €20, €40, €60 or €80 when there is too much.
 
 Every home gets every price tag exactly once per day, and in every part of the day a quarter of the homes has each tag. This is done with a *Latin square* for every group of 4 homes: a 4 × 4 table in which
 every number appears once in every row and once in every column. So nobody is lucky, and the Guardian always has the same kind of ladder to climb.
 
-## 3.3 The three steps
+## 4.3 The three steps
 
 Each part of the day has three steps.
 
 **Step 1 · Own plant (25 s).** All producers choose at the same time and in secret how many bricks they start (€90 each) or switch off (€50 each). The choices are shown when everybody has chosen, or when the time is up.
 
-Who has nothing to repair can **bet** in the meantime: all homes, and the Guardians who are not on duty. At which price will the help end? There are five answers: *nobody has to help*, or one of the four prices. A
+Who has nothing to repair can **bet** in the meantime: all homes, and the Guardians who are not on duty. (Not yet in the Night: first everybody sees once how it works.) At which price will the help end? There are five answers: *nobody has to help*, or one of the four prices. A
 good bet brings €25 at the end of the level, and a wrong bet costs nothing. So everybody has a reason to look at the problem, and to guess what the producers will do.
 
 **Step 2 · Help (20 s).** What is still wrong has to be solved by homes. The price starts on the first step of the ladder. The Guardian moves it up, and every price stands for at least 2 seconds. A home
@@ -398,9 +580,9 @@ If the Guardian does nothing for 10 seconds the price moves by itself (not in th
 
 This is how the Dutch balancing market works too: one price for a period of 15 minutes, set by the last help that was needed.
 
-## 3.4 The bill of the producer
+## 4.4 The bill of the producer
 
-`level2.js` · `finalPrices`, `settle`, `judge`
+`balance.js` · `finalPrices`, `settle`, `judge`
 
 In the old game a producer got a fine whatever they did. The new rule is one sentence:
 
@@ -426,7 +608,7 @@ On top of that comes what your own choice cost: €90 per brick started, €50 p
 So there is always a better and a worse choice, and which one is best depends on **what the others do**. If many producers start gas, little help is needed and the price stays low: then waiting was smarter. If everybody
 waits, the price goes through the roof. In game theory this is a *game of chicken* (or a volunteer's dilemma). The bill on the phone shows what every other choice would have cost.
 
-**Points never depend on the weather.** A producer gets 100 points, minus 2 points for every euro per brick that the best choice would have saved. Three stars are possible with −4 bricks, and also with +2.
+**Points never depend on the weather.** A producer gets 100 points, minus 1.5 points for every euro per brick that the best choice would have saved. Three stars are possible with −4 bricks, and also with +2.
 
 **And the money?** The bill starts with what you earned yesterday: 6 bricks × 4 parts × €40 = €960. The repairs are paid from that. A sensible producer keeps about €300 to €500 of it.
 
@@ -436,17 +618,17 @@ No. Average points of one producer over 24 different days, 8 homes and 4 produce
 
 | My strategy | Others: half start gas | Others: all wait | Others: all start | Others: robots |
 |---|---|---|---|---|
-| Always start my own gas | 62 points, €301 | **95**, €320 | 50, €323 | 71, €348 |
-| Always wait for help | 81, €303 | 42, €103 | **95**, €460 | 82, €314 |
-| Always start half | 77, €332 | 82, €256 | 75, €423 | **88**, €373 |
-| Count first: how much is missing, how much help is there? | **95**, €387 | 65, €217 | **95**, €503 | 85, €364 |
+| Always start my own gas | 71, €301 | 96, €320 | 62, €323 | 78, €348 |
+| Always wait for help | 86, €303 | 56, €103 | 96, €460 | 87, €314 |
+| Always start half | 83, €332 | 87, €256 | 81, €423 | 91, €373 |
+| Count first: how much is missing, how much help is there? | 96, €387 | 74, €217 | 96, €503 | 89, €364 |
 
-The player who counts expects that the others start half of their gas. If that is wrong because everybody waits, the points drop to 65. So the best strategy is to look at the size of the problem *and* to guess what the
+The player who counts expects that the others start half of their gas. If that is wrong because everybody waits, this player loses too. So the best strategy is to look at the size of the problem *and* to guess what the
 others do. That is what real traders do. In a class with 18 homes and 9 producers the picture is the same.
 
-## 3.5 Emergency power and blackout
+## 4.5 Emergency power and blackout
 
-`level2.js` · `closeHelp`
+`balance.js` · `closeHelp`
 
 If the time is up and there is still something wrong:
 
@@ -464,30 +646,30 @@ Helpers still get the normal help price.
 
 ### How fast should the Guardian go?
 
-The Guardian loses 2 points for every euro per brick above the cheapest possible help, 10 points every time the price had to move by itself, and 30 points for a blackout. "Cheapest possible" means: every home joins at its
-own price tag. Measured with helpers who need 1.5 to 4.5 seconds to react (20 days per number; the four numbers are classes of 4 + 2, 8 + 4, 12 + 6 and 18 + 9):
+The Guardian loses 3 points for every euro per brick above the cheapest possible help, 10 points every time the price had to move by itself, and 30 points for a blackout. "Cheapest possible" means: every home joins at its
+own price tag. Measured with helpers who need 1.5 to 4.5 seconds to react (20 days per number; between brackets: bricks of emergency power per day):
 
-| The Guardian moves the price every | Points |
-|---|---|
-| 2 seconds | 71 · 76 · 70 · 72 |
-| 3 seconds | 87 · 85 · 83 · 83 |
-| 3.5 seconds (the robot) | 90 · 90 · 91 · 91 |
-| **4.5 seconds** | **100 · 100 · 100 · 100** |
-| **6 seconds** | **97 · 99 · 100 · 100**, and a little emergency power |
-| 8 seconds | 90 · 92 · 94 · 95, and more emergency power |
-| never | 29 · 29 · 28 · 30, and a lot of emergency power |
+| The Guardian moves the price every | 4 homes, 2 producers | 8 + 4 | 12 + 6 | 18 + 9 |
+|---|---|---|---|---|
+| 2 seconds | 57 (0.2) | 65 (0.4) | 55 (0.0) | 59 (0.1) |
+| 3 seconds | 81 (0.2) | 77 (0.4) | 75 (0.0) | 74 (0.1) |
+| 3.5 seconds | 85 (0.2) | 85 (0.4) | 86 (0.0) | 87 (0.1) |
+| 4.5 seconds | 100 (0.2) | 100 (0.4) | 100 (0.0) | 100 (0.1) |
+| 6 seconds | 96 (0.9) | 98 (1.6) | 100 (1.0) | 100 (1.4) |
+| 8 seconds | 85 (1.4) | 89 (2.5) | 91 (2.2) | 93 (2.9) |
+| never | 26 (1.8) | 26 (3.5) | 25 (4.6) | 29 (6.0) |
 
 Too fast is expensive, because people had no time to say yes at the lower price. Too slow costs emergency power.
 
 ---
 
-# 4 Level 3 · The Fix-It Shop
+# 5 Level 4 · The Fix-It Shop
 
-The same kind of problem as in Level 2, but now everybody knows about it *before* it happens, and can trade until the gate closes.
+The same kind of problem as in Level 3, but now everybody knows about it *before* it happens, and can trade until the gate closes.
 
-## 4.1 Forecast and reality
+## 5.1 Forecast and reality
 
-`level3.js` · `forecasts`
+`trade.js` · `forecasts`
 
 Again every producer gets the same four surprises in a different order: +4, +1, −3 and −4 bricks with the normal mix. The country has too much in the Night and the Afternoon, and too little in the Morning and the Evening. So a
 battery always has something to do.
@@ -495,9 +677,9 @@ battery always has something to do.
 The first forecast for the Afternoon and the Evening is **wrong**. For every producer one of them turns out better and the other one worse, by 2 bricks with the normal mix. Half of the producers get the good news in the Afternoon, the other half in the Evening, and chance decides who. So the news helps some and hurts others, and the problem of the country stays about the same size. The news comes when that part of the day is the next to close. Who repaired everything
 early now has too much or too little. Who waited knows more, but has less time. That is the choice in the intraday market: *now, or wait for a better forecast?*
 
-## 4.2 The board: matching offers and requests
+## 5.2 The board: matching offers and requests
 
-`level3.js` · `place`, `take`, `deal`
+`trade.js` · `place`, `take`, `deal`
 
 There is one board per part of the day, with offers ("I sell one brick for €60") and requests ("I pay €40"). Prices are €20, €40, €60, €80 or €100. This is an *order book with price-time priority*, as on the real intraday market:
 
@@ -518,9 +700,9 @@ There is one board per part of the day, with offers ("I sell one brick for €60
 
 When something changes (news, a deal, own gas), cards that their owner cannot honour any more disappear automatically (`tidy`).
 
-## 4.3 The gate
+## 5.3 The gate
 
-`level3.js` · `closeGate`
+`trade.js` · `closeGate`
 
 The four parts of the day close one after the other. The Night comes first, on its own and without a clock, so everybody can try the board. It counts like the others. After that two parts of the day are always open: the one that
 closes next, and the one after it. The gate of the Morning closes after 48 seconds, and then one gate every 38 seconds.
@@ -534,27 +716,27 @@ A home starts with 1 brick in its battery. At the end of the day every brick mor
 
 ### What is a good strategy?
 
-Average points of one player with this strategy, next to a class of simulated players (200 games per number; 18 homes with 9 producers · 8 homes with 4 producers):
+Average points of one player with this strategy, next to a class of simulated players (200 games per number):
 
-| Who | Strategy | Points |
-|---|---|---|
-| Producer | Repair everything with own gas, sell nothing | 41 · 33 |
-| Producer | Buy everything at once for any price, also in the robot shop | 44 · 43 |
-| Producer | Repair everything with own gas, and sell the extra bricks for €60 or more | 66 · 62 |
-| Producer | **Be patient:** bid €40, later €60, and use own gas only when the time runs out. Sell extra bricks for €80, later for less | **77 · 80** |
-| Home | Do nothing | 0 · 0 |
-| Home | Sell the brick in the battery immediately, for any price | 26 · 39 |
-| Home | Sell that brick once, for €80 or more | 57 · 59 |
-| Home | **Buy for €40 or less, sell for €80 or more** | **97 · 97** |
-| Guardian | Buy nothing | 0 · 0 |
-| Guardian | Buy 2 bricks for every part of the day | 75 · 74 |
-| Guardian | **Look at the envelopes that are still closed** (see 4.4) | **84 · 84** |
+| Who | Strategy | 18 homes, 9 producers, 3 Guardians | 8 + 4 + 1 |
+|---|---|---|---|
+| Producer | Repair everything with own gas, sell nothing | 52 | 45 |
+| Producer | Buy everything at once for any price, also in the robot shop | 52 | 50 |
+| Producer | Repair everything with own gas, and sell the extra bricks for €60 or more | 78 | 77 |
+| Producer | **Be patient:** bid €40, later €60, and use own gas only when the time runs out. Sell extra bricks for €80, later for less | 91 | 91 |
+| Home | Do nothing | 0 | 0 |
+| Home | Sell the brick in the battery immediately, for any price | 22 | 32 |
+| Home | Sell that brick once, for €80 or more | 52 | 57 |
+| Home | **Buy for €40 or less, sell for €80 or more** | 98 | 98 |
+| Guardian | Buy nothing | 0 | 0 |
+| Guardian | Buy 2 bricks for every part of the day | 75 | 74 |
+| Guardian | **Look at the envelopes that are still closed** | 87 | 79 |
 
 In a simulated class everybody makes 2.3 to 2.8 deals, for about €55 per brick. Which bricks a producer misses, and when, makes a difference of 10 to 15 points: that is the luck that is left.
 
-## 4.4 The sealed envelopes
+## 5.4 The sealed envelopes
 
-`level3.js` · `chance`
+`trade.js` · `chance`
 
 After every gate something can break in the country. Four envelopes hold **0, 1, 2 and 3** lost bricks, one for every part of the day, in a random order. The Guardian buys emergency bricks on the board in advance, or pays €200 for every brick that turns out to be needed.
 
@@ -571,70 +753,119 @@ So at the beginning even the robot shop (€120) is a good deal for the first br
 
 ---
 
-# 5 Level 4 · The Full Cable
+# 6 Level 5 · Rush Hour
 
-The country is in balance, but the cable between East and West is too small. Three rounds.
+There is enough power in the country, but the cable to our own region is full. Everybody has a few bricks in the battery, and **every brick can be used only once**.
 
-## 5.1 East, West and your own cost
+## 6.1 Seven calls for help
 
-`level4.js` · `job`
+`race.js` · `RaceDay`
 
-Homes and producers are spread evenly over East and West. On the side with **too much** power you can help by using more or making less. On the other side you help by using less or making more. In the Afternoon the East has too much (sun), in the Night and
-the Evening the West (wind at sea).
+Everybody (homes and producers) starts with 2 bricks. There is room for 3.
 
-Helping costs you something: about **€20, €40 or €60**. Every player gets each of these three once, in a random order, plus or minus €5. So everybody has a cheap round and an expensive round.
-
-## 5.2 Pairs: the cheapest first
-
-`level4.js` · `pairs`, `cheapest`, `buy`
-
-One brick *less* on the full side and one brick *more* on the other side together take one brick off the cable, and the country stays in balance. So the Guardian always buys **pairs**. That is how GOPACS works.
-
-1. Everybody writes a secret offer (€0 to €200, in steps of €5).
-2. Sort both sides, cheapest first (at the same price: who was first). The cheapest of the East and the cheapest of the West are pair 1, the second ones are pair 2, and so on.
-3. A pair of players that asks more than **€160** together is not bought. A factory with a contract is cheaper then: it always helps, for €160 per pair. So nobody can ask whatever they like, also not in a small class.
-4. The Guardian chooses how many pairs to buy.
-
-Example: the offers in the West are €35, €50 and €90, in the East €30, €45 and €100. The pairs cost €65, €95 and €190. For three pairs the Guardian pays €65 + €95 + €160 (factory) = €320.
-
-**Pay as bid:** chosen players get exactly what they asked. Profit = your offer − your own cost. Ask for more and you earn more, but somebody cheaper may be chosen instead. This is different from Levels 1 and 2, where everybody gets the same price, and that is
-also how it is in reality.
-
-**How much should you ask?** Points of one player who always adds the same amount to the own cost, next to a class of simulated players (60 games per number; 18 homes with 9 producers · 8 homes with 4 producers):
-
-| Own cost + | €0 | €10 | €20 | €30 | €40 | €50 | €60 | €80 |
-|---|---|---|---|---|---|---|---|---|
-| Points | 40 · 40 | 62 · 61 | 78 · 77 | **86 · 82** | 81 · 79 | 72 · 68 | 52 · 49 | 5 · 7 |
-
-Players who forget their own cost and always ask **€70** do even a bit better: 92 · 83 points. That is the well-known trick in an auction in which you get what you ask: *guess the price at which the last pair is bought, and stay just below it*.
-
-**Everybody pays.** The Guardian has no money. The costs are divided by all players, the Guardians too: the grid fee. In simulated classes that is €30 to €50 per person per round.
-
-**"Too expensive!"** Once per level the Guardian can ask everybody to lower their offer. In the 12 seconds after that, offers can only go down.
-
-## 5.3 The surprise brick and the spare pair
-
-`level4.js` · `risk`
-
-The number of pairs that is needed is about half of the players on the smaller side. In **one of the three rounds one brick more** than forecast wants to use the cable. Nobody knows which round. The chance that it is this one:
-
-| | Round 1 | Round 2 | Round 3 |
+| Round | Calls | What do you do? | How many bricks, per home and producer |
 |---|---|---|---|
-| It has not happened yet | 1 in 3 | 1 in 2 | certain |
-| It has already happened | | 0 | 0 |
+| Morning | 1 × ⚡ rush | Too much demand: **give** a brick | 0.4 |
+| Afternoon | 2 × ☀️ sun | Too much sun: **take** a brick, so there is room on the cable | 0.25 each |
+| Evening | ⚡ rush, ⚡ rush, ☀️ sun, ⚡ rush | Give, give, take, give | 0.6 for every rush, 0.25 for the sun |
 
-Too few pairs: the cable trips, and *everybody* loses €100. A spare pair costs at most €160. In a class of 13 a trip costs €1,300 together, so with a chance of 1 in 3 a spare pair is worth up to €433. So: **buy a spare pair until the surprise has happened, and none after that**. The robot
-Guardian does this. The points say the same: 50 points less for a trip, 10 less for a spare pair that was not needed. In simulated classes the cable trips in about one of three games.
+**The evening is calm or cold**, with the same chance. On a calm evening every rush needs two thirds of the usual number, on a cold one a third more. Everybody knows which one it is after the second call, and not before. So how many bricks does the class have, and how many does it need?
+
+| Homes + producers | 6 | 10 | 18 | 27 |
+|---|---|---|---|---|
+| Bricks in all batteries before the evening | 14 | 22 | 39 | 57 |
+| Needed on a calm evening | 7 | 9 | 16 | 26 |
+| Needed on a cold evening | 13 | 21 | 40 | 56 |
+
+(If everybody who is needed also helps. Of all rush calls together, minus the bricks that the sun brings.) On a calm evening more than half of the bricks stays at home. On a cold evening **every brick is needed**, and who sold too early has nothing left. That is the whole level in one table.
+
+## 6.2 The forecast and the places
+
+`race.js` · `forecast`, `setPlaces`
+
+Before a race everybody sees a forecast: *3 to 7 bricks*. The real number is a secret until the race is over. In the Morning and the Afternoon the forecast is at most 30% wrong. In the Evening it is much wider, because nobody knows yet if it is calm or cold.
+
+The Guardian on duty opens a number of **places**. Only so many people can help.
+
+* Too few places: bricks are missing.
+* Too many places: help that nobody needs also has to be paid.
+
+The Guardian has one advantage: a weather station that says *more than the middle* or *less than the middle*. It is always right, but it does not say how much.
+
+| The Guardian opens | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
+|---|---|---|---|
+| **what the weather station says:** the middle, and a bit more or less | 68, 0.2× | 68, 0.3× | 67, 0.4× |
+| always the middle | 45, 0.3× | 43, 0.4× | 46, 0.4× |
+| always the most | 36, 0.0× | 33, 0.2× | 28, 0.4× |
+| always the least | 20, 1.0× | 21, 0.9× | 16, 1.0× |
+
+(Points of the Guardian, and how often the lights go out in one level.)
+
+Several Guardians take turns, one call each.
+
+## 6.3 The race
+
+`race.js` · `tick`, `help`, `finish`
+
+The price starts low and goes up, one step every 3 seconds (4 seconds in the Morning). One tap, and you have a place **for the price of that moment**. No bidding, no thinking twice. The race is over when all places are taken, or when the **peak** comes. Nobody knows when that is:
+
+| Step | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| ⚡ You get for a brick | €40 | €60 | €80 | €100 | €120 | €140 |
+| ☀️ You get for taking a brick | −€40 | −€20 | €0 | €20 | €40 | €60 |
+| Chance that the peak comes at the end of this step | 0 | 0 | 20% | 25% | 33% | 100% |
+| Chance that the price gets this far | 100% | 100% | 100% | 80% | 60% | 40% |
+
+Below zero means that you pay to be allowed to charge. That is still a good deal when you can sell the brick for more in the evening.
+
+So there are two reasons not to wait: **the places run out** and **the peak comes**. And one reason to wait: the price. This is a *game of chicken* with a clock.
+
+In reality there is no race: the grid operator takes the cheapest offers that really help. The race makes one thing visible that is real: there is only a small number of places, and only a short time. The four pages after the level tell the class about that difference.
+
+## 6.4 Heat: what a missing brick does
+
+`race.js` · `finish`
+
+In the Morning nothing can break. From the Afternoon on **every missing brick heats the cable**, and the heat stays. The cable can take `round(0.3 × players) + 1` missing bricks. One more, and it switches itself off: the lights go out, everybody loses €100, and the rest of this round does not happen. After that the cable is cold again.
+
+| Homes + producers | 6 | 10 | 18 | 27 |
+|---|---|---|---|---|
+| Missing bricks that the cable can take | 3 | 4 | 6 | 9 |
+
+**The big factory** is the last way out. During a race the Guardian can call it: 1 brick for every 12 homes and producers, for €200 each, three times per level (all Guardians together, and every Guardian at least once).
+
+## 6.5 Now or later?
+
+`race.js` · `goOn`
+
+* A brick that is still in your battery at the end is worth **€40**, the first price of a rush. So selling for €40 never brings anything.
+* All help together is paid by everybody: the **grid fee**, one line in the bank.
+
+What is a good moment? Points of one player who always waits for the same step, next to a class of simulated players (200 games per number):
+
+| Gives (or takes) a brick | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
+|---|---|---|---|
+| at once, for the first price (€40) | 43 | 42 | 40 |
+| from step 2 on (€60) | 85 | 94 | 95 |
+| from step 3 on (€80) | 81 | 83 | 84 |
+| from step 4 on (€100) | 52 | 55 | 60 |
+| from step 5 on (€120) | 39 | 43 | 46 |
+| from step 6 on (€140) | 36 | 37 | 37 |
+| never | 30 | 30 | 30 |
+
+Too early brings little, too late brings nothing. The best step is in the middle, and it moves: if all others wait, you should be early. If all others are early, the places are gone and you should be even earlier, or keep your brick for the next call.
+
+**How often do the lights go out?** In a class of simulated players with different habits 0.2 to 0.5 times per level. When everybody waits for a high price more than once per level. We also tried an evening of which everybody knew the size: then even a greedy class was nearly always safe. The unknown evening is what makes the level exciting.
 
 ---
 
-# 6 The secret cards
+# 7 The secret cards
 
 `cards.js` · `SecretCards`
 
-This layer lies on top of all four levels. It does not change their rules. In every level everybody secretly chooses how to earn money.
+This layer lies on top of all five levels. It does not change their rules. In every level everybody secretly chooses how to earn money.
 
-## 6.1 The three cards
+## 7.1 The three cards
 
 | Card | What you do | What it brings |
 |---|---|---|
@@ -642,21 +873,22 @@ This layer lies on top of all four levels. It does not change their rules. In ev
 | 😈 **Play dirty** | You may play one trick per round. It is a different trick in every level | €60 to €200 per trick. All other players pay it together |
 | 🛢️ **Bet on the dark** | You may rent a generator per round, for €75 | If the lights go out you earn €100, while the others lose €100. If not, the rent is gone |
 
-**What a trick is worth:** about 2 bricks at the price of the moment (Level 4: one pair), but always between €60 and €200. So tricks pay best when power is expensive, that is, when the country is already in trouble.
+**What a trick is worth:** about 2 bricks at the price of the moment, but always between €60 and €200. So tricks pay best when power is expensive, that is, when the country is already in trouble.
 
-| Level | A trick is worth |
-|---|---|
-| 1 | 2 × the highest price of the day |
-| 2 | 2 × the help price |
-| 3 | 2 × the average price between players in this part of the day (2 × €60 when there were no deals) |
-| 4 | The average price of a pair |
+| Level | A trick is worth | In simulated classes |
+|---|---|---|
+| 1 | 2 × the highest price of the day | €180 to €200 |
+| 2 | 2 × the price of this evening. While you write, nobody knows it | €140 to €200 |
+| 3 | 2 × the help price | €120 to €160, then €60 to €80, then €160 to €200 |
+| 4 | 2 × the average price between players in this part of the day (2 × €60 when there were no deals) | about €125, then €75, then €125 |
+| 5 | 2 × the best price that somebody got in this round | €60 in the Afternoon, €160 to €200 in the Evening |
 
-The first round of every level is clean. In Level 1 that is the whole first day.
+The first round of every level is clean. In Level 1 that is the whole first day. In Rush Hour a card only works in the quiet moment before a race. Otherwise a bet on the dark would be too easy when the cable is nearly too hot.
 
 **When do you choose?** In Level 1 on the bill of day 1, or while you plan day 2. In the other levels during the briefing and the first round. No choice means *fair*. After that the card is fixed for this level. With the dirty card or the generator you press
 a button in every round in which you want to use it. Until the end of the round you can take it back.
 
-## 6.2 How much can the grid take?
+## 7.2 How much can the grid take?
 
 ```
 limit = max(2, 20% of the homes and producers)        tricks per round
@@ -668,14 +900,14 @@ limit = max(2, 20% of the homes and producers)        tricks per round
 
 One trick more, and the **lights go out**: all tricks of that round earn nothing, and everybody loses €100 (generators earn €100). Nobody sees how many others are cheating at this moment, only how many there were in the rounds before.
 
-The lights can also go out without a trick: in Level 2 when there is not enough help and no emergency power is left, and in Level 4 when the cable switches off. For the cards that is the same: everybody loses €100, a generator earns €100, and a trick in that round earns nothing.
+The lights can also go out without a trick: in Level 3 when there is not enough help and no emergency power is left, and in Level 5 when the cable gets too hot. For the cards that is the same: everybody loses €100, a generator earns €100, and a trick in that round earns nothing.
 
-## 6.3 Tips
+## 7.3 Tips
 
 After every round with tricks there is a tip on all screens: 4 or 5 names (about one in five players), and **at least one of them did it**. The guilty one is a random cheat of that round, the others are random players. So a tip says nothing for sure, but who is
 named again and again becomes suspicious. That is dangerous for somebody who cheats alone: the only cheat is in *every* tip.
 
-## 6.4 The hunt
+## 7.4 The hunt
 
 If at least one trick was played, a hunt follows after the level. If nobody played a trick there is no hunt, and everybody gets **€50**.
 
@@ -704,14 +936,14 @@ Without the class, hush money comes out one time in three, and then the Guardian
 The hunt ends when no inspection is left and everybody has pointed, when the time is up, or when the host ends it. After the last inspection of a Guardian the class still has 12 seconds. A robot Guardian is always honest. It waits until everybody has pointed, but not longer than 24 seconds (40 seconds in the first hunt, which has no clock), and then takes the
 player who was named in the most tips. If that is a draw, the one with the most fingers.
 
-## 6.5 Who pays what
+## 7.5 Who pays what
 
 * A trick of €100 in a class of 30: the cheat gets €100, the 29 others (Guardians too) pay €3.45 each. That hardly hurts one person, and that is exactly the problem.
 * Everything is added up per level first and then rounded, so nobody pays rounding errors twice.
 * Fines and returned trick money go into one pot, and the pot is shared by everybody with the *fair* card.
 * Why does a Guardian get €50 for a cheat, and pay only €25 for a mistake? In a class about one in three inspections finds a cheat. So on average an honest Guardian earns nothing and loses nothing: 1 × €50 − 2 × €25 = €0. Who listens well earns a little.
 
-## 6.6 The game theory behind it
+## 7.6 The game theory behind it
 
 Three classic games in one:
 
@@ -719,76 +951,79 @@ Three classic games in one:
 2. **Inspection game.** The Guardian has too few inspections. The more people cheat, the smaller the chance that it is *you* who is caught, but the bigger the chance that the lights go out.
 3. **Bet against the group.** The generator earns money only if things go wrong. It is an insurance against a dirty class, and a loss in an honest one.
 
-**No card is always the best.** Average money from the cards alone, for one player with that card (1,000 simulated levels per number, rounded to €5). Every cheat here plays a trick in *every* round, one player has a generator, and all others are fair. For the generator we took the better one of two habits: rent it in every round, or only when the round before was dangerous. The best card is bold.
+**No card is always the best.** Average money from the cards alone, for one player with that card (800 simulated levels per number, rounded to €5). Every cheat here plays a trick in *every* round, one player has a generator, and all others are fair. For the generator we took the better one of two habits: rent it in every round, or only when the round before was dangerous. The best card is bold. In every cell: **fair / dirty / generator**.
 
-*20 homes and producers, limit 4:*
+*20 homes and producers. The grid can take 4 tricks per round:*
 
-| Number of cheats | Level 1: fair / dirty / generator | Level 2 | Level 3 | Level 4 |
-|---|---|---|---|---|
-| 1 | **+15** / −90 / −40 | **+25** / −200 / −40 | **+25** / −200 / −40 | **+25** / −200 / −30 |
-| 3 | +5 / **+50** / −55 | −10 / **+160** / −85 | 0 / **+105** / −70 | 0 / **+70** / −55 |
-| 4 (the limit) | 0 / **+70** / −60 | −25 / **+200** / −255 | −15 / **+140** / −235 | −5 / **+90** / −140 |
-| 5 | −60 / −150 / **+45** | −260 / −360 / **+95** | −260 / −360 / **+95** | −160 / −255 / **+70** |
-| 10 | −30 / −130 / **+50** | −235 / −335 / **+95** | −235 / −335 / **+95** | −135 / −230 / **+70** |
+| Number of cheats | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| 1 | **+15** / −90 / −35 | **+25** / −200 / −40 | **+25** / −200 / −40 | **+25** / −200 / −40 | **0** / −225 / −60 |
+| 3 | +5 / **+55** / −50 | −15 / **+170** / −80 | −5 / **+135** / −80 | 0 / **+105** / −70 | −25 / **+45** / −80 |
+| 4 (the limit) | 0 / **+70** / −60 | −25 / **+185** / −170 | −20 / **+175** / −245 | −15 / **+140** / −240 | −30 / **+70** / −110 |
+| 5 | −55 / −150 / **+45** | −160 / −255 / **+65** | −260 / −360 / **+95** | −260 / −360 / **+95** | −160 / −255 / **+70** |
+| 10 | −30 / −125 / **+50** | −135 / −235 / **+70** | −235 / −335 / **+95** | −235 / −335 / **+95** | −135 / −235 / **+70** |
 
 Read it like this:
 
-* **One cheat alone** is in every tip. From Level 2 on this player is nearly always caught, so fair is best.
+* **One cheat alone** is in every tip. This player is nearly always caught, so fair is best. (Only in a small class in Level 1 a single cheat can hide.)
 * **Up to the limit** cheating is the best card. And that is why more people want to do it.
 * **One cheat too many**, and it is the worst card. The generator wins, and the honest players pay for something that they did not do.
+* **Rush Hour is different:** there the lights can also go out because of the cable. So nobody can be sure of a trick, and it brings less than in the levels before.
 
 <details>
 <summary>The same table for 8, 14 and 30 homes and producers</summary>
 
 *8 homes and producers, limit 2:*
 
-| Cheats | Level 1 | Level 2 | Level 3 | Level 4 |
-|---|---|---|---|---|
-| 1 | +10 / **+20** / −55 | **+45** / −170 / −75 | **+45** / −170 / −65 | **+35** / −130 / −50 |
-| 2 (the limit) | 0 / **+50** / −80 | −10 / **+130** / −280 | +5 / **+75** / −260 | +15 / **+20** / −150 |
-| 3 | −30 / −175 / **+45** | −230 / −375 / **+95** | −230 / −375 / **+95** | −130 / −275 / **+70** |
-| 4 | −5 / −160 / **+45** | −210 / −360 / **+95** | −210 / −360 / **+95** | −105 / −260 / **+70** |
+| Number of cheats | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| 1 | +10 / **+20** / −50 | **+35** / −105 / −70 | **+45** / −170 / −75 | **+45** / −175 / −65 | **+10** / −160 / −75 |
+| 2 (the limit) | +5 / **+50** / −75 | 0 / **+85** / −185 | −5 / **+110** / −270 | +5 / **+75** / −255 | −10 / **−5** / −125 |
+| 3 | −30 / −170 / **+45** | −130 / −275 / **+70** | −230 / −375 / **+95** | −230 / −375 / **+95** | −130 / −275 / **+70** |
+| 4 | −5 / −160 / **+50** | −105 / −260 / **+70** | −210 / −360 / **+95** | −210 / −360 / **+95** | −110 / −260 / **+70** |
 
 *14 homes and producers, limit 3:*
 
-| Cheats | Level 1 | Level 2 | Level 3 | Level 4 |
-|---|---|---|---|---|
-| 1 | +5 / **+30** / −45 | **+30** / −195 / −50 | **+30** / −200 / −45 | **+30** / −175 / −35 |
-| 2 | −5 / **+75** / −60 | −5 / **+145** / −90 | 0 / **+90** / −75 | +10 / **+40** / −55 |
-| 3 (the limit) | −10 / **+85** / −70 | −35 / **+210** / −270 | −20 / **+145** / −245 | −5 / **+80** / −145 |
-| 4 | −60 / −150 / **+40** | −260 / −350 / **+90** | −260 / −350 / **+90** | −165 / −245 / **+65** |
-| 7 | −40 / −130 / **+45** | −240 / −330 / **+90** | −240 / −330 / **+90** | −150 / −225 / **+65** |
+| Number of cheats | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| 1 | **+20** / −100 / −40 | **+30** / −200 / −45 | **+30** / −200 / −45 | **+30** / −200 / −45 | **+5** / −225 / −60 |
+| 2 | **+15** / +10 / −50 | +5 / **+85** / −70 | +15 / **+40** / −75 | +15 / **+20** / −65 | **−10** / −20 / −75 |
+| 3 (the limit) | +10 / **+40** / −60 | −10 / **+135** / −170 | −5 / **+110** / −250 | 0 / **+85** / −240 | −15 / **+30** / −110 |
+| 4 | −45 / −170 / **+50** | −145 / −275 / **+70** | −245 / −380 / **+95** | −245 / −380 / **+95** | −145 / −275 / **+70** |
+| 7 | −15 / −150 / **+55** | −115 / −255 / **+75** | −215 / −355 / **+100** | −215 / −355 / **+100** | −115 / −250 / **+75** |
 
 *30 homes and producers, limit 6:*
 
-| Cheats | Level 1 | Level 2 | Level 3 | Level 4 |
-|---|---|---|---|---|
-| 1 | **+15** / −115 / −35 | **+25** / −200 / −30 | **+25** / −200 / −30 | **+20** / −200 / −30 |
-| 5 | 0 / **+80** / −55 | −25 / **+230** / −90 | −15 / **+165** / −75 | −5 / **+95** / −60 |
-| 6 (the limit) | −5 / **+85** / −60 | −35 / **+235** / −255 | −25 / **+175** / −240 | −10 / **+105** / −140 |
-| 7 | −60 / −140 / **+45** | −265 / −350 / **+95** | −265 / −350 / **+95** | −165 / −250 / **+70** |
-| 15 | −35 / −125 / **+50** | −235 / −330 / **+95** | −235 / −330 / **+95** | −135 / −230 / **+70** |
+| Number of cheats | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| 1 | **+15** / −105 / −30 | **+20** / −200 / −35 | **+25** / −200 / −35 | **+25** / −200 / −30 | **−5** / −225 / −55 |
+| 5 | 0 / **+80** / −55 | −25 / **+200** / −80 | −20 / **+200** / −85 | −15 / **+160** / −75 | −30 / **+65** / −85 |
+| 6 (the limit) | −5 / **+85** / −60 | −30 / **+200** / −170 | −30 / **+205** / −245 | −20 / **+170** / −235 | −35 / **+80** / −115 |
+| 7 | −60 / −140 / **+45** | −165 / −250 / **+70** | −265 / −350 / **+90** | −265 / −350 / **+95** | −165 / −250 / **+70** |
+| 15 | −35 / −125 / **+50** | −135 / −230 / **+70** | −235 / −330 / **+95** | −235 / −330 / **+95** | −135 / −230 / **+70** |
 
 </details>
 
 **What happens when players learn?** In a second simulation players remember what each card brought them, and choose the better one more often. They can also be careful: play a trick only now and then, or only once. After 3,000 levels they still mix all three cards:
 
-| Homes + producers | | Level 1 | Level 2 | Level 3 | Level 4 |
-|---|---|---|---|---|---|
-| 8 | fair / dirty / generator | 53 / 31 / 16% | 65 / 33 / 2% | 69 / 29 / 2% | 71 / 22 / 7% |
-| | average money, lights out | −€22, 0.3 times | −€30, 0.4 | −€15, 0.3 | −€3, 0.2 |
-| 20 | fair / dirty / generator | 37 / 28 / 35% | 33 / 29 / 38% | 44 / 34 / 22% | 41 / 32 / 28% |
-| | average money, lights out | −€32, 0.5 times | −€111, 1.3 | −€101, 1.1 | −€68, 0.8 |
-| 30 | fair / dirty / generator | 29 / 28 / 43% | 19 / 25 / 55% | 25 / 27 / 49% | 31 / 30 / 39% |
-| | average money, lights out | −€32, 0.6 times | −€104, 1.6 | −€105, 1.4 | −€72, 0.9 |
+| Homes + producers |  | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|---|
+| 8 | fair / dirty / generator | 56 / 28 / 16% | 62 / 35 / 4% | 66 / 31 / 3% | 70 / 27 / 3% | 68 / 22 / 10% |
+|  | average money, lights out | −€16, 0.3× | −€29, 0.4× | −€21, 0.3× | −€15, 0.3× | −€24, 0.4× |
+| 14 | fair / dirty / generator | 52 / 27 / 22% | 57 / 34 / 10% | 63 / 35 / 2% | 64 / 33 / 3% | 57 / 28 / 15% |
+|  | average money, lights out | −€21, 0.3× | −€51, 0.6× | −€43, 0.6× | −€36, 0.5× | −€49, 0.6× |
+| 20 | fair / dirty / generator | 37 / 29 / 34% | 29 / 28 / 43% | 37 / 32 / 31% | 43 / 33 / 24% | 34 / 30 / 36% |
+|  | average money, lights out | −€31, 0.5× | −€77, 1.0× | −€111, 1.3× | −€105, 1.2× | −€74, 0.9× |
+| 30 | fair / dirty / generator | 30 / 28 / 42% | 22 / 28 / 51% | 22 / 26 / 51% | 24 / 27 / 49% | 25 / 27 / 48% |
+|  | average money, lights out | −€32, 0.6× | −€73, 1.1× | −€108, 1.5× | −€105, 1.4× | −€72, 1.0× |
 
 An honest class gets +€50 per person per level. That is the point of this layer: **everybody follows their own interest, and together they are poorer.** In a small class it goes better than in a large one.
 
-**And in a complete game?** With a simulated class in which one in five players cheats and one in ten has a generator, dirty tricks turn off the lights 0.2 to 1.3 times per level. About a third of the cheats is caught in a small class, and a quarter in a large one.
+**And in a complete game?** With a simulated class in which one in five players cheats and one in ten has a generator, the lights go out 0 to 1.1 times per level (Rush Hour included). Up to 13 people 41 to 47% of the cheats are caught, with 20 people 30%, and with 30 people 26%.
 
 ---
 
-# 7 Points, stars and money
+# 8 Points, stars and money
 
 `results.js`, and `engine.js` · `bankResults`
 
@@ -798,11 +1033,11 @@ An honest class gets +€50 per person per level. That is the point of this laye
 
 ```
 bank = bank + €5 × points + everything that the cards brought
-            + €25 × good bets (Level 2) − the grid fee (Level 4)
+            + €25 × good bets (Level 3) − what everybody pays together (cables in Level 2, the grid fee in Level 5)
 ```
 
-**What the others see.** Until the podium the money of the cards stays a secret. The big screen and all other phones show everybody's bank *without* it: €1,000 + €5 × points + good bets − grid fees. Only your own phone knows your real bank. Otherwise "few points, but a lot of money" would give every cheat away
-after Level 1. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely. In simulated classes the podium has another winner than the list on the big screen in 65% of the games with 13 players, 82% with 20 and 91% with 30.
+**What the others see.** Until the podium the money of the cards stays a secret. The big screen and all other phones show everybody's bank *without* it: €1,000 + €5 × points + good bets − what everybody pays together. Only your own phone knows your real bank. Otherwise "few points, but a lot of money" would give every cheat away
+after Level 1. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely. In simulated classes the podium has another winner than the list on the big screen in 53 to 60% of the games with 4 to 8 people, 70% with 13, 79% with 20 and 86% with 30.
 
 The euros inside a level (your power bill, your trades) are not added directly, because a home that always pays a bill can never beat a producer that always sells. They decide your points, and the points are paid. So every role has the same chance to win.
 
@@ -812,70 +1047,78 @@ Results between the borders are calculated in proportion (`grade`): 40% saved li
 |---|---|---|---|---|---|---|
 | 1 | Home | Saved compared with the old habit, both days | 0% | 25% | 55% | 80% |
 | 1 | Producer | Gas sold minus gas that nobody used, compared with the equal share: 100 × (sold − not used + 1) ÷ (share + 1). Never touched the plant: 30 at most | | | | |
-| 1 | Guardian | Time that the flag was on the busiest part of the day | 0% | 30% | 55% | 80% |
-| 2 | Home | Right decisions: help when the price is above your tag, and only then. Who never helps although it would have paid gets 0; who could never win anything gets 60 | 0% | 40% | 60% | 80% |
-| 2 | Producer | 100 − 2 per euro per brick that the best choice would have saved. No choice counts as €50 | | €30 | €20 | €10 |
-| 2 | Guardian | 100 − 2 per euro per brick above the cheapest help − 10 when the price moved by itself − 30 per blackout. Never moved the price although it was needed: 30 at most | | €30 | €20 | €10 |
-| 3 | Home | Earned with the battery | €0 | €10 | €40 | €80 |
-| 3 | Producer | Cheaper than repairing alone | 40% more expensive | 0% | 25% | 50% |
-| 3 | Guardian | Total cost of safety | €1,200 | €900 | €770 | €650 |
-| 4 | Home, producer | Profit from offers. Chosen at least once without a loss: 40 at least | €0 | €1 | €25 | €50 |
-| 4 | Guardian | 100 − 50 per trip − 10 per spare pair that was not needed − ½ per euro above €100 for an average pair. Never pressed anything: 30 at most | | | | |
+| 1 | Guardian | Time that the flag was on the busiest part of the day | 0% | 40% | 65% | 90% |
+| 2 | Home, producer | 100 − 2 per euro per evening that the best envelope would have brought more. Never wrote anything: 30 at most | | €30 | €20 | €10 |
+| 2 | Guardian | 100 − 75 for every step beside the right number for the cable, on average | | | | |
+| 3 | Home | Right decisions: help when the price is above your tag, and only then. Who never helps although it would have paid gets 0; who could never win anything gets 60 | 0% | 40% | 60% | 80% |
+| 3 | Producer | 100 − 1.5 per euro per brick that the best choice would have saved. No choice counts as €50 | | €40 | €27 | €13 |
+| 3 | Guardian | 100 − 3 per euro per brick above the cheapest help − 10 when the price moved by itself − 30 per blackout. Never moved the price although it was needed: 30 at most | | €20 | €13 | €7 |
+| 4 | Home | Earned with the battery | €0 | €10 | €40 | €80 |
+| 4 | Producer | Cheaper than repairing alone | 40% more expensive | 0% | 25% | 50% |
+| 4 | Guardian | Total cost of safety | €1,200 | €900 | €770 | €650 |
+| 5 | Home, producer | Your euros (help, and what is left in the battery), compared with the average player: 70 × yours ÷ average. Never helped: 30 at most | | | | |
+| 5 | Guardian | 100 − 80 when the number of places is as wrong as the forecast can be (half as wrong: 40), on average − 20 every time that the cable gets too hot | | | | |
 
 **An example for a producer in Level 1.** The town needed 18 bricks of gas on both days together, and there are 4 producers, so an equal share is 4.5. You sold 5 bricks, and 1 brick was ready but not used: 100 × (5 − 1 + 1) ÷ (4.5 + 1) = 91 points. The *+ 1* on both sides helps on a
 day on which hardly anybody needs gas: then one brick too many is not a disaster.
 
-**Where do these borders come from?** From complete games with a scripted class in which every player has a habit. The borders were set so that a careless player gets 0 or 1 star, a sensible player about 2, and a very good player 3. Average points in a class of 30 (24 complete games):
+**Where do these borders come from?** From complete games with a scripted class in which every player has a habit. The borders were set so that a careless player gets 0 or 1 star, a sensible player about 2 or 3, and that no role is richer than the others by itself. Average points in a class of 30:
 
-| | Level 1 | Level 2 | Level 3 | Level 4 |
-|---|---|---|---|---|
-| Home that plays sensibly | 60 to 70 | 98 to 99 | 70 to 71 | 74 to 90 |
-| Home that wants too much | 64 | 81 | 68 | 80 |
-| Home that does nothing | 0 | 2 | 0 | 0 |
-| Producer that plays sensibly | 68 to 72 | 73 | 82 to 83 | 79 to 84 |
-| Producer that always waits | 38 | 86 | 60 | 86 |
-| Producer that does nothing | 30 | 0 | 0 | 0 |
-| Guardian that pays attention | 86 | 70 | 67 | 80 |
+| | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| Home that plays sensibly | 56 to 67 | 84 to 89 | 97 to 98 | 85 to 86 | 77 to 82 |
+| Home that wants too much | 62 | 56 | 82 | 76 | 52 |
+| Home that does nothing | 0 | 6 | 5 | 0 | 30 |
+| Producer that plays sensibly | 68 to 73 | 80 to 85 | 80 | 87 to 89 | 75 to 93 |
+| Producer that always waits | 47 | 40 | 90 | 72 | 46 |
+| Producer that does nothing | 30 | 29 | 25 | 0 | 30 |
+| Guardian that pays attention | 77 | 75 | 56 | 65 | 67 |
 
-**Has every role the same chance to win?** 2,860 complete games with simulated players who all do their best. One in five plays dirty, one in ten has a generator:
+(A producer that always waits does well in Level 3 here, because in this class others start their gas. When many people wait, waiting is the worst choice: see 4.4.)
 
-| Class: homes + producers + Guardians | A home wins | A producer wins | A Guardian wins | Average money at the end |
-|---|---|---|---|---|
-| 8 + 4 + 1 (share of the class: 62 / 31 / 8%) | 59% | 17% | 24% | €2,150 / €2,060 / €2,400 |
-| 12 + 6 + 2 (60 / 30 / 10%) | 62% | 24% | 14% | €2,230 / €2,210 / €2,390 |
-| 18 + 9 + 3 (60 / 30 / 10%) | 61% | 28% | 11% | €2,140 / €2,130 / €2,280 |
+**Has every role the same chance to win?** Complete games with simulated players who all do their best. One in five plays dirty, one in ten has a generator:
 
-In a class of 20 or 30 every role wins about as often as you expect from its number. In a small class the only Guardian wins more often than that. In an earlier version the Guardians won 42 to 60% of all games. That is why the borders in Level 1 and the reward in the hunt
-were changed.
+| Class: homes + producers + Guardians | Games | A home wins | A producer wins | A Guardian wins | Average money at the end |
+|---|---|---|---|---|---|
+| 2 + 1 + 1 (share of the class: 50 / 25 / 25%) | 300 | 58% | 15% | 28% | €2,780 / €2,650 / €2,790 |
+| 3 + 2 + 1 (50 / 33 / 17%) | 300 | 42% | 34% | 24% | €2,750 / €2,760 / €2,910 |
+| 5 + 2 + 1 (63 / 25 / 13%) | 300 | 61% | 19% | 20% | €2,710 / €2,710 / €2,830 |
+| 7 + 4 + 2 (54 / 31 / 15%) | 200 | 45% | 39% | 17% | €2,510 / €2,630 / €2,630 |
+| 12 + 6 + 2 (60 / 30 / 10%) | 200 | 54% | 38% | 8% | €2,570 / €2,660 / €2,660 |
+| 18 + 9 + 3 (60 / 30 / 10%) | 160 | 50% | 47% | 3% | €2,500 / €2,610 / €2,500 |
 
-**Does good work still count, next to the cards?** Yes. In complete games with 20 players who all do their best, work and cards weigh about the same: the money from work differs by about €200 between players, the money from cards by about €180. (That is the standard deviation.) Do some players do little or nothing? Then work decides: €550 against €210. In 310 simulated games a player who did almost nothing never reached the top five, whatever card they had. So cheating alone is not enough: you also have to understand the market.
+(In the two smallest classes robots take the empty seats. They do not win.)
+
+So in most classes a role wins about as often as you expect from its number. There are two exceptions. With four people the only producer wins less often. And in a large class a Guardian has less chance: several Guardians share the work, and they have no secret card that can make them very rich. That is why the podium also has a prize for the best player of every role.
+
+**Does good work still count, next to the cards?** Yes. When everybody does their best, the money from work differs by €160 to €190 between players, and the money from cards by €255 to €280. (That is the standard deviation.) So among good players the cards decide who wins, and that is meant to be exciting. But as soon as some players do little or nothing, work decides: €470 to €600 against €295. In 780 cases a player who did almost nothing never reached the top five, whatever card they had. So cheating alone is not enough: you also have to understand the market.
 
 ---
 
-# 8 Robots
+# 9 Robots
 
 Robots play by the same rules as people, a bit slower, so that people can always be first. They never see more than a player sees.
 
-| Role | Level 1 | Level 2 | Level 3 | Level 4 |
-|---|---|---|---|---|
-| **Home** | Starts with a sensible plan. Day 1: moves car and laundry like a HEMS without battery. Day 2: full HEMS | Joins when the price reaches its own tag, 2 to 3 seconds later than possible | Buys at €20 or €40, sells at €60 or €80. Takes only cards that have been on the board for 2.5 seconds | Asks its own cost plus €10 to €50 |
-| **Producer** | Offers exactly its equal share, at every moment | Starts every possible brick with the chance at which own gas and waiting cost about the same (see below) | Pays more, and asks less, when the gate comes closer. Starts own gas in time | The same |
-| **Guardian** | Puts the flag on the busiest part of the day, looks again every 12 seconds, and moves only when another part is 10% busier | Moves the price every 3.5 seconds, or after 2 seconds when nobody is left at this price | Buys emergency bricks as long as they cost less than chance × €200 | Buys a spare pair until the surprise has happened. Says "Too expensive!" above €130 per pair |
-| **Cards** | A quarter of the robots cheats, one in ten has a generator, the rest is fair. A cheating robot plays its trick in 60% of the rounds, but only in 20% after a dangerous round: a round with as many tricks as the grid can take, or without light. A robot with a generator rents it in half of the rounds, and always after a dangerous one. Robot Guardians are always honest | the same | the same | the same |
+| Role | 1 Sunny Bargain | 2 Blind Auction | 3 Broken Promise | 4 Fix-It Shop | 5 Rush Hour |
+|---|---|---|---|---|---|
+| **Home** | Starts with a sensible plan. Day 1: moves car and laundry like a HEMS without battery. Day 2: full HEMS | Monday: 60 to 90% of what a brick is worth. After that 6 out of 10 robots write the truth | Joins when the price reaches its own tag, 2 to 3 seconds later than possible | Buys at €20 or €40, sells at €60 or €80. Takes only cards that have been on the board for 2.5 seconds | Has its own moment in every race: mostly the 3rd or 4th price, in the last race earlier |
+| **Producer** | Offers exactly its equal share, at every moment | Monday: 10 to 50% above its cost. After that 6 out of 10 ask exactly their cost. Promises 0, 1 or 2 bricks of wind | Starts every possible brick with the chance at which own gas and waiting cost about the same (see below) | Pays more, and asks less, when the gate comes closer. Starts own gas in time | The same as a home |
+| **Guardian** | Puts the flag on the busiest part of the day, looks again every 12 seconds, and moves only when another part is 10% busier | Wind: the middle or the high number. No wind: the low or the middle one | Moves the price every 3.5 seconds, or after 2 seconds when nobody is left at this price | Buys emergency bricks as long as they cost less than chance × €200 | Trusts the weather station. Calls the factory when the price is high, places are empty, and the cable would get too hot |
+| **Cards** | A quarter of the robots cheats, one in ten has a generator, the rest is fair. A cheating robot plays its trick in 60% of the rounds, but only in 20% after a dangerous round: a round with as many tricks as the grid can take, or without light. A robot with a generator rents it in half of the rounds, and always after a dangerous one. Robot Guardians are always honest | the same | the same | the same | the same |
 
-The chance in Level 2 is (problem − homes with one of the two lowest price tags) ÷ (all bricks that producers can start). With so much own gas the help price ends in the middle of the ladder, where own gas and waiting cost about the same.
+The chance in the Broken Promise is (problem − homes with one of the two lowest price tags) ÷ (all bricks that producers can start). With so much own gas the help price ends in the middle of the ladder, where own gas and waiting cost about the same.
 
 If a player loses the connection:
 
 * the plan and the card stay as they are, and the player can come back to the same seat;
-* in Level 2 a robot takes the decisions until the player is back;
+* in the Broken Promise a robot takes the decisions until the player is back. In the Blind Auction the dial counts as it stands, and nobody waits for that player;
 * another Guardian, or a robot, takes over the desk.
 
 ---
 
-# 9 How everything was tested
+# 10 How everything was tested
 
-Run all tests (about 20 seconds):
+Run all tests (about 40 seconds):
 
 ```bash
 cd gridlock-live && npm install && npm test
@@ -885,23 +1128,25 @@ cd gridlock-live && npm install && npm test
 |---|---|
 | `market.test.js` | All possible days of a home: fuse, battery and energy always add up. Random auctions: one price, nobody sells more than they have. Every town size has enough cheap bricks, but never enough in one part of the day |
 | `hems.test.js` | The HEMS finds the cheapest day of all, checked in 60 random towns by trying every possible plan in the real auction. Every town of 4 to 30 homes comes to rest, and then nobody can still save anything alone |
-| `level1.test.js` to `level4.test.js` | All rules of each level, every refusal, every amount of money, small and large classes |
-| `level2-conflict.test.js` | No choice of a producer always wins. Too fast and too slow both cost a Guardian points. Nobody helps: the lights go out |
+| `level-market`, `level-auction`, `level-balance`, `level-trade`, `level-race` `.test.js` | All rules of each level, every refusal, every amount of money, small and large classes. For the auction also: the truth is the best number for a home as soon as everybody pays one price, and nobody can see what is in an envelope |
+| `level-balance-conflict.test.js` | No choice of a producer always wins. Too fast and too slow both cost a Guardian points. Nobody helps: the lights go out |
 | `cards.test.js` | The cards, the limit, tips, the hunt, the class that inspects, hush money, and all money. No card is always the best. No screen ever shows who has which card, and the money does not give it away either |
-| `engine.test.js` | Phases, pause, extra time, "go on by itself", replay, players who come late, leave or change roles, and every message with every kind of nonsense |
+| `engine.test.js` | Phases, pause, extra time, "go on by itself", replay, fewer than four players, a lesson with only some levels, players who come late, leave or change roles, and every message with every kind of nonsense |
 | `game.test.js` | Complete games with a scripted class: how long they take, that sensible people hardly ever hear "no", that no role gets rich or poor by itself |
+| `control.test.js` | The screen of the game master: who may connect and how, what it shows, that the big screen shows no buttons any more, the four pages about real life, and that one press is one step on two devices |
 | `reveal.test.js`, `ranking.test.js`, `countdown.test.js` | The numbers of the debrief counted again by hand, the podium, and the clocks on the screens |
-| `screens.test.js` | Phone and big screen, drawn during complete games: no errors, no empty texts, no button that does nothing |
+| `screens.test.js` | Phone, big screen and control screen, drawn during complete games: no errors, no empty texts, no button that does nothing |
 | `edges.test.js` | Fingers that tap twice or too late, taps on a line that needs five seconds for an answer, a key that is held down, a player who was removed, joining before the connection is there, messages of the host, a pause in the last second |
 | `traffic.test.js` | What goes over the line: a page that gets only what changed shows the same as a page that gets everything, in every step of a complete game. A slow phone gets the newest state, and no queue of old ones |
 | `connect.test.js` | The connection of a phone, with a clock and a network that the test controls: a line that dies without a word, a phone that was locked, a server that is gone |
 | `wire.test.js`, `simulate.js` | A real server with real connections: a complete game with a host and 7 phones, a lost connection, a page that is reloaded, a double click, two taps on *Join*, a *Join* that comes in too late, cheating attempts, a flood of messages |
-| `content.test.js`, `jargon.test.js` | The texts match the rules, the name HEMS is used everywhere, and no market jargon appears before the explanation |
+| `content.test.js`, `jargon.test.js` | The texts match the rules, every new round says what is new, the name HEMS is used everywhere, and no market jargon appears before the explanation |
+| `video.test.js` | The instruction video: every level has its chapter, and the whole story can really be played with the rules of today |
 
-Three more checks use real browsers:
+Four more checks use real browsers:
 
 ```bash
-cd gridlock-live && npm run play     # a complete game: one big screen and six phones, played by a script
+cd gridlock-live && npm run play     # a complete game: a big screen, a control screen and six phones, played by a script
 ```
 
 ```bash
@@ -912,7 +1157,17 @@ cd gridlock-live && npm run wifi     # ten phones on a Wi-Fi that stands still a
 cd gridlock-live && npm run shoot    # a picture of every screen, with a check for texts that do not fit
 ```
 
+```bash
+cd gridlock-live && npm run video    # films the instruction video in the real game
+```
+
+**The numbers in this document** can be measured again, one table at a time:
+
+```bash
+cd gridlock-live && npm run measure  # the list of tables
+```
+
 **Looking for loopholes.** One round of tests had only one goal: earn more than is fair. What we found and closed: a home that blew its own fuse to make power look cheap for others, producers who sold more because they joined first, a Guardian who protected a friend,
 a hunt in which honest Guardians lost money, and a list of players in which "few points, but a lot of money" gave every cheat away. See [`GAME_REVIEW_AND_REDESIGN.md`](./GAME_REVIEW_AND_REDESIGN.md#43-loopholes-that-were-found-and-closed).
 
-The numbers in this document were measured with the real rules: the same engine, played by simulated players. They are averages. A real class will surprise you.
+All numbers were measured with the real rules: the same engine, played by simulated players. They are averages. A real class will surprise you.

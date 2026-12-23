@@ -302,6 +302,7 @@ function race({ sizes, games }) {
 }
 
 // ───────────── The secret cards ─────────────
+const LEVEL = ORDER.map((_, i) => `Level ${i + 1}`);
 // What a trick brings in every round, as measured in the real levels. The first round is clean; 'cable' = the lights go out without any trick
 const from = (rng, list) => list[Math.floor(rng() * list.length)];
 const TRICK = {
@@ -364,7 +365,7 @@ function cards({ sizes, games }) {
   for (const n of sizes.map(crowd)) {
     const limit = limitFor(n);
     console.log(`\n*${n} homes and producers, limit ${limit}:*\n`);
-    table(['Number of cheats', ...ORDER], [...new Set([1, limit - 1, limit, limit + 1, r(n / 2)])].filter((x) => x > 0).map((cheats) => [`${cheats}${cheats === limit ? ' (the limit)' : ''}`, ...ORDER.map((id, k) => {
+    table(['Number of cheats', ...LEVEL], [...new Set([1, limit - 1, limit, limit + 1, r(n / 2)])].filter((x) => x > 0).map((cheats) => [`${cheats}${cheats === limit ? ' (the limit)' : ''}`, ...ORDER.map((id, k) => {
       const run = (gen) => range(games).map((g) => deal(id, range(n).map((i) => (i < cheats ? 'dirty' : i === cheats ? gen : 'fair')), g * 97 + n * 13 + k * 7 + cheats).by);
       const all = run('generator');
       const v = [mean(all.map((x) => x.fair)), mean(all.map((x) => x.dirty)), Math.max(mean(all.map((x) => x.generator)), mean(run('generator after danger').map((x) => x['generator after danger'])))].map(n5);
@@ -395,11 +396,11 @@ function learn({ sizes, games }) {
     });
     return [[n, 'fair / dirty / generator', ...cells.map((x) => x[0])], ['', 'average money, lights out', ...cells.map((x) => x[1])]];
   });
-  table(['Homes + producers', '', ...ORDER], rows);
+  table(['Homes + producers', '', ...LEVEL], rows);
 }
 
 // ───────────── complete games ─────────────
-/** One in five plays dirty, one in ten has a generator. "good" = everybody does their best, "mixed" = also greedy people, waiters and lazy ones. */
+/** One in five plays dirty, one in ten has a generator. Everybody does their best, or (`mixed`) there are also greedy people, waiters and lazy ones. In a small class robots take the empty seats. */
 function whole({ sizes, games, mixed }) {
   const roles = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
   const habits = mixed ? {} : { HOUSEHOLD: ['smart', 'simple'], PRODUCER: ['clever', 'fair'], GUARDIAN: ['calm'] };
@@ -408,7 +409,7 @@ function whole({ sizes, games, mixed }) {
   for (const n of sizes.map(total)) {
     const [won, bank, habit, dark] = [{}, {}, {}, {}];
     const [work, card, caught] = [[], [], []];
-    let other = 0;
+    let [other, seats] = [0, null];
     for (const k of range(games)) {
       const g = new Game('TEST', 'host-token', 7000 + k * 19 + n);
       Object.assign(g.settings, { robots: true, auto: true });
@@ -417,6 +418,7 @@ function whole({ sizes, games, mixed }) {
       const mine = {};
       let [now, last] = [Date.now(), ''];
       g.start();
+      seats ||= roles.map((x) => g.humanActors().filter((a) => a.role === x).length);
       for (let i = 0; g.phase !== 'FINAL'; i++) {
         if (i > 4 * LIMIT) throw new Error('the game never ends');
         if (g.phase === 'RESULTS' && last !== g.level) {
@@ -441,12 +443,11 @@ function whole({ sizes, games, mixed }) {
       for (const x of list) (bank[x.role] ||= []).push(x.eur);
       for (const m of Object.values(mine)) { work.push(m.work); card.push(m.card); }
     }
-    const seats = seatsOf(n);
     rows.push([`${name(seats)} (${seats.map((x) => r((100 * x) / total(seats))).join(' / ')}%)`, ...roles.map((x) => `${r((100 * (won[x] || 0)) / games)}%`), roles.map((x) => eur(10 * r(mean(bank[x]) / 10))).join(' / ')]);
-    notes.push(`${n} people: money differs by ${eur(spread(work))} from work and by ${eur(spread(card))} from cards (standard deviation). Another winner on the podium than on the open list in ${r((100 * other) / games)}% of the games. ${r(100 * mean(caught))}% of the cheats are caught. Lights out per level: ${ORDER.map((l) => `${l} ${mean(dark[l]).toFixed(1)}`).join(', ')}`);
-    notes.push(...Object.entries(habit).map(([h, by]) => `   ${h.padEnd(20)} points: ${ORDER.map((l) => `${l} ${r(mean(by[l] || []))}`).join(', ')}`));
+    notes.push(`${n} people: money differs by ${eur(spread(work))} from work and by ${eur(spread(card))} from cards (standard deviation). Another winner on the podium than on the open list in ${r((100 * other) / games)}% of the games. ${r(100 * mean(caught))}% of the cheats are caught. Lights out per level: ${ORDER.map((l) => `${mean(dark[l]).toFixed(1)}`).join(', ')} (Level 1 to 5)`);
+    notes.push(...Object.entries(habit).map(([h, by]) => `   ${h.padEnd(20)} points in Level 1 to 5: ${ORDER.map((l) => r(mean(by[l] || []))).join(', ')}`));
   }
-  table(['Homes + producers + Guardians (share of the class)', 'A home wins', 'A producer wins', 'A Guardian wins', 'Average money at the end'], rows);
+  table(['Homes + producers + Guardians, without robots (share of the class)', 'A home wins', 'A producer wins', 'A Guardian wins', 'Average money at the end'], rows);
   console.log(`\n${notes.join('\n')}`);
 }
 
@@ -462,7 +463,7 @@ const TABLES = {
   race: { does: race, about: 'Rush Hour: at which price do you help, and how many places does the Guardian open?', sizes: [[3, 2, 1], [8, 4, 1], [18, 9, 3]], games: 40 },
   cards: { does: cards, about: 'The secret cards: what every card brings', sizes: [[13, 7]], games: 300 },
   learn: { does: learn, about: 'The secret cards, with players who learn', sizes: [[5, 3], [13, 7], [20, 10]], games: 1500 },
-  whole: { does: whole, about: 'Complete games: who wins? With --mixed also people who are greedy or lazy', sizes: [[3, 2, 1], [12, 6, 2]], games: 20 },
+  whole: { does: whole, about: 'Complete games: who wins? With --mixed also people who are greedy or lazy', sizes: [[6], [20]], games: 20 },
 };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -473,7 +474,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`npm run measure -- TABLE [--class 8,20 or 8+4+1] [--games N]\n\n${Object.entries(TABLES).map(([k, x]) => `  ${k.padEnd(9)}${x.about}`).join('\n')}`);
     process.exit(args.length ? 1 : 0);
   }
-  const sizes = option('--class') ? option('--class').split(',').map((x) => (x.includes('+') ? x.split('+').map(Number) : args[0] === 'cards' || args[0] === 'learn' ? [Number(x), 0] : seatsOf(Number(x)))) : what.sizes;
+  const sizes = option('--class') ? option('--class').split(',').map((x) => (x.includes('+') ? x.split('+').map(Number) : ['cards', 'learn', 'whole'].includes(args[0]) ? [Number(x), 0] : seatsOf(Number(x)))) : what.sizes;
   const games = Number(option('--games')) || what.games;
   console.log(`${what.about}\n${games} ${games === 1 ? 'game' : 'games'} per number\n`);
   what.does({ sizes, games, mixed: args.includes('--mixed') });
