@@ -2,7 +2,7 @@
 // Two screens on one computer, in a real browser with a pretended laptop display (1440 × 900) and a pretended projector (1920 × 1080) next to it.
 // It presses the buttons of js/host/windows.js, looks where every window really opens, leads a game from the laptop, and closes windows like people do.
 //
-//   npm run windows                  about half a minute      --pictures DIR   also pictures of the windows
+//   npm run windows                  about half a minute      --pictures DIR   also pictures of the windows      --only REGEX   only these cases
 //
 // It fails when a window does not open, opens on the wrong display, asks for a number, or when the game master has no buttons any more.
 import fs from 'node:fs';
@@ -14,6 +14,7 @@ import { launchBrowser, listen } from './lib.mjs';
 const args = process.argv.slice(2);
 const pictures = args.includes('--pictures') ? path.resolve(args[args.indexOf('--pictures') + 1]) : null;
 if (pictures) fs.mkdirSync(pictures, { recursive: true });
+const only = new RegExp(args.includes('--only') ? args[args.indexOf('--only') + 1] : '.');
 
 const LAPTOP = '{0,0 1440x900 label=laptop isInternal=1}';
 const PROJECTOR = '{1440,0 1920x1080 label=projector}';
@@ -51,6 +52,7 @@ const phase = (p, x) => p.waitForFunction((x) => (GL.hostState.pub || {}).phase 
 const TWO = '[data-act="windows:two"]';
 
 async function check(name, fn) {
+  if (!only.test(name)) return;
   const all = [];
   const go = (displays, answer) => computer(displays, answer).then((c) => (all.push(c), c.context));
   try {
@@ -60,7 +62,7 @@ async function check(name, fn) {
     console.log(`  ok    ${name}`);
   } catch (e) {
     wrong.push(name);
-    console.log(`  WRONG ${name}\n        ${e.message.split('\n').slice(0, 3).join('\n        ')}`);
+    console.log(`  WRONG ${name}\n        ${e.message.split('\n').slice(0, 3).join('\n        ')}\n        open windows: ${all.flatMap(({ context }) => context.pages()).map((p) => p.url()).join(', ')}`);
     if (pictures) for (const [i, p] of all.flatMap(({ context }) => context.pages()).entries()) await p.screenshot({ path: path.join(pictures, `wrong-${wrong.length}-${i}.png`) }).catch(() => {});
   } finally {
     for (const { browser } of all) await browser.close();
@@ -142,13 +144,18 @@ await check('somebody says no to the question of the browser: the same, with a w
 });
 await check('the browser still has to ask: the page tells what to choose. And when the question used the click, one more click is enough', async (go) => {
   const context = await go(LAPTOP + PROJECTOR, 'granted');
-  // Nobody can press "Allow" in a test. So: the browser says that it did not ask yet, and the first question takes the click away, like the real one
+  // Nobody can press "Allow" in a test. So: the browser says that it did not ask yet, and after the first question it keeps the next window closed
   await context.addInitScript(() => {
     if (!window.getScreenDetails) return; // the empty window
     const [query, ask] = [navigator.permissions.query.bind(navigator.permissions), window.getScreenDetails.bind(window)];
     let asked = false;
     navigator.permissions.query = async (x) => (x.name === 'window-management' && !asked ? { state: 'prompt' } : query(x));
-    window.getScreenDetails = async () => { if (!asked && window.name === '') window.open('about:blank', 'used', 'popup,width=100,height=100').close(); asked = true; return ask(); };
+    window.getScreenDetails = async () => {
+      const { open } = window;
+      if (!asked) window.open = () => { window.open = open; return null; }; // the click is used up
+      asked = true;
+      return ask();
+    };
   });
   const mine = await newRoom(context);
   await mine.click(TWO);

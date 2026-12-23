@@ -273,7 +273,7 @@
   /** One tile for every place. Who is in, and for what price. */
   function seats(d) {
     const n = Math.max(d.places, d.taken.length);
-    return `<ul class="hl-places${n > 20 ? ' is-many is-crowd' : n > 12 ? ' is-many' : ''}">${Array.from({ length: n }, (_, i) => {
+    return `<ul class="hl-places${n > 20 ? ' is-many is-crowd' : n > 12 ? ' is-many' : n < 7 ? ' is-few' : ''}">${Array.from({ length: n }, (_, i) => {
       const x = d.taken[i];
       return x ? `<li class="is-on" data-key="pl${i}">${x.id ? meeple(x.role) : '<i aria-hidden="true">🏭</i>'}<b>${esc(x.id ? x.name : 'Factory')}</b><em>${P.priceText(x.price)}</em></li>` : `<li data-key="pl${i}"><span>free</span></li>`;
     }).join('')}</ul>`;

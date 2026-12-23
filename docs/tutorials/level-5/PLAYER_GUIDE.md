@@ -186,6 +186,7 @@ You are responsible for the cable to our region. You cannot give any help yourse
 | Your places were beside the real number. As far off as the edge of the forecast, on average | −80 |
 | Half as far | −40 |
 | The cable got too hot | −20, every time |
+| Nobody decided, so the clock did it all the time | 30 points at most |
 
 Are there more Guardians? Then you take turns, one race each, and all of you get the same points. Your phone tells you when it is your turn.
 

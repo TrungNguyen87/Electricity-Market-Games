@@ -111,6 +111,29 @@ await check('the news says what is still to come: only the last race feels the w
 });
 
 console.log('Rush Hour: the race');
+await check('the battery on the phone tells how many races are left, also after a dark cable', () => {
+  const says = (t) => new Phone().show(t.pub(), t.me(t.homes[0])).match(/class="lv-bat">.*?<b>.*?<\/b><span>(.*?)<\/span>/s)[1];
+  const walk = (helpers) => {
+    const t = rush();
+    const seen = {};
+    while (!t.day.done) {
+      const { at, stage } = t.day;
+      seen[`${at} ${stage}`] = says(t);
+      if (stage === 'race') helpers(t);
+      if (stage !== 'race' || t.day.stage === 'race') t.next(); // all places taken? Then the result is there already
+    }
+    return seen;
+  };
+  const one = 'race where you can give one';
+  const some = 'races where you can give one';
+  const good = walk((t) => players(t).forEach((p) => t.say(p, HELP)));
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((at) => good[`${at} forecast`]), [`after this race: 3 more where you can give one`, `still 3 ${some}`, `still 3 ${some}`, 'after this race: 2 more where you can give one', 'after this race: 1 more where you can give one', `still 1 ${one}`, 'this is the last race']);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((at) => good[`${at} result`]), [`still 3 ${some}`, `still 3 ${some}`, `still 3 ${some}`, `still 2 ${some}`, `still 1 ${one}`, `still 1 ${one}`, 'worth €40 each now']);
+  const dark = walk(() => {}); // nobody ever helps: the cable switches itself off, and the evening is over
+  const [last] = Object.entries(dark).filter(([k]) => k.endsWith('result')).pop();
+  assert.ok(Number(last.split(' ')[0]) < 6, 'the evening ended early');
+  assert.equal(dark[last], 'worth €40 each now');
+});
 await check('the first race waits for the host, the others start by themselves', () => {
   const t = rush();
   assert.equal(t.pub().day.stageEnd, null);

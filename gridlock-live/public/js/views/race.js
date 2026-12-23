@@ -64,8 +64,11 @@
   function battery(ctx) {
     const { day } = ctx.pub;
     const me = ctx.me.day;
-    const later = day.plan.slice(day.at + 1).filter((x) => x.kind === 'rush').length;
-    const text = day.stage === 'result' && !later && day.call.last && day.round === 2 ? `worth ${eur(day.keep)} each now` : later ? `still ${later} ${later === 1 ? 'race' : 'races'} where you can give one` : 'this is the last race';
+    const over = day.stage === 'result';
+    const dark = over && day.result.dark; // then the rest of this part of the day does not come
+    const later = day.plan.slice(day.at + 1).filter((x) => x.kind === 'rush' && !(dark && x.round === day.round)).length;
+    const races = `${later} ${over || day.call.kind !== 'rush' ? (later === 1 ? 'race' : 'races') : 'more'} where you can give one`;
+    const text = later ? `${over || day.call.kind !== 'rush' ? 'still' : 'after this race:'} ${races}` : over ? `worth ${eur(day.keep)} each now` : 'this is the last race';
     return `<div class="lv-bat">${cells(me.stock, day.max)}<p><b>${bricks(me.stock)}</b><span>${text}</span></p>${A.coin(plus(me.eur), { kind: me.eur > 0 ? 'plus' : me.eur < 0 ? 'minus' : 'plain', size: 'm' })}</div>`;
   }
 

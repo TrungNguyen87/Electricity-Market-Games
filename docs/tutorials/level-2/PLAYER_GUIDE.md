@@ -178,6 +178,7 @@ You look after one cable to another country. Power from there costs only €60 p
 | on one of the three evenings, one step | 75 |
 | on two of the three evenings, one step | 50 |
 | on every evening, one step | 25 |
+| you never decided, so the clock did it for you | 30 at most |
 
 ---
 
