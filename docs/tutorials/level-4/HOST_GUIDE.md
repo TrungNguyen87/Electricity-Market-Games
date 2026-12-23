@@ -100,7 +100,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 |---|---|---|---|
 | In how many deals is one player? | 5 | 6 | 5 |
 | Average price between players | €54 | €52 | €50 |
-| A producer pays for all repairs (and alone it would be) | €290 (€640) | €200 (€520) | €410 (€640) |
+| A producer pays for all repairs (and alone it would be) | €295 (€640) | €200 (€520) | €420 (€640) |
 | A missing brick in advance (in Level 3, at the last minute) | €74 (€80) | €68 (€82) | €82 (€90) |
 
 * **At the beginning nobody dares to put up a card.** That is normal. Ask everybody to put up one card in the Night.
@@ -108,7 +108,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 * **Shortly before the gate** the price of missing bricks goes up, and the price of spare bricks goes down to €20. Let the class see that.
 * **In a large class** some producers are too late. They pay €200 per brick, and they will tell everybody about it.
 * **The Guardian** buys about eight emergency bricks in total. Six bricks break down on this day (0 + 1 + 2 + 3), so two or three were not needed, and sometimes one is missing at a bad moment. That is not a mistake: that is what safety costs.
-* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In a class of 13 or more the lights go out about once in this level, because there were too many tricks. In a small class that is rare.
+* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In a class of 13 or more there is one trick too many in four out of ten classes. Then the lights go out, and the cards are over for this level. In a small class that is rare.
 
 ## Questions for the class
 

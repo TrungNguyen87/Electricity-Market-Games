@@ -628,17 +628,20 @@ not needed). With one brick less the next one in the queue has to help too. All 
 
 ### Is there one choice that always wins?
 
-No. Average points of one producer over 24 different days, 8 homes and 4 producers (the euros are what is left of the promise money):
+No. Average points of one producer over 100 different days, 8 homes and 4 producers (the euros are what is left of the promise money):
 
 | My strategy | Others: half start gas | Others: all wait | Others: all start | Others: robots |
 |---|---|---|---|---|
-| Always start my own gas | 76, €301 | 94, €320 | 63, €323 | 84, €348 |
-| Always wait for help | 76, €303 | 53, €103 | 89, €460 | 78, €314 |
-| Always start half | 82, €332 | 82, €256 | 82, €423 | 89, €373 |
-| Count first: how much is missing, how much help is there? | 92, €387 | 75, €217 | 97, €503 | 87, €364 |
+| Always start my own gas | 77, €315 | 94, €325 | 63, €327 | 83, €342 |
+| Always wait for help | 78, €324 | 53, €103 | 90, €472 | 79, €317 |
+| Always start half | 83, €349 | 83, €264 | 82, €427 | 89, €374 |
+| Count first: how much is missing, how much help is there? | 93, €402 | 73, €211 | 97, €507 | 86, €360 |
+| Repair exactly my own problem, never more | 87, €370 | 96, €332 | 75, €391 | 94, €402 |
 
 The player who counts expects that the others start half of their gas. If that is wrong because everybody waits, this player loses too. So the best strategy is to look at the size of the problem *and* to guess what the
 others do. That is what real traders do. In a class with 18 homes and 9 producers the picture is the same.
+
+**Who does not want to guess can keep the own promise:** start exactly the bricks that you miss yourself, and never more. That is safe: 75 to 96 points, whatever the others do. (With 18 + 9 it is 74 to 94, with 4 + 2 it is 83 to 100.) It is not the best plan when the others start a lot of gas.
 
 ## 4.5 Emergency power and blackout
 
@@ -919,11 +922,11 @@ This layer lies on top of all five levels. It does not change their rules. In ev
 
 | Level | A trick is worth | In simulated classes |
 |---|---|---|
-| 1 | 2 × the highest price of the day | €180 to €200 |
-| 2 | 2 × the price of this evening. While you write, nobody knows it | €140 to €200 |
+| 1 | 2 × the highest price of the day | €60 with at most 8 people, €180 to €200 from 10 people on |
+| 2 | 2 × the price of this evening. While you write, nobody knows it | €150 to €200 |
 | 3 | 2 × the help price | €120 to €160, then €60 to €80, then €160 to €200 |
 | 4 | 2 × the average price between players in this part of the day (2 × €60 when there were no deals) | about €125, then €75, then €125 |
-| 5 | 2 × the best price that a player got in the last race | €60 in the Afternoon, €160 to €200 in the Evening |
+| 5 | 2 × the best price that a player got in this part of the day. Before its last race nobody knows it | €60 in the Afternoon, €160 to €200 in the Evening |
 
 The first round of every level is clean. In Level 1 that is the whole first day. In Rush Hour a card only works in the quiet moment before a race. Otherwise a bet on the dark would be too easy when the cable is nearly too hot.
 
@@ -942,7 +945,11 @@ limit = max(2, 20% of the homes and producers)        tricks per round
 
 One trick more, and the **lights go out**: all tricks of that round earn nothing, and everybody loses €100 (generators earn €100). Nobody sees how many others are cheating at this moment, only how many there were in the rounds before.
 
-The lights can also go out without a trick: in Level 3 when there is not enough help and no emergency power is left, and in Level 5 when the cable gets too hot. For the cards that is the same: everybody loses €100, a generator earns €100, and a trick in that round earns nothing.
+**And then the cards are over for the rest of this level** (`over` in `cards.js`): the whole country watches the grid now. No more tricks and no more generators until the next level. The phones and the big screen say it.
+
+Why this rule? Without it, friends could sacrifice themselves. In a class of 10, three friends played dirty in every round, so it was dark in every round, and the fourth one rented a generator each time. That one won 88% of the games, and the others lost €650 each. Now one level brings one dark round at most. If nobody reacts, the team still wins 40 to 50% in a class of 10, but the three friends are the poorest players of the class. And everybody can react: when half of the others rent a generator in the first round with cards of the next level, the team wins 20%.
+
+The lights can also go out without a trick: in Level 3 when there is not enough help and no emergency power is left, and in Level 5 when the cable gets too hot. For the cards that is the same: everybody loses €100, a generator earns €100, and a trick in that round earns nothing. But that darkness is no crime, so the cards go on.
 
 ## 7.3 Tips
 
@@ -1000,75 +1007,76 @@ Three classic games in one:
 2. **Inspection game.** The Guardian has too few inspections. The more people cheat, the smaller the chance that it is *you* who is caught, but the bigger the chance that the lights go out.
 3. **Bet against the group.** The generator earns money only if things go wrong. It is an insurance against a dirty class, and a loss in an honest one.
 
-**No card is always the best.** Average money from the cards alone, for one player with that card (800 simulated levels per number, rounded to €5). Every cheat here plays a trick in *every* round, one player has a generator, and all others are fair. For the generator we took the better one of two habits: rent it in every round, or only when the round before was dangerous. The best card is bold. In every cell: **fair / dirty / generator**.
+**No card is always the best.** Average money from the cards alone, for one player with that card (800 simulated levels per number, rounded to €5). Every cheat here plays a trick in *every* round, one player has a generator, and all others are fair. For the generator we took the better one of two habits: rent it in every round, or only when the round before was dangerous. What a trick is worth comes from complete games with a class of the same size. The best card is bold. In every cell: **fair / dirty / generator**.
 
-*20 homes and producers. The grid can take 4 tricks per round:*
+*A class of 22: 20 homes and producers. The grid can take 4 tricks per round:*
 
 | Number of cheats | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
 |---|---|---|---|---|---|
-| 1 | **+15** / −90 / −35 | **+25** / −200 / −40 | **+25** / −200 / −40 | **+25** / −200 / −40 | **0** / −225 / −60 |
-| 3 | +5 / **+55** / −50 | −15 / **+170** / −80 | −5 / **+135** / −80 | 0 / **+105** / −70 | −25 / **+45** / −80 |
-| 4 (the limit) | 0 / **+70** / −60 | −25 / **+185** / −170 | −20 / **+175** / −245 | −15 / **+140** / −240 | −30 / **+70** / −110 |
-| 5 | −55 / −150 / **+45** | −160 / −255 / **+65** | −260 / −360 / **+95** | −260 / −360 / **+95** | −160 / −255 / **+70** |
-| 10 | −30 / −125 / **+50** | −135 / −235 / **+70** | −235 / −335 / **+95** | −235 / −335 / **+95** | −135 / −235 / **+70** |
+| 1 | **+15** / −90 / −35 | **+25** / −200 / −40 | **+25** / −200 / −40 | **+25** / −200 / −40 | **−5** / −230 / −55 |
+| 3 | +5 / **+60** / −50 | −15 / **+185** / −80 | −5 / **+150** / −85 | 0 / **+105** / −70 | −25 / **+45** / −90 |
+| 4 (the limit) | 0 / **+75** / −60 | −30 / **+200** / −175 | −25 / **+190** / −255 | −15 / **+140** / −240 | −35 / **+60** / −110 |
+| 5 | −55 / −150 / **+45** | −55 / −150 / **+45** | −55 / −150 / **+45** | −60 / −150 / **+50** | −85 / −180 / **+15** |
+| 10 | −30 / −125 / **+50** | −30 / −130 / **+50** | −30 / −130 / **+50** | −30 / −130 / **+50** | −60 / −155 / **+20** |
 
 Read it like this:
 
-* **One cheat alone** is in every tip. This player is nearly always caught, so fair is best. (Only in a small class in Level 1 a single cheat can hide.)
+* **One cheat alone** is in every tip. This player is nearly always caught, so fair is best.
 * **Up to the limit** cheating is the best card. And that is why more people want to do it.
-* **One cheat too many**, and it is the worst card. The generator wins, and the honest players pay for something that they did not do.
-* **Rush Hour is different:** there the lights can also go out because of the cable. So nobody can be sure of a trick, and it brings less than in the levels before.
+* **One cheat too many**, and it is the worst card. The generator wins once, and the honest players pay for something that they did not do. It happens only once per level: after that round the cards are over (7.2). That is why the numbers in these two rows are nearly the same for Levels 1 to 4.
+* **Rush Hour is different:** there the lights can also go out because of the cable. So nobody can be sure of a trick, and it brings less than in the levels before. In a class of 9 a trick is never the best choice there.
+* **Level 1 in a small class is different too.** With at most 8 people the town needs hardly any gas on day 2, so the highest price is about €30 and a trick brings only €60. Where power is cheap, cheating does not pay.
 
 <details>
-<summary>The same table for 8, 14 and 30 homes and producers</summary>
+<summary>The same table for a class of 9, 16 and 30</summary>
 
-*8 homes and producers, limit 2:*
-
-| Number of cheats | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
-|---|---|---|---|---|---|
-| 1 | +10 / **+20** / −50 | **+35** / −105 / −70 | **+45** / −170 / −75 | **+45** / −175 / −65 | **+10** / −160 / −75 |
-| 2 (the limit) | +5 / **+50** / −75 | 0 / **+85** / −185 | −5 / **+110** / −270 | +5 / **+75** / −255 | −10 / **−5** / −125 |
-| 3 | −30 / −170 / **+45** | −130 / −275 / **+70** | −230 / −375 / **+95** | −230 / −375 / **+95** | −130 / −275 / **+70** |
-| 4 | −5 / −160 / **+50** | −105 / −260 / **+70** | −210 / −360 / **+95** | −210 / −360 / **+95** | −110 / −260 / **+70** |
-
-*14 homes and producers, limit 3:*
+*A class of 9: 8 homes and producers, limit 2:*
 
 | Number of cheats | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
 |---|---|---|---|---|---|
-| 1 | **+20** / −100 / −40 | **+30** / −200 / −45 | **+30** / −200 / −45 | **+30** / −200 / −45 | **+5** / −225 / −60 |
-| 2 | **+15** / +10 / −50 | +5 / **+85** / −70 | +15 / **+40** / −75 | +15 / **+20** / −65 | **−10** / −20 / −75 |
-| 3 (the limit) | +10 / **+40** / −60 | −10 / **+135** / −170 | −5 / **+110** / −250 | 0 / **+85** / −240 | −15 / **+30** / −110 |
-| 4 | −45 / −170 / **+50** | −145 / −275 / **+70** | −245 / −380 / **+95** | −245 / −380 / **+95** | −145 / −275 / **+70** |
-| 7 | −15 / −150 / **+55** | −115 / −255 / **+75** | −215 / −355 / **+100** | −215 / −355 / **+100** | −115 / −250 / **+75** |
+| 1 | **+15** / −35 / −40 | **+35** / −95 / −70 | **+45** / −175 / −70 | **+45** / −175 / −65 | **−15** / −195 / −95 |
+| 2 (the limit) | **+20** / −10 / −50 | 0 / **+95** / −195 | −5 / **+105** / −265 | 0 / **+80** / −260 | **−30** / −50 / −85 |
+| 3 | −30 / −170 / **+45** | −30 / −175 / **+45** | −25 / −175 / **+45** | −30 / −175 / **+45** | −80 / −225 / **−5** |
+| 4 | −5 / −160 / **+50** | 0 / −165 / **+45** | −5 / −160 / **+50** | −5 / −160 / **+45** | −55 / −210 / **0** |
 
-*30 homes and producers, limit 6:*
+*A class of 16: 14 homes and producers, limit 3:*
 
 | Number of cheats | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
 |---|---|---|---|---|---|
-| 1 | **+15** / −105 / −30 | **+20** / −200 / −35 | **+25** / −200 / −35 | **+25** / −200 / −30 | **−5** / −225 / −55 |
-| 5 | 0 / **+80** / −55 | −25 / **+200** / −80 | −20 / **+200** / −85 | −15 / **+160** / −75 | −30 / **+65** / −85 |
-| 6 (the limit) | −5 / **+85** / −60 | −30 / **+200** / −170 | −30 / **+205** / −245 | −20 / **+170** / −235 | −35 / **+80** / −115 |
-| 7 | −60 / −140 / **+45** | −165 / −250 / **+70** | −265 / −350 / **+90** | −265 / −350 / **+95** | −165 / −250 / **+70** |
-| 15 | −35 / −125 / **+50** | −135 / −230 / **+70** | −235 / −330 / **+95** | −235 / −330 / **+95** | −135 / −230 / **+70** |
+| 1 | **+20** / −100 / −40 | **+30** / −200 / −45 | **+30** / −200 / −45 | **+30** / −200 / −45 | **−15** / −245 / −75 |
+| 2 | **+15** / +5 / −50 | +5 / **+90** / −75 | +15 / **+40** / −75 | +15 / **+20** / −65 | **−30** / −60 / −90 |
+| 3 (the limit) | +10 / **+35** / −60 | −15 / **+145** / −175 | −5 / **+110** / −250 | 0 / **+85** / −240 | −35 / **−15** / −90 |
+| 4 | −45 / −170 / **+50** | −45 / −170 / **+50** | −45 / −170 / **+50** | −45 / −170 / **+50** | −90 / −215 / **+5** |
+| 7 | −15 / −150 / **+55** | −15 / −145 / **+50** | −15 / −150 / **+55** | −10 / −150 / **+55** | −60 / −195 / **+10** |
+
+*A class of 30: 27 homes and producers, limit 5:*
+
+| Number of cheats | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| 1 | **+15** / −110 / −35 | **+25** / −200 / −35 | **+25** / −200 / −35 | **+25** / −200 / −35 | **−15** / −235 / −65 |
+| 4 | +5 / **+70** / −55 | −20 / **+205** / −80 | −15 / **+205** / −90 | −5 / **+125** / −65 | −35 / **+45** / −90 |
+| 5 (the limit) | 0 / **+85** / −55 | −30 / **+210** / −170 | −30 / **+220** / −245 | −15 / **+150** / −230 | −40 / **+60** / −95 |
+| 6 | −60 / −150 / **+45** | −60 / −150 / **+50** | −60 / −150 / **+45** | −60 / −150 / **+45** | −95 / −185 / **+15** |
+| 14 | −25 / −130 / **+50** | −25 / −130 / **+50** | −25 / −130 / **+50** | −25 / −130 / **+55** | −65 / −165 / **+15** |
 
 </details>
 
 **What happens when players learn?** In a second simulation players remember what each card brought them, and choose the better one more often. They can also be careful: play a trick only now and then, or only once. After 3,000 levels they still mix all three cards:
 
-| Homes + producers |  | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+| Homes + producers | | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
 |---|---|---|---|---|---|---|
-| 8 | fair / dirty / generator | 56 / 28 / 16% | 62 / 35 / 4% | 66 / 31 / 3% | 70 / 27 / 3% | 68 / 22 / 10% |
-|  | average money, lights out | −€16, 0.3× | −€29, 0.4× | −€21, 0.3× | −€15, 0.3× | −€24, 0.4× |
-| 14 | fair / dirty / generator | 52 / 27 / 22% | 57 / 34 / 10% | 63 / 35 / 2% | 64 / 33 / 3% | 57 / 28 / 15% |
-|  | average money, lights out | −€21, 0.3× | −€51, 0.6× | −€43, 0.6× | −€36, 0.5× | −€49, 0.6× |
-| 20 | fair / dirty / generator | 37 / 29 / 34% | 29 / 28 / 43% | 37 / 32 / 31% | 43 / 33 / 24% | 34 / 30 / 36% |
-|  | average money, lights out | −€31, 0.5× | −€77, 1.0× | −€111, 1.3× | −€105, 1.2× | −€74, 0.9× |
-| 30 | fair / dirty / generator | 30 / 28 / 42% | 22 / 28 / 51% | 22 / 26 / 51% | 24 / 27 / 49% | 25 / 27 / 48% |
-|  | average money, lights out | −€32, 0.6× | −€73, 1.1× | −€108, 1.5× | −€105, 1.4× | −€72, 1.0× |
+| 8 | fair / dirty / generator | 60 / 24 / 16% | 59 / 36 / 4% | 67 / 31 / 3% | 68 / 29 / 3% | 66 / 12 / 23% |
+| | average money, lights out | −€1, 0.1× | −€26, 0.4× | −€11, 0.2× | −€13, 0.2× | −€40, 0.6× |
+| 14 | fair / dirty / generator | 53 / 26 / 21% | 52 / 37 / 12% | 59 / 37 / 4% | 61 / 35 / 4% | 59 / 23 / 18% |
+| | average money, lights out | −€20, 0.3× | −€42, 0.5× | −€33, 0.5× | −€27, 0.4× | −€53, 0.6× |
+| 20 | fair / dirty / generator | 36 / 29 / 35% | 34 / 36 / 30% | 41 / 39 / 20% | 44 / 38 / 19% | 39 / 32 / 29% |
+| | average money, lights out | −€32, 0.5× | −€50, 0.7× | −€59, 0.7× | −€56, 0.7× | −€64, 0.8× |
+| 27 | fair / dirty / generator | 32 / 27 / 41% | 30 / 32 / 38% | 35 / 35 / 31% | 39 / 34 / 27% | 34 / 29 / 37% |
+| | average money, lights out | −€32, 0.5× | −€48, 0.7× | −€58, 0.8× | −€57, 0.7× | −€69, 0.9× |
 
 An honest class gets +€50 per person per level. That is the point of this layer: **everybody follows their own interest, and together they are poorer.** In a small class it goes better than in a large one.
 
-**And in a complete game?** With a simulated class in which one in five players cheats and one in ten has a generator, the lights go out 0 to 1.1 times per level (Rush Hour included). Up to 13 people 40 to 48% of the cheats are caught, with 20 people 30%, and with 30 people 26%.
+**And in a complete game?** With a simulated class in which one in five players cheats and one in ten has a generator, the lights go out 0 to 0.8 times per level (Rush Hour included). Up to 13 people 42 to 48% of the cheats are caught, with 20 people 29%, and with 30 people 26%.
 
 ---
 
@@ -1086,7 +1094,7 @@ bank = bank + €5 × points + everything that the cards brought
 ```
 
 **What the others see.** Until the podium the money of the cards stays a secret. The big screen and all other phones show everybody's bank *without* it: €1,000 + €5 × points + good bets − what everybody pays together. Only your own phone knows your real bank. Otherwise "few points, but a lot of money" would give every cheat away
-after Level 1. For the same reason the coin at the top of your phone stands still **during** a level: money that comes in at the moment of a trick would tell your neighbour which card you have. When you open your card, you see what it brought. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely. In simulated classes the podium has another winner than the list on the big screen in 55 to 58% of the games with 4 to 8 people, 70% with 13, and nearly 80% with 20 or 30.
+after Level 1. For the same reason the coin at the top of your phone stands still **during** a level: money that comes in at the moment of a trick would tell your neighbour which card you have. When you open your card, you see what it brought. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely. In simulated classes the podium has another winner than the list on the big screen in 57 to 62% of the games with 4 to 13 people, 75% with 20, and 85% with 30.
 
 The euros inside a level (your power bill, your trades) are not added directly, because a home that always pays a bill can never beat a producer that always sells. They decide your points, and the points are paid. So every role has the same chance to win.
 
@@ -1126,13 +1134,13 @@ day on which hardly anybody needs gas: then one brick too many is not a disaster
 
 | | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
 |---|---|---|---|---|---|
-| Home that plays sensibly | 56 to 67 | 84 to 89 | 97 to 98 | 85 to 86 | 77 to 81 |
-| Home that wants too much | 62 | 56 | 82 | 76 | 52 |
-| Home that does nothing | 0 | 6 | 5 | 0 | 30 |
-| Producer that plays sensibly | 68 to 73 | 80 to 85 | 81 | 87 to 89 | 76 to 93 |
-| Producer that always waits | 47 | 40 | 87 | 72 | 44 |
+| Home that plays sensibly | 58 to 67 | 84 to 89 | 97 to 98 | 85 | 77 to 86 |
+| Home that wants too much | 63 | 55 | 80 | 78 | 52 |
+| Home that does nothing | 0 | 6 | 6 | 0 | 30 |
+| Producer that plays sensibly | 71 to 74 | 80 to 85 | 81 | 87 to 89 | 77 to 87 |
+| Producer that always waits | 46 | 40 | 86 | 66 | 42 |
 | Producer that does nothing | 30 | 29 | 25 | 0 | 30 |
-| Guardian that pays attention | 77 | 75 | 56 | 65 | 67 |
+| Guardian that pays attention | 76 | 75 | 56 | 69 | 68 |
 
 (A producer that always waits does well in Level 3 here, because in this class others start their gas. When many people wait, waiting is the worst choice: see 4.4.)
 
@@ -1140,18 +1148,18 @@ day on which hardly anybody needs gas: then one brick too many is not a disaster
 
 | Class: homes + producers + Guardians | Games | A home wins | A producer wins | A Guardian wins | Average money at the end |
 |---|---|---|---|---|---|
-| 2 + 1 + 1 (share of the class: 50 / 25 / 25%) | 300 | 58% | 17% | 25% | €2,800 / €2,690 / €2,790 |
-| 3 + 2 + 1 (50 / 33 / 17%) | 300 | 41% | 39% | 20% | €2,750 / €2,810 / €2,920 |
-| 5 + 2 + 1 (63 / 25 / 13%) | 300 | 61% | 20% | 18% | €2,710 / €2,730 / €2,830 |
-| 7 + 4 + 2 (54 / 31 / 15%) | 200 | 43% | 45% | 13% | €2,510 / €2,640 / €2,630 |
-| 12 + 6 + 2 (60 / 30 / 10%) | 200 | 52% | 40% | 9% | €2,570 / €2,660 / €2,660 |
-| 18 + 9 + 3 (60 / 30 / 10%) | 160 | 53% | 44% | 4% | €2,500 / €2,610 / €2,500 |
+| 2 + 1 + 1 (share of the class: 50 / 25 / 25%) | 300 | 45% | 26% | 29% | €2,720 / €2,750 / €2,780 |
+| 3 + 2 + 1 (50 / 33 / 17%) | 300 | 41% | 33% | 26% | €2,730 / €2,800 / €2,890 |
+| 5 + 2 + 1 (63 / 25 / 13%) | 300 | 63% | 20% | 17% | €2,740 / €2,740 / €2,830 |
+| 7 + 4 + 2 (54 / 31 / 15%) | 200 | 32% | 48% | 21% | €2,600 / €2,740 / €2,740 |
+| 12 + 6 + 2 (60 / 30 / 10%) | 200 | 58% | 35% | 8% | €2,660 / €2,720 / €2,710 |
+| 18 + 9 + 3 (60 / 30 / 10%) | 160 | 58% | 35% | 8% | €2,610 / €2,680 / €2,610 |
 
 (In the two smallest classes robots take the empty seats. They do not win.)
 
-So in most classes a role wins about as often as you expect from its number. There are two exceptions. With four people the only producer wins less often. And in a large class a Guardian has less chance: several Guardians share the work, and they have no secret card that can make them very rich. That is why the podium also has a prize for the best player of every role.
+So in nearly every class a role wins about as often as you expect from its number. The class of 13 is the exception: there a producer wins more often than a home. The podium also has a prize for the best player of every role.
 
-**Does good work still count, next to the cards?** Yes. When everybody does their best, the money from work differs by €155 to €180 between players, and the money from cards by €255 to €280. (That is the standard deviation.) So among good players the cards decide who wins, and that is meant to be exciting. But as soon as some players do little or nothing, work decides: €470 to €600 against €295. In 780 cases a player who did almost nothing never reached the top five, whatever card they had. So cheating alone is not enough: you also have to understand the market.
+**Does good work still count, next to the cards?** Yes. When everybody does their best, the money from work differs by €155 to €180 between players, and the money from cards by €225 to €260. (That is the standard deviation.) So among good players the cards decide who wins, and that is meant to be exciting. But as soon as some players do little or nothing, work decides: €475 to €610 against €245. In 880 cases a player who did almost nothing never reached the top five, whatever card they had. So cheating alone is not enough: you also have to understand the market.
 
 ---
 
@@ -1171,14 +1179,14 @@ The chance in the Broken Promise is (problem − homes with one of the two lowes
 If a player loses the connection:
 
 * the plan and the card stay as they are, and the player can come back to the same seat;
-* in the Broken Promise a robot takes the decisions until the player is back. In the Blind Auction the dial counts as it stands, and nobody waits for that player;
-* another Guardian, or a robot, takes over the desk.
+* where the others need this player, a robot takes the decisions until the player is back: for everybody in the Broken Promise, and for the Guardian in every level. In the Blind Auction the dial counts as it stands, and nobody waits for that player;
+* a robot can earn no more than 30 points for a phone that was off the whole level ([chapter 8](#8-points-stars-and-money)).
 
 ---
 
 # 10 How everything was tested
 
-Run all tests (about 40 seconds):
+Run all tests (less than a minute):
 
 ```bash
 cd gridlock-live && npm install && npm test
@@ -1188,10 +1196,10 @@ cd gridlock-live && npm install && npm test
 |---|---|
 | `market.test.js` | All possible days of a home: fuse, battery and energy always add up. Random auctions: one price, nobody sells more than they have. Every town size has enough cheap bricks, but never enough in one part of the day |
 | `hems.test.js` | The HEMS finds the cheapest day of all, checked in 60 random towns by trying every possible plan in the real auction. Every town of 4 to 30 homes comes to rest, and then nobody can still save anything alone |
-| `level-market`, `level-auction`, `level-balance`, `level-trade`, `level-race` `.test.js` | All rules of each level, every refusal, every amount of money, small and large classes. For the auction also: the truth is the best number for a home as soon as everybody pays one price, and nobody can see what is in an envelope |
+| `level-market`, `level-auction`, `level-balance`, `level-trade`, `level-race` `.test.js` | All rules of each level, every refusal, every amount of money, small and large classes. For the auction also: the truth is the best number for a home as soon as everybody pays one price, nobody can see what is in an envelope, and the luck with the wind changes the money but not the points. For the race also: a fast finger brings nothing, because all hands at one price have the same chance |
 | `level-balance-conflict.test.js` | No choice of a producer always wins. Too fast and too slow both cost a Guardian points. Nobody helps: the lights go out |
-| `cards.test.js` | The cards, the limit, tips, the hunt, the class that inspects, hush money, and all money. No card is always the best. No screen ever shows who has which card, and the money does not give it away either |
-| `engine.test.js` | Phases, pause, extra time, "go on by itself", replay, fewer than four players, a lesson with only some levels, players who come late, leave or change roles, and every message with every kind of nonsense |
+| `cards.test.js` | The cards, the limit, tips, the hunt, the class that inspects, hush money, and all money. No card is always the best. After too many tricks the cards are over for that level, and the same cheat can pay the same Guardian only once. The button of a trick says which price it will pay. No screen ever shows who has which card, and the money does not give it away either |
+| `engine.test.js` | Phases, pause, extra time, "go on by itself", replay, fewer than four players, a lesson with only some levels, players who come late, leave or change roles, phones that are off in one round or in the whole level, and every message with every kind of nonsense |
 | `game.test.js` | Complete games with a scripted class: how long they take, that sensible people hardly ever hear "no", that no role gets rich or poor by itself |
 | `control.test.js` | The screen of the game master: who may connect and how, what it shows, that the big screen shows no buttons any more, the four pages about real life, and that one press is one step on two devices |
 | `reveal.test.js`, `ranking.test.js`, `countdown.test.js` | The numbers of the debrief counted again by hand, the podium, and the clocks on the screens |
@@ -1227,7 +1235,7 @@ cd gridlock-live && npm run video    # films the instruction video in the real g
 cd gridlock-live && npm run measure  # the list of tables. `expect` prints the tables "What to expect" of the host guides
 ```
 
-**Looking for loopholes.** One round of tests had only one goal: earn more than is fair. What we found and closed: a home that blew its own fuse to make power look cheap for others, producers who sold more because they joined first, a Guardian who protected a friend,
-a hunt in which honest Guardians lost money, and a list of players in which "few points, but a lot of money" gave every cheat away. See [`GAME_REVIEW_AND_REDESIGN.md`](./GAME_REVIEW_AND_REDESIGN.md#43-loopholes-that-were-found-and-closed).
+**Looking for loopholes.** Two rounds of tests had only one goal: earn more than is fair. What we found and closed, for example: a home that blew its own fuse to make power look cheap for others, producers who sold more because they joined first, a Guardian who protected a friend, a list of players in which "few points, but a lot of money" gave every cheat away, friends who made every round dark for the one with the generator, a fast finger in Rush Hour, and a phone that was better off than on.
+See [`GAME_REVIEW_AND_REDESIGN.md`](./GAME_REVIEW_AND_REDESIGN.md#43-loopholes-that-were-found-and-closed).
 
 All numbers were measured with the real rules: the same engine, played by simulated players. They are averages. A real class will surprise you.

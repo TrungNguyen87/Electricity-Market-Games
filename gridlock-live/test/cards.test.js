@@ -562,10 +562,25 @@ await check('the card shows what a trick brings. The coin at the top of every ph
     while (!t.cards.rounds.length) t.next();
     while (t.g.trickRound() === null) t.next();
     t.say(p, { t: 'use' });
-    while (t.cards.rounds.length < 2) { const { worth } = t.me(p).cards; assert.ok(worth === null || (worth >= 60 && worth <= 200), `Level ${level}: ${worth}`); t.next(); }
+    const promise = new Set(); // what the button says: a number that is true now, or the price that nobody knows yet
+    while (t.cards.rounds.length < 2) {
+      const { worth, canUse } = t.me(p).cards;
+      assert.ok(worth === null || (worth >= 60 && worth <= 200), `Level ${level}: ${worth}`);
+      const ui = new Phone();
+      ui.show(t.pub(), t.me(p));
+      ui.tap(ui.find('card:toggle'));
+      if (canUse) promise.add(/class="cd-use[^>]*><b>Your trick is on<\/b><small>(.*?) · tap to cancel/.exec(ui.show(t.pub(), t.me(p)))[1].replace(/€\d+/, '€'));
+      t.next();
+      if (level === 'race' && t.day.stage === 'race') { t.wait(1000); t.homes.forEach((h) => t.say(h, { t: 'act', kind: 'help' })); } // enough help, so the cable stays cool
+    }
+    const now = 'now €';
+    assert.deepEqual([...promise], { auction: ['2 × tonight’s price'], balance: ['2 × the help price', now], trade: [now], race: ['2 × the best price'] }[level]);
     const [trick] = t.me(p).cards.tricks;
     const r = t.cards.rounds[1];
     assert.equal(trick, r.worth);
+    const paid = { auction: () => t.day.results[1].price, race: () => Math.max(...t.day.results.filter((x) => x.round === 1).map((x) => x.price)) }[level];
+    if (paid) assert.equal(r.dark, null);
+    if (paid) assert.equal(trick, worthOf(CARDS.bricks * paid()), `Level ${level}: the price of this round, and not of the one before`);
     const coin = (x) => /cm-wallet.*?data-v="(-?\d+)"/s.exec(new Phone().show(t.pub(), t.me(x)))[1];
     while (t.g.phase !== 'RESULTS') {
       for (const x of t.g.players.values()) assert.equal(coin(x), '1000', `Level ${level}, ${t.g.phase}: ${x.name}`);

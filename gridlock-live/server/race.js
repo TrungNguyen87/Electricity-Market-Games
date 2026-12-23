@@ -62,9 +62,9 @@ export class RaceDay {
     return this.done || this.stage !== 'forecast' ? null : this.round;
   }
 
+  /** A trick pays the best price of this part of the day, and nobody knows that price before its last race. */
   get trickPrice() {
-    const last = this.results[this.results.length - 1];
-    return last ? CARDS.bricks * last.price : null;
+    return null;
   }
 
   get deadline() {

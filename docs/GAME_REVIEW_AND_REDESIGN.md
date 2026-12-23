@@ -201,7 +201,7 @@ In every level everybody secretly picks one of three cards:
 
 The tricks are different per level and copy real fraud: a meter that "forgets" bricks, a plant that is "broken", a look in the envelopes, a secret deal between producers, ghost help, selling air, a fake traffic jam.
 
-**The grid can take only so many tricks per round**: about one for every five homes and producers. One more and the lights go out for everybody: no trick pays, and everybody loses €100. After the level there is a **hunt**: tips, pointing at suspects, and a few
+**The grid can take only so many tricks per round**: about one for every five homes and producers. One more and the lights go out for everybody: no trick pays, everybody loses €100, and the cards are over for the rest of that level. After the level there is a **hunt**: tips, pointing at suspects, and a few
 inspections by the Guardians. A Guardian can be dirty too, and take hush money. That is why the class can inspect one player itself, when enough people point at the same one.
 
 So everybody has to guess what the others do, and there is no card that always wins. In simulations players who learn keep mixing all three cards, and together they are poorer than an honest class. The debrief uses that for a talk about the tragedy of the commons, free
@@ -266,7 +266,7 @@ A lesson of 45 minutes is too short for five levels. In the lobby the host choos
 | Buying streets or plants, as in Monopoly | More rules, less electricity. Who was rich early became richer |
 | Private witnesses who know a cheat | One phone knew the answer, the others had nothing to discuss |
 | A cheat has to skip a round ("jail") | A player with nothing to do gets bored |
-| The lights can go out only once per level | After that everybody could cheat without risk |
+| The lights can go out only once per level, and the tricks go on | After that everybody could cheat without risk. Now it is also at most once by tricks, but then the cards are over for that level |
 | The class inspects a player in every hunt, also without agreement | A lone cheat was caught nearly always. In a small class nobody dared to play dirty any more |
 | More inspections per Guardian | The same, and there was less to discuss before an inspection |
 | Rush Hour starts with the bricks that you kept in Level 4 | Clever traders sell everything, so 80 to 100% of the homes would start with an empty battery |
@@ -287,20 +287,20 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 
 | What | Result |
 |---|---|
-| Automatic tests, 24 files | All pass |
+| Automatic tests, 25 files | All pass |
 | Complete game in real browsers (one big screen, four to six phones, and the phone of the game master), played by a script | Works, without errors |
-| About 270 phone screens, 100 big-screen pages and 100 pages of the control screen, drawn for classes from 4 to 30 players | No text is cut off or too small |
+| About 300 phone screens, 100 big-screen pages and 100 pages of the control screen, drawn for classes from 4 to 30 players | No text is cut off or too small |
 | Phones held sideways, a tablet, a laptop, dark colours, and a browser that translates the page | Works |
 | A cheap phone (a processor that is 6 times slower) in a busy class of 30 | From a tap to the new picture: 0.2 seconds in Level 1, less than 0.1 in Level 3 |
 | 47,000 random taps on every screen | No crash |
 | Complete games of five levels with a scripted class (sensible, greedy, lazy and clever players) | 28 to 34 minutes of play. With joining, talking and all pages: 65 to 90 minutes |
 | Every strategy against every other one: producers in The Broken Promise, bids, the moment in a race, Guardians, all secret cards | No choice always wins |
-| Thousands of complete games to see which role gets richest | In a class of 20 or 30 every role wins about as often as you expect from its number |
+| Thousands of complete games to see which role gets richest | Every role wins about as often as you expect from its number. In a class of 13 a producer wins more often than a home |
 | Does good work still count, next to the cards? | Yes. When everybody does their best, both weigh about the same. When some players do little, work decides |
 
 ## 4.2 Read as a student, and as a teacher
 
-Two critical test readers went through every screen and every guide: one as a first-year student who has never seen an energy market, and one as a teacher with 28 students and one lesson. The most important changes after that:
+Two critical test readers went through every screen and every guide: one as a first-year student who has never seen an energy market, and one as a teacher with 28 students and one lesson. To be honest about it: these readers, and all others in this part, are **computer programs (AI) that play a role, not people**. They read everything and they never get tired. But they do not laugh, and they do not get bored. The most important changes after that:
 
 * **A teacher needs time to talk.** In the first version of the redesign the clock ran on during the bills. Now every result waits for the host.
 * **Nobody may wait with nothing to do.** In Level 2 the homes had to watch while the producers were choosing. Now they bet on the price.
@@ -320,6 +320,18 @@ A third test reader had only one goal: earn more than is fair, alone or with fri
 | **A tripped fuse was sabotage.** The bricks of that home disappeared from the town, the neighbours moved into the free room, and then the old plan came back | Every other home lost about 35 points | The plan of before keeps counting while the power is off |
 | **The list of players gave every cheat away.** Few points but a lot of money: that is somebody who plays dirty | The right card for 92 to 100% of the players, after every level | The big screen and the other phones show the money without the cards. The rest comes on the podium |
 | **Honest Guardians lost money in the hunt.** An inspection of an innocent player cost €50, and about two in three were innocent | Doing nothing was the best strategy | €25. One cheat makes up for two mistakes |
+
+When the game had five levels, another reader tried the same again. That one found nine holes, and all of them are closed:
+
+| What was found | How bad was it? | Now |
+|---|---|---|
+| **Friends in the dark.** Three friends played dirty in every round, on purpose. So it was dark in every round, and the fourth friend earned €100 with a generator each time | In a class of 10 that friend won 88% of the games | After too many tricks the cards are over for that level. 40 to 50% when nobody reacts, 20% when half of the others also rent a generator |
+| **Hush money between friends.** A Guardian and two friends: the friends cheated, and paid the Guardian for "nothing found", level after level | One of the three won 60 to 93% of the games | The second time the same player pays the same Guardian, it is in the newspaper. The team wins 9 to 25% |
+| **The fastest finger won in Rush Hour** | 0.3 instead of 2.5 seconds brought 13 to 27 points | At every price all hands are equal. More hands than places? The dice decide |
+| **A phone that was off did better than a player** in The Broken Promise, because a robot played | Up to 98 points for nothing | 30 points at most when the phone was off the whole level, and fewer points for every part that you miss |
+| **Who came late won nearly as often** as who was there from the start | 9 to 11% against 14% in a class of 10 | A level that you miss brings €150, that is 30 points. One level late: 6%. Two levels late: 0% |
+| **Some chairs were better.** The third Guardian had hardly any work, and the last producer never got the gas brick that was left over | Up to 16 points | The work and the bricks go round |
+| **The first evening race gave the evening away.** Who knew the forecast could calculate if it was a cold evening | A few points | It is still possible, for who looks well at the numbers. The guide for players says it now, so everybody can do it |
 
 Also tried, and no problem: price agreements in Level 4 (even a complete side of the cable earns less with an agreement than without), friends who pass money to each other on the board in Level 3, homes in Level 2 who refuse to help, and changes in the last second of Level 1.
 
@@ -442,7 +454,7 @@ The second step, also in December 2026.
 | Is there one moment that always wins in Rush Hour? | The second and third price are best when the others behave as usual. When all others wait, you have to be earlier |
 | Does a greedy class lose? | Yes. When everybody waits for a high price, the cable gets too hot more than once in that level |
 | Does the size of the class matter? | Hardly. The best number in an envelope and the best moment in a race are the same with 6, 13 and 30 people |
-| Which role wins? | 13 people: homes 45%, producers 39%, Guardians 17% of the games. 30 people: 50%, 47% and 3%. There are 18, 9 and 3 of them |
-| Is the podium still a surprise? | Another winner than on the open list in more than half of the games with 4 to 8 people, and in about 8 of 10 games with 20 or 30 |
+| Which role wins? | 13 people: homes 32%, producers 48%, Guardians 21% of the games. There are 7, 4 and 2 of them. 30 people: 58%, 35% and 8%. There are 18, 9 and 3 of them |
+| Is the podium still a surprise? | Another winner than on the open list in 6 of 10 games with 4 to 13 people, and in 8 of 10 games with 20 or 30 |
 
 All tables are in [`ALGORITHMS.md`](./ALGORITHMS.md), and `npm run measure` makes them again.

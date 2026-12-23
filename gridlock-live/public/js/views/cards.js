@@ -80,8 +80,9 @@
     if (m.card === 'fair') return `<p class="cd-lead">${esc(isGuard(ctx) ? c.guard(E) : `${c.text(E)} ${c.plus(E)}`)}</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
     if (!m.canUse) return `<p class="cd-lead">${esc(c.text(E, t))}</p>${m.open ? wait : ''}`;
     if (m.card === 'generator') return `<p class="cd-lead">${esc(c.plus(E))}</p>${m.armed ? btn('is-on', 'Your generator is ready', 'tap to cancel') : btn('', 'Rent it for this round', `costs €${E.rent}`)}`;
-    // both texts fit on one line: the button does not grow under the finger
-    const [worth, short] = m.worth == null ? ['you get two times the help price', '2 × the help price'] : [`brings €${m.worth} at the price of now`, `€${m.worth} at the price of now`];
+    // both texts fit on one line, also on a phone of 320 px: the button does not grow under the finger
+    const later = `2 × ${GL.TRICK_PRICE[pub.level]}`;
+    const [worth, short] = m.worth == null ? [`you get ${later}`, later] : [`brings €${m.worth} at the price of now`, `now €${m.worth}`];
     return `<p class="cd-lead">${t.icon} ${esc(t.text)}</p>${m.armed ? btn('is-on', 'Your trick is on', `${short} · tap to cancel`) : btn('', 'Play the trick this round', worth)}`;
   }
 

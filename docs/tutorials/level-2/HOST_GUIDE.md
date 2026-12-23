@@ -127,7 +127,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 | | 6 students | 13 students | 30 students |
 |---|---|---|---|
 | Monday: homes with dinner | about 55% | about 60% | about 50% |
-| Tuesday: homes with dinner | about 75% | about 70% | about 65% |
+| Tuesday: homes with dinner | about 75% | about 65% | about 65% |
 | Wednesday: homes with dinner | about 95% | about 80% | about 75% |
 | Monday: the lowest and the highest price for the same brick | €105 and €130 | €95 and €135 | €95 and €140 |
 | Tuesday: the price for everybody | about €110 | about €100 | about €105 |
@@ -139,7 +139,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 * **On Tuesday nearly everything is the same, only the rule is different.** And still more homes have dinner.
 * **On Wednesday the price goes down**, because wind is cheap. Until the wind does not come.
 * **The Guardian** cannot know what the cable can carry. The weather sign is always true, but it only takes away one of the three numbers. One brick too many costs €100, and the whole class pays it.
-* **Dirty cards.** There are two rounds for tricks: Tuesday and Wednesday. One trick brings up to €200 here, so it is tempting. In a class of 13 or more the lights go out about once.
+* **Dirty cards.** There are two rounds for tricks: Tuesday and Wednesday. One trick brings €150 to €200 here, so it is tempting. In a class of 13 or more there is one trick too many in four or five out of ten classes. Then the lights go out, and the cards are over for this level.
 
 ## Questions for the class
 

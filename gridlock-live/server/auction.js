@@ -72,10 +72,9 @@ export class AuctionDay {
     return this.done || this.stage !== 'write' ? null : this.round;
   }
 
-  /** Nobody knows the price of tonight. A trick is about as good as it was yesterday. */
+  /** A trick pays the price of tonight, and nobody knows that price while the envelopes are closed. */
   get trickPrice() {
-    const last = this.results[this.results.length - 1];
-    return last ? CARDS.bricks * last.price : null;
+    return null;
   }
 
   get deadline() {

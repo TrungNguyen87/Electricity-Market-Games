@@ -330,6 +330,19 @@ function dark(out) {
   t.shot('dark-3after-guardian', t.guard(), open);
 }
 
+/** The button of a trick in every level: for which price? These words have to fit on one line. */
+function tricks(out) {
+  for (const level of ['auction', 'balance', 'trade', 'race']) {
+    const t = new Film({ homes: 6, producers: 4, guardians: 1, seed: 5 }, out).start(level).next();
+    t.do(t.home(), { t: 'card', card: 'dirty' });
+    while (t.g.trickRound() === null) t.next();
+    t.shot(`trick-${level}-1off-home`, t.home(), { cards: { open: true } });
+    t.do(t.home(), { t: 'use', on: true }).shot(`trick-${level}-2on-home`, t.home(), { cards: { open: true } });
+    if (level !== 'balance') continue;
+    t.until(() => t.day.stage === 'help', 60000).shot(`trick-${level}-3help-home`, t.home(), { cards: { open: true } });
+  }
+}
+
 /** Somebody comes in late, and three phones are off: the home and the producer all day, the Guardian in two of the four rounds. */
 function late(out) {
   const t = new Film({ homes: 4, producers: 2, guardians: 1, seed: 5, settings: { cards: false, auto: true } }, out).start('market').to('PLAN');
@@ -351,7 +364,7 @@ function late(out) {
 }
 
 /** Every phone situation, in groups that do not depend on each other. */
-export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, wind, dice, cards, dark, late };
+export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, wind, dice, cards, tricks, dark, late };
 export function phones(groups = Object.keys(PHONES)) {
   const out = [];
   for (const name of groups) PHONES[name](out);

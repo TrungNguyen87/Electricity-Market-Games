@@ -129,14 +129,14 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 | Solved by the producers themselves | everything, often more than needed | three quarters, or everything in a small class | three quarters, or everything in a small class | half to two thirds |
 | Help price, 6 students | nobody has to help | nobody has to help | nobody has to help | about €80 |
 | Help price, 13 students | nobody has to help | about €65 | nobody has to help | about €90 |
-| Help price, 30 students | nobody has to help | about €80 | about €35 | about €115 |
+| Help price, 30 students | nobody has to help | about €80 | about €40 | about €115 |
 
 * **The first time, producers often start too much gas in the Night.** Then nobody has to help, and own gas was a waste of money: waiting would have been cheaper. That is a good lesson for the Morning.
 * **In the Evening it gets exciting.** The needle is deep in the red, and there are not enough homes with a low price tag.
 * **Emergency power** is needed when the Guardian is too slow, or when the producers all wait. That is rare, but it hurts: €200 per brick.
 * **A blackout because power is missing** happens only when almost nobody does anything. The game goes on, and everybody has lost €100. Ask what went wrong.
 * **Points of producers** do not depend on the weather. Everybody gets the same four surprises, in a different order. A producer with a red bill can still have 100 points.
-* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In a class of 13 or more the lights go out about once, because there were too many tricks. In a small class that is rare. Tricks pay the most in the Evening, when help is expensive: exactly when the country can least use them.
+* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In a class of 13 or more there is one trick too many in four or five out of ten classes. Then the lights go out, and the cards are over for this level. In a small class that is rare. Tricks pay the most in the Evening, when help is expensive: exactly when the country can least use them.
 
 ## Questions for the class
 

@@ -151,9 +151,9 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 | What an average home pays | Old habit | Day 1, by hand | Day 2, with a HEMS | Day 2, still by hand |
 |---|---|---|---|---|
-| 6 students | €290 to €300 | about €130 | about €85 | – |
-| 13 students | €290 to €300 | about €215 | about €100 | about €205 |
-| 30 students | €290 to €300 | about €205 | about €100 | about €220 |
+| 6 students | €290 to €300 | about €135 | about €85 | – |
+| 13 students | €290 to €300 | about €205 | about €100 | about €205 |
+| 30 students | €290 to €300 | about €195 | about €100 | about €220 |
 
 About half of the bill with a HEMS is the flag of the Guardian. Without a flag it is €40.
 
@@ -161,7 +161,7 @@ About half of the bill with a HEMS is the flag of the Guardian. Without a flag i
 * **Day 2.** With a HEMS the homes spread themselves within about 10 seconds. Then the town needs hardly any gas. Producers who leave their plant on lose money. That is not a mistake in the game: homes with batteries really do make gas plants less busy.
 * **Homes that do nothing** pay about as much as with the old habit, or even more, and get 0 points.
 * **The Guardian** is busy on day 1. A flag that works moves the crowd, so an active Guardian plants it about ten times. On day 2 the homes settle down quickly, and once or twice is enough.
-* **Dirty cards.** There is only one round for tricks in this level. In four out of ten classes there is one trick too many, and the lights go out (in a very small class hardly ever). That is a good start for a discussion. Did nobody cheat? Then everybody gets €50.
+* **Dirty cards.** There is only one round for tricks in this level. In four out of ten classes there is one trick too many, and the lights go out (in a very small class hardly ever). With at most 8 people a trick brings only €60 here, because the town needs hardly any gas. That is a good start for a discussion. Did nobody cheat? Then everybody gets €50.
 
 ## Questions for the class
 

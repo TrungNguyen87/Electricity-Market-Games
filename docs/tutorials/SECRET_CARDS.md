@@ -71,11 +71,11 @@ The first round is always clean. In Level 1 you can use your card on day 2.
 
 | | 🏠 Home | ⚡ Producer | Rounds for tricks | One trick brings |
 |---|---|---|---|---|
-| **Level 1** | 🪛 **Turn back the meter.** Your meter "forgets" 2 bricks | 🔧 **The "broken" plant.** You say it is broken, and secretly sell 2 bricks abroad | 1 (day 2) | 2 × the highest price of the day, about €180 |
-| **Level 2** | 🕶️ **A look in the envelopes.** Somebody at the auction tells you what the others wrote | 🤝 **The secret deal.** You agree with another producer that a plant is switched off, so the price goes up | 2 (Tuesday, Wednesday) | 2 × the price of the last evening, mostly €200 |
-| **Level 3** | 👻 **Ghost help.** You get paid for 2 bricks of help that you never give | 👻 **Ghost bricks.** You report 2 bricks more than you made | 3 | 2 × the help price, about €130. Most of all in the Evening |
-| **Level 4** | 💨 **Sell air.** You sell 2 bricks that do not exist | 💨 **Sell air** | 3 | 2 × the price of the deals, about €105 |
-| **Level 5** | 🚧 **Fake traffic jam.** You plan extra power for the full cable, and get paid to take it away | 🚧 **Fake traffic jam** | 2 (Afternoon, Evening) | 2 × the best price of the round: about €60 in the Afternoon, up to €200 in the Evening |
+| **Level 1** | 🪛 **Turn back the meter.** Your meter "forgets" 2 bricks | 🔧 **The "broken" plant.** You say it is broken, and secretly sell 2 bricks abroad | 1 (day 2) | 2 × the highest price of the day: €180 to €200. With at most 8 people only €60 |
+| **Level 2** | 🕶️ **A look in the envelopes.** Somebody at the auction tells you what the others wrote | 🤝 **The secret deal.** You agree with another producer that a plant is switched off, so the price goes up | 2 (Tuesday, Wednesday) | 2 × the price of the evening: €150 to €200 |
+| **Level 3** | 👻 **Ghost help.** You get paid for 2 bricks of help that you never give | 👻 **Ghost bricks.** You report 2 bricks more than you made | 3 | 2 × the help price: about €60 in the Afternoon, up to €200 in the Evening |
+| **Level 4** | 💨 **Sell air.** You sell 2 bricks that do not exist | 💨 **Sell air** | 3 | 2 × the price of the deals: €60 to €130 |
+| **Level 5** | 🚧 **Fake traffic jam.** You plan extra power for the full cable, and get paid to take it away | 🚧 **Fake traffic jam** | 2 (Afternoon, Evening) | 2 × the best price in that part of the day: about €60 in the Afternoon, up to €200 in the Evening |
 
 A trick never brings less than €60 or more than €200. The 🛡️ **Guardian** has another card: 🤫 **Hush money**. See [the hunt](#guardian).
 
@@ -221,8 +221,8 @@ The other tricks stay secret. You see them at the podium, when all masks come of
 | How many players cheat? | A cheat ends the level with | A fair player |
 |---|---|---|
 | **1** | **−€200 or worse.** Your name is in every tip, so the class finds you | up to +€25 |
-| **3 or 4** | **+€45 to +€185.** Now it is hard to find you | €0 to −€30 |
-| **5 or more** | **−€125 to −€180.** The lights go out, and your card is worth nothing any more | −€30 to −€85 |
+| **3 or 4** | **+€45 to +€200.** Now it is hard to find you | €0 to −€35 |
+| **5 or more** | **−€130 to −€180.** The lights go out, and your card is worth nothing any more | −€30 to −€85 |
 
 So cheating pays best when *some* players cheat, but not too many. And nobody knows how many there are…
 
@@ -290,7 +290,7 @@ After too many tricks the cards are over for this level: all screens say it. Tri
 
 **The verdict.** Who is caught pays. The game waits for you. Say to the cheats who were *not* caught: *"You do not have to raise your hand. But was it worth it?"*
 
-**The podium.** Now all cards are open and their money is counted, so somebody from the middle of the list can suddenly be in the top three. In simulated classes of 20, four out of five games had another winner than the list on the big screen. Look for the prize *Biggest surprise*. The big screen also shows what every card paid in your class, on average. This is the best moment to ask: *"What would you do next time? And what if we play this game every week?"*
+**The podium.** Now all cards are open and their money is counted, so somebody from the middle of the list can suddenly be in the top three. In simulated classes of 20, three out of four games had another winner than the list on the big screen. Look for the prize *Biggest surprise*. The big screen also shows what every card paid in your class, on average. This is the best moment to ask: *"What would you do next time? And what if we play this game every week?"*
 
 <a id="expect"></a>
 
@@ -300,10 +300,10 @@ These numbers come from simulated classes: one in five players takes the dirty c
 
 | | 6 students | 13 students | 30 students |
 |---|---|---|---|
-| Lights out by tricks, per level | hardly ever | 0.4 to 1.1 times | 0.4 to 1.1 times |
-| Cheats that are caught | 4 in 10 | 4 in 10 | 1 in 4 |
+| One trick too many, so the lights go out | hardly ever | in 4 of 10 levels | in 4 or 5 of 10 levels |
+| Cheats that are caught | nearly half | nearly half | 1 in 4 |
 
-* **A wild start is fine.** A trick brings about €180 in Level 1, so many students may want to try it. Then the lights go out, and they start to think. Let it happen.
+* **A wild start is fine.** A trick brings up to €200, so many students may want to try it. Then the lights go out, the cards are over for this level, and they start to think. Let it happen.
 * **Everybody cheats?** Then everybody becomes poorer, also the cheats. The generators win. That *is* the lesson: *"Who can stop this?"* (Rules, a watchdog, or a promise that everybody keeps.)
 * **Nobody cheats?** Then everybody gets €50 and there is no hunt. Ask: *"Is there really nobody who was tempted?"* In the next level everybody can choose again.
 * **Guardians.** "Nothing found" does not always mean *innocent*. If the class does not believe it, they can point at the same player again. Tell them this once.

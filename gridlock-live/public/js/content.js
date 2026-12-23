@@ -170,7 +170,7 @@
 
   // ── The secret cards (server/cards.js). E = pub.cards.eur, the amounts of the rules, so the texts are always right ──
   const air = { icon: '💨', name: 'Sell air', text: 'Sell 2 bricks that do not exist.' };
-  const jam = { icon: '🚧', name: 'Fake traffic jam', text: 'Plan extra power for the full cable. Then get paid for taking it away again.' };
+  const jam = { icon: '🚧', name: 'Fake traffic jam', text: 'Plan extra power for the full cable. Then get paid for taking it away again, at the best price of this part of the day.' };
   GL.TRICKS = {
     market: {
       HOUSEHOLD: { icon: '🪛', name: 'Turn back the meter', text: 'Your meter “forgets” 2 bricks at the highest price of the day.' },
@@ -188,6 +188,8 @@
     race: { HOUSEHOLD: jam, PRODUCER: jam },
     GUARDIAN: { icon: '🤫', name: 'Hush money', text: 'You find a cheat? Then you keep quiet, for money.' },
   };
+  /** A trick is worth two bricks. For which price, in a level where nobody knows it yet when you press the button? */
+  GL.TRICK_PRICE = { auction: 'tonight’s price', balance: 'the help price', race: 'the best price' };
   GL.CARDS = {
     fair: { icon: '😇', name: 'Play fair', text: () => 'No tricks, no fine.', plus: (E) => `You share the fines of all cheats. Nobody plays dirty at all? Then everybody gets €${E.clean}.`, guard: (E) => `Every cheat you catch brings you €${E.reward}, and you share the fines.` },
     dirty: {

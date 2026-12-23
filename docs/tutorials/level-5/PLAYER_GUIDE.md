@@ -200,7 +200,7 @@ You choose your card during the briefing or in the Morning, in the bar at the bo
 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|
-| 🏠 Home and ⚡ producer | 🚧 **Fake traffic jam.** You plan extra power for the full cable. Then you get paid for taking it away again | 2 × the best price that a player got in the last race of that round. That is mostly €60 in the Afternoon, and up to €200 in the Evening |
+| 🏠 Home and ⚡ producer | 🚧 **Fake traffic jam.** You plan extra power for the full cable. Then you get paid for taking it away again | 2 × the best price that a player got in that part of the day. That is mostly €60 in the Afternoon, and up to €200 in the Evening |
 | 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but it can come out, and then you pay €300 |
 
 **Watch out:** here the lights can also go out because the cable gets too hot. Then no trick pays. And who rented a generator wins.

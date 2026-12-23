@@ -50,6 +50,27 @@ function level(id, { size: [homes, producers, guardians], seed, who = () => [], 
   }
   return { t, day: t.g.L.day, points: mean([...mates].map((x) => t.g.L.results[x].points)) };
 }
+/** A complete game with `n` people on a fake clock. after(game, people) = what to look at when a level is over. */
+function evening(n, { seed, crowd, habits = {}, after }) {
+  const g = new Game('TEST', 'host-token', seed);
+  Object.assign(g.settings, { robots: true, auto: true });
+  range(n).forEach((i) => g.addPlayer(`P${i}`));
+  const people = new People(g, { seed: crowd, habits });
+  let [now, last] = [Date.now(), ''];
+  g.start();
+  for (let i = 0; g.phase !== 'FINAL'; i++) {
+    if (i > 4 * LIMIT) throw new Error('the game never ends');
+    if (g.phase === 'RESULTS' && last !== g.level) {
+      last = g.level;
+      after(g, people);
+    }
+    if (g.phase === 'BRIEF' || g.phase === 'RESULTS') g.advance(now);
+    now += 300;
+    people.step(now);
+    g.tick(now);
+  }
+  return g;
+}
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 /** The average of `games` levels, for one strategy. Every game has other dice, and another seat. */
 const average = (games, play) => mean(range(games).map((i) => play(i + 1)));
@@ -121,6 +142,8 @@ export const PLANT = {
     const price = rest ? d.fairPrice(rest) ?? 150 : d.prices[0];
     return price > unitOf(d.dir) ? d.max : 0;
   },
+  /** Repair exactly what I promised and do not have, or switch off what I have too many. Is my own problem the other way round than that of the country? Then nothing. */
+  exact: (d, rng, p) => Math.max(0, d.dir * d.pr.get(p.id).delta[d.slot]),
 };
 const helpful = (t, d, p) => d.price >= d.tagOf(t.seat(p)); // joins at once when the price is good enough
 /** People need 1.5 to 4.5 seconds to see the new price and to decide. */
@@ -135,7 +158,7 @@ export const human = () => {
   };
 };
 /**
- * Plays The Broken Promise `days` times. First producer: `me`, the others: `rest` (both: (day, rng) => bricks), or robots. Returns averages: points and euros
+ * Plays The Broken Promise `days` times. First producer: `me`, the others: `rest` (both: (day, rng, player) => bricks), or robots. Returns averages: points and euros
  * of the first producer, euros per home and per producer (with what lights out costs), blackouts, points of the Guardian, bricks of emergency power.
  */
 export function promise({ homes = 12, producers = 6, me, rest = me, help = helpful, days = 12, guard = null, robots = false }) {
@@ -146,7 +169,7 @@ export function promise({ homes = 12, producers = 6, me, rest = me, help = helpf
     const d = t.day;
     for (let n = 0; !d.done; n++) {
       if (n > LIMIT) throw new Error('the day never ends');
-      if (d.dir && d.stage === 'own') for (const p of t.plants) if (d.stage === 'own' && !d.choice.has(p.id)) t.say(p, act('choose', { n: (p === t.plants[0] ? me : rest)(d, rng) }));
+      if (d.dir && d.stage === 'own') for (const p of t.plants) if (d.stage === 'own' && !d.choice.has(p.id)) t.say(p, act('choose', { n: (p === t.plants[0] ? me : rest)(d, rng, p) }));
       if (d.stage === 'help') for (const p of t.homes) if (d.stage === 'help' && !d.helps.some((h) => h.id === p.id) && help(t, d, p)) t.say(p, act('help'));
       if (guard && d.stage === 'help' && guard(d, t.now)) t.say(t.guards[0], act('price'));
       t.wait(guard ? 150 : 450);
@@ -170,7 +193,7 @@ export function promise({ homes = 12, producers = 6, me, rest = me, help = helpf
 function chicken({ sizes, games }) {
   for (const [homes, producers] of sizes) {
     console.log(`\n${homes} homes, ${producers} producers:\n`);
-    table(['My strategy', 'Others: half start gas', 'Others: all wait', 'Others: all start', 'Others: robots'], [['own', 'Always start my own gas'], ['wait', 'Always wait for help'], ['half', 'Always start half'], ['think', 'Count first: how much is missing, how much help is there?']].map(([me, text]) => [text, ...['coin', 'wait', 'own', 'robots'].map((rest) => {
+    table(['My strategy', 'Others: half start gas', 'Others: all wait', 'Others: all start', 'Others: robots'], [['own', 'Always start my own gas'], ['wait', 'Always wait for help'], ['half', 'Always start half'], ['think', 'Count first: how much is missing, how much help is there?'], ['exact', 'Repair exactly my own problem, never more']].map(([me, text]) => [text, ...['coin', 'wait', 'own', 'robots'].map((rest) => {
       const x = promise({ homes, producers, me: PLANT[me], rest: PLANT[rest] || PLANT.wait, robots: rest === 'robots', days: games });
       return `${r(x.points)}, ${eur(x.eur)}`;
     })]));
@@ -310,15 +333,28 @@ function race({ sizes, games }) {
 
 // ───────────── The secret cards ─────────────
 const LEVEL = ORDER.map((_, i) => `Level ${i + 1}`);
-// What a trick brings in every round, as measured in the real levels. The first round is clean; 'cable' = the lights go out without any trick
 const from = (rng, list) => list[Math.floor(rng() * list.length)];
-const TRICK = {
-  market: [null, [180, 180, 200]],
-  auction: [null, [150, 180, 200, 200], [140, 160, 180, 190]],
-  balance: [null, [120, 120, 160], [60, 60, 80], [160, 200, 200]],
-  trade: [null, [120, 126, 130], [66, 76, 88], [120, 124, 126]],
-  race: [null, [60], ['cable', 160, 200, 200]],
-};
+/** The smallest class with so many homes and producers. */
+function classOf(n) {
+  const people = range(31).find((x) => x >= 4 && total(seatsOf(x).slice(0, 2)) >= n);
+  if (!people) throw new Error(`a class of 30 people has less than ${n} homes and producers`);
+  return people;
+}
+/**
+ * What is a trick worth in every round? From complete games with a class of this size: { level: [null, [euros, euros, 'cable', ...], ...] }. The first
+ * round is clean, and 'cable' = the lights went out without any trick.
+ */
+function worths(n, games = 40) {
+  const people = classOf(n);
+  const seen = Object.fromEntries(ORDER.map((id) => [id, []]));
+  for (const k of range(games)) {
+    evening(people, { seed: 4000 + k * 23 + n, crowd: k + 1, after: (g) => g.L.cards.rounds.forEach((x, i) => {
+      if (!i) seen[g.level][0] = null;
+      else if (x.dark !== 'tricks') (seen[g.level][i] ||= []).push(x.dark ? 'cable' : x.worth);
+    }) });
+  }
+  return seen;
+}
 /** The habits of a player with a card: does it use the card in this round? last = the round before, once = the only round of a very careful cheat. */
 const HABIT = {
   fair: ['fair', () => false],
@@ -330,15 +366,15 @@ const HABIT = {
   'generator after danger': ['generator', (last, limit, rng) => (last.round > 0 ? last.count >= limit : rng() < 0.5)],
 };
 /** Only the cards of one level, with people who point. who = the habit of every player. Returns the average euros per habit, and how often it got dark. */
-function deal(id, who, seed) {
+function deal(trick, who, seed) {
   const rng = makeRng(seed);
   const n = who.length;
   const players = who.map((_, i) => ({ id: `p${i}`, name: `P${i}`, role: 'HOUSEHOLD', human: true }));
   const guards = range(n >= 26 ? 3 : n >= 12 ? 2 : 1).map((i) => ({ id: `g${i}`, name: `G${i}`, role: 'GUARDIAN', human: false }));
   const c = new SecretCards({ players, guards, rng });
   players.forEach((p, i) => c.choose(p, HABIT[who[i]][0]));
-  const once = players.map(() => 1 + Math.floor(rng() * (TRICK[id].length - 1)));
-  TRICK[id].forEach((prices, round) => {
+  const once = players.map(() => 1 + Math.floor(rng() * (trick.length - 1)));
+  trick.forEach((prices, round) => {
     const last = c.rounds[c.rounds.length - 1];
     if (round) players.forEach((p, i) => HABIT[who[i]][1](last, c.limit, rng, round, once[i]) && c.use(p, true));
     const x = prices ? from(rng, prices) : 100;
@@ -371,9 +407,10 @@ const crowd = (size) => size[0] + size[1]; // homes and producers
 function cards({ sizes, games }) {
   for (const n of sizes.map(crowd)) {
     const limit = limitFor(n);
-    console.log(`\n*${n} homes and producers, limit ${limit}:*\n`);
+    const trick = worths(n);
+    console.log(`\n*A class of ${classOf(n)}: ${n} homes and producers, limit ${limit}:*\n`);
     table(['Number of cheats', ...LEVEL], [...new Set([1, limit - 1, limit, limit + 1, r(n / 2)])].filter((x) => x > 0).map((cheats) => [`${cheats}${cheats === limit ? ' (the limit)' : ''}`, ...ORDER.map((id, k) => {
-      const run = (gen) => range(games).map((g) => deal(id, range(n).map((i) => (i < cheats ? 'dirty' : i === cheats ? gen : 'fair')), g * 97 + n * 13 + k * 7 + cheats).by);
+      const run = (gen) => range(games).map((g) => deal(trick[id], range(n).map((i) => (i < cheats ? 'dirty' : i === cheats ? gen : 'fair')), g * 97 + n * 13 + k * 7 + cheats).by);
       const all = run('generator');
       const v = [mean(all.map((x) => x.fair)), mean(all.map((x) => x.dirty)), Math.max(mean(all.map((x) => x.generator)), mean(run('generator after danger').map((x) => x['generator after danger'])))].map(n5);
       return v.map((x) => (x === Math.max(...v) ? `**${signed(x)}**` : signed(x))).join(' / ');
@@ -385,6 +422,7 @@ function cards({ sizes, games }) {
 function learn({ sizes, games }) {
   const names = Object.keys(HABIT);
   const rows = sizes.map(crowd).flatMap((n) => {
+    const trick = worths(n);
     const cells = ORDER.map((id, k) => {
       const share = Object.fromEntries(names.map((x) => [x, 1 / names.length]));
       const worth = Object.fromEntries(names.map((x) => [x, 0]));
@@ -392,7 +430,7 @@ function learn({ sizes, games }) {
       const seen = [];
       for (const g of range(games)) {
         const who = range(n).map(() => { let u = rng(); return names.find((x) => (u -= share[x]) <= 0) || 'fair'; });
-        const { by, dark } = deal(id, who, g * 131 + n);
+        const { by, dark } = deal(trick[id], who, g * 131 + n);
         for (const x of names) if (by[x] !== undefined) worth[x] += 0.03 * (by[x] - worth[x]);
         const all = total(names.map((x) => Math.exp(worth[x] / 30)));
         for (const x of names) share[x] += 0.02 * (Math.exp(worth[x] / 30) / all - share[x]);
@@ -418,32 +456,18 @@ function whole({ sizes, games, mixed }) {
     const [work, card, caught] = [[], [], []];
     let [other, seats] = [0, null];
     for (const k of range(games)) {
-      const g = new Game('TEST', 'host-token', 7000 + k * 19 + n);
-      Object.assign(g.settings, { robots: true, auto: true });
-      range(n).forEach((i) => g.addPlayer(`P${i}`));
-      const people = new People(g, { seed: k + 1, habits });
       const mine = {};
-      let [now, last] = [Date.now(), ''];
-      g.start();
-      seats ||= roles.map((x) => g.humanActors().filter((a) => a.role === x).length);
-      for (let i = 0; g.phase !== 'FINAL'; i++) {
-        if (i > 4 * LIMIT) throw new Error('the game never ends');
-        if (g.phase === 'RESULTS' && last !== g.level) {
-          last = g.level;
-          for (const a of g.humanActors()) {
-            const s = g.players.get(a.id).scores[g.level];
-            ((habit[`${a.role} ${people.habit(a)}`] ||= {})[g.level] ||= []).push(s.points);
-            const m = (mine[a.id] ||= { work: 0, card: 0 });
-            for (const l of s.bank.lines) m[['pay', 'fee', 'bet'].includes(l.k) ? 'work' : 'card'] += l.eur;
-            if (s.card && s.card.id === 'dirty' && s.card.tricks) caught.push(s.bank.lines.some((l) => l.k === 'caught') ? 1 : 0);
-          }
-          (dark[g.level] ||= []).push(g.L.cards.rounds.filter((x) => x.dark).length);
+      const g = evening(n, { seed: 7000 + k * 19 + n, crowd: k + 1, habits, after: (game, people) => {
+        seats ||= roles.map((x) => game.humanActors().filter((a) => a.role === x).length);
+        for (const a of game.humanActors()) {
+          const s = game.players.get(a.id).scores[game.level];
+          ((habit[`${a.role} ${people.habit(a)}`] ||= {})[game.level] ||= []).push(s.points);
+          const m = (mine[a.id] ||= { work: 0, card: 0 });
+          for (const l of s.bank.lines) m[['pay', 'fee', 'bet'].includes(l.k) ? 'work' : 'card'] += l.eur;
+          if (s.card && s.card.id === 'dirty' && s.card.tricks) caught.push(s.bank.lines.some((l) => l.k === 'caught') ? 1 : 0);
         }
-        if (g.phase === 'BRIEF' || g.phase === 'RESULTS') g.advance(now);
-        now += 300;
-        people.step(now);
-        g.tick(now);
-      }
+        (dark[game.level] ||= []).push(game.L.cards.rounds.filter((x) => x.dark).length);
+      } });
       const list = [...g.players.values()].map((p) => ({ role: p.role, eur: g.bankOf(p), open: g.openBankOf(p) })).sort((a, b) => b.eur - a.eur);
       won[list[0].role] = (won[list[0].role] || 0) + 1;
       if (Math.max(...list.map((x) => x.open)) !== list[0].open) other++;
@@ -468,26 +492,12 @@ async function expect({ sizes, games }) {
   const all = sizes.map((size) => {
     const [seen, dark] = [Object.fromEntries(ORDER.map((l) => [l, []])), Object.fromEntries(ORDER.map((l) => [l, []]))];
     for (const k of range(games)) {
-      const g = new Game('TEST', 'host-token', 9000 + k * 17 + total(size));
-      Object.assign(g.settings, { robots: true, auto: true });
-      range(total(size)).forEach((i) => g.addPlayer(`P${i}`));
-      const people = new People(g, { seed: k + 1 });
-      let [now, last] = [Date.now(), ''];
-      g.start();
-      for (let i = 0; g.phase !== 'FINAL'; i++) {
-        if (i > 4 * LIMIT) throw new Error('the game never ends');
-        if (g.phase === 'RESULTS' && last !== g.level) {
-          last = g.level;
-          const pub = g.publicView();
-          const bills = last === 'trade' ? g.L.prod.map((p) => g.L.results[p.id].rows) : [];
-          seen[last].push({ ...numbers(pub), alone: mean(bills.map((x) => -x.find((y) => y.icon === '🧍').eur)), repair: mean(bills.map((x) => -total(x.filter((y) => SUNS.includes(y.icon)).map((y) => y.eur)))), day: pub.day, people: pub.actors.length, producers: pub.actors.filter((a) => a.role === 'PRODUCER').length });
-          dark[last].push(g.L.cards.rounds.filter((x) => x.dark === 'tricks').length);
-        }
-        if (g.phase === 'BRIEF' || g.phase === 'RESULTS') g.advance(now);
-        now += 300;
-        people.step(now);
-        g.tick(now);
-      }
+      evening(total(size), { seed: 9000 + k * 17 + total(size), crowd: k + 1, after: (g) => {
+        const pub = g.publicView();
+        const bills = g.level === 'trade' ? g.L.prod.map((p) => g.L.results[p.id].rows) : [];
+        seen[g.level].push({ ...numbers(pub), alone: mean(bills.map((x) => -x.find((y) => y.icon === '🧍').eur)), repair: mean(bills.map((x) => -total(x.filter((y) => SUNS.includes(y.icon)).map((y) => y.eur)))), day: pub.day, people: pub.actors.length, producers: pub.actors.filter((a) => a.role === 'PRODUCER').length });
+        dark[g.level].push(g.L.cards.rounds.filter((x) => x.dark === 'tricks').length);
+      } });
     }
     return { size, seen, dark };
   });
@@ -540,7 +550,7 @@ const TABLES = {
   auction: { does: auction, about: 'The Blind Auction: which number is best?', sizes: [[3, 2, 1], [8, 4, 1], [18, 9, 3]], games: 200 },
   race: { does: race, about: 'Rush Hour: at which price do you help, and how many places does the Guardian open?', sizes: [[3, 2, 1], [8, 4, 1], [18, 9, 3]], games: 40 },
   cards: { does: cards, about: 'The secret cards: what every card brings', sizes: [[13, 7]], games: 300 },
-  learn: { does: learn, about: 'The secret cards, with players who learn', sizes: [[5, 3], [13, 7], [20, 10]], games: 1500 },
+  learn: { does: learn, about: 'The secret cards, with players who learn', sizes: [[5, 3], [13, 7], [18, 9]], games: 1500 },
   expect: { does: expect, about: 'What a host can expect: the tables of the host guides', sizes: [[6], [13], [30]], games: 60 },
   whole: { does: whole, about: 'Complete games: who wins? With --mixed also people who are greedy or lazy', sizes: [[6], [20]], games: 20 },
 };

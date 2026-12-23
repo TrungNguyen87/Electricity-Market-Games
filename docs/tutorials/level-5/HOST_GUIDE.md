@@ -149,17 +149,17 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 | | 6 students | 13 students | 30 students |
 |---|---|---|---|
 | Morning: bricks that are needed | 2 | 4 | 11 |
-| Morning: the last price | about €65 | about €65 | about €80 |
+| Morning: the last price | about €70 | about €75 | about €85 |
 | Afternoon: the last price | you pay €20, or it is free | the same | the same |
-| Evening: the last price of a race | €75 to €85 | €85 to €110 | €85 to €110 |
-| The cable gets too hot | in 1 of 10 games | in 3 of 10 games | in 4 or 5 of 10 games |
-| Everybody pays for all help together | about €115 | about €110 | about €100 |
+| Evening: the last price of a race | €80 to €90 | €80 to €105 | €80 to €110 |
+| The cable gets too hot | in 2 of 10 games | in 4 of 10 games | in 4 of 10 games |
+| Everybody pays for all help together | about €130 | about €115 | about €115 |
 
 * **The simulated people are calmer than your students.** In a class where everybody waits for a high price, the cable gets too hot more than once. Let it happen. Then ask: *"How many bricks were still in the batteries?"*
 * **Who does well?** Who taps at €60 or €80. At €40 you get no more than a brick is worth anyway. From €100 on you are mostly too late.
 * **In the Afternoon nobody wants to pay.** So the first two prices often go by. At €0 many people tap at the same moment. Paying €20 is mostly wise, because a brick brings €60 or more in the Evening.
 * **The factory** is nearly never needed. When a Guardian calls it, it costs €200 per brick, and everybody pays that.
-* **Dirty cards.** There are two rounds for tricks: the Afternoon and the Evening. Here the lights can go out for two reasons: too many tricks, or a cable that is too hot. In both cases no trick pays.
+* **Dirty cards.** There are two rounds for tricks: the Afternoon and the Evening. Here the lights can go out for two reasons: too many tricks, or a cable that is too hot. In both cases no trick pays. But after too many tricks the cards are over for this level, and after a hot cable they are not.
 
 ## Questions for the class
 

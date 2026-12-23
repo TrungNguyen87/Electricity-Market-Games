@@ -531,7 +531,7 @@ await check('the factory is no player: its €200 is on the bill, but it is neve
   const r = t.pub().day.result;
   assert.ok(r.factory > 0 && r.cost === 40 + 200 * r.factory);
   assert.equal(r.price, 40, 'the best price that a player got');
-  assert.equal(t.day.trickPrice, 80);
+  assert.equal(t.cards.rounds[0].worth, 80);
   assert.doesNotMatch(new Phone().show(t.pub(), t.me(b)), /best price in this race/, 'and €40 is not more than what a brick is worth at home');
 });
 await check('the big screen: the sum after a race is always right, and it says who paid whom', async () => {

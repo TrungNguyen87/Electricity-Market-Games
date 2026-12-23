@@ -43,6 +43,8 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - **The Fix-It Shop:** in the Evening the big button says if a brick costs more or less than the €40 that it is worth at the end of the day.
 - **Rush Hour:** under every price stands the chance that it comes. The first race of every part of the day waits for the host. One of the evening races is too much
   *wind*: who takes a brick then, can sell it again in the last race.
+- **The secret cards:** the button of a trick says which price it pays: *2 × tonight's price* in Level 2, *2 × the best price* in Level 5. Before, it called the price of
+  the round before *the price of now*.
 - **The secret stays a secret:** the coin on the phone stands still during a level. Before, your neighbour could see it when a trick paid.
 - **The podium** shows for the first three how much came from the levels, and how much from the cards.
 
