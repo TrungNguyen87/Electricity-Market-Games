@@ -145,7 +145,7 @@
     if (d.stage === 'help') return `The producers solved ${d.started} of the ${bricks(d.need)}. <b>Now the Guardian asks:</b> ${short ? `who gives a brick for €${d.price}?` : `who uses a brick right now, and gets €${d.price} for it?`}`;
     const b = d.bill;
     if (b.dark) return `<b>Lights out.</b> ${bricks(b.dark)} still missing: too few homes helped, and the emergency power was used up.`;
-    if (!b.left) return '<b>Back at 50 Hz.</b> The producers solved everything themselves, so no home had to help.';
+    if (!b.left) return `<b>Back at 50 Hz.</b> The producers solved everything themselves. No home had to help, so the lowest help price counts: €${b.price}.`;
     if (b.pay === b.price) return `<b>Back at 50 Hz.</b> Who helped gets €${b.price}, and who waited pays €${b.pay} for every brick.`;
     return `<b>Back at 50 Hz</b>, but too few homes helped.${b.helps.length ? ` Who helped gets €${b.price}.` : ''} Who waited pays ${P.shared(b, d)}`;
   }
@@ -153,11 +153,13 @@
   function ownStep(d) {
     const short = d.dir < 0;
     const chosen = d.producers.filter((p) => p.chosen).length;
-    const wait = d.alone ? `If nobody does it, help will cost <b>€${d.alone} per brick</b>.` : `If nobody does it, there are too few helpers: <b>€${d.emergencyPrice} per brick</b>.`;
+    const note = d.bets === null ? `🏠 What the producers leave over goes to the homes. The first call is €${d.prices[0]}, and it goes up.`
+      : `${d.carry ? `🔋 ${esc(GL.carry(d, true))} ` : ''}🎯 <b>${many(d.bets, 'bet')}</b> on the help price.${d.carry ? '' : ` A good bet brings €${d.bet}.`}`; // two lines are left
+    const wait = d.alone ? `If nobody does it, help will cost <b>€${d.alone} per brick</b>.` : `If nobody does it, it can cost up to <b>€${d.emergencyPrice} per brick</b>.`;
     return `<h3>${chosen} of ${d.producers.length} producers have chosen</h3>
       <ul class="hl-list is-wide${d.producers.length > 4 ? ' is-many' : ''}">${cut(lateFirst(d.producers, (p) => p.chosen), 12, (p) => `<li class="hl-tag${p.chosen ? ' is-ok' : ''}" data-key="ow-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span class="${p.delta ? (p.delta < 0 ? 't-bad' : 't-warn') : 't-good'}">${p.delta < 0 ? `${-p.delta} missing` : p.delta > 0 ? `${p.delta} too many` : 'exact'}</span><i aria-label="${p.chosen ? 'has chosen' : 'is thinking'}">${p.chosen ? '✓' : '…'}</i></li>`)}</ul>
       <div class="hl-duel"><p><b>€${d.unit}</b><span>${short ? 'Own gas' : 'Switch off'}: that is certain</span></p><i>or</i><p class="is-risk"><b>€?</b><span>${wait}</span></p></div>
-      <p class="hl-note">${d.bets === null ? `🏠 What the producers leave over goes to the homes. The first call is €${d.prices[0]}, and it goes up.` : `🎯 <b>${many(d.bets, 'bet')}</b> on the help price. A good bet brings €${d.bet}.`}</p>`;
+      <p class="hl-note">${note}</p>`;
   }
 
   function helpStep(d) {
@@ -174,14 +176,14 @@
     if (!b.dir) return '<h3>Nobody has to pay</h3><p class="hl-note">What was too much at one producer was missing at another one.</p>';
     const own = d.unit;
     const crowd = b.producers.length > 5; // a long list: fewer words around it
-    const tile = (cls, eur, text, best) => `<p class="${cls}${best ? ' is-best' : ''}"><b>€${eur}</b><span>${text}${crowd ? '' : ', per brick'}</span>${best ? '<em>cheapest</em>' : ''}</p>`;
-    const duel = b.left ? `<div class="hl-duel">${tile('', own, short ? 'Own gas' : 'Switched off', own < b.pay)}<i>or</i>${tile('is-risk', b.pay, 'Waited', b.pay < own)}</div>`
-      : `<div class="hl-duel">${tile('', own, short ? 'Own gas' : 'Switched off')}<i>or</i><p class="is-risk"><b>–</b><span>Waited: nobody needed help, so there is no price</span></p></div>`;
+    const tile = (cls, eur, text, best) => `<p class="${cls}${best ? ' is-best' : ''}"><b>€${eur}</b><span>${text}</span>${best ? '<em>cheapest</em>' : ''}</p>`;
+    const each = crowd ? '' : ', per brick';
+    const duel = `<div class="hl-duel">${tile('', own, `${short ? 'Own gas' : 'Switched off'}${each}`, own < b.pay)}<i>or</i>${tile('is-risk', b.pay, `Waited${each}${b.left || crowd ? '' : '. No home had to help, so this is the lowest price'}`, b.pay < own)}</div>`;
     const what = (p) => [p.n ? `${p.n} ${short ? 'own gas' : 'switched off'}` : '', p.pos * b.dir > 0 ? `${Math.abs(p.pos)} waited` : p.pos * b.dir < 0 ? `${Math.abs(p.pos)} extra` : ''].filter(Boolean).join(', ') || 'kept the promise';
     const few = b.producers.length > 3 ? 0 : 6; // names of helpers: a long list of producers leaves no room for them
     const notes = [b.helps.length ? `🏠 ${many(b.helps.length, 'home')} helped for €${b.price}${GL.each(b.helps.length)}${few ? `: ${esc(b.helps.slice(0, few).map((h) => h.name).join(', '))}${b.helps.length > few ? ` and ${b.helps.length - few} more` : ''}` : ''}.` : '',
       b.bets ? `🎯 <b>${b.winners} of ${many(b.bets, 'bet')}</b> ${b.winners === 1 ? 'was' : 'were'} right${crowd ? '' : `: ${b.end ? `the price ended at €${b.end}` : 'nobody had to help'}`}.` : ''].filter(Boolean);
-    return `${duel}<ul class="hl-list is-rows${crowd ? ' is-many' : ''}">${cut(b.producers.slice().sort((x, y) => y.total - x.total), b.producers.length > 9 ? 8 : 9, (p) => `<li class="hl-tag" data-key="bl-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span>${what(p)}</span><strong class="${tone(p.total)}">${money(p.total)}</strong></li>`)}</ul>
+    return `${duel}<ul class="hl-list is-rows${crowd ? ' is-many' : ''}">${cut(b.producers.slice().sort((x, y) => y.total - x.total), b.producers.length > 9 ? 7 : 9, (p) => `<li class="hl-tag" data-key="bl-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span>${what(p)}</span><strong class="${tone(p.total)}">${money(p.total)}</strong></li>`)}</ul>
       ${notes.length ? `<p class="hl-note">${notes.join(' ')}</p>` : ''}`;
   }
 
@@ -200,7 +202,7 @@
       foot: P.days((s) => {
         const x = d.days[s];
         if (!x) return { cls: s === d.slot ? 'is-now' : 'is-later', top: s === d.slot ? 'now' : 'later' };
-        return { cls: s === d.slot ? 'is-now' : 'is-done', top: x.dir ? `${x.need} ${x.dir < 0 ? 'missing' : 'too many'}` : 'in balance', bottom: x.dark ? '<span class="t-bad">lights out</span>' : x.left ? `waited: €${x.pay}` : '<span class="t-good">no help needed</span>', badge: x.dark ? '🌑' : '' };
+        return { cls: s === d.slot ? 'is-now' : 'is-done', top: x.dir ? `${x.need} ${x.dir < 0 ? 'missing' : 'too many'}` : 'in balance', bottom: x.dark ? '<span class="t-bad">lights out</span>' : x.left ? `waited: €${x.pay}` : `<span class="t-good">no help needed${x.dir ? `: €${x.pay}` : ''}</span>`, badge: x.dark ? '🌑' : '' };
       }, 'is-big'),
     });
   }

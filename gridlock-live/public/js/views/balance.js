@@ -54,6 +54,10 @@
     const { day } = ctx.pub;
     return `<div class="lvl lv-balance at-${day.stage}">${head(day)}${day.stage === 'own' ? P.fresh(ctx.pub) : ''}${country(day)}${inner}</div>`;
   };
+  /** What the last part of the day left in the batteries of the homes (GL.carry). */
+  const batteries = (day) => (day.carry ? say('🔋', esc(GL.carry(day))) : '');
+  /** The producers solved it all, and still there is a price: where does it come from? */
+  const lowest = (bill) => (bill.left ? '' : `No home had to help, so the lowest help price counts: <b>€${bill.price}</b>.`);
   /** The last way out: emergency power, or with too much power switching off by force. */
   const force = (day, n) => (day.dir < 0 ? `${bricks(n)} of emergency power` : `${bricks(n)} switched off by force`);
   const calm = '<p class="lv-big-t">🟢 Nothing to repair</p><p class="lv-mute">One producer made more, another one made less. Together it fits exactly.</p>';
@@ -132,7 +136,7 @@
         ${choices(day, me)}
         <p class="lv-mute"><em>?</em> is the <b>help price</b>. Nobody knows it yet. ${day.alone ? `If no producer ${verb} and all homes help, it ends at <b>€${day.alone}</b>.` : `If no producer ${verb}, there are not enough homes: up to <b>€${day.emergencyPrice}</b> per brick.`} The more producers ${short ? 'start gas' : 'switch off'}, the lower it gets.</p>
         ${me.n === null ? '' : say('✓', `You ${short ? 'start' : 'switch off'} <b>${me.n}</b>. ${wait ? `Waiting for ${wait} ${wait === 1 ? 'producer' : 'producers'}, you can still change it.` : 'The others are making their bets.'}`, 'good')}`)
-      + card('What do the homes want for it?', `${P.ladder(day, { alone: true })}<p class="lv-mute">The call starts at <b>€${day.prices[0]}</b> and goes up until enough homes help. Not enough? Then ${short ? 'emergency power is used' : 'power is switched off by force'}, for <b>€${day.emergencyPrice}</b> per brick.</p>`);
+      + card('What do the homes want for it?', `${P.ladder(day, { alone: true })}${batteries(day)}<p class="lv-mute">The call starts at <b>€${day.prices[0]}</b> and goes up until enough homes help. Not enough? Then ${short ? 'emergency power is used' : 'power is switched off by force'}, for <b>€${day.emergencyPrice}</b> per brick.</p>`);
   }
 
   function producerHelp(day, me) {
@@ -165,7 +169,7 @@
       b.n ? row(short ? '🔥' : '✂️', `${short ? 'Gas you started' : 'Switched off by you'}: ${b.n} × €${day.unit}`, signed(b.own), 'bad') : '',
       wrong > 0 ? row('⚠️', `${short ? 'Still missing' : 'Still too many'}: ${n} × €${b.each}`, signed(b.settle), 'bad') : wrong < 0 ? row('🍀', `${short ? 'Extra bricks' : 'Bricks less'} that helped: ${n} × €${b.each}`, signed(b.settle), 'good') : row('✅', 'Promise kept, nothing left to pay', '€0'),
     ].join('');
-    const to = wrong > 0 ? (bill.helps.length ? `Your money goes to the ${bill.helps.length === 1 ? 'home' : 'homes'} and producers that helped.` : 'Your money goes to who solved it for you.') : '';
+    const to = [n ? lowest(bill) : '', wrong > 0 ? (bill.helps.length ? `Your money goes to the ${bill.helps.length === 1 ? 'home' : 'homes'} and producers that helped.` : 'Your money goes to who solved it for you.') : ''].filter(Boolean).join(' ');
     const why = [bill.emergency ? `${bricks(bill.emergency)} ${short ? 'of emergency power' : `${bill.emergency === 1 ? 'was' : 'were'} switched off by force`}` : '', bill.dark ? `${bricks(bill.dark)} never came` : ''].filter(Boolean).join(', and ');
     const more = bill.pay > bill.price && wrong > 0 ? say(bill.dark ? '🌑' : '🚨', `Not enough homes helped: ${why}. ${P.shared(bill, day)}`, 'bad') : '';
     const chosen = b.n === null ? 0 : b.n;
@@ -190,6 +194,14 @@
   }
 
   // ───────────── home ─────────────
+  /** What this home did in the last part of the day is still in its battery, and it moves the price tag one step. */
+  function battery(day, me) {
+    if (me.was === null) return '';
+    const gave = day.carry.dir < 0;
+    const text = `You ${gave ? 'gave' : 'took'} a brick in the ${SLOTS[day.carry.slot]}, so your battery is ${gave ? 'emptier' : 'fuller'} now`;
+    return say('🔋', me.was === me.tag ? `${text}. But your price tag can not go ${day.carry.dir === day.dir ? 'higher' : 'lower'} than €${me.tag}.` : `${text}: your price tag goes from €${me.was} to <b>€${me.tag}</b>.`, me.tag > me.was ? 'wait' : me.tag < me.was ? 'good' : '');
+  }
+
   function household(ctx) {
     const { day } = ctx.pub;
     const me = ctx.me.day;
@@ -199,7 +211,7 @@
     const tag = `<div class="lv-tag"><i aria-hidden="true">${me.icon}</i><span><small>Your price tag now</small><b>€${me.tag}</b></span><p>${esc(me.why)}.</p></div>`;
     if (day.stage === 'own') {
       return page(ctx, bet(day, me.bet)
-        + card('Your home', `${tag}${say('✋', `Is something still ${short ? 'missing' : 'too much'} when the producers are ready? Then ${esc(day.duty.name)} calls you. The call starts at €${day.prices[0]} and goes up.`)}${P.ladder(day, { mine: me.tag })}`));
+        + card('Your home', `${tag}${battery(day, me)}${say('✋', `Is something still ${short ? 'missing' : 'too much'} when the producers are ready? Then ${esc(day.duty.name)} calls you. The call starts at €${day.prices[0]} and goes up.`)}${P.ladder(day, { mine: me.tag })}`));
     }
     const profit = day.price - me.tag;
     const left = bricks(day.gap);
@@ -224,11 +236,13 @@
         <p class="lv-verdict ${b.total >= 0 || b.tight ? 'is-good' : ''}">${b.dark ? `You helped, but ${bricks(bill.dark)} more ${bill.dark === 1 ? 'was' : 'were'} needed: the lights went out.` : b.total < 0 && b.tight ? '💡 There was no emergency power left. Without your brick the lights would have gone out!' : b.total > 0 ? '👏 Well done: the country is helped, and so are you.' : b.total === 0 ? '👍 You helped, and it cost you nothing.' : 'The price stayed below your price tag. Next time, wait a bit longer.'}</p>`;
     } else if (b.dark) {
       inner = `<p class="lv-big-t">🌑 You waited, and the lights went out</p><p class="lv-mute">${bricks(bill.dark)} more, and they would have stayed on. Your brick would have ${b.could ? `<b>brought</b> you ${eur(b.could)}` : b.tag > b.price ? `cost you ${eur(b.tag - b.price)}` : 'cost you nothing'}. The dark costs you <b>€100</b>, and all the others too.</p>`;
-    } else if (!bill.left) inner = `<p class="lv-big-t">🔥 No help needed</p><p class="lv-mute">The producers repaired everything themselves this time.</p>`;
+    } else if (!bill.left) inner = `<p class="lv-big-t">🔥 No help needed</p><p class="lv-mute">The producers repaired everything themselves this time. ${lowest(bill)}</p>`;
     else if (b.could) inner = `<p class="lv-big-t">You missed ${money(b.could)}</p><p class="lv-mute">The help price ended at €${b.price}, your price tag was €${b.tag}.</p>`;
     else inner = `<p class="lv-big-t">✅ Good that you waited</p><p class="lv-mute">The help price ended at €${b.price}. Your price tag was €${b.tag}, so helping would not have paid.</p>`;
     const paid = bill.left ? `<p class="lv-mute">${bill.helps.length ? `${bricks(bill.helps.length)} from homes` : 'No home helped'}${bill.emergency ? `, ${force(day, bill.emergency)}` : ''}${bill.dark ? `, and ${bricks(bill.dark)} never came` : ''}. The producers who broke their promise pay for it.</p>` : '';
-    return card(`After the ${SLOTS[bill.slot]}`, inner + betDone(day, me.bet) + paid + K.moneyNote());
+    const [did, back] = bill.dir < 0 ? ['Giving', 'taking'] : ['Taking', 'giving'];
+    const next = b.helped && bill.slot < 3 ? say('🔋', `Your battery is ${bill.dir < 0 ? 'emptier' : 'fuller'} now. In the ${SLOTS[bill.slot + 1]}: ${did} again is one step harder, and ${back} a brick is one step easier.`) : '';
+    return card(`After the ${SLOTS[bill.slot]}`, inner + next + betDone(day, me.bet) + paid + K.moneyNote());
   }
 
   // ───────────── Guardian ─────────────
@@ -244,7 +258,7 @@
     if (day.stage === 'own') {
       const ready = day.producers.filter((x) => x.chosen).length;
       return page(ctx, shift + bet(day, me.bet) + card('Control room', `${say('🤫', `The producers choose in secret how much they repair themselves. <b>${ready} of ${day.producers.length}</b> ready.`)}
-          <p class="lv-mute">After that <b>you</b> ask the homes for help with whatever is left. This is what they want for it:</p>${P.ladder(day)}${spare}`));
+          <p class="lv-mute">After that <b>you</b> ask the homes for help with whatever is left. This is what they want for it:</p>${P.ladder(day)}${batteries(day)}${spare}`));
     }
     const i = day.prices.indexOf(day.price);
     const rung = day.ladder[i];
@@ -263,7 +277,7 @@
   function guardianBill(day, me) {
     const { bill } = day;
     if (!bill.dir) return card(SLOTS[bill.slot], calm);
-    if (!bill.left) return card(`After the ${SLOTS[bill.slot]}`, `<p class="lv-big-t">🔥 No help needed</p><p class="lv-mute">The producers repaired everything themselves.</p>${betDone(day, me.bet)}`);
+    if (!bill.left) return card(`After the ${SLOTS[bill.slot]}`, `<p class="lv-big-t">🔥 No help needed</p><p class="lv-mute">The producers repaired everything themselves. ${lowest(bill)}</p>${betDone(day, me.bet)}`);
     const extra = bill.fair === null ? 0 : bill.price - bill.fair;
     const verdict = bill.dark ? `🌑 Lights out: ${bricks(bill.dark)} too few for the country.` : bill.emergency ? '⌛ Too few homes answered in time.' : extra > 0 ? `€${bill.fair} would have been enough. That is €${extra} per brick too much.` : '🎯 Exactly the lowest price that works!';
     return card(`After the ${SLOTS[bill.slot]}`, `<ul class="lv-rows">${row('🤝', `${bricks(bill.helps.length)} of help`, bill.helps.length ? `${eur(bill.price)}${GL.each(bill.helps.length)}` : '–')}${bill.emergency ? row(bill.dir < 0 ? '🚨' : '✂️', force(day, bill.emergency), `${eur(day.emergencyPrice)}${GL.each(bill.emergency)}`, 'bad') : ''}${row('🎯', 'Lowest price that works', bill.fair === null ? 'too few homes' : eur(bill.fair))}</ul>

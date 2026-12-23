@@ -2,10 +2,10 @@
 // show exactly what was paid for, and why? (In the old version a producer always got a fine, whatever it did.)
 import { check, assert, S4, total, range, Table } from './kit.js';
 import { BALANCE, EMERGENCY_PRICE, NORMAL_PRICE, scaleOf } from '../server/rules.js';
-import { dealTags, overpaid, unitOf } from '../server/balance.js';
+import { dealTags, overpaid, surprises, unitOf } from '../server/balance.js';
 import { results } from '../server/results.js';
 import { makeRng } from '../server/random.js';
-import { Phone, BigScreen } from './screens.js';
+import { Phone, BigScreen, ControlScreen } from './screens.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 const live = (size = {}) => new Table({ homes: 8, producers: 4, guardians: 1, settings: { auto: true }, ...size }).start('balance').to('LIVE');
@@ -57,7 +57,104 @@ await check('the price tags of the homes: everybody gets an easy, a normal, a ha
   }
 });
 
+console.log('The Broken Promise: what a part of the day leaves behind');
+const step = (d, tag) => d.prices.indexOf(tag);
+await check('a battery remembers: who gave a brick asks one step more for the next one, and one step less to take one back', () => {
+  const seen = { up: 0, down: 0, end: 0 };
+  for (const seed of range(8)) for (const [homes, producers] of [[4, 2], [8, 4], [18, 9]]) {
+    const t = live({ homes, producers, seed });
+    const { day: d } = t;
+    let last = null;
+    while (!d.done) {
+      for (const p of t.homes) {
+        const a = t.seat(p);
+        const dealt = d.hm.get(p.id).tags[d.slot];
+        const helped = last && last.helps.some((h) => h.id === p.id);
+        const want = !helped ? dealt : Math.max(0, Math.min(3, dealt + (last.dir === d.dir ? 1 : -1)));
+        assert.equal(step(d, d.tagOf(a)), want, `${homes}+${producers}, seed ${seed}, part ${d.slot}: dealt ${dealt}, ${helped ? 'helped' : 'did not help'} before`);
+        const { was, tag } = t.me(p).day;
+        assert.equal(was, helped ? d.prices[dealt] : null, 'the phone knows the price tag without that brick');
+        if (helped) seen[want > dealt ? 'up' : want < dealt ? 'down' : 'end']++;
+        assert.equal(tag, d.prices[want]);
+      }
+      assert.equal(total(d.ladder().map((x) => x.homes)), homes, 'and the ladder shows the new steps');
+      playDay(t, { to: d.slot + 1 });
+      last = d.days[d.days.length - 1];
+    }
+  }
+  assert.ok(seen.up > 20 && seen.down > 20 && seen.end > 5, JSON.stringify(seen));
+});
+await check('... and every screen says it: the own phone in euros, the others in words, the big screen and the control screen too', async () => {
+  const b = await BigScreen.open();
+  const t = new Table({ homes: 8, producers: 4, seed: 2 }).start('balance').to('LIVE');
+  const { day: d } = t;
+  const cards = new Set(); // what the game master says about the homes
+  let told = 0;
+  for (const slot of S4) {
+    const last = d.days[slot - 1];
+    const pub = t.pub();
+    const { stage } = new ControlScreen().show(pub, t.desk());
+    if (/battery remembers/.test(stage)) cards.add(stage.match(/Who gave a brick (wants more money|has room now, and helps for less money)/)[1]);
+    assert.equal(/battery remembers/.test(stage), slot > 0 && d.dir !== 0);
+    const all = [b.show(pub).stage, stage, new Phone().show(pub, t.me(t.plants[0])), new Phone().show(pub, t.me(t.guards[0]))];
+    if (!last || !last.helps.length) for (const html of all) assert.doesNotMatch(html, /batter(y|ies) (is|are) (emptier|fuller)/);
+    else {
+      const { length: n } = last.helps;
+      const text = new RegExp(`${n} homes? ${last.dir < 0 ? 'gave' : 'took'} a brick in the (Night|Morning|Afternoon)\\. (Its battery is|Their batteries are) ${last.dir < 0 ? 'emptier' : 'fuller'}, so now ${last.dir === d.dir ? '(it wants|they want) more' : '(it helps|they help) for less'} money`);
+      all.slice(1).forEach((html, i) => assert.match(html, text, ['control screen', 'producer', 'Guardian'][i]));
+      assert.match(all[0], new RegExp(`${n} homes? ${last.dir < 0 ? 'gave' : 'took'} a brick in the (Night|Morning|Afternoon), so now ${last.dir === d.dir ? '(it wants|they want) more' : '(it helps|they help) for less'} money`), 'the big screen has one short line');
+      for (const p of t.homes) {
+        const { was, tag } = t.me(p).day;
+        const html = new Phone().show(pub, t.me(p));
+        if (was === null) assert.doesNotMatch(html, /so your battery is/);
+        else if (was === tag) assert.match(html, /so your battery is (emptier|fuller) now. But your price tag can not go/);
+        else assert.match(html, new RegExp(`so your battery is (emptier|fuller) now: your price tag goes from €${was} to <b>€${tag}</b>`));
+        told++;
+      }
+    }
+    t.plants.forEach((p) => t.say(p, act('choose', { n: 0 })));
+    t.until(() => d.stage === 'help' || d.stage === 'bill', 60000);
+    while (d.stage === 'help') {
+      for (const p of t.homes) if (d.stage === 'help' && d.price >= d.tagOf(t.seat(p))) t.say(p, act('help'));
+      if (d.stage === 'help') { t.say(t.guards[0], act('price')); t.wait(300); }
+    }
+    const helper = t.homes.find((p) => d.helps.some((h) => h.id === p.id));
+    if (helper) assert[slot < 3 ? 'match' : 'doesNotMatch'](new Phone().show(t.pub(), t.me(helper)), /Your battery is (emptier|fuller) now. In the (Morning|Afternoon|Evening): (Giving|Taking) again is one step harder, and (taking|giving) a brick is one step easier/, 'and the bill told it already');
+    if (slot < 3) t.next();
+  }
+  assert.equal(told, 24, 'three times eight homes');
+  assert.equal(cards.size, 2, 'too little power and too much power: another line for the game master');
+});
+await check('emergency power is only "left" when some of it was used, and the biggest problem of the day is announced', () => {
+  const t = live({ seed: 3 });
+  playDay(t, { choose: (a, d) => d.max, to: 3 });
+  assert.equal(t.day.emergencyLeft, t.day.emergencyMax);
+  const phone = new Phone();
+  assert.match(phone.show(t.pub(), t.me(t.homes[0])), new RegExp(`The biggest problem of today, and only ${t.day.emergencyMax} bricks of emergency power\\.`));
+  t.day.emergencyLeft = 1;
+  assert.match(phone.show(t.pub(), t.me(t.homes[0])), /The biggest problem of today, and only 1 brick of emergency power left\./);
+  t.day.emergencyLeft = 0;
+  assert.match(phone.show(t.pub(), t.me(t.homes[0])), /The biggest problem of today, and no emergency power left\./);
+});
+
 console.log('The Broken Promise: the choice of the producers');
+await check('the Night is simple: one brick or wait. All plants together never solve it, so the class always sees the call for help', () => {
+  for (const [homes, producers] of [[4, 2], [4, 3], [5, 2], [6, 4], [7, 4], [8, 4], [10, 8], [14, 9], [18, 9], [20, 4]]) for (const seed of range(4)) {
+    const t = live({ homes, producers, seed });
+    const { plant } = scaleOf(homes, producers);
+    const first = t.day.max;
+    assert.ok(first <= plant && (first === 1 || homes > 4 * producers), `${homes}+${producers}: ${first} bricks`);
+    playDay(t, { choose: (a, d) => d.max, to: 1 });
+    const [night] = t.day.days;
+    assert.ok(night.left > 0 && night.left < homes, `${homes}+${producers}, seed ${seed}: ${night.left} left for the homes`);
+    assert.equal(t.day.max, plant, 'after that every plant can do what it can');
+    for (const b of night.producers) assert.equal(b.options.length, first + 1);
+  }
+  for (const variant of [0, 1]) for (const [homes, producers] of [[4, 2], [4, 6], [9, 7], [18, 9]]) for (const seed of range(5)) {
+    const { deltas } = surprises(producers, scaleOf(homes, producers), variant, makeRng(seed));
+    assert.ok(-total(deltas.map((x) => x[0])) > producers, `${homes}+${producers}: more bricks missing than there are plants`);
+  }
+});
 await check('choices stay secret until everybody has chosen, and can be changed until then', () => {
   const t = live();
   assert.equal(t.say(t.plants[0], act('choose', { n: 2 })), null);
@@ -84,11 +181,15 @@ await check('no more than the plant can do, and no choice counts as "wait"', () 
   assert.equal(t.me(t.plants[1]).day.n, null);
 });
 await check('THE OLD COMPLAINT: whatever a producer does it gets a fine. Now the choice decides, and the best choice depends on what the others do', () => {
-  // what will the price be when `share` of the others start their gas (or switch off)? Own power when that price is higher than its own cost
-  const thinks = (share) => (d) => {
-    const rest = Math.round(d.need - share * (d.producers.length - 1) * d.max);
-    const price = rest > 0 ? d.fairPrice(rest) : d.prices[0];
-    return price === null || price > unitOf(d.dir) ? d.max : 0;
+  // what will the price be when `share` of the others start their gas (or switch off), and I start i bricks? The choice that costs the least then
+  const thinks = (share) => (d, a) => {
+    const { delta } = d.pr.get(a.id);
+    const eur = range(d.max + 1).map((i) => {
+      const rest = Math.round(d.need - share * (d.producers.length - 1) * d.max - i);
+      const price = rest > 0 ? d.fairPrice(rest) || EMERGENCY_PRICE : d.prices[0];
+      return -d.dir * (delta[d.slot] - d.dir * i) * price - i * unitOf(d.dir);
+    });
+    return eur.indexOf(Math.max(...eur));
   };
   const own = (d) => d.max;
   const wait = () => 0;
@@ -96,7 +197,7 @@ await check('THE OLD COMPLAINT: whatever a producer does it gets a fine. Now the
   const points = (mine, others) => total(range(14).map((seed) => {
     const t = live({ seed });
     const rng = makeRng(seed * 31 + 7);
-    playDay(t, { choose: (a, d) => (a.id === t.plants[0].id ? mine(d) : others(d, rng)) });
+    playDay(t, { choose: (a, d) => (a.id === t.plants[0].id ? mine(d, a) : others(d, rng)) });
     return t.until(() => ['HUNT', 'RESULTS'].includes(t.g.phase)).to('RESULTS').g.L.results[t.plants[0].id].points / 14;
   }));
   const half = (d, rng) => range(d.max).filter(() => rng() < 0.5).length;
@@ -142,10 +243,10 @@ await check('"What if?" is true: the same day again, with only that one choice d
   for (const [homes, producers] of [[4, 2], [7, 3], [8, 4], [18, 9]]) for (const seed of range(5)) for (const help of [awake, half]) {
     const size = { homes, producers, seed };
     const usual = (a, d) => (a.idx * 5 + d.slot * 3 + seed) % (d.max + 1);
-    const { days, max } = playDay(live(size), { choose: usual, help });
+    const { days } = playDay(live(size), { choose: usual, help });
     for (const s of S4) for (const [k, b] of days[s].producers.entries()) {
       if (!days[s].dir || (homes > 8 && k > 1)) continue;
-      for (const i of range(max + 1)) {
+      for (const i of range(b.options.length)) {
         // Homes that sleep are the one thing that nobody can know: would they wake up when one brick more is needed?
         if (i === b.n || (help === half && i < b.n && !days[s].emergency && !days[s].dark)) continue;
         const again = playDay(live(size), { choose: (a, d) => (d.producers.indexOf(a) === k && d.slot === s ? i : usual(a, d)), help }).days[s].producers[k];
@@ -173,6 +274,34 @@ await check('nobody earns money from nothing: who broke the promise pays exactly
       if (b.started <= b.need) assert.ok(Math.abs(pay - get - b.helps.length * b.price - forced) <= wrong / 2 + 1, `paid ${pay}, received ${get} + ${b.helps.length} × ${b.price} + ${forced}`);
     }
   }
+});
+await check('nobody had to help, and still there is a price: every screen says where it comes from', async () => {
+  // the last critic: "Waited: nobody needed help, so there is no price", and one line lower a producer who pays 2 × €60
+  const b = await BigScreen.open();
+  let seen = 0;
+  for (const seed of range(12)) {
+    const t = live({ homes: 6, producers: 3, seed });
+    playDay(t, { choose: (a, d) => d.max, to: 1 });
+    betAll(t);
+    t.plants.forEach((p) => t.say(p, act('choose', { n: t.day.max })));
+    const { bill } = t.day;
+    if (!bill || bill.left || !bill.dir) continue;
+    const pub = t.pub();
+    const [euro, big] = [`€${bill.price}`, b.show(pub).stage];
+    assert.equal(bill.price, t.day.prices[0]);
+    assert.match(big, new RegExp(`<b>${euro}</b><span>Waited, per brick. No home had to help, so this is the lowest price`));
+    assert.match(big, new RegExp(`no help needed: ${euro}`));
+    assert.doesNotMatch(big, /no price/);
+    assert.match(new ControlScreen().show(pub, t.desk()).stage, new RegExp(`No home had to help, so the lowest help price counts: <b>${euro}`));
+    const say = new RegExp(`No home had to help, so the lowest help price counts: <b>${euro}`);
+    for (const p of [...t.homes, ...t.guards]) assert.match(new Phone().show(pub, t.me(p)), say);
+    for (const p of t.plants) {
+      const { pos } = bill.producers.find((x) => x.id === p.id);
+      assert[pos ? 'match' : 'doesNotMatch'](new Phone().show(pub, t.me(p)), say, 'a producer who pays or gets that price');
+      if (pos * bill.dir > 0) seen++;
+    }
+  }
+  assert.ok(seen > 0, 'somebody waited, and paid');
 });
 await check('every helper gets the price of the last helper, so joining early costs nothing', () => {
   const t = live({ seed: 4 });

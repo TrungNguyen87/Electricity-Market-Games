@@ -16,6 +16,9 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - **Every level starts simple.** The first round has no hurry, no tricks and no bets. Every next round adds one or two new things, marked with **NEW**.
 - **A round goes on where the last one stopped**, and the players see it (*Before this*): your plan, a home without dinner that is hungry, a plant that stood still
   and is cold, the emergency power that is left, your battery, the heat of the cable.
+- **The Broken Promise: your battery remembers.** Who gave a brick wants one step more for the next one (€80 becomes €100), and who took a brick gives more easily. Your phone shows the
+  old and the new price tag. The Night is really simple now: every power plant can repair one brick, and together that is never enough. So there is always a call for help, for every
+  class size.
 - **At least four players.** With fewer the host has to say that robots may take the empty chairs. All numbers grow with the class, from 4 to 30.
 - **Choose the levels of today** in the lobby. The screen counts the minutes: 45 minutes is enough for levels 1, 2 and 5.
 - New tricks for the secret cards (a look in the envelopes, a secret deal), and new true cases with their sources (Reliant, A2A, Enron, Beatrice).
@@ -39,7 +42,8 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - **The Blind Auction:** the big screen says who made the one price. The phone says when no other number was better, and why a number that is exactly the price
   can still get nothing. The bill of Wednesday says that bad luck with the wind costs no points, and a test proves that.
 - **The Broken Promise:** *What if?* counts every other choice with the help price that *it* would have made. The bill says how two prices become one (3 × €60 and
-  1 × €200, shared: €95 per brick). When the emergency power is used up, helping is always the right choice.
+  1 × €200, shared: €95 per brick). When the emergency power is used up, helping is always the right choice. Did the producers solve everything themselves? Then the bill says why
+  they still pay: no home had to help, so the lowest help price counts.
 - **The Fix-It Shop:** in the Evening the big button says if a brick costs more or less than the €40 that it is worth at the end of the day.
 - **Rush Hour:** under every price stands the chance that it comes. The first race of every part of the day waits for the host. One of the evening races is too much
   *wind*: who takes a brick then, can sell it again in the last race.

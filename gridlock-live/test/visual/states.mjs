@@ -84,21 +84,24 @@ function balance(out) {
   t.all('balance-brief');
   t.next().wait(300);
   t.all('balance-1night-own');
+  let helper = null;
   t.do(t.plant(0), act('choose', { n: 1 })).wait(300);
   t.shot('balance-1night-chosen-producer', t.plant());
   t.do(t.plant(1), act('choose', { n: 0 })).do(t.plant(2), act('choose', { n: 1 })).wait(150);
   if (d().stage === 'help') {
     t.all('balance-1night-help');
     t.wait(2300).do(t.guard(), act('price')).wait(450);
-    const helper = t.homes.find((p) => d().tagOf(t.seat(p)) <= d().price);
+    helper = t.homes.find((p) => d().tagOf(t.seat(p)) <= d().price);
     if (helper) t.do(helper, act('help')).wait(300).shot('balance-1night-joined-home', helper);
     t.shot('balance-1night-raised-guardian', t.guard());
   }
   while (d().stage !== 'bill') t.next(); // the Night has no clock
   t.wait(150).all('balance-1night-bill');
+  if (helper) t.shot('balance-1night-bill-helper', helper); // the battery is emptier now ...
   ['2morning', '3afternoon', '4evening'].forEach((name, i) => {
     while (d().slot < i + 1) t.next();
     t.wait(300).all(`balance-${name}-own`);
+    if (helper && !i) t.shot('balance-2morning-own-helper', helper); // ... so the price tag went up
     if (i) t.do(t.home(), act('bet', { price: 60 })).wait(300).shot(`balance-${name}-bet-home`, t.home()); // right in the Afternoon, wrong in the Evening
     t.do(t.plant(), act('choose', { n: Math.min(i + 1, d().max) }));
     if (i === 1) t.do(t.plant(1), act('choose', { n: 1 })).do(t.plant(2), act('choose', { n: 1 }));

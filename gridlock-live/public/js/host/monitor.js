@@ -142,7 +142,7 @@
       if (d.stage === 'help') return { title: `${slot}: help wanted`, count: { n: d.helps.length, of: d.left, text: 'bricks came from homes' },
         facts: [fact('💶', `The price is <b>€${d.price}</b>${d.atLimit ? ', and that is the highest' : `. <b>${esc(d.duty.name)}</b> moves it`}`, d.atLimit ? 'warn' : ''), ...(d.gap > d.emergencyLeft && d.dir < 0 ? [fact('🌑', 'Stop now, and the lights go out', 'bad')] : []), left] };
       const b = d.bill;
-      return { title: `${slot}: the bill`, facts: [b.dark ? fact('🌑', `Lights out: ${P.bricks(b.dark)} missing`, 'bad') : fact('✅', 'The problem is solved', 'good'), b.left ? fact('💶', `Repaired by yourself: €${d.unit}. Waited: <b>€${b.pay}</b> per brick`) : fact('💶', 'The producers did it all. No home had to help'), left] };
+      return { title: `${slot}: the bill`, facts: [b.dark ? fact('🌑', `Lights out: ${P.bricks(b.dark)} missing`, 'bad') : fact('✅', 'The problem is solved', 'good'), b.left ? fact('💶', `Repaired by yourself: €${d.unit}. Waited: <b>€${b.pay}</b> per brick`) : fact('💶', `The producers did it all. No home had to help, so the lowest help price counts: <b>€${b.pay}</b> per brick`), left] };
     },
     TRADE(pub) {
       const d = pub.day;
@@ -237,7 +237,7 @@
     },
     LIVE(pub) {
       const d = pub.day;
-      return ['', [li('🧭', `The needle is at <b>${P.hz(d.hz)}</b>${d.gap ? `: ${P.bricks(d.gap)} too ${d.dir < 0 ? 'few' : 'many'}` : ''}`), ...news(pub)]];
+      return ['', [...(d.carry && d.stage === 'own' ? [li('🔋', esc(GL.carry(d)))] : []), li('🧭', `The needle is at <b>${P.hz(d.hz)}</b>${d.gap ? `: ${P.bricks(d.gap)} too ${d.dir < 0 ? 'few' : 'many'}` : ''}`), ...news(pub)]];
     },
     TRADE(pub) {
       const d = pub.day;

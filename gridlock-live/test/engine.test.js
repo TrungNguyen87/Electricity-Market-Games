@@ -592,7 +592,7 @@ await check('a phone that is off the whole level: exactly 30 points in every lev
 });
 await check('a phone that is off in a part of the rounds: so many points less are possible, and the phone says why', () => {
   let less = 0;
-  for (const role of ['homes', 'producers', 'guardians']) for (const off of [[], [1], [0, 2], [1, 2, 3]]) for (const seed of [1, 2, 3]) {
+  for (const role of ['homes', 'producers', 'guardians']) for (const off of [[], [1], [0, 2], [1, 2, 3]]) for (const seed of [1, 2, 3, 4, 5]) {
     const [t, p] = alone('balance', role, seed);
     t.to('LIVE');
     while (t.g.phase === 'LIVE') {

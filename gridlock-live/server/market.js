@@ -94,13 +94,14 @@ export function fleetFor(homes, weather = 0) {
  * Deal out the surprises: every producer gets the same `sizes`, one per part of the day, in an order that brings the country as close as
  * possible to `target` (bricks per scale unit and producer, one number per part of the day). So every class size tells the same story.
  * How: start with random orders, let one producer after the other take the order that fits best, until nobody can improve; best of 24 tries.
+ * least = the problem of the first part of the day is at least this many bricks, when the sizes allow it.
  * The first ones who may choose get other orders than the last ones, so at the end the rows are shuffled: no chair is better than another one.
  */
-export function dealSurprises(producers, sizes, k, target, rng) {
+export function dealSurprises(producers, sizes, k, target, rng, least = 0) {
   const orders = [];
   for (const a of SLOTS4) for (const b of SLOTS4) for (const c of SLOTS4) if (a !== b && a !== c && b !== c) orders.push([a, b, c, 6 - a - b - c].map((i) => sizes[i]));
   const goal = target.map((x) => x * k * producers);
-  const missOf = (total) => sum(total.map((x, s) => (x - goal[s]) ** 2 + (x * goal[s] > 0 ? 0 : 1000))); // the right direction comes first
+  const missOf = (total) => sum(total.map((x, s) => (x - goal[s]) ** 2 + (x * goal[s] > 0 ? 0 : 1000))) + (Math.abs(total[0]) < least ? 500 : 0); // the right direction comes first
   let best = null;
   for (let start = 0; start < 24; start++) {
     const rows = Array.from({ length: producers }, () => rng.pick(orders));

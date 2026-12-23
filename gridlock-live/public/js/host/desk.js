@@ -72,7 +72,13 @@
     if (s.first && !(pub.repair && pub.repair.balance)) return { ...s, say: s.first };
     if (Array.isArray(s)) return crowded(pub) ? s[0].full : s[pub.dayNo]; // The Sunny Bargain: another text for every day
     if (pub.phase === 'TRADE') return s.news && d.news && d.news.lines.length ? { ...s, ask: s.news } : s;
-    if (pub.phase === 'LIVE') return d.dir === 0 ? s.calm : d.dir > 0 && d.stage === 'own' ? s.many : s[d.stage];
+    if (pub.phase === 'LIVE') {
+      if (!d.dir) return s.calm;
+      if (d.stage !== 'own') return s[d.stage];
+      const { short, long, ask, tip } = s.later;
+      const step = d.dir > 0 ? s.many : s.own;
+      return !d.slot ? step : { ...step, say: [step.say[0], d.dir > 0 ? long : short], ...(d.dir < 0 && { ask, tip }) };
+    }
     const step = s.title || !d ? s : s[d.stage];
     if (pub.phase === 'RACE' && Array.isArray(step)) return step[d.round][d.call.i]; // Rush Hour: another text before every race
     return Array.isArray(step) ? step[d.round] : step;

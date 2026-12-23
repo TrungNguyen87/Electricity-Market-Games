@@ -12,7 +12,11 @@
 // There is one price, and it always means the same: what a helper gets per brick, and what a producer on the wrong side pays per brick. With
 // too much power helpers take a brick AND get money: on the real market that is a price below zero.
 //
-// The first part of the day has no clock when the host leads: the host (or everybody being ready) moves it on. It counts like the others.
+// The first part of the day has no clock when the host leads: the host (or everybody being ready) moves it on. It counts like the others. It is
+// also simple: one brick per plant, or wait. That is never enough to solve everything, so the class always sees the call for help once.
+//
+// What a part of the day leaves behind for the next one: emergency power that is used is gone, and a battery remembers. Who gave a brick has less
+// left: giving again is one step harder, and taking a brick is one step easier. Who took a brick: the other way round.
 // The class knows nothing about rooms, phones or the web. Time comes in as `now` (milliseconds), money goes out through actor.ledger.
 import { BALANCE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS, SLOT_NAMES } from './rules.js';
 import { clamp, int, sum, SLOTS4, dealSurprises } from './market.js';
@@ -47,12 +51,13 @@ const JOBS = {
 /** The surprises of a whole day: deltas[producer][part of the day], in bricks. */
 export function surprises(producers, scale, variant, rng) {
   const day = DAYS[variant % DAYS.length];
-  return { name: day.name, deltas: dealSurprises(producers, scale.live, scale.k, day.kinds.map((x) => HOURS[x]), rng) };
+  const least = producers + 1; // the first part of the day: more bricks than there are plants, see `max` in startSlot
+  return { name: day.name, deltas: dealSurprises(producers, scale.live, scale.k, day.kinds.map((x) => HOURS[x]), rng, least) };
 }
 
 /**
  * Price tags of the homes: tags[home][part of the day] = 0 (easy) .. 3 (hard). Every home gets every tag exactly once, and in every part of
- * the day a quarter of the homes has each tag. So nobody is lucky, and the help ladder always has the same shape.
+ * the day a quarter of the homes has each tag. So nobody is lucky. What a home did in the last part of the day can move its tag one step: rungOf.
  */
 export function dealTags(homes, rng) {
   const out = [];
@@ -92,11 +97,10 @@ export class PromiseDay {
     const tags = dealTags(homes.length, rng);
     this.dayName = day.name;
     this.promise = scale.promise;
-    this.max = scale.plant; // how many bricks one producer can start or switch off
     this.emergencyMax = Math.max(2, Math.round(producers.length * scale.k));
     this.emergencyLeft = this.emergencyMax;
     this.pr = new Map(producers.map((a, i) => [a.id, { delta: day.deltas[i], bills: [] }]));
-    this.hm = new Map(homes.map((a, i) => [a.id, { tags: tags[i], bills: [] }]));
+    this.hm = new Map(homes.map((a, i) => [a.id, { tags: tags[i], shift: 0, bills: [] }]));
     this.days = []; // one bill per finished part of the day
     this.blackouts = 0;
     this.slow = 0; // how often the price had to move by itself, because the human Guardian did nothing
@@ -163,6 +167,11 @@ export class PromiseDay {
     this.dir = Math.sign(net); // -1 too little, +1 too much, 0 in balance
     this.need = Math.abs(net); // what is wrong at the start
     this.left = this.need; // what is still wrong after step 1
+    // how many bricks one producer can start or switch off. In the first part of the day so few that all plants together can not solve it
+    this.max = slot ? this.scale.plant : clamp(Math.floor((this.need - 1) / this.producers.length), 1, this.scale.plant);
+    const last = this.days[slot - 1];
+    for (const [id, st] of this.hm) st.shift = (last && last.helps.some((h) => h.id === id) && last.dir * this.dir) || 0; // the same again: a step up. The other way round: a step down
+    this.carry = last && last.helps.length && this.dir ? { slot: last.slot, dir: last.dir, homes: last.helps.length } : null;
     this.choice = new Map(); // producer -> bricks started or switched off; secret until everybody has chosen
     this.bets = new Map(); // player -> the price where the help will end; 0 = nobody has to help
     this.started = null;
@@ -280,7 +289,7 @@ export class PromiseDay {
     const tight = dir < 0 && this.left > 0 && !this.emergencyLeft; // no emergency power left: every brick of help kept the lights on, whatever it cost
     for (const a of this.homes) {
       const st = this.hm.get(a.id);
-      const tag = dir ? this.prices[st.tags[slot]] : null;
+      const tag = this.tagOf(a);
       const helped = this.helps.some((h) => h.id === a.id);
       const profit = dir ? price - tag : 0; // what one brick of help brought at the final price, own cost taken off
       st.bills.push({ tag, helped, price, total: helped ? profit : 0, could: this.left ? Math.max(0, profit) : 0, dark: this.dark > 0, tight });
@@ -305,7 +314,13 @@ export class PromiseDay {
 
   // ───────────── the help ladder ─────────────
   tagOf(a) {
-    return this.dir ? this.prices[this.hm.get(a.id).tags[this.slot]] : null;
+    return this.dir ? this.prices[this.rungOf(a)] : null;
+  }
+
+  /** The step of this home on the ladder now, 0 (easy) .. 3 (hard): the tag it was dealt, and what the last part of the day left in its battery. */
+  rungOf(a) {
+    const { tags, shift } = this.hm.get(a.id);
+    return clamp(tags[this.slot] + shift, 0, 3);
   }
 
   /** How many homes have which price tag now, and how many of them already joined. Who has which tag stays private. */
@@ -461,7 +476,7 @@ export class PromiseDay {
     if (this.stage !== 'help') return 'Wait until the Guardian calls for help';
     if (this.helps.some((h) => h.id === a.id)) return 'You already help in this part of the day';
     this.helps.push({ id: a.id, name: a.name, price: this.price });
-    this.log(JOBS[this.dir < 0 ? 'short' : 'long'][this.hm.get(a.id).tags[this.slot]][0], a.name, `${this.dir < 0 ? 'gives a brick for' : 'takes a brick and gets'} €${this.price}`, 'good', { kind: this.dir < 0 ? 'assist-up' : 'assist-down', slot: this.slot, amount: this.price });
+    this.log(JOBS[this.dir < 0 ? 'short' : 'long'][this.rungOf(a)][0], a.name, `${this.dir < 0 ? 'gives a brick for' : 'takes a brick and gets'} €${this.price}`, 'good', { kind: this.dir < 0 ? 'assist-up' : 'assist-down', slot: this.slot, amount: this.price });
     this.move(now);
     return null;
   }
@@ -504,7 +519,7 @@ export class PromiseDay {
       kind: 'balance', name: this.dayName, slot: this.slot, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, noClock: this.noClock,
       dir: this.dir, need: this.need, started: open ? this.started : null, left: this.left, gap: this.gap(), hz: this.hz(), dark: this.dark,
       price: this.price, prices: this.dir ? this.prices : [], atLimit: this.stage === 'help' && this.atLimit, priceAt: this.priceAt || null, nextMs: this.robotic(g) ? this.ms.step : this.ms.slow,
-      ladder: this.ladder(), alone: this.dir ? this.fairPrice(this.need) : null, promise: this.promise, unit: unitOf(this.dir), max: this.max,
+      ladder: this.ladder(), carry: this.carry, alone: this.dir ? this.fairPrice(this.need) : null, promise: this.promise, unit: unitOf(this.dir), max: this.max,
       emergency: this.emergency, emergencyLeft: this.emergencyLeft, emergencyMax: this.emergencyMax, emergencyPrice: EMERGENCY_PRICE, bet: BALANCE.bet, bets: this.slot > 0 ? this.bets.size : null, blackouts: this.blackouts, slow: this.slow, duty: { id: g.id, name: g.name, human: g.human },
       producers: this.producers.map((a) => {
         const delta = this.pr.get(a.id).delta[this.slot];
@@ -529,8 +544,8 @@ export class PromiseDay {
     }
     if (a.role === 'HOUSEHOLD') {
       const st = this.hm.get(a.id);
-      const [icon, why] = this.dir ? JOBS[this.dir < 0 ? 'short' : 'long'][st.tags[this.slot]] : ['🏠', ''];
-      return { tag: this.tagOf(a), icon, why, helped: this.helps.some((h) => h.id === a.id), bills: st.bills, bet: this.betOf(a) };
+      const [icon, why] = this.dir ? JOBS[this.dir < 0 ? 'short' : 'long'][this.rungOf(a)] : ['🏠', ''];
+      return { tag: this.tagOf(a), was: st.shift ? this.prices[st.tags[this.slot]] : null, icon, why, helped: this.helps.some((h) => h.id === a.id), bills: st.bills, bet: this.betOf(a) };
     }
     return { onDuty: a === this.onDuty(), shifts: SLOTS4.filter((s) => this.onDuty(s) === a), raiseMs: BALANCE.raiseMs, bet: this.betOf(a) };
   }

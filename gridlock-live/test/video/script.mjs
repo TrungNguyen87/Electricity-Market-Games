@@ -152,10 +152,14 @@ export const CHAPTERS = [
   }),
 
   level('balance', 'What if the weather is different?', async (f) => {
-    // in the Night Bram misses bricks, and so does the whole country; Sanne has a full battery, so she can help for €60, and the second home helps for €80
-    const fits = (day, seat) => day.dir < 0 && day.need === 2 && day.pos.get(seat('bram').id) <= -2 && day.tagOf(seat('sanne')) === 60;
+    // in the Night Bram misses bricks, and so does the whole country; the other producer starts one brick of gas. Sanne has a full battery, so she can
+    // help for €60. At €80 there are enough homes, and not before
+    const fits = (day, seat) => {
+      const helpers = (price) => day.homes.filter((h) => day.tagOf(h) <= price).length;
+      return day.dir < 0 && day.pos.get(seat('bram').id) <= -2 && day.tagOf(seat('sanne')) === 60 && helpers(60) < day.need - 1 && helpers(80) >= day.need - 1;
+    };
     await f.card(f.chapter, async () => {
-      await f.room({ level: 'balance', pace: 2, fits, habits: { PRODUCER: ['waiter'], HOUSEHOLD: ['simple'] } });
+      await f.room({ level: 'balance', pace: 2, fits, habits: { PRODUCER: ['fair'], HOUSEHOLD: ['simple'] } });
       await f.skip('the Night', () => f.g.phase === 'LIVE');
       await f.see('screen');
     });
@@ -181,6 +185,8 @@ export const CHAPTERS = [
     await f.until('there is enough help', () => f.day.stage === 'bill', 12);
     await f.see('screen');
     await f.say('Everybody who helped gets the last price. And who broke the promise **pays**.', () => f.ring('screen', '.hl-side'));
+    await f.see('screen', 'sanne');
+    await f.say('The battery of Sanne is **emptier** now. So the next time, she wants more for a brick.', () => f.ring('sanne', '.lv-say'));
     await f.card({ title: 'And if nobody helps?' }, async () => {
       f.people.habits = { ...f.people.habits, HOUSEHOLD: ['lazy'] };
       await f.skip('a part of the day that is too much for the emergency power', () => f.day.stage === 'help' && f.day.dir < 0 && f.day.left > f.day.emergencyLeft, 6);

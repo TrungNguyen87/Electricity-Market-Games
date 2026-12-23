@@ -186,7 +186,7 @@ function balance(L) {
       rows.push({ icon: SLOT_ICONS[s], text: `${SLOT_NAMES[s]}: ${b.delta < 0 ? `${-b.delta} too few` : `${b.delta} too many`}`, note: parts.join(', ') || 'nothing to pay', eur: b.total, tone: tone(b.total) });
     });
     // euros per brick that the best choice would have saved, average over all choices
-    const choices = bills.map((b, s) => ({ ...b, s, dir: day.days[s].dir, lost: b.n === null ? G.producer.noChoice : (b.best - b.total) / day.max })).filter((b) => b.dir !== 0);
+    const choices = bills.map((b, s) => ({ ...b, s, dir: day.days[s].dir, lost: b.n === null ? G.producer.noChoice : (b.best - b.total) / Math.max(1, (b.options || []).length - 1) })).filter((b) => b.dir !== 0);
     const lost = choices.length ? sum(choices.map((b) => b.lost)) / choices.length : 0;
     const none = choices.find((b) => b.n === null);
     const worst = choices.slice().sort((a, b) => b.lost - a.lost)[0];

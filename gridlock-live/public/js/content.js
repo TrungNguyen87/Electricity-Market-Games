@@ -266,12 +266,20 @@
   const FRESH = {
     market: (pub) => (pub.dayNo && pub.phase === 'PLAN' ? 'Every home has a HEMS' : ''),
     auction: (pub, d) => ['', 'One price for everybody. And now there is a clock.', 'Nobody knows how hard the wind will blow. And homes also want a brick for the car.'][d.round],
-    balance: (pub, d) => [d.slot === 1 && 'Homes can bet on the help price now.', d.slot && d.dir && first(d, d.dir) && (d.dir > 0 ? 'Now there is too much power.' : 'Now there is too little power.'), d.slot === 3 && !first(d, d.dir) && `Bad weather, and ${d.emergencyLeft ? `only ${bricksOf(d.emergencyLeft)} of` : 'no'} emergency power left.`].filter(Boolean).slice(0, 2).join(' '),
+    balance: (pub, d) => [d.slot === 1 && 'Homes can bet on the help price now.', d.slot && d.dir && first(d, d.dir) && (d.dir > 0 ? 'Now there is too much power.' : 'Now there is too little power.'), d.slot === 1 && d.max > 1 && `Every producer can repair up to ${bricksOf(d.max)} now.`,
+      d.slot > 1 && !first(d, d.dir) && d.days.every((x) => x.need < d.need) && `The biggest problem of today, and ${d.emergencyLeft ? `only ${bricksOf(d.emergencyLeft)} of` : 'no'} emergency power${d.emergencyLeft < d.emergencyMax ? ' left' : ''}.`].filter(Boolean).slice(0, 2).join(' '),
     trade: (pub, d) => (d.open === 1 ? 'Two parts of the day are open now. And the forecast for the later one can still change.' : ''),
     race: (pub, d) => ['', 'The other way round: too much sun. And every missing brick makes the cable hotter.', 'A calm or a cold evening? Nobody knows. And there are four races.'][d.round],
   };
   const bricksOf = (n) => `${n} ${n === 1 ? 'brick' : 'bricks'}`;
   GL.fresh = (pub) => (FRESH[pub.level] && (pub.day || pub.level === 'market') ? FRESH[pub.level](pub, pub.day) : '');
+  /** The Broken Promise: what the last part of the day left in the batteries, so what the homes want now. '' = nobody helped. short = one line for the big screen. */
+  GL.carry = ({ carry: c, dir }, short = false) => {
+    if (!c) return '';
+    const [gave, one] = [c.dir < 0, c.homes === 1];
+    const now = c.dir === dir ? `${one ? 'it wants' : 'they want'} more money` : `${one ? 'it helps' : 'they help'} for less money`;
+    return `${c.homes} ${one ? 'home' : 'homes'} ${gave ? 'gave' : 'took'} a brick in the ${GL.SLOTS[c.slot]}${short ? '' : `. ${one ? 'Its battery is' : 'Their batteries are'} ${gave ? 'emptier' : 'fuller'}`}, so now ${now}.`;
+  };
   /** Rush Hour: a cold or a calm evening. When everybody knows it, only the last race is left that feels it. After that, or in the dark, there is nothing to tell. */
   GL.evening = (day) => {
     if (!day.news || (day.stage === 'result' && (day.call.last || day.result.dark))) return null;
@@ -375,8 +383,11 @@
     balance: {
       BRIEF: { say: ['Yesterday the producers sold their power. That is a promise. Today the weather is different.', 'First every producer chooses: repair it myself, or wait for help? What is still missing, the Guardian finds with a price.'], ask: 'If the sun does not shine, is that the producer’s fault? And who should pay?', tip: 'The Night has no clock: you decide when it goes on. It counts, like all other parts of the day.' },
       LIVE: {
-        own: { title: 'Step 1: repair it yourself, or wait?', say: ['Producers: own gas in a hurry costs €90 per brick, that is certain. Or you wait, and pay the help price. Nobody knows yet how high that will be.', 'Homes: look at your own price tag. From the second part of the day you can also bet where the help price will end.'], ask: 'If everybody waits, what happens to the price?', tip: 'All choices and all bets are in? Then the choices are shown at once.' },
-        many: { title: 'Step 1: switch off, or wait?', say: ['This time there is too much power. Producers: switching something off costs €50 per brick, that is certain. Or you wait, and pay a home to use it. Nobody knows yet for what price.', 'Homes: bet where the help price will end. A good bet brings €25.'], ask: 'Why is too much power also a problem?', tip: 'The producers make too much, or the homes use too little: the needle goes up, and that is just as bad for all machines.' },
+        own: { title: 'Step 1: repair it yourself, or wait?', say: ['Producers: own gas in a hurry costs €90 per brick, that is certain. Or you wait, and pay the help price. Nobody knows yet how high that will be.', 'Homes: look at your own price tag. So much does one brick of help cost you.'], ask: 'If everybody waits, what happens to the price?', tip: 'In the Night the plants can never solve everything, so there is always work for the homes. All choices are in? Then they are shown at once.' },
+        many: { title: 'Step 1: switch off, or wait?', say: ['This time there is too much power. Producers: switching something off costs €50 per brick, that is certain. Or you wait, and pay a home to use it. Nobody knows yet for what price.', 'Homes: look at your own price tag. So much does it cost you to use one brick more now.'], ask: 'Why is too much power also a problem?', tip: 'The producers make too much, or the homes use too little: the needle goes up, and that is just as bad for all machines.' },
+        // from the second part of the day on, instead of the line for the homes: too little power now, or too much
+        later: { short: 'Homes: your battery remembers the last part of the day. Who gave a brick wants more money for the next one, and who took a brick wants less. And bet where the help price will end: a good bet brings €25.',
+          long: 'Homes: your battery remembers the last part of the day. Who gave a brick has room now, and helps for less money. And bet where the help price will end: a good bet brings €25.', ask: 'Look at the price tags of the homes. What has changed since the last part of the day, and why?', tip: 'All choices and all bets are in? Then the choices are shown at once.' },
         help: { title: 'Step 2: the Guardian looks for help', say: ['Every home has its own price tag. The Guardian starts with the cheapest helpers, and goes up until there are enough.'], ask: 'Would you help now, or wait for a better price?', tip: 'Read the needle aloud. This step ends by itself at 50, when the last brick is there. Only press the big button when nobody helps any more.' },
         bill: { title: 'Step 3: the bill', say: ['Who broke the promise pays. Who helped gets the money. Everybody can see for what.'], ask: 'Who made the best choice this time, and why?', tip: 'Let one producer read the bill on the phone aloud, with the line “the best choice”. The game waits for you.' },
         calm: { title: 'In balance', say: ['One producer made too much, another one too little. Together it fits exactly, so nobody has to pay.'], ask: 'Would you rather be lucky together, or repair it alone?', tip: 'Nothing to do here. Go on with the big button.' },

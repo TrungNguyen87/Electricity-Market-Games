@@ -32,7 +32,8 @@ await check('The Broken Promise', () => {
   says(L('balance', 'GUARDIAN'), `€${EMERGENCY_PRICE} per brick`, `everybody loses €${LIGHTS_OUT}`, `minus ${GRADES.balance.guardian.perEuro} for every euro per brick`, 'minus 30 when the lights go out');
   says(L('balance', 'HOUSEHOLD'), `€${BALANCE.bet}`);
   says(S('balance'), `€${BALANCE.gas} per brick`);
-  says(GL.SCRIPT.balance.LIVE.many.say.join(' '), `€${BALANCE.off} per brick`, `brings €${BALANCE.bet}`);
+  says(GL.SCRIPT.balance.LIVE.many.say.join(' '), `€${BALANCE.off} per brick`);
+  for (const words of ['short', 'long']) says(GL.SCRIPT.balance.LIVE.later[words], `brings €${BALANCE.bet}`);
 });
 await check('The Fix-It Shop', () => {
   says(L('trade', 'HOUSEHOLD'), `worth €${BATTERY_VALUE} per brick`);
