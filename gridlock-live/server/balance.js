@@ -131,6 +131,12 @@ export class PromiseDay {
     return !a.human || !!a.away;
   }
 
+  /** The round in which a robot plays now for this seat when the phone is off, or null when this seat has nothing to do at this moment. */
+  standIn(a) {
+    const busy = !this.done && this.dir && this.stage === (a.role === 'PRODUCER' ? 'own' : 'help') && (a.role !== 'GUARDIAN' || a === this.onDuty());
+    return busy ? this.slot : null;
+  }
+
   // ───────────── the three steps ─────────────
   setStage(stage, now, ms) {
     this.stage = stage;

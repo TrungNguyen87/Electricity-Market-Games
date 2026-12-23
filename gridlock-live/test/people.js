@@ -40,6 +40,7 @@ export class People {
     const { g, rng } = this;
     if (!g.L || g.paused) return;
     for (const a of rng.shuffle(g.humanActors())) {
+      if (a.away) continue; // the phone is off
       if (!this.next.has(a.id)) this.next.set(a.id, now + 2000 + rng() * 5000);
       if (now < this.next.get(a.id)) continue;
       this.next.set(a.id, now + 1500 + rng() * 3500);

@@ -455,6 +455,31 @@ await check('sold and not there: €100 per brick. There and not sold: €20. An
     assert.equal(purse(t, p) - cash, t.day.windEur(sold, t.day.wind));
   }
 });
+await check('the bill with the wind says that bad luck costs no points, and it is true: the wind that comes changes the euros, but never the points', () => {
+  const plan = { plans: 0, unlucky: 0 };
+  for (const seed of range(8)) for (const wind of [0, 1, 2]) {
+    const t = auction({ seed });
+    tomorrow(evening(t));
+    tomorrow(evening(t));
+    evening(t, (x) => (x.role === 'PRODUCER' ? { ...honest(t, x), wind: 2 } : null));
+    const note = (p) => (new Phone().show(t.pub(), t.me(p)).match(/<p class="cm-moneynote">.*?<\/p>/) || [''])[0].replace(/<[^>]+>/g, '');
+    assert.equal(note(t.plants[0]), '', 'the wind still has to come: nothing is decided');
+    assert.match(note(t.homes[0]), /These euros decide your points/);
+    t.day.wind = wind;
+    t.next();
+    assert.match(note(t.plants[0]), /all kinds of wind, so bad luck costs you no points/);
+    const [p] = t.plants;
+    const { eur, lost } = t.me(p).day.evenings[2];
+    t.to('RESULTS');
+    const now = [lost, t.pub().results[p.id].points];
+    if (wind) {
+      assert.deepEqual(now, plan.points, 'other wind, the same points');
+      plan.unlucky += eur > plan.eur;
+    } else Object.assign(plan, { points: now, eur });
+    plan.plans++;
+  }
+  assert.ok(plan.unlucky > 8, `more wind brought more euros ${plan.unlucky} times`);
+});
 await check('all winds have the same chance', () => {
   const seen = [0, 0, 0];
   for (const seed of range(300)) seen[day([3, 1, 1], seed).wind]++;

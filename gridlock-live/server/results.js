@@ -5,7 +5,7 @@
 //   score     the number that decided the points, as a short text ("76% saved")
 //   how       one line that explains the points: the sum itself, or the scale
 //   rows      [{ icon, text, note?, eur?, value?, tone? }]  eur = euros (a coin), value = plain text, tone = 'good' | 'bad'
-import { GRADES, SLOT_NAMES, SLOT_ICONS, GAS_FUEL, STANDBY, COST, NORMAL_PRICE, NAIVE, WEATHER, EMERGENCY_PRICE, LIGHTS_OUT, BALANCE, TRADE, RACE, AUCTION } from './rules.js';
+import { GRADES, BANK, SLOT_NAMES, SLOT_ICONS, GAS_FUEL, STANDBY, COST, NORMAL_PRICE, NAIVE, WEATHER, EMERGENCY_PRICE, LIGHTS_OUT, BALANCE, TRADE, RACE, AUCTION } from './rules.js';
 import { householdPlan, clamp, sum, zeros, SLOTS4 } from './market.js';
 import { EVENINGS } from './auction.js';
 import { overpaid } from './balance.js';
@@ -49,7 +49,25 @@ const pack = (a, r) => ({ net: netOf(a), stars: starsOf(r.points), ...r });
 export function results(level, L) {
   const out = { market, auction, balance, trade, race }[level](L);
   for (const g of L.guards) out[g.id] = out[g.id] || { ...out[L.guards[0].id], net: netOf(g) || out[L.guards[0].id].net }; // Guardians who work in shifts have one result together
+  for (const a of L.actors.values()) if (a.human) absent(a, out[a.id]);
   return out;
+}
+
+/**
+ * A phone that is off. A robot plays for you then, so the others do not have to wait, and it plays well: without this rule a phone in your pocket earned
+ * more than most people. The whole level off: the points of a level that you missed. A part of the rounds off: so many points less are possible.
+ */
+function absent(a, r) {
+  if (a.here === false) {
+    return Object.assign(r, { points: BANK.missed, stars: starsOf(BANK.missed), score: 'phone off', headline: 'Your phone was off', how: `Your phone was off the whole level. A level that you missed gives ${BANK.missed} points`,
+      tip: 'Keep this page open. Then you decide yourself, and you can get up to 100 points.' });
+  }
+  const rounds = [...a.rounds.values()];
+  const off = rounds.filter((on) => !on).length;
+  const most = Math.round(100 - ((100 - BANK.missed) * off) / Math.max(1, rounds.length));
+  if (r.points <= most) return r;
+  const when = off < rounds.length ? `in ${off} of ${rounds.length} rounds` : 'when it was your turn';
+  return Object.assign(r, { points: most, stars: starsOf(most), how: `${r.how}. But your phone was off ${when}, and a robot played for you. So you get ${most} points at most` });
 }
 
 /**

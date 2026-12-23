@@ -159,6 +159,9 @@
       : `<p class="lv-verdict">${luck}Over all kinds of wind, €${e.best.price} and ${bricks(e.best.wind)} of wind brings you on average <b>${eur(lost)}</b> more.</p>`;
   }
 
+  /** The wind that came is luck, and the points do not look at luck. So under this bill stands another sentence than under all other bills. */
+  const windNote = '<p class="cm-moneynote">These euros come from the wind of today. Your <b>points</b> look at all kinds of wind, so bad luck costs you no points.</p>';
+
   function producerOpen(ctx) {
     const { day } = ctx.pub;
     const e = ctx.me.day.evenings[day.round];
@@ -179,7 +182,7 @@
     const cold = !e.sold && day.round < 2 ? say('🥶', `Your plant gets cold. Tomorrow every brick costs you <b>€${day.eur.cold} more</b>.`, 'bad') : '';
     const wait = w && !blown ? say('🌬️', w.sold ? `You sold <b>${bricks(w.sold)}</b> of wind that is not there yet. Now wait for the weather.` : 'You sold no wind, so nothing can go wrong for you.') : '';
     return card(title, `<ul class="lv-rows">${rows.join('')}${rows.length > 1 ? total(blown ? 'Together' : 'So far', sum) : ''}</ul>
-        ${e.auto ? say('⏰', 'You did not write anything, so the number on your phone counted.', 'bad') : ''}${wait}${!e.best ? '' : w ? gamble(e) : verdict(e, `€${e.best.price}`, e.sold ? '' : tooCheap(day.lists, e.cost))}${cold}${K.moneyNote()}`)
+        ${e.auto ? say('⏰', 'You did not write anything, so the number on your phone counted.', 'bad') : ''}${wait}${!e.best ? '' : w ? gamble(e) : verdict(e, `€${e.best.price}`, e.sold ? '' : tooCheap(day.lists, e.cost))}${cold}${!w ? K.moneyNote() : blown ? windNote : ''}`)
       + mini(ctx);
   }
 

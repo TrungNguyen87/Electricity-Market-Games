@@ -189,7 +189,7 @@
     const rank = (p) => GL.rankOf(all, p.id);
     const step = (p, i) => (p ? `<div class="hf-step r${i + 1}" data-key="st-${esc(p.id)}"><div class="hf-who">${i ? '' : '<svg class="hf-crown" viewBox="0 0 48 34" aria-hidden="true" focusable="false"><use href="#hf-crown"/></svg>'}${meeple(p.role, 'l')}<b title="${esc(p.name)}">${esc(p.name)}</b>${masks(p)}<strong>${eur(p.bank)}</strong><small>${p.bank - GL.MONEY.start - (p.secret || 0) ? GL.signed(p.bank - GL.MONEY.start - (p.secret || 0)) : '€0'} in the levels</small>${p.secret ? `<small>${GL.signed(p.secret)} from cards</small>` : ''}</div><div class="hf-block"><b>${rank(p)}</b></div></div>` : `<div class="hf-step r${i + 1} is-empty"><div class="hf-block"><b>${i + 1}</b></div></div>`);
 
-    const played = all.flatMap((p) => levelsOf(p).map((x) => ({ ...x, p })));
+    const played = all.flatMap((p) => levelsOf(p).filter((x) => !x.missed).map((x) => ({ ...x, p })));
     const cards = played.filter((x) => x.card && x.card.id);
     const best = (list, value) => list.slice().sort((a, b) => value(b) - value(a))[0];
     const award = (icon, title, p, text) => (p ? `<article class="hf-award" style="--rc:${color(p.role)}"><i aria-hidden="true">${icon}</i><p><small>${title}</small><b>${esc(p.name)}</b><span>${text}</span></p></article>` : '');

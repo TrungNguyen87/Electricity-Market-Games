@@ -215,8 +215,8 @@ The other buttons, for when you need them. They have the same names on the big s
 | The QR code has the wrong address | Click **🔧 Other address**, and then on the next address in the list. Or start with the right address: `PUBLIC_URL=http://192.168.1.20:3000 npm start`. |
 | You take the laptop to another room | Leave the page open. The big screen shows the new address within 10 seconds. |
 | `No room "ABCD"` | A typing mistake, or the game was started again and has a new code. Look at the big screen. |
-| Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. |
-| A phone froze, or the battery is empty | Open the page again on the **same** phone: same seat, same money. On another phone you are a new player. |
+| Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. For every level that they missed they get €150, so they can still win. |
+| A phone froze, or the battery is empty | Open the page again on the **same** phone: same seat, same money. On another phone you are a new player. When nobody can wait for that player, a robot plays on. But who is away for a whole level gets 30 points, however well the robot plays. |
 | Somebody does nothing | The game goes on: homes keep their old plan, and the other roles get few points. But walk to this student. The **?** at the top of the phone shows the goal and a small exercise. With a control screen you read the names after 20 seconds: *🚶 Walk to Bram and Finn*. |
 | The big screen was closed by accident | Open `/host` again **on the same laptop and in the same browser**. The game is still there. With a control screen: press **🖥️ Open the big screen again**. |
 | **🖥️ Two screens on this computer**: no window opens | Your browser keeps new windows closed. Look for a small icon in the address bar, allow them for this page, and press the button again. |

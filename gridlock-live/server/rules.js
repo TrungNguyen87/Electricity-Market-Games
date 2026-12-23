@@ -63,6 +63,7 @@ export const minProducers = (homes) => Math.max(2, Math.ceil(homes / 5));
 export const BANK = {
   start: 1000, // everybody starts with this
   perPoint: 5, // good work pays: €5 for every point, so €0 to €500 per level
+  missed: 30, // points for a level that you missed, because you came later or because your phone was off: €150, less than nearly everybody who plays
 };
 export const LIGHTS_OUT = 100; // everybody loses this when the grid collapses, for whatever reason
 

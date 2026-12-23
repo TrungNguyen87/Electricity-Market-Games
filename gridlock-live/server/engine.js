@@ -21,7 +21,7 @@ import { PromiseDay } from './balance.js';
 import { TradingDay } from './trade.js';
 import { RaceDay } from './race.js';
 import { CARD_IDS, SecretCards, paidBy, worthOf } from './cards.js';
-import { results, netOf, habitOf, repairCost } from './results.js';
+import { results, netOf, habitOf, repairCost, starsOf } from './results.js';
 
 export * from './rules.js';
 export { householdPlan, fleetFor, allocate, clearSlot, priceFor, bestDay, requiredGain };
@@ -121,10 +121,18 @@ export class Game {
       kicked: false,
       scores: {}, // level -> result; playing a level again replaces its result
     };
+    for (const l of ORDER) if ([...this.players.values()].some((x) => x.scores[l])) p.scores[l] = this.missedLevel(p);
     this.players.set(p.id, p);
     this.touch();
     if (p.pending) this.log('👋', p.name, `joined and will play from the next level as ${this.roleLabel(p.role)}`);
     return p;
+  }
+
+  /** The result of a level that the others played, and this player came later. A little money, or who comes in late could never win any more. */
+  missedLevel(p) {
+    const eur = BANK.missed * BANK.perPoint;
+    const line = { k: 'missed', icon: '🪑', text: `You were not here yet: ${BANK.missed} points × €${BANK.perPoint}`, eur };
+    return { points: BANK.missed, stars: starsOf(BANK.missed), missed: true, role: p.role, bank: { lines: [line], eur, secret: 0 }, card: { id: null, eur: 0, tricks: 0, caught: false, hush: [] } };
   }
 
   pointsOf(p) {
@@ -259,6 +267,7 @@ export class Game {
     const robot = { HOUSEHOLD: `🤖 Home ${idx + 1}`, PRODUCER: `🤖 Producer ${idx + 1}`, GUARDIAN: idx ? `🤖 Grid Bot ${idx + 1}` : '🤖 Grid Bot' }[role];
     const a = {
       id: p ? p.id : `bot-${role.toLowerCase()}-${idx}`, human: !!p, role, idx, locked: !p, away: false, name: p ? p.name : robot,
+      rounds: new Map(), // the rounds in which a robot plays for this seat when the phone is off: was the phone on? See whoIsThere
       ledger: { da: 0, fuel: 0, standby: 0, auction: 0, promise: 0, help: 0, work: 0, trade: 0, battery: 0, reserve: 0, fee: 0, blackout: 0 },
     };
     if (role === 'HOUSEHOLD') {
@@ -923,6 +932,7 @@ export class Game {
       const p = this.players.get(id);
       if (p) p.scores[this.level] = { ...r, role: L.actors.get(id).role };
     }
+    for (const p of this.players.values()) if (!L.results[p.id]) p.scores[this.level] = this.missedLevel(p); // came in during this level
     if (L.cards.on) this.cardPay[this.level] = L.cards.stats().by;
     this.log('🏆', 'Host', 'Level complete: the results are in!', 'good');
   }
@@ -938,11 +948,25 @@ export class Game {
   }
 
   // ───────────────────────── time ─────────────────────────
+  /** Whose phone is on? A robot plays for a phone that is off, so that nobody has to wait. But its good work is not yours: see `absent` in results.js. */
+  whoIsThere() {
+    const { L } = this;
+    const day = DAY[this.phase] ? L.day : null;
+    for (const a of L.actors.values()) {
+      if (!a.human) continue;
+      a.away = !(this.players.get(a.id) || {}).connected;
+      if (this.phase !== 'PLAN' && !day) continue; // a briefing, a bill or a hunt: nobody plays
+      a.here = a.here || !a.away; // at least one moment in this level
+      const round = day ? (day.standIn ? day.standIn(a) : null) : a === this.onDuty() ? L.dayNo : null;
+      if (round !== null) a.rounds.set(round, a.rounds.get(round) || !a.away);
+    }
+  }
+
   tick(now = Date.now()) {
     if (this.paused || !this.L) return false;
     const L = this.L;
     let changed = false;
-    for (const a of L.actors.values()) if (a.human) a.away = !(this.players.get(a.id) || {}).connected;
+    this.whoIsThere();
     if (DAY[this.phase]) {
       if (L.day.handheld === !!this.settings.auto) L.day.auto(!!this.settings.auto, now); // the host changed the checkbox during the level
       changed = L.day.tick(now);
@@ -1035,7 +1059,7 @@ export class Game {
           id: p.id, name: p.name, role: a ? a.role : p.role, nextRole: p.role, connected: p.connected, pending: p.pending, locked: !!(a && a.locked),
           bank: podium ? this.bankOf(p) : this.openBankOf(p), points: this.pointsOf(p), stars: this.starsOf(p),
           ...(podium ? { secret: this.bankOf(p) - this.openBankOf(p) } : {}),
-          byLevel: Object.fromEntries(Object.entries(p.scores).map(([l, s]) => [l, { points: s.points, stars: s.stars, role: s.role, ...(podium ? { eur: s.bank.eur, card: s.card } : { eur: s.bank.eur - s.bank.secret }) }])),
+          byLevel: Object.fromEntries(Object.entries(p.scores).map(([l, s]) => [l, { points: s.points, stars: s.stars, role: s.role, ...(s.missed ? { missed: true } : {}), ...(podium ? { eur: s.bank.eur, card: s.card } : { eur: s.bank.eur - s.bank.secret }) }])),
         };
       }),
       ticker: this.ticker.slice(0, 25),

@@ -1,6 +1,7 @@
 // The game around the levels (server/engine.js): players, roles, robots, phases, the clock, playing again, and phones that send nonsense.
 import { check, assert, total, range, Table } from './kit.js';
 import { Game, LEVELS, ORDER, DEFAULTS, BANK, MIN_PLAYERS, TICKER_KINDS } from '../server/engine.js';
+import { results } from '../server/results.js';
 
 const count = (t, role) => [...t.g.players.values()].filter((p) => p.role === role).length;
 const robots = (list) => list.filter((a) => !a.human).length;
@@ -397,6 +398,35 @@ await check('who comes in late watches, and plays from the next level', () => {
   assert.equal(late.pending, false);
   assert.equal(t.seat(late).role, 'PRODUCER');
 });
+await check('who comes in late gets a little money for every level that was missed. A level that you play again counts for real', () => {
+  const t = new Table({ homes: 4 }).start();
+  const each = BANK.missed * BANK.perPoint;
+  const money = (p, missed) => {
+    assert.equal(t.g.bankOf(p), BANK.start + missed * each, p.name);
+    assert.deepEqual([t.me(p).bank, t.pub().players.find((x) => x.id === p.id).bank], [t.g.bankOf(p), t.g.bankOf(p)]);
+  };
+  const one = t.g.addPlayer('In Level 1', 'HOUSEHOLD');
+  money(one, 0); // nobody has a result yet
+  t.to('RESULTS');
+  money(one, 1);
+  const two = t.g.addPlayer('After Level 1', 'PRODUCER');
+  money(two, 1);
+  t.to('RESULTS', 'auction');
+  assert.ok(!one.scores.auction.missed && !two.scores.auction.missed, 'they play from the next level');
+  const three = t.g.addPlayer('After Level 2', 'GUARDIAN');
+  money(three, 2);
+  assert.ok([...t.homes, ...t.plants, ...t.guards].every((p) => !p.scores.market.missed));
+  t.g.jumpToLevel('market'); // again, and now with everybody
+  money(three, 1);
+  t.to('RESULTS');
+  assert.ok([one, two, three].every((p) => !p.scores.market.missed && p.scores.market.bank.lines[0].k === 'pay'));
+  t.g.replayWithRoles('market'); // the lobby, between two levels
+  const four = t.g.addPlayer('In the lobby', 'HOUSEHOLD');
+  assert.equal(four.pending, false);
+  money(four, 1); // only the auction: Level 1 comes again
+  t.g.reset();
+  for (const p of t.g.players.values()) money(p, 0);
+});
 await check('another role in the middle of a level starts at the next level', () => {
   const t = new Table().start().to('PLAN');
   t.g.setRole(t.homes[0].id, 'GUARDIAN');
@@ -429,6 +459,88 @@ await check('a phone that is away: the game goes on, and it can come back', () =
   t.plants[0].connected = true;
   t.wait(300);
   assert.equal(t.seat(t.plants[0]).away, false);
+});
+/** One person in this role, and robots who play well in all other chairs. Returns [table, person]. */
+const alone = (role, seed) => {
+  const t = new Table({ homes: 0, producers: 0, guardians: 0, [role]: 1, seed, settings: { auto: true, cards: false } });
+  return [t, [...t.g.players.values()][0]];
+};
+/** The points of a seat when nobody looks at the phone that was off. */
+const played = (t, a) => {
+  const { here, rounds } = a;
+  Object.assign(a, { here: true, rounds: new Map() });
+  const { points } = results(t.g.level, t.g.L)[a.id];
+  Object.assign(a, { here, rounds });
+  return points;
+};
+await check('a phone that is off the whole level: exactly 30 points in every level and every role, however well the robot plays', () => {
+  const robot = [];
+  for (const level of ORDER) for (const role of ['homes', 'producers', 'guardians']) for (const seed of [3, 4, 5]) {
+    const [t, p] = alone(role, seed);
+    p.connected = false;
+    t.start(level).to(LEVELS[level].phases[1]).until(() => t.g.phase === 'RESULTS', 900000);
+    const r = t.pub().results[p.id];
+    assert.deepEqual([r.points, r.stars, r.headline, r.score], [BANK.missed, 0, 'Your phone was off', 'phone off'], `${level} ${role}`);
+    assert.match(r.how, /off the whole level.* 30 points/);
+    assert.equal(p.scores[level].bank.lines[0].eur, BANK.missed * BANK.perPoint);
+    if (level === 'balance') robot.push(played(t, t.seat(p)));
+  }
+  assert.ok(robot.filter((x) => x > 60).length >= 6, `the robot itself plays well, so the rule matters: ${robot}`);
+});
+await check('a phone that is off in a part of the rounds: so many points less are possible, and the phone says why', () => {
+  let less = 0;
+  for (const role of ['homes', 'producers', 'guardians']) for (const off of [[], [1], [0, 2], [1, 2, 3]]) for (const seed of [1, 2, 3]) {
+    const [t, p] = alone(role, seed);
+    t.start('balance').to('LIVE');
+    while (t.g.phase === 'LIVE') {
+      p.connected = !off.includes(t.day.slot);
+      t.wait(150);
+    }
+    const a = t.seat(p);
+    const rounds = [...a.rounds.values()];
+    const gone = rounds.filter((x) => !x).length;
+    assert.ok([...a.rounds].every(([slot, on]) => on === !off.includes(slot)), `${role} ${off}`);
+    const most = Math.round(100 - (70 * gone) / rounds.length);
+    const raw = played(t, a);
+    const r = t.pub().results[p.id];
+    assert.equal(r.points, Math.min(raw, most), `${role} ${off}`);
+    const said = r.how.match(/off (?:in (\d) of (\d) rounds|when it was your turn).* So you get (\d+) points at most$/);
+    assert.equal(!!said, raw > most);
+    if (said) assert.deepEqual([said[1] || String(gone), said[2] || String(gone), said[3]], [String(gone), String(rounds.length), String(most)]);
+    less += !!said;
+  }
+  assert.ok(less >= 9, `the rule was needed ${less} times`);
+});
+await check('a phone that falls asleep for a moment in every round costs nothing', () => {
+  for (const role of ['homes', 'producers', 'guardians']) {
+    const [t, p] = alone(role, 2);
+    t.start('balance').to('LIVE');
+    let k = 0;
+    while (t.g.phase === 'LIVE') {
+      p.connected = k++ % 6 < 2; // two of every six moments
+      t.wait(150);
+    }
+    const a = t.seat(p);
+    assert.ok([...a.rounds.values()].every(Boolean));
+    assert.equal(t.pub().results[p.id].points, played(t, a), role);
+  }
+});
+await check('two Guardians in shifts: who is gone in the own shift gets 30 points at most, and the other one keeps the points', () => {
+  for (const level of ['market', 'balance', 'trade', 'race']) {
+    const t = new Table({ homes: 6, producers: 4, guardians: 2, seed: 6, settings: { auto: true, cards: false, pace: 0.3 } }).start(level).to(LEVELS[level].phases[1]);
+    const [gone, here] = t.guards;
+    const duty = () => (t.day ? t.day.onDuty() : t.g.onDuty());
+    let last = null;
+    while (t.g.phase !== 'RESULTS') {
+      gone.connected = !['PLAN', LEVELS[level].phases[1]].includes(t.g.phase) || duty() !== t.seat(gone);
+      if (duty() === t.seat(here) && last !== t.g.stepKey) { t.say(here, level === 'market' ? { t: 'flag', slot: 3, on: true } : { t: 'act', kind: level === 'race' ? 'places' : 'price', n: 2 }); last = t.g.stepKey; }
+      t.wait(150);
+    }
+    const pub = t.pub();
+    assert.ok(pub.results[gone.id].points <= BANK.missed, `${level}: ${pub.results[gone.id].points}`);
+    if (played(t, t.seat(gone)) > BANK.missed) assert.match(pub.results[gone.id].how, /off when it was your turn/);
+    assert.equal(pub.results[here.id].points, played(t, t.seat(here)), level);
+  }
 });
 
 console.log('engine: phones that send nonsense');

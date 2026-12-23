@@ -53,6 +53,8 @@ the start file for Google AI Studio).
 - The podium can come at any moment (`finish` in `engine.js`): only levels with a result count.
 - Secret cards (`cards.js`): too many tricks in one round → lights out, and the cards are over for the rest of that level (`cards.over`). Darkness by a hot cable or
   too little help does not end them. Hush money from the same cheat to the same Guardian comes out the second time in a game (`paid`).
+- A level that you miss gives 30 points (`BANK.missed`): who came in late, and who had the phone off (a robot plays then where the others need you: every role in Level 3, and the Guardian). Off in a part
+  of the rounds: so many points less are possible (`absent` in `results.js`).
 - Rush Hour is an auctioneer, not a race of fingers: at every price first the time to tap (`RACE.tapMs`), then the places are given (too many hands: the dice), then the
   next price. A tap is a hand in the air; the server gives the place later.
 - All texts of the game are in `public/js/content.js`; real life is in `public/js/host/reveal.js`, with sources in `docs/DUTCH_MARKET_RESEARCH.md`.

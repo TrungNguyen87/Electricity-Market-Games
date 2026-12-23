@@ -330,8 +330,28 @@ function dark(out) {
   t.shot('dark-3after-guardian', t.guard(), open);
 }
 
+/** Somebody comes in late, and three phones are off: the home and the producer all day, the Guardian in two of the four rounds. */
+function late(out) {
+  const t = new Film({ homes: 4, producers: 2, guardians: 1, seed: 5, settings: { cards: false, auto: true } }, out).start('market').to('PLAN');
+  const guest = t.g.addPlayer('Sophie', 'HOUSEHOLD');
+  t.shot('late-1waits-home', guest);
+  t.to('RESULTS').shot('late-2waits-home', guest);
+  t.to('LIVE', 'balance');
+  const people = new People(t.g, { seed: 5 });
+  while (t.g.phase === 'LIVE') {
+    t.home().connected = t.plant().connected = false;
+    t.guard().connected = t.day.slot % 2 === 1;
+    people.step(t.now);
+    t.wait(150);
+  }
+  for (const p of [t.home(), t.plant(), t.guard()]) p.connected = true;
+  t.all('late-3phone-off');
+  t.g.finish();
+  t.shot('late-4podium-home', guest);
+}
+
 /** Every phone situation, in groups that do not depend on each other. */
-export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, wind, dice, cards, dark };
+export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, wind, dice, cards, dark, late };
 export function phones(groups = Object.keys(PHONES)) {
   const out = [];
   for (const name of groups) PHONES[name](out);

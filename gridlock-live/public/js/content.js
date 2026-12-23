@@ -138,7 +138,7 @@
   };
 
   // ── Money (BANK in server/rules.js): everybody starts with the same, and the richest player wins ──
-  GL.MONEY = { start: 1000, perPoint: 5 };
+  GL.MONEY = { start: 1000, perPoint: 5, missed: 30 };
   // What a brick costs, from cheap to expensive (The Sunny Bargain). Every price that somebody pays comes from the server.
   GL.COST = { solar: 0, wind: 10, gas: 90, import: 100 };
 

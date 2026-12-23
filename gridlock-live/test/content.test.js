@@ -75,7 +75,7 @@ await check('how you get points: every sentence has the numbers of the rules', (
   says(L('race', 'GUARDIAN'), `every time the lights go out costs ${GRADES.race.guardian.dark}`);
 });
 await check('the bank, the cards and the hunt', () => {
-  assert.deepEqual({ ...GL.MONEY }, { start: BANK.start, perPoint: BANK.perPoint });
+  assert.deepEqual({ ...GL.MONEY }, BANK);
   says(JSON.stringify(GL.SCRIPT.HUNT), `a fine of €${CARDS.fine}`);
   says(JSON.stringify(GL.SCRIPT.COLLAPSE), `everybody lost €${LIGHTS_OUT}`);
   says(GL.SCRIPT.FINAL.tip, `€${BANK.start.toLocaleString('en-US')} again`.replace(' again', ''));

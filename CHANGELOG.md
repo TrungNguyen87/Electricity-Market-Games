@@ -28,13 +28,16 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - **Rush Hour is not a race for the fastest finger any more.** Every price works like a real auctioneer: about 2 seconds to tap, then the places are given, and then
   the next price comes. More hands than places? Then the dice decide, and all screens say it. Before, the same plan with a finger that was 2 seconds faster earned 13 to
   27 points more. Now it makes no difference.
+- **A level that you miss gives 30 points (€150)**, because you came in late or because your phone was off. Before, a home with the phone in a pocket got 97 points in The
+  Broken Promise, because a robot played for it, and who came in after Level 1 got nothing and could hardly win. Was the phone off in only a part of the rounds? Then so many
+  points less are possible, and the phone says why.
 
 **Every number tells where it comes from**
 
 - **The Sunny Bargain:** the bill of day 2 puts three things next to each other: yesterday's plan in the weather of today, the homes with a HEMS, and the homes that
   planned by hand.
 - **The Blind Auction:** the big screen says who made the one price. The phone says when no other number was better, and why a number that is exactly the price
-  can still get nothing.
+  can still get nothing. The bill of Wednesday says that bad luck with the wind costs no points, and a test proves that.
 - **The Broken Promise:** *What if?* counts every other choice with the help price that *it* would have made. The bill says how two prices become one (3 × €60 and
   1 × €200, shared: €95 per brick). When the emergency power is used up, helping is always the right choice.
 - **The Fix-It Shop:** in the Evening the big button says if a brick costs more or less than the €40 that it is worth at the end of the day.

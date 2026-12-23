@@ -346,6 +346,11 @@ export class RaceDay {
     if (this.stage === 'race' && !this.open && (!g.human || g.away) && this.step >= 3 && this.round > 0 && this.heat + this.free > this.limit && this.factoryLeft.get(g.id)) this.callFactory(g, now);
   }
 
+  /** The round (here: the race) in which a robot plays now for this seat when the phone is off: only the Guardian on duty. */
+  standIn(a) {
+    return !this.done && ['forecast', 'race'].includes(this.stage) && a === this.onDuty() ? this.at : null;
+  }
+
   /** A robot Guardian trusts the weather station. */
   robotGuard(now) {
     const g = this.onDuty();

@@ -452,6 +452,7 @@ body:has(#conn:not(.hide)) .cm-dot { background: #ff5a5f; box-shadow: 0 0 0 2px 
 .cm-row-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 800; }
 .cm-row-nm .cm-you { margin-left: 4px; }
 .cm-row-nm.is-wrap { white-space: normal; overflow: visible; line-height: 1.2; }
+.cm-row-nm small { display: block; font-size: .875rem; font-weight: 700; }
 .cm-row-pt { min-width: 34px; text-align: right; font-size: 1.1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .cm-row-st { display: inline-flex; align-items: center; gap: 3px; font-size: .95rem; font-weight: 900; }
 @media (max-width: 359px) {

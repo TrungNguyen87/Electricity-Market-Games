@@ -135,7 +135,7 @@ No dinner is not always bad. Was the price higher than dinner was worth to you? 
 | Sold, and the wind does **not** bring it | the price, minus **€100** |
 | Not sold, and the wind brings it | €20, minus €10 |
 
-**What you get:** the same table as for a [home](#home). And bad luck with the wind costs you *no points*. The points look at what was a good choice before you knew the weather. Your euros do feel it.
+**What you get:** the same table as for a [home](#home). And bad luck with the wind costs you *no points*. The points look at what was a good choice before you knew the weather. Only the bill of that evening shows the real wind.
 
 ---
 

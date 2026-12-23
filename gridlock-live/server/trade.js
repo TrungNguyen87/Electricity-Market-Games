@@ -416,6 +416,11 @@ export class TradingDay {
     }
   }
 
+  /** The round in which a robot plays now for this seat when the phone is off: only the Guardian who looks after the open gate. */
+  standIn(a) {
+    return !this.done && a === this.onDuty() ? this.open : null;
+  }
+
   /** People first: a robot only takes something that has been on the board for a while. */
   ripe(o, now) {
     return o && (o.pid === SHOP.id || now - o.at >= 2500);

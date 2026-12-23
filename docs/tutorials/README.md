@@ -116,7 +116,8 @@ a lesson of 45 minutes: is Level 2 only ready after minute 32? Then do not start
 | **More than 30** | Let two people share a phone. That is even better for the discussion |
 | **Too few producers or Guardians?** | Click on the picture of a role in the lobby to change it. During the game: **⚙️ More controls → 🎭 New roles** starts the level again with other roles |
 | **Somebody does nothing** | The game goes on, but walk to this student. The **?** at the top of the phone has a small exercise. Your control screen gives you the names |
-| **Somebody comes in late** | Joining is always possible. They play from the next level |
+| **Somebody comes in late** | Joining is always possible. They play from the next level, and get €150 for every level that they missed |
+| **A phone is off** | The game goes on, and where the others need this player a robot takes over. But a level that you miss gives 30 points. So nobody wins with the phone in a pocket |
 
 ## More to read
 

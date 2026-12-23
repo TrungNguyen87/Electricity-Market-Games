@@ -194,7 +194,7 @@ About half of the bill with a HEMS is the flag of the Guardian. Without a flag i
 | "The Afternoon is €0, but my HEMS goes to the Night" | The Afternoon is full. Let the student read the explanation below the HEMS aloud |
 | A producer says: "there is nothing to do" | Look at all four parts of the day. Is no gas needed? Then *no gas* is the right answer, and it gives full points |
 | A phone falls out | Scan the code again, or open the same address. The student gets the same seat back |
-| Somebody comes too late | They can join at any moment, and play along from the next level. Did the level just start? Then press **⚙️ More controls** and **↺ Replay**: the level starts again, with everybody |
+| Somebody comes too late | They can join at any moment, and play along from the next level. They get €150 for this one. Did the level just start? Then press **⚙️ More controls** and **↺ Replay**: the level starts again, with everybody |
 
 ## Less time, or another class
 

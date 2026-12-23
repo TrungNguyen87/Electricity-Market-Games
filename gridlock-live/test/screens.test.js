@@ -387,9 +387,20 @@ await check('the lobby, a late player, and a pause', () => {
   const late = t.g.addPlayer('Late', 'PRODUCER');
   assert.equal(t.me(late).pending, true);
   both(late);
+  const chair = () => phone.show(t.pub(), t.me(late)).replace(/<[^>]+>/g, '');
+  assert.match(chair(), /A level that you missed brings you €150\. Now you have €1,000\./);
   t.g.pause(true, t.now);
   both(t.homes[0]);
   assert.match(phone.html, /[Pp]aused/);
+  t.g.pause(false, t.now);
+  t.to('RESULTS');
+  both(late);
+  assert.match(chair(), /Now you have €1,150\./);
+  // the podium: the own list says why there is money, and nobody is "the best" in a level that was missed
+  t.next().to('RESULTS').g.finish();
+  both(late);
+  assert.match(chair(), /The Sunny Bargain you were not here yet0\+€150/);
+  assert.ok(!/>30 points in Level 1</.test(big.show(t.pub()).stage));
 });
 await check('the guide on the phone: every tab, and the toy of every role can be solved', () => {
   const t = new Table({ homes: 1, producers: 1, guardians: 1, seed: 4 }).start('market').to('PLAN');

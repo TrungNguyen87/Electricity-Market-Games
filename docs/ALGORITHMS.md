@@ -521,7 +521,7 @@ So the first brick is worth it when the price is above €47, and the second one
 
 (All others promise 1 brick here. In a large class it pays to promise 2 then. If all others promise 2, it pays to promise 1.)
 
-**Bad luck costs no points.** The points look at the average over all three kinds of wind, not at the wind that came. Your money does feel the real wind.
+**Bad luck costs no points.** The points look at the average over all three kinds of wind, not at the wind that came. The bill of the evening on the phone does show the real wind, and says that it costs no points.
 
 This is the bridge to Level 3: what happens with all those promises when the wind does not come?
 
@@ -1089,6 +1089,17 @@ bank = bank + €5 × points + everything that the cards brought
 after Level 1. For the same reason the coin at the top of your phone stands still **during** a level: money that comes in at the moment of a trick would tell your neighbour which card you have. When you open your card, you see what it brought. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely. In simulated classes the podium has another winner than the list on the big screen in 55 to 58% of the games with 4 to 8 people, 70% with 13, and nearly 80% with 20 or 30.
 
 The euros inside a level (your power bill, your trades) are not added directly, because a home that always pays a bill can never beat a producer that always sells. They decide your points, and the points are paid. So every role has the same chance to win.
+
+**A level that you miss gives 30 points, so €150.** Because you came in late, or because your phone was off. That is less than nearly everybody who plays, but it is not nothing. Who comes in during Level 1 still wins 4 to 6% of the games (on time: 10 to 14%). Who misses two levels does not win any more, but ends only about €260 below the average. (Classes of 20 and 10 people, 500 and 1,000 complete games per number.)
+
+**When your phone is off, a robot plays for you** where the others need you: every role in Level 3, and the Guardian in Levels 1, 4 and 5. (In Level 2 the number on your phone counts.) Otherwise the others have to wait. But the good work of a robot is not yours. Before this rule a home with the phone in a pocket got 97 or 98 points in Level 3 in a large class, and a home that played got about 80. Now it is:
+
+```
+off the whole level       exactly 30 points
+off in a part of it       at most 100 − 70 × rounds that you missed ÷ all rounds      (1 of 4: 83, 2 of 4: 65, 3 of 4: 48)
+```
+
+Only rounds in which you had something to do count, and a round is missed only when the phone was off all that time. So a phone that falls asleep while the teacher talks costs nothing (`whoIsThere` in `engine.js`, `absent` in `results.js`).
 
 Results between the borders are calculated in proportion (`grade`): 40% saved lies halfway between 25% (40 points) and 55% (60 points), so it gives 50 points.
 

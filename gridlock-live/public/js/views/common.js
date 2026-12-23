@@ -407,6 +407,7 @@
         <div class="cm-pend-scene" aria-hidden="true"><span class="cm-pend-stool"></span><span class="cm-pend-pawn">${meepleOf(k, 'l')}</span><span class="cm-pend-glass">${svgUse('glass')}</span></div>
         <h2 class="cm-pend-t">Pull up a chair</h2>
         <p class="cm-pend-p">${pub.todo ? `The game is already running. You will join as the <b>${esc(roleOf(k).name)}</b> at the start of the next level.` : `You came in at the end of the game. Does the class play on after this? Then you join as the <b>${esc(roleOf(k).name)}</b>.`}</p>
+        <p class="cm-pend-p">A level that you missed brings you <b>${GL.eur(GL.MONEY.missed * GL.MONEY.perPoint)}</b>. Now you have <b>${GL.eur(me.bank)}</b>.</p>
         <p class="cm-pend-p cm-pend-s">Watch the big screen meanwhile.</p>
       </article>`
     );
@@ -466,7 +467,7 @@
     if (!done.length) return '';
     return `<article class="cm-card gl-panel cm-board"><h2 class="cm-board-h">Your game</h2><ul class="cm-rows">${done.map((l) => {
       const x = me.scores[l];
-      return `<li class="cm-row"><b class="cm-rk">${GL.levelNo(l)}</b>${art('meeple', rcol(x.role), { size: 's', label: roleOf(x.role).name })}<span class="cm-row-nm is-wrap">${esc(GL.LEVELS[l].name)} ${x.card ? `<span title="${esc(GL.CARDS[x.card.id].name)}">${GL.CARDS[x.card.id].icon}</span>` : ''}</span><span class="cm-row-st">${svgUse('star', 'cm-ni')}<b>${x.stars}</b></span><b class="cm-row-pt ${x.bank.eur < 0 ? 't-bad' : ''}">${signed(x.bank.eur)}</b></li>`;
+      return `<li class="cm-row"><b class="cm-rk">${GL.levelNo(l)}</b>${art('meeple', rcol(x.role), { size: 's', label: roleOf(x.role).name })}<span class="cm-row-nm is-wrap">${esc(GL.LEVELS[l].name)} ${x.missed ? '<small>you were not here yet</small>' : x.card && x.card.id ? `<span title="${esc(GL.CARDS[x.card.id].name)}">${GL.CARDS[x.card.id].icon}</span>` : ''}</span><span class="cm-row-st">${svgUse('star', 'cm-ni')}<b>${x.stars}</b></span><b class="cm-row-pt ${x.bank.eur < 0 ? 't-bad' : ''}">${signed(x.bank.eur)}</b></li>`;
     }).join('')}</ul></article>`;
   }
 
