@@ -51,6 +51,8 @@ the start file for Google AI Studio).
 - What the host can say and what the big button does: `public/js/host/desk.js`. Who is busy, who did not touch the phone yet, whom to ask, and what the class sees now
   (in words): `monitor.js`. Two windows on one computer, and a copy of the big screen: `windows.js`. Both screens of the host use them. A phone as control screen: `remote.js`.
 - The podium can come at any moment (`finish` in `engine.js`): only levels with a result count.
+- Another class (`h:class`, `newClass` in `server.js`): the same room object gets a new code and an empty table, and all screens of the game master go along. A screen that was asleep
+  finds the room with its key. Old phones go out.
 - Secret cards (`cards.js`): too many tricks in one round → lights out, and the cards are over for the rest of that level (`cards.over`). Darkness by a hot cable or
   too little help does not end them. Hush money from the same cheat to the same Guardian comes out the second time in a game (`paid`).
 - A level that you miss gives 30 points (`BANK.missed`): who came in late, and who had the phone off (a robot plays then where the others need you: every role in Level 3, and the Guardian). Off in a part

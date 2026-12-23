@@ -182,6 +182,15 @@ await check('own gas: only against a missing brick, only until twelve seconds be
   assert.equal(t.pub().day.gasShut, true);
   if (other) assert.match(t.say(other, act('gas', { slot: 1 })), /Too late/);
 });
+await check('the game goes on by itself, and the game master changes that in the last seconds of the first gate: then the gas plants work again too', () => {
+  const t = trade({ homes: 8, producers: 4, settings: { auto: true } });
+  t.until(() => t.day.open === 0 && t.day.gasShut);
+  t.g.settings.auto = false;
+  t.wait(300);
+  assert.deepEqual([t.day.open, t.day.noClock, t.g.deadline, t.pub().day.gasShut], [0, true, null, false]);
+  const p = split(t, 0).short[0];
+  if (p) assert.equal(t.say(p, act('gas', { slot: 0 })), null);
+});
 await check('selling without a spare brick starts the own gas plant, and that costs the fuel', () => {
   const t = trade({ homes: 4, producers: 3, seed: 2 });
   const p = t.plants.find((x) => t.day.pos(t.seat(x), 0) >= 0);

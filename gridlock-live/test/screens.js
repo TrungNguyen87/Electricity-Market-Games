@@ -35,6 +35,7 @@ class FakeElement {
   /** Only what the screens need: the buttons in what was drawn, and what was laid on top of the page by hand. */
   querySelectorAll(what) {
     if (what === '[data-act]') return tappable(this.html, true).map((b) => ({ dataset: b.data }));
+    if (what === '[data-choice]') return (this.choices = this.choices || [...this.html.matchAll(/data-choice="([^"]*)"/g)].map(([, choice]) => Object.assign(new FakeElement('button'), { dataset: { choice } }))); // the answers in a question
     return this.children.filter((c) => what[0] === '.' && c.className.split(' ').includes(what.slice(1)));
   }
 
@@ -115,8 +116,10 @@ function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, host
     next();
     return id;
   };
+  const location = { search, pathname, hostname, origin: `http://${hostname}`, protocol: 'http:', host: hostname };
+  const history = { replaceState: (state, title, url) => void Object.assign(location, { pathname: url.split('?')[0], search: url.includes('?') ? `?${url.split('?')[1]}` : '' }) };
   const sandbox = {
-    window, document, location: { search, pathname, hostname, origin: `http://${hostname}`, protocol: 'http:', host: hostname }, history: { replaceState() {} }, navigator: computer.navigator || {}, localStorage: storage(stored), sessionStorage: storage(),
+    window, document, location, history, navigator: computer.navigator || {}, localStorage: storage(stored), sessionStorage: storage(),
     URLSearchParams, URL, CustomEvent: class {}, WebSocket: class {}, fetch: async () => ({ json: async () => ({ lan: ['http://192.168.1.20:3000'], needsKey: false, publicUrl: '', ...info }) }), getComputedStyle: () => ({ getPropertyValue: () => '' }),
     Date: PageDate, setTimeout: (fn, ms = 0) => { time.timers.set(++time.id, { fn, at: time.now + ms }); return time.id; }, clearTimeout: (id) => void time.timers.delete(id), setInterval: beat ? every : () => 0, clearInterval: (id) => void time.timers.delete(id), requestAnimationFrame: () => 0, cancelAnimationFrame() {}, performance,
     console: { ...console, error: (...a) => errors.push(a.map((x) => (x && x.stack) || String(x)).join(' ')) },
@@ -187,8 +190,8 @@ function tapOn({ document, $ }, { data, tag, cls = '' }, at, held = false) {
 
 export class Phone {
   /** line = a phone with a line to a server: then this.GL.wire has the ends of that line, see `server`. Else the phone of "Show a phone". */
-  constructor({ line = false } = {}) {
-    Object.assign(this, openPage('/bundle/player.js', line ? '?room=TEST' : '?sim=1&embed=1', ['js/morph.js']), { line, said: 0 });
+  constructor({ line = false, ...world } = {}) {
+    Object.assign(this, openPage('/bundle/player.js', line ? '?room=TEST' : '?sim=1&embed=1', ['js/morph.js'], world), { line, said: 0 });
     this.acts = new Set([...Object.keys(this.GL.actions), 'join', 'role', 'lock', 'unlock', 'coachoff']);
   }
 

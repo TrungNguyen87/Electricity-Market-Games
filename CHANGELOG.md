@@ -66,6 +66,11 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
   page after a level, word for word.
 - **🏁 To the podium**, in *More controls* on both screens. When the bell rings, one press shows who won. The levels that are ready count, the one that is running does not.
 - **Who does not know what to do?** After 20 seconds the control screen names the students who did not touch their phone yet, so you can walk to them.
+- **The next class comes in.** *Back to the lobby* asks who plays the next game: the same class, or another one. Another class gets an empty table and a new code, and all
+  screens and settings of the game master stay. Before, the names of the first class kept their places, and most phones of the second class read *This room is full*. The
+  lobby also asks it by itself, when most phones of the list are off.
+- **Time left after the podium?** Press L1 … L5 and play one more level with the same money. A level that has a result already is played again, and the question says that only the
+  new game counts then.
 - *Open a copy on this computer* shows the big screen in a window on your laptop. The projector stays as it is.
 - The buttons have the same names on both screens.
 
@@ -92,6 +97,10 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
   has a line the game waits for all of them. The control screen says: *Not one phone has a connection. Look at the Wi-Fi.*
 - **Phones may fall asleep while the class is talking.** As long as no clock runs, no robot uses the inspection of a Guardian or makes another choice that you can make only
   once, and "5 of 11 pointed" does not change any more when screens go black. Every clock that starts gives a sleeping phone 10 seconds to wake up.
+- **When the tunnel of `npm run start:public` broke off, the game stopped too.** Now the game goes on, the command opens a new tunnel, and the big screen shows the new address by itself.
+- `/host` opened the practice room of `/demo` when somebody tried that page first in the same browser.
+- In a pause of a step without a clock, *+30 s* did nothing. Now the button is only there when there is a clock.
+- The Fix-It Shop: when the host switched off *Go on by itself* in the last seconds of the first gate, the gas plants stayed closed.
 - The podium: two players with the same money share a place on both screens (the control screen called one of them "third"), and nobody gets a prize for 0 points.
 - The Fix-It Shop started with "same promises, same problem", also for a class that did not play The Broken Promise. It now has a first sentence for them.
 - A third Guardian in The Sunny Bargain read "tomorrow it is your turn", but there is no third day.
@@ -108,7 +117,7 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 
 - Levels have a name in the code (`market`, `auction`, `balance`, `trade`, `race`) and never a number.
 - `npm run measure` lets simulated classes play, and prints the tables of the documents again.
-- 25 test files. The browser game (`npm run play`) also leads the game from a phone, and works for every class from 4 to 11 people. `npm run windows` opens the
+- 26 test files. The browser game (`npm run play`) also leads the game from a phone, and works for every class from 4 to 11 people. `npm run windows` opens the
   two screens in a real browser with two pretended displays, in nine situations: no permission, new windows blocked, one picture on both displays, and so on.
 - **Cleaned up**, still in the history of git: the old video tool and its scenes (also `add-audio.py`, which made the voice with an online service), eleven helper
   scripts for screenshots, old pictures, the code and the guides of The Full Cable, and 650 lines of `test/visual/lib.mjs` that nobody used.

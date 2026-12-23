@@ -228,6 +228,7 @@
     const running = pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
     const btn = (act, text, attrs = '') => `<button type="button" class="btn small hb-btn" data-act="${act}" ${attrs}>${text}</button>`;
     // the game master can take all this to another screen: on this computer, or a phone. Also with a control screen on the laptop a phone can come in
+    const levels = `<div class="hb-levels" role="group" aria-label="Jump to a level">${GL.ORDER.map((l) => `<button type="button" class="btn small hb-btn${running && pub.level === l ? ' is-on' : ''}" data-act="level" data-level="${l}"${running && pub.level === l ? ' aria-current="true"' : ''}>L${GL.levelNo(l)}</button>`).join('')}</div>`;
     const lead = GL.embed ? '' : `${pub.remote ? '' : btn('windows:two', '🖥️ Two screens on this computer')}${btn('remote:open', '🎛️ Lead the game from my phone')}${pub.remote ? btn('remote:stop', '🎛️ Stop the other control screen') : ''}`;
     const ctl = `<section class="hb-ctl" aria-label="Controls" data-key="ctl">
       <button type="button" class="btn ${go.calm ? 'is-calm' : 'primary'} big hb-btn hb-go" data-act="${go.act}"${go.off ? ' disabled' : ''}>${go.text}</button>
@@ -236,11 +237,11 @@
       ${running ? `<div class="hb-ctl-3">${btn('pause', pub.paused ? '▶ Go on' : '⏸ Pause', `data-v="${pub.paused ? 0 : 1}"`)}${btn('time', '+30 s', `data-step="30"${pub.deadline ? '' : ' disabled'}`)}${btn('time', '−10 s', `data-step="-10"${pub.deadline ? '' : ' disabled'}`)}</div>
       <details class="hb-more"><summary><span>⚙️ More controls</span><i aria-hidden="true">▾</i></summary><div class="hb-more-body">
         <div class="hb-ctl-3">${btn('note', '📣 Announce')}${btn('restart', '↺ Replay')}${btn('replayRoles', '🎭 New roles')}</div>
-        <div class="hb-levels" role="group" aria-label="Jump to a level">${GL.ORDER.map((l) => `<button type="button" class="btn small hb-btn${pub.level === l ? ' is-on' : ''}" data-act="level" data-level="${l}"${pub.level === l ? ' aria-current="true"' : ''}>L${GL.levelNo(l)}</button>`).join('')}</div>
+        ${levels}
         <div class="hb-ctl-2">${btn('finish', '🏁 To the podium', GL.played(pub).length ? '' : 'disabled')}${btn('reset', '🚪 Back to the lobby')}</div>
         <label class="hb-auto"><input type="checkbox" data-act="setting" data-key="auto"${pub.settings.auto ? ' checked' : ''}> <span>Go on by itself when the time is up</span></label>
         ${lead}
-      </div></details>` : lobby ? lead : ''}</section>`;
+      </div></details>` : lobby ? lead : `<p class="hb-go-note">Time left? Play one more level. The money is kept:</p>${levels}`}</section>`;
     const after = pub.phase === 'RESULTS' ? pub.level : GL.levelBefore(pub); // the last level that changed the money
     const players = pub.players.slice().sort((a, b) => b.bank - a.bank);
     const even = players.every((p) => p.bank === players[0].bank);

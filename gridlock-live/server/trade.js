@@ -68,6 +68,7 @@ export class TradingDay {
   auto(on, now) {
     this.handheld = !on;
     this.gateAt = this.noClock ? null : this.gateAt ?? now + this.ms.first;
+    if (this.noClock) this.gasShut = false; // no clock any more, so it is not too late either
   }
 
   /** The gate of the Night waits for the host. */

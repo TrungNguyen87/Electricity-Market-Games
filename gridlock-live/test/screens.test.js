@@ -442,6 +442,24 @@ await check('the guide on the phone: every tab, and the toy of every role can be
     assert.doesNotMatch(phone.html, /tut-card/);
   }
 });
+await check('another class comes in: the phone says thank you, and forgets the old code. Somebody whom the host removed can still see it', () => {
+  const t = new Table().start();
+  for (const [message, code, words] of [
+    [{ title: 'The game is over', msg: 'Thank you for playing! The next game has a new code. It is on the big screen.', over: true }, '', /The game is over ?Thank you for playing!/],
+    [{ msg: 'The host removed you from the room' }, 'TEST', /That did not work ?The host removed you/],
+  ]) {
+    const phone = new Phone({ line: true });
+    phone.server({ t: 'welcome', id: t.homes[0].id, token: 'secret', code: 'TEST' });
+    phone.show(t.pub(), t.me(t.homes[0]));
+    assert.equal(phone.stored.getItem('gl.token.TEST'), 'secret');
+    phone.server({ t: 'err', fatal: true, gone: true, ...message });
+    assert.match(phone.html.replace(/<svg[^]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), words);
+    assert.equal(/id="code"[^>]* value="([^"]*)"/.exec(phone.html)[1], code);
+    assert.equal(phone.stored.getItem('gl.token.TEST'), null);
+    assert.deepEqual([phone.stored.getItem('gl.code') || '', phone.location.pathname], [code, code ? '/' : '/join']);
+    assert.deepEqual([...phone.errors, ...problems(phone.html, phone.acts)], []);
+  }
+});
 await check('a phone that is not in a room yet shows the join form', () => {
   const phone = new Phone();
   phone.GL.player.render();

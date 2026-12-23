@@ -222,7 +222,7 @@
     const saved = ctx.store.get('gl.name') || GL.params.get('name') || '';
     const code = String(S.code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
     const err = S.error
-      ? `<div class="cm-alert" role="alert">${svgUse('warn', 'cm-alert-ic')}<div><b>That did not work</b><span>${esc(S.error)}</span></div></div>`
+      ? `<div class="cm-alert" role="alert">${svgUse('warn', 'cm-alert-ic')}<div><b>${esc(S.errorTitle || 'That did not work')}</b><span>${esc(S.error)}</span></div></div>`
       : '';
     return `<main class="cm-screen cm-join" data-key="join"><div class="cm-bg cm-bg-hero" aria-hidden="true"></div>
       <div class="cm-join-in">
@@ -233,7 +233,7 @@
         <div class="cm-card gl-panel cm-join-card">
           ${err}
           <label class="cm-lab" for="code"><span class="gl-plaque cm-plq">Room code</span></label>
-          <div class="cm-code${S.error ? ' is-bad' : ''}">
+          <div class="cm-code${S.error && !S.errorTitle ? ' is-bad' : ''}">
             <span class="cm-code-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <input id="code" class="code cm-code-in" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" value="${esc(code)}" placeholder="ABCD" aria-describedby="cm-code-hint">
           </div>

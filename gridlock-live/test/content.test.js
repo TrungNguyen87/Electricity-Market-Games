@@ -78,7 +78,6 @@ await check('the bank, the cards and the hunt', () => {
   assert.deepEqual({ ...GL.MONEY }, BANK);
   says(JSON.stringify(GL.SCRIPT.HUNT), `a fine of €${CARDS.fine}`);
   says(JSON.stringify(GL.SCRIPT.COLLAPSE), `everybody lost €${LIGHTS_OUT}`);
-  says(GL.SCRIPT.FINAL.tip, `€${BANK.start.toLocaleString('en-US')} again`.replace(' again', ''));
 });
 await check('no other amounts are hidden in the texts', () => {
   const rules = new Set([0, BANK.start, FLAG_FEE, STANDBY, GAS_FUEL, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS.fine, BALANCE.gas, BALANCE.off, BALANCE.bet, ...GRADES.trade.home.at, ...GRADES.trade.guardian.at, TRADE.shop, TRADE.fee, AUCTION.hungry, AUCTION.cold, AUCTION.abroad, AUCTION.tooMany, AUCTION.missing, AUCTION.spare, RACE.factory, ...Object.values(COST), ...BALANCE.prices.short, ...BALANCE.prices.long]);

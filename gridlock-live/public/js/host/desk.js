@@ -5,6 +5,7 @@
 //     script  { title, say: [..], ask, tip }, or null
 //     cards   one line about the secret cards, or ''
 //     go      the big button: { text, act, note, calm, skip }     skip = after a level: the text of the button that goes on without the pages
+//   GL.host.before(pub) -> in the lobby: how many phones of the class before are still on the list, or 0
 //   GL.host.today(pub) -> which levels today: { lessons: [{ name, on, to }], levels: [{ level, on, to, off }] }     to = the levels after a press on it
 (function () {
   const GL = window.GL;
@@ -13,6 +14,11 @@
   const EVENINGS = ['Monday', 'Tuesday', 'Wednesday'];
 
   const clockOf = (pub) => !!pub.deadline;
+  /** In the lobby: how many phones are off, when that are most of them. Then these are the names of the class before. */
+  function before(pub) {
+    const off = pub.players.filter((p) => !p.connected).length;
+    return pub.phase === 'LOBBY' && off > 1 && off * 2 >= pub.players.length ? off : 0;
+  }
   /** Somebody played dirty in this level, so there will be a hunt. */
   const tricked = (pub) => !!pub.cards && pub.cards.rounds.some((r) => r.count);
   /** Rush Hour: this part of the day has no more races. */
@@ -146,6 +152,7 @@
     };
   }
 
+  GL.host.before = before;
   GL.host.today = today;
   GL.host.desk = (pub) => ({ script: scriptOf(pub), cards: cardsLine(pub), go: bigButton(pub) });
 })();

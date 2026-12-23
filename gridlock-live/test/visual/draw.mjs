@@ -99,6 +99,23 @@ export async function openPhone(browser, port, options = {}) {
 }
 
 /** The big screen. It thinks that it talks to the server, so every state arrives in the normal way. */
+/** Press a button of the game master, also one that is not on the page now. */
+const press = (p, ui) => p.evaluate(({ act, data }) => {
+  const b = document.createElement('button');
+  b.dataset.act = act;
+  for (const [k, v] of Object.entries(data || {})) b.dataset[k] = String(v);
+  document.getElementById('root').append(b);
+  b.click();
+  b.remove();
+}, ui);
+/** ui.ask = this button, and then the question that it asks is in the picture. */
+const ask = async (p, ui) => {
+  if (!ui || !ui.ask) return;
+  await press(p, { act: ui.ask, data: ui.data });
+  await wait(130);
+};
+const answered = (p) => p.evaluate(() => { const box = document.getElementById('gl-modal'); if (box) box.remove(); });
+
 export async function openScreen(browser, port, options = {}) {
   const p = await page(browser, { width: 1920, height: 1080, ...options, phone: false });
   let socket = null;
@@ -109,28 +126,22 @@ export async function openScreen(browser, port, options = {}) {
   await p.goto(`http://127.0.0.1:${port}/host`);
   await p.waitForFunction(() => window.GL && GL.hostApp && GL.hostApp.H.code, null, { timeout: 8000 });
   await p.evaluate(() => void (GL.sfx.muted = true));
-  const press = (ui) => p.evaluate(({ act, data }) => {
-    const b = document.createElement('button');
-    b.dataset.act = act;
-    for (const [k, v] of Object.entries(data || {})) b.dataset[k] = String(v);
-    document.getElementById('root').append(b);
-    b.click();
-    b.remove();
-  }, ui);
   p.draw = async ({ pub, ui, more }) => {
     socket.send(JSON.stringify({ t: 'state', pub }));
     await wait(130);
     await p.evaluate((open) => document.querySelectorAll('.hb-more').forEach((d) => (d.open = open)), !!more);
     if (ui && ui.act) {
-      await press(ui);
+      await press(p, ui);
       await wait(130);
     }
+    await ask(p, ui);
     if (ui && ui.dark) return wait(1000); // a picture of "lights out" itself
     await p.evaluate(() => document.querySelectorAll('.hl-dark, .toast').forEach((e) => e.remove())); // it covers everything for a few seconds
   };
   p.after = async ({ ui }) => {
     await p.evaluate(() => document.querySelectorAll('.hl-dark').forEach((e) => e.remove()));
-    if (ui && ui.act === 'floor:qr') await press(ui); // a second press closes the big code again
+    if (ui && ui.act === 'floor:qr') await press(p, ui); // a second press closes the big code again
+    await answered(p);
   };
   return p;
 }
@@ -146,7 +157,7 @@ export async function openControl(browser, port, options = {}) {
   await p.goto(`http://127.0.0.1:${port}/control/WATT`);
   await p.waitForFunction(() => window.GL && GL.controlApp && GL.controlApp.S.key, null, { timeout: 8000 });
   await p.addStyleTag({ content: '.is-long .ct-foot { position: static } .is-long .ct-main { padding-bottom: 12px }' }); // a picture of the whole page, with the buttons at its end
-  p.draw = async ({ pub, desk, open }) => {
+  p.draw = async ({ pub, desk, open, ui }) => {
     await p.evaluate((o) => document.body.classList.toggle('is-long', o), !!open);
     socket.send(JSON.stringify({ t: 'state', pub: { ...pub, code: 'WATT' }, me: desk }));
     await wait(90);
@@ -160,8 +171,9 @@ export async function openControl(browser, port, options = {}) {
       render();
     }, !!open);
     await wait(60);
+    await ask(p, ui);
   };
-  p.after = () => {};
+  p.after = () => answered(p);
   return p;
 }
 
@@ -175,7 +187,7 @@ export function lookAtPhone() {
   const W = document.documentElement.clientWidth; // not innerWidth: a phone zooms out when a page is too wide, and then that one grows too
   const least = W < 350 ? 41.5 : 43.5;
   if (document.documentElement.scrollWidth > W) out.push(`the page is wider than the screen: ${document.documentElement.scrollWidth}`);
-  for (const el of document.querySelectorAll('#root *')) {
+  for (const el of document.querySelectorAll('#root *, #gl-modal *')) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) continue;
     const css = getComputedStyle(el);
@@ -209,7 +221,7 @@ export function lookAtScreen() {
   const scrolls = page.classList.contains('is-narrow'); // a phone or an upright tablet: one column, and there you may scroll down
   if (page.scrollWidth > W) out.push(`the page is too wide: ${page.scrollWidth}`);
   if (page.scrollHeight > H + 1 && !scrolls) out.push(`the page is too high: ${page.scrollHeight}`);
-  for (const el of document.querySelectorAll('#root *')) {
+  for (const el of document.querySelectorAll('#root *, #gl-modal *')) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || el.closest('.gl-sr,[aria-hidden="true"],.hb-roster-list,.hb-cause-list,.hf-roster,.hf-toy,svg')) continue;
     if (el.closest('details:not([open])') && !el.closest('summary')) continue; // closed: nobody sees it

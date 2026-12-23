@@ -91,8 +91,10 @@
     const link = (v, text) => (bare ? '' : `<button type="button" class="hf-link" data-act="robots" data-v="${v}">${text}</button>`);
     const need = pub.missing ? `<p class="hf-need"><span>👥 <b>${plural(pub.missing, 'more player')} needed.</b> You play with at least 4 people.</span>${link(1, '🤖 Robots take the empty chairs')}</p>`
       : players.length < 4 ? `<p class="hf-need is-ok"><span>🤖 Robots take the empty chairs.</span>${link(0, 'Wait for more people')}</p>` : '';
+    const off = bare ? 0 : GL.host.before(pub);
+    const old = off ? `<p class="hf-need"><span>📵 <b>${off} phones are off.</b> Does another class come in?</span><button type="button" class="hf-link" data-act="class">👋 Another class</button></p>` : '';
     return wrap('hf-lobby', `${hero}<section class="hf-roles" aria-label="Roles">${roles}</section>${today(pub, bare)}
-      <div class="hf-lobby-b"><section class="hf-roster" aria-label="Players"><h2><span>Players <b>${players.length}</b></span>${bare ? '' : '<small>Click a role to change it</small>'}</h2>${need}
+      <div class="hf-lobby-b"><section class="hf-roster" aria-label="Players"><h2><span>Players <b>${players.length}</b></span>${bare ? '' : '<small>Click a role to change it</small>'}</h2>${old}${need}
         ${players.length ? `<ul class="hf-seats">${seats}</ul>` : '<p class="hf-wait">Waiting for the first player…</p>'}</section>${bare ? '' : plate}</div>${big}`, `${players.length > 21 ? 'is-full' : ''}${bare ? ' is-bare' : ''}`);
   }
 

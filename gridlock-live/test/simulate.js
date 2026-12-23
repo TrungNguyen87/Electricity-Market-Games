@@ -172,7 +172,7 @@ try {
     await on('race', 'RESULTS');
     assert.equal(late.me.pending, false);
     const { results, bill } = host.pub.day;
-    assert.ok(results.length >= 5 && results.length <= 7, `${results.length} races`);
+    assert.ok(results.length === 7 || results.some((r) => r.dark), `${results.length} races, and the lights stayed on`); // a cable that is too hot ends the races of that part of the day
     assert.ok(results.every((r) => r.got <= r.places && r.missing === Math.max(0, r.need - r.got)));
     const fee = Math.round(bill / host.pub.actors.length);
     for (const c of phones) assert.equal(total(c.me.scores.race.bank.lines.filter((l) => l.k === 'fee').map((l) => l.eur)) + fee, 0, c.name);

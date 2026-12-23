@@ -133,8 +133,13 @@
           render();
         } else if (m.t === 'err') {
           if (m.fatal) { // no seat at this table (any more): back to the form, which says why. The old game may not stay on the screen.
-            Object.assign(S, { pub: null, me: null, id: null, joined: false, asked: false, error: m.msg, ...CLEAN() });
+            Object.assign(S, { pub: null, me: null, id: null, joined: false, asked: false, error: m.msg, errorTitle: m.title, ...CLEAN() });
             if (m.gone) store.del('gl.token.' + S.code);
+            if (m.over) { // another class comes in: with this code nobody can play any more
+              store.del('gl.code');
+              S.code = '';
+              history.replaceState(null, '', `/join${location.search}`);
+            }
             render();
           } else toast(m.msg);
         } else if (m.t === 'pong' && m.seat === false && S.joined) join(S.name, S.code); // the server does not know that somebody sits here

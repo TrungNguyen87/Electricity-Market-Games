@@ -529,6 +529,12 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   debrief('race');
   t.next();
   shot('final');
+  shot('final-who-plays-next', { ask: 'reset' });
+  shot('final-level-again', { ask: 'level', data: { level: 'market' } });
+  g.reset(); // the class goes home, and the names stay on the list
+  for (const p of g.players.values()) p.connected = false;
+  shot('lobby-class-before');
+  shot('lobby-another-class', { ask: 'class' });
   blackout({ homes, producers, guardians, seed }, out);
   return out;
 }

@@ -19,7 +19,9 @@ const PUBLIC = path.join(__dirname, '..', 'public');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST_KEY = process.env.HOST_KEY || '';
 const APP_URL = process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL' ? process.env.APP_URL.trim() : '';
-const PUBLIC_URL = (process.env.PUBLIC_URL || APP_URL || '').trim().replace(/\/+$/, '');
+const asUrl = (x) => String(x || '').trim().replace(/\/+$/, '');
+let PUBLIC_URL = asUrl(process.env.PUBLIC_URL || APP_URL);
+process.on('message', (m) => { if (m && m.publicUrl) PUBLIC_URL = asUrl(m.publicUrl); }); // start-public.mjs has a new tunnel: the big screen asks for the address every 10 seconds
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 60;
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 30;
 const ROOM_TTL_MS = (Number(process.env.ROOM_TTL_HOURS) || 8) * 3600 * 1000;
@@ -257,23 +259,21 @@ function handle(ws, m) {
     const game = new Game(code, hostToken);
     game.settings.robots = m.robots === true; // the page for one person (/demo): nobody else is coming
     rooms.set(code, { game, sockets: new Set(), controls: new Map() });
-    return bindHost(ws, code, hostToken);
+    return bindHost(ws, rooms.get(code));
   }
   if (m.t === 'host:resume') {
-    const r = rooms.get(String(m.code || '').toUpperCase());
-    if (!r || !safeEq(m.hostToken || '', r.game.hostToken)) return send(ws, { t: 'err', fatal: true, msg: 'Room not found (server restarted?)', gone: true });
+    const r = findRoom(m.code, (x) => safeEq(m.hostToken || '', x.game.hostToken));
+    if (!r) return send(ws, { t: 'err', fatal: true, msg: 'Room not found (server restarted?)', gone: true });
     if (m.as === 'control') return bindControl(ws, r); // the screen of the game master in the browser of the big screen: it has the key already
-    return bindHost(ws, r.game.code, r.game.hostToken);
+    return bindHost(ws, r);
   }
   // ── the screen of the game master, and screens that only look ──
   if (['control:ask', 'control:resume', 'watch'].includes(m.t)) {
     const code = String(m.code || '').toUpperCase().slice(0, 4);
-    const r = rooms.get(code);
+    const keyOf = (x) => [...x.controls.keys()].find((k) => safeEq(k, m.key || ''));
+    const r = m.t === 'control:resume' ? findRoom(code, keyOf) || rooms.get(code) : rooms.get(code);
     if (!r) return send(ws, { t: 'err', fatal: true, msg: `No room "${code}". Check the code on the big screen.`, gone: true });
-    if (m.t === 'control:resume') {
-      const key = [...r.controls.keys()].find((x) => safeEq(x, m.key || ''));
-      return key ? bindControl(ws, r, key) : send(ws, { t: 'err', fatal: true, msg: 'This device does not control the game any more', gone: true });
-    }
+    if (m.t === 'control:resume') return keyOf(r) ? bindControl(ws, r, keyOf(r)) : send(ws, { t: 'err', fatal: true, msg: 'This device does not control the game any more', gone: true });
     leave(ws);
     const kind = m.t === 'watch' ? 'watch' : 'guest';
     const same = [...r.sockets].filter((s) => s.ctx.kind === kind);
@@ -284,7 +284,7 @@ function handle(ws, m) {
     let number;
     do number = String(crypto.randomInt(1000, 10000)); while (same.some((s) => s.ctx && s.ctx.number === number));
     enter(ws, r, { room: code, kind, number });
-    return send(ws, kind === 'watch' ? { t: 'watch:ok', code } : { t: 'control:number', code, number });
+    return greet(ws, r);
   }
   // ── player session ──
   if (m.t === 'join') {
@@ -327,21 +327,31 @@ function handle(ws, m) {
   return c.kind === 'player' ? playerAction(ws, g, c.id, m) : undefined;
 }
 
-function bindHost(ws, code, hostToken) {
-  const r = rooms.get(code);
+/** The room with this code, for somebody with its key. Did another class come in while this screen was asleep? Then the code is a new one: look for the key. */
+function findRoom(code, hasKey) {
+  const r = rooms.get(String(code || '').toUpperCase());
+  return r && hasKey(r) ? r : [...rooms.values()].find(hasKey);
+}
+
+/** What a screen has to know about its room. */
+function greet(ws, { game: { code, hostToken } }) {
+  const { kind, key, number } = ws.ctx;
+  send(ws, { host: { t: 'host:ok', code, hostToken }, control: { t: 'control:ok', code, key }, guest: { t: 'control:number', code, number }, watch: { t: 'watch:ok', code } }[kind]);
+}
+
+function bindHost(ws, r) {
   leave(ws);
-  enter(ws, r, { room: code, kind: 'host' });
-  send(ws, { t: 'host:ok', code, hostToken });
+  enter(ws, r, { room: r.game.code, kind: 'host' });
+  greet(ws, r);
   r.game.touch();
 }
 
 /** This socket becomes a screen of the game master. The key brings it back after a reload, or when the phone wakes up. */
 function bindControl(ws, r, key = crypto.randomBytes(16).toString('hex')) {
-  const { code } = r.game;
   leave(ws);
   r.controls.set(key, true);
-  enter(ws, r, { room: code, kind: 'control', key });
-  send(ws, { t: 'control:ok', code, key });
+  enter(ws, r, { room: r.game.code, kind: 'control', key });
+  greet(ws, r);
   r.game.touch();
 }
 
@@ -355,6 +365,28 @@ function unbindControl(ws, r) {
   if (ws.ctx.kind === 'host') r.controls.clear();
   else leave(ws);
   r.game.touch();
+}
+
+/**
+ * Another class comes in: an empty table and a new code, for the same screens and with the same settings. The phones of the class before go out, and with
+ * the old code nobody can come back.
+ */
+function newClass(r) {
+  const { code: old, hostToken, settings } = r.game;
+  const code = newCode();
+  r.game = new Game(code, hostToken);
+  r.game.settings = settings;
+  rooms.delete(old);
+  rooms.set(code, r);
+  for (const ws of [...r.sockets]) {
+    if (ws.ctx.kind === 'player') {
+      dismiss(r, ws, { title: 'The game is over', msg: 'Thank you for playing! The next game has a new code. It is on the big screen.', over: true });
+      continue;
+    }
+    ws.ctx.room = code;
+    ws.version = null;
+    greet(ws, r);
+  }
 }
 
 function hostAction(ws, r, m) {
@@ -410,7 +442,7 @@ function hostAction(ws, r, m) {
       if (g.phase !== 'LOBBY') g.jumpToLevel(m.level);
       break;
     case 'h:finish': // the bell rings: the podium, now
-      if (!g.finish()) send(ws, { t: 'err', msg: 'First finish one level: then there is something to show' });
+      if (g.phase !== 'FINAL' && !g.finish()) send(ws, { t: 'err', msg: 'First finish one level: then there is something to show' });
       break;
     case 'h:restart':
       g.restartLevel();
@@ -420,6 +452,9 @@ function hostAction(ws, r, m) {
       break;
     case 'h:reset':
       g.reset();
+      break;
+    case 'h:class':
+      if (m.code === g.code) newClass(r); // the second screen may ask at the same moment: one new code is enough
       break;
     case 'h:kick':
       g.kick(String(m.id));
@@ -450,9 +485,9 @@ function playerAction(ws, g, id, m) {
   g.touch();
 }
 
-/** Somebody whom the host removed: the phone says why, and goes back to the join form. */
-function dismiss(r, ws) {
-  send(ws, { t: 'err', fatal: true, msg: 'The host removed you from the room', gone: true });
+/** This player has no seat any more: the phone says why, and goes back to the join form. */
+function dismiss(r, ws, why = { msg: 'The host removed you from the room' }) {
+  send(ws, { t: 'err', fatal: true, gone: true, ...why });
   r.sockets.delete(ws);
   ws.ctx = null;
 }

@@ -62,6 +62,10 @@ repository. Without it, or when Cloudflare does not answer, the command tries a 
 You (the host) open `http://localhost:3000/host` on the laptop; the phones use the public address, on any network. The laptop has to stay on. For a fixed address of your own:
 `CLOUDFLARE_TUNNEL_TOKEN=… PUBLIC_URL=https://game.example.com npm run start:public`.
 
+**The tunnel breaks off during the lesson?** The game goes on, because it runs on your laptop, and `/host` on `localhost` does not need the tunnel. The command opens a new tunnel by itself. A free tunnel
+of Cloudflare or tunnl.gg gets a **new address** every time: it is on the big screen within 10 seconds, and the phones have to scan it. For the browser of a phone that is another website, so
+everybody comes in as a new player. With a fixed address (`CLOUDFLARE_TUNNEL_TOKEN`) every phone comes back to its own seat by itself. So use a fixed address when a lesson depends on it.
+
 By hand it works too, for example with ngrok: start the tunnel first, and then the game with `PUBLIC_URL=https://<your address> npm start`.
 
 ### Option C – VPS with Docker + Caddy (HTTPS, own domain)
@@ -225,8 +229,9 @@ Lower on the page you find:
 
 | What you see | Why, and what to do |
 |---|---|
-| `No room "ABCD"` on a phone | A wrong code, or the server was started again (rooms live in memory). Open `/host` for a new room and scan again. |
+| `No room "ABCD"` on a phone | A wrong code, or the host pressed **👋 Another class**, or the server was started again (rooms live in memory). The code on the big screen is the right one. |
 | The QR code shows `localhost` or a wrong address | Start with `PUBLIC_URL=…`, or use **🔧 Other address** in the lobby. |
+| All phones lost the connection, and the game was started with `npm run start:public` | The tunnel broke off. Look at the window of the command: it opens a new one, and tells the address. |
 | Phones cannot reach the laptop | The network keeps devices apart: use option B or your own router. Or a firewall blocks port 3000. |
 | "Reconnecting…" on a phone | A weak network, or the server is gone. The phone keeps trying and keeps its seat. It notices a dead connection by itself: every 8 seconds it asks the server for an answer. Is it on every phone? Then look at the laptop and its Wi‑Fi. |
 | A phone suddenly shows the form to join, with "The host removed you from the room" | Somebody clicked on ✕ at that name in the lobby. Tap **Join game** again: that is a new player. |

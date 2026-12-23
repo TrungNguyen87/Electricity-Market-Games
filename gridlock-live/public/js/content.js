@@ -423,7 +423,7 @@
         dirty: 'Cheating paid best. Who paid for it? Which rule would you change: more inspectors, higher fines, or something else?',
         generator: 'Betting on the dark paid best. Is it all right to earn money when everybody else sits in the dark? Which rule would you change?',
       },
-      tip: 'Keep it friendly: every card was part of the game. The big button goes back to the lobby. Then you can change roles, and everybody starts again with €1,000.',
+      tip: 'Keep it friendly: every card was part of the game. Is there time left? Then play one more level: everybody keeps the money. The big button starts a new game, with the same class or with another one.',
     },
   };
   // after the last level of today, instead of the normal tip

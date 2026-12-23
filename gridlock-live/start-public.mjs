@@ -1,5 +1,6 @@
 // One-command launcher: starts a Cloudflare tunnel (Named or Quick Tunnel, with tunnl.gg fallback),
 // reads its public URL, starts the game server with PUBLIC_URL set, and verifies live reachability.
+// Does the tunnel break off during the lesson? Then the game goes on, because the rooms live in its memory, and this program opens a new tunnel.
 import { spawn, execSync } from 'node:child_process';
 import dns from 'node:dns';
 import { existsSync } from 'node:fs';
@@ -36,6 +37,8 @@ const killProc = (p) => {
   } catch {}
 };
 
+const ended = (child) => new Promise((r) => child.once('exit', (code) => r(code ?? 'null')));
+
 const stop = (code = 0) => {
   if (shuttingDown) return;
   shuttingDown = true;
@@ -49,6 +52,7 @@ process.on('SIGTERM', () => stop(0));
 function tryTunnel({ label, cmd, args, urlRe, readyRe, timeoutMs }) {
   return new Promise((resolveAttempt) => {
     const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const gone = ended(child);
     activeTunnel = child;
     let buf = '';
     let settled = false;
@@ -67,7 +71,7 @@ function tryTunnel({ label, cmd, args, urlRe, readyRe, timeoutMs }) {
       if (m && (!readyRe || readyRe.test(buf))) {
         settled = true;
         clearTimeout(timer);
-        resolveAttempt({ ok: true, url: m[0], child });
+        resolveAttempt({ ok: true, url: m[0], child, gone });
       }
     };
 
@@ -80,13 +84,7 @@ function tryTunnel({ label, cmd, args, urlRe, readyRe, timeoutMs }) {
       resolveAttempt({ ok: false, reason: `${label} failed to start: ${err.message}`, output: buf });
     });
     child.on('exit', (code) => {
-      if (settled) {
-        if (!shuttingDown && activeTunnel === child) {
-          console.error(`\n  ${label} exited unexpectedly (code ${code ?? 'null'}). Stopping server.`);
-          stop(1);
-        }
-        return;
-      }
+      if (settled) return; // a tunnel that worked and then broke off: see keepOpen()
       settled = true;
       clearTimeout(timer);
       const is429 = /429|Tunnelstore request failed/i.test(buf);
@@ -149,23 +147,22 @@ async function waitReachable(url, { initialDelayMs, attempts, intervalMs }) {
   return false;
 }
 
+/** Before the game runs, a small server answers in its place, to see if the address works. */
+const answering = async () => (server ? { close: async () => {} } : startProbeServer(port));
+
+/** A tunnel that works: { url, child, gone }, or null when none of them does. */
 async function acquireTunnel() {
   const cfToken = (process.env.CLOUDFLARE_TUNNEL_TOKEN || '').trim();
   const cfNamedUrl = (process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
   if (cfToken && cfNamedUrl && cfCmd && prefer !== 'tunnl') {
     console.log(`  Starting named Cloudflare tunnel for ${cfNamedUrl}...`);
     const child = spawn(cfCmd, ['tunnel', '--no-autoupdate', 'run', '--token', cfToken], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const gone = ended(child);
     activeTunnel = child;
-    child.on('exit', (code) => {
-      if (!shuttingDown && activeTunnel === child) {
-        console.error(`\n  Cloudflare named tunnel exited unexpectedly (code ${code ?? 'null'}). Stopping server.`);
-        stop(1);
-      }
-    });
-    const probe = await startProbeServer(port);
+    const probe = await answering();
     try {
       const ok = await waitReachable(cfNamedUrl, { initialDelayMs: 3000, attempts: 8, intervalMs: 2000 });
-      if (ok) return { ok: true, url: cfNamedUrl, child };
+      if (ok) return { ok: true, url: cfNamedUrl, child, gone };
       console.warn(`  ! Named Cloudflare URL ${cfNamedUrl} did not answer /healthz — falling back.`);
     } finally {
       await probe.close();
@@ -176,7 +173,7 @@ async function acquireTunnel() {
 
   const cfDelays = prefer === 'tunnl' ? [] : [0, 1500];
   let lastErr = null;
-  const probe = await startProbeServer(port);
+  const probe = await answering();
 
   try {
     if (cfDelays.length && cfCmd) {
@@ -264,8 +261,30 @@ async function acquireTunnel() {
     const tail = lastErr.output.trim().split(/\r?\n/).slice(-5).join('\n  ');
     if (tail) console.error('  Last tunnel output:\n  ' + tail);
   }
-  console.error('  Tip: wait ~1 minute if rate-limited and retry, or run "npm start" for local LAN Wi-Fi.\n');
-  process.exit(1);
+  return null;
+}
+
+/**
+ * As long as the game runs: when the tunnel breaks off, open a new one. The big screen on this computer does not need it, so the game goes on. The game
+ * hears the new address, and puts it in the QR code.
+ */
+async function keepOpen(tunnel) {
+  for (let now = tunnel; ;) {
+    const code = await now.gone;
+    if (shuttingDown) return;
+    console.error(`\n  ! The tunnel broke off (code ${code}). The game goes on: the big screen on this computer does not need it. The phones have no connection now.`);
+    const old = now.url;
+    now = null;
+    for (let i = 0; !now; i++) {
+      await sleep([2000, 5000, 10000, 20000][i] ?? 30000);
+      if (shuttingDown) return;
+      console.log('  Opening a new tunnel...');
+      now = await acquireTunnel();
+    }
+    if (server.connected) server.send({ publicUrl: now.url });
+    console.log(now.url === old ? '  ✅ The tunnel is back with the same address. Every phone comes back by itself.\n'
+      : `  ✅ The tunnel is back with a new address: ${now.url}\n     It is on the big screen within 10 seconds. The phones have to open it, and come in as new players.\n`);
+  }
 }
 
 async function verifyServer(url) {
@@ -287,7 +306,12 @@ async function verifyServer(url) {
 }
 
 console.log(`\n  Starting public tunnel for ${targetOrigin}...`);
-const { url } = await acquireTunnel();
+const tunnel = await acquireTunnel();
+if (!tunnel) {
+  console.error('  Tip: wait ~1 minute if rate-limited and retry, or run "npm start" for local LAN Wi-Fi.\n');
+  process.exit(1);
+}
+const { url } = tunnel;
 console.log(`\n  Public URL   : ${url}`);
 console.log(`  Game Master  : http://localhost:${port}/host  (fastest; QR code points phones to ${url})`);
 console.log(`  Players      : ${url}  (works on any Wi-Fi / 4G / 5G)`);
@@ -295,8 +319,9 @@ console.log(`  Tip          : set TUNNEL=tunnl for instant fallback, or CLOUDFLA
 
 server = spawn(process.execPath, ['server/server.js'], {
   cwd: here,
-  stdio: 'inherit',
+  stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
   env: { ...process.env, PUBLIC_URL: url, PORT: port },
 });
 server.on('exit', (code) => stop(code ?? 0));
 verifyServer(url);
+keepOpen(tunnel);

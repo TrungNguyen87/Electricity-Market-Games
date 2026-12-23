@@ -178,9 +178,60 @@ try {
     await sleep(200);
     assert.equal(master.pub.phase, 'BRIEF');
     master.send({ t: 'h:finish' });
+    room.send({ t: 'h:finish' }); // both screens at the same moment: the second one is not a mistake
     await until(() => [room, master, ...pupils].every((c) => c.pub.phase === 'FINAL'), 'the podium on every screen');
-    assert.equal(server.errors, '');
+    await sleep(150);
+    assert.deepEqual([room.errors, master.errors.length, server.errors], [[], 1, '']);
     for (const c of [room, master, ...pupils]) c.ws.terminate();
+  });
+  await check('another class comes in: an empty table and a new code. All screens of the game master go along, and with the old code nobody can come in', async () => {
+    const wall = await openRoom(server);
+    const old = wall.code;
+    const [laptop, tablet, eye] = await Promise.all(['laptop', 'tablet', 'second projector'].map((name) => server.client(name).open()));
+    for (const c of [laptop, tablet]) c.send({ t: 'host:resume', code: old, hostToken: wall.hostToken, as: 'control' });
+    eye.send({ t: 'watch', code: old });
+    await until(() => laptop.pub && tablet.pub && eye.pub, 'all screens');
+    const pupils = await Promise.all(['Ann', 'Ben', 'Cas', 'Dee'].map((name) => server.client(name).join(old)));
+    for (const [key, value] of [['pace', 1.5], ['levels', ['market', 'race']]]) laptop.send({ t: 'h:setting', key, value });
+    laptop.send({ t: 'h:next', seen: laptop.pub.stepKey });
+    await until(() => pupils.every((c) => c.pub.phase === 'BRIEF'), 'the first level');
+    pupils[3].ws.terminate(); // this phone is asleep, and so is the tablet
+    tablet.ws.terminate();
+    pupils[0].send({ t: 'h:class', code: old }); // a student cannot do that
+    eye.send({ t: 'h:class', code: old });
+    await sleep(200);
+    assert.equal(wall.code, old);
+    for (const c of [laptop, wall]) c.send({ t: 'h:class', code: old }); // both screens at the same moment
+    await until(() => [wall, laptop, eye].every((c) => c.code !== old && c.pub.code === c.code && c.pub.phase === 'LOBBY'), 'the new room');
+    await sleep(250);
+    const { code: fresh } = wall;
+    assert.deepEqual([laptop.code, eye.code, wall.pub.players, wall.pub.remote], [fresh, fresh, [], 'on'], 'one new code, and an empty table');
+    assert.deepEqual([wall.pub.settings.pace, wall.pub.levels], [1.5, ['market', 'race']], 'the settings stay');
+    for (const c of pupils.slice(0, 3)) assert.deepEqual(c.errors.map((e) => [e.title, e.over, e.gone, e.fatal]), [['The game is over', true, true, true]], c.name);
+    // the phones of the class before: one that is still open, one that wakes up, and somebody who types the old code
+    pupils[0].send({ t: 'role', role: 'GUARDIAN' });
+    const late = await server.client('Dee').open();
+    late.send({ t: 'join', code: old, name: 'Dee', token: pupils[3].token });
+    await until(() => late.errors.length, 'the answer');
+    assert.match(late.errors[0].msg, new RegExp(`No room "${old}"`));
+    assert.deepEqual(wall.pub.players, []);
+    // the tablet wakes up with the old code, and so does the computer of the big screen: their keys still fit
+    const awake = await server.client('tablet').open();
+    awake.send({ t: 'control:resume', code: old, key: tablet.key });
+    const [second, stranger] = [await server.client('big screen').open(), await server.client('stranger').open()];
+    second.send({ t: 'host:resume', code: old, hostToken: wall.hostToken });
+    stranger.send({ t: 'host:resume', code: old, hostToken: 'x'.repeat(32) });
+    stranger.send({ t: 'control:resume', code: old, key: 'x'.repeat(32) });
+    stranger.send({ t: 'control:resume', code: fresh, key: '' });
+    await until(() => awake.pub && second.pub && stranger.errors.length === 3, 'the answers');
+    assert.deepEqual([awake.code, second.code, stranger.pub], [fresh, fresh, null]);
+    // the new class plays, and the same screen leads the game
+    const next = await Promise.all(['Eva', 'Fay', 'Gijs', 'Hugo'].map((name) => server.client(name).join(fresh)));
+    await until(() => laptop.pub.players.length === 4, 'the new class');
+    laptop.send({ t: 'h:next', seen: laptop.pub.stepKey });
+    await until(() => next.every((c) => c.pub.phase === 'BRIEF' && c.me.bank === 1000), 'their first level');
+    assert.equal(server.errors, '');
+    for (const c of [wall, laptop, eye, awake, second, stranger, late, ...pupils.slice(0, 3), ...next]) c.ws.terminate();
   });
   await check('/screen/CODE sees what the big screen sees, and has no buttons. The page of the results is the same on all screens', async () => {
     const watcher = await server.client('second projector').open();
@@ -287,8 +338,34 @@ await check('after a break of the line it comes back by itself. When the big scr
   assert.deepEqual(c.asked(), [{ t: 'control:ask', code: 'TEST' }]);
 });
 
+await check('another class: the page goes along to the new code, also in the address, so it finds the room again when somebody loads it once more', async () => {
+  const c = start({ stored: OWN });
+  c.server({ t: 'control:ok', code: 'TEST', key: 'mine' });
+  c.server({ t: 'control:ok', code: 'WATT', key: 'mine' });
+  assert.deepEqual([c.location.pathname, JSON.parse(c.stored.getItem('gl.control'))], ['/control/WATT', { code: 'WATT', key: 'mine' }]);
+  const eye = await BigScreen.open({ pathname: '/screen/TEST', search: '?embed=1' });
+  eye.GL.wire.onMessage({ t: 'watch:ok', code: 'WATT' });
+  assert.deepEqual([eye.location.pathname + eye.location.search, eye.GL.hostApp.H.code], ['/screen/WATT?embed=1', 'WATT']);
+  // the big screen keeps the address that the host chose for the phones
+  const wall = await BigScreen.open({ stored: { 'gl.base': JSON.stringify({ code: 'TEST', url: 'https://power.example.com', own: false }) } });
+  assert.equal(wall.GL.hostApp.H.joinUrl(), 'https://power.example.com/join/TEST');
+  wall.GL.wire.onMessage({ t: 'host:ok', code: 'WATT', hostToken: 'x' });
+  assert.equal(wall.GL.hostApp.H.joinUrl(), 'https://power.example.com/join/WATT');
+  assert.deepEqual(JSON.parse(wall.stored.getItem('gl.host')), { code: 'WATT', token: 'x' });
+});
+await check('the practice room of /demo is not the room of /host', async () => {
+  const demo = await BigScreen.open({ search: '?embed=1' });
+  assert.deepEqual([demo.stored.getItem('gl.host'), JSON.parse(demo.stored.getItem('gl.host.demo'))], [null, { code: 'TEST', token: 'x' }]);
+  const wall = await BigScreen.open({ in: false, stored: { 'gl.host.demo': JSON.stringify({ code: 'TEST', token: 'x' }) } });
+  wall.GL.sent.length = 0;
+  wall.GL.wire.onOpen();
+  assert.deepEqual(plain(wall.GL.sent).map((m) => m.t), ['host:create']);
+});
+
 console.log('what stands on it');
 const big = await BigScreen.open();
+/** The question that lies on top of this page. */
+const question = (screen) => screen.document.body.children.find((x) => x.id === 'gl-modal');
 /** One card of the control screen. */
 const part = (html, key) => (new RegExp(`<section class="[^"]*" data-key="${key}">[^]*?</section>`).exec(html) || [''])[0];
 const golden = (screen) => screen.buttons().find((b) => /hb-go/.test(b.cls));
@@ -557,9 +634,8 @@ await check('the button to the podium: grey until a level is ready, on both scre
   t.to('RESULTS').next().to('BID');
   c.show(t.pub(), t.desk());
   assert.deepEqual(c.tap(c.find('finish')), [], 'first a question');
-  const question = c.document.body.children.find((x) => x.id === 'gl-modal');
-  assert.match(question.html, /Level 2 is not ready, so it does not count/);
-  question.querySelector('#gl-modal-ok').onclick();
+  assert.match(question(c).html, /Level 2 is not ready, so it does not count/);
+  question(c).querySelector('#gl-modal-ok').onclick();
   assert.deepEqual(plain(c.GL.sent), [{ t: 'h:finish' }]);
   big.show(t.pub());
   assert.ok(big.buttons().some((b) => b.act === 'finish'));
@@ -575,6 +651,73 @@ await check('the button to the podium: grey until a level is ready, on both scre
     assert.deepEqual([...phone.errors, ...problems(html, phone.acts)], []);
     assert.match(text(html), / of 3 stars/, 'one level, three stars');
   }
+});
+await check('after the podium: one more level with the same money, or a new game with the same class, or with another one. On both screens', () => {
+  const t = new Table().start();
+  t.to('RESULTS').g.finish();
+  const c = new ControlScreen();
+  for (const [screen, show] of [[c, () => c.show(t.pub(), t.desk())], [big, () => big.show(t.pub())]]) {
+    show();
+    const levels = screen.buttons().filter((b) => b.act === 'level');
+    assert.deepEqual(levels.map((b) => b.data.level), ORDER);
+    assert.ok(levels.every((b) => !/is-on/.test(b.cls)), 'no level is on now');
+    const answer = (value) => { question(screen).querySelectorAll('[data-choice]').find((b) => b.dataset.choice === value).onclick(); return plain(screen.GL.sent); };
+    assert.deepEqual(screen.tap(levels[1]), [], 'first a question');
+    assert.match(question(screen).html, /Jump to Level 2\?[^]*The money of finished levels is kept/);
+    question(screen).querySelector('#gl-modal-cancel').onclick();
+    screen.tap(levels[0]);
+    assert.match(question(screen).html, /Play Level 1 again\?[^]*What everybody earned in this level is gone then/);
+    question(screen).querySelector('#gl-modal-ok').onclick();
+    assert.deepEqual(plain(screen.GL.sent), [{ t: 'h:level', level: 'market' }]);
+    for (const [value, words] of [['h:reset', /The same class/], ['h:class', /Another class[^]*An empty table and a new code/]]) {
+      assert.deepEqual(screen.tap(screen.buttons().find((b) => b.act === 'reset')), [], 'first a question');
+      assert.match(question(screen).html, words);
+      assert.equal(question(screen).querySelector('#gl-modal-ok'), null, 'only the two answers');
+      assert.deepEqual(answer(value), [{ t: value, code: 'TEST' }]);
+      assert.equal(question(screen), undefined);
+    }
+  }
+  // everybody goes home: no alarm about phones and Wi-Fi any more
+  for (const p of t.g.players.values()) p.connected = false;
+  assert.doesNotMatch(c.show(t.pub(), t.desk()).stage, /connection/);
+  t.g.jumpToLevel('race');
+  assert.equal(t.me(t.homes[0]).bank, t.g.bankOf(t.g.players.get(t.homes[0].id)));
+  assert.ok(Object.keys(t.g.players.get(t.homes[0].id).scores).length === 1, 'the money of Level 1 is still there');
+});
+await check('the lobby: most phones of the list are off, so another class comes in? Then there is a button for that', () => {
+  const t = new Table({ homes: 4, producers: 3, guardians: 1 });
+  const c = new ControlScreen();
+  const off = (n) => [...t.g.players.values()].forEach((p, i) => { p.connected = i >= n; });
+  const seen = () => { c.show(t.pub(), t.desk()); big.show(t.pub()); return [c, big].map((x) => !!x.buttons().find((b) => b.act === 'class')); };
+  for (const [n, want] of [[0, false], [1, false], [3, false], [4, true], [8, true]]) {
+    off(n);
+    assert.deepEqual(seen(), [want, want], `${n} of 8 phones are off`);
+  }
+  for (const screen of [c, big]) {
+    assert.deepEqual(screen.tap(screen.buttons().find((b) => b.act === 'class')), [], 'first a question');
+    assert.match(question(screen).html, /Another class\?[^]*An? empty table|You get an empty table/);
+    question(screen).querySelector('#gl-modal-ok').onclick();
+    assert.deepEqual(plain(screen.GL.sent), [{ t: 'h:class', code: 'TEST' }]);
+  }
+  big.show({ ...t.pub(), remote: 'on' });
+  assert.equal(big.buttons().find((b) => b.act === 'class'), undefined, 'the class does not have to read that');
+  t.start();
+  assert.deepEqual(seen(), [false, false], 'not during a game');
+});
+await check('a pause of a step without a clock: there is no time to change, on both screens', () => {
+  const t = new Table().start('balance').to('LIVE').wait(300);
+  const c = new ControlScreen();
+  const see = () => { c.show(t.pub(), t.desk()); big.show(t.pub()); return [c, big].map((x) => x.buttons().filter((b) => b.act === 'time').length); };
+  assert.equal(t.g.deadline, null);
+  assert.deepEqual(see(), [0, 0]);
+  t.g.pause(true, t.now);
+  assert.deepEqual(see(), [0, 0]);
+  t.g.pause(false, t.now);
+  while (t.day.slot === 0) t.next();
+  t.wait(300);
+  assert.deepEqual([!!t.g.deadline, ...see()], [true, 2, 2]);
+  t.g.pause(true, t.now);
+  assert.deepEqual(see(), [2, 2], 'with a clock the time can change in a pause too');
 });
 await check('the big screen is not there: the desk says it at once', () => {
   const t = new Table().start('market');

@@ -31,6 +31,8 @@
     del: (k) => { try { localStorage.removeItem(k); } catch {} },
   };
 
+  const ROOM = GL.embed ? 'gl.host.demo' : 'gl.host'; // the room of this browser. The one of /demo is only for practice: /host must not open that one
+
   function hostKey() {
     const q = new URLSearchParams(location.search).get('key');
     if (q) { store.set('gl.hostkey', q); history.replaceState(null, '', location.pathname); }
@@ -68,6 +70,13 @@
     store.set('gl.base', JSON.stringify({ code: H.code, url, own: H.info.lan.includes(url) }));
     newAddress();
   }
+  /** Another class came in, so the room has another code. The address that the host chose is still the right one. */
+  function newCode(code) {
+    let kept = null;
+    try { kept = JSON.parse(store.get('gl.base')); } catch {}
+    if (kept && kept.code === H.code) store.set('gl.base', JSON.stringify({ ...kept, code }));
+    if (GL.watching) history.replaceState(null, '', `/screen/${code}${location.search}`);
+  }
   function newAddress() {
     const old = H.joinBase;
     pickAddress();
@@ -80,7 +89,7 @@
 
   function startSession() {
     let saved = null;
-    try { saved = JSON.parse(store.get('gl.host')); } catch {}
+    try { saved = JSON.parse(store.get(ROOM)); } catch {}
     if (GL.watching) return watch(H.code || (location.pathname.split('/')[2] || '').toUpperCase() || (saved && saved.code));
     if (saved) return void api.send({ t: 'host:resume', code: saved.code, hostToken: saved.token });
     createRoom();
@@ -116,11 +125,12 @@
       onOpen: startSession,
       onMessage: (m) => {
         if (m.t === 'host:ok' || m.t === 'watch:ok') {
+          if (H.code && H.code !== m.code) newCode(m.code);
           H.code = m.code;
           pickAddress();
           if (!GL.embed) GL.stayAwake();
           if (GL.watching) return;
-          store.set('gl.host', JSON.stringify({ code: m.code, token: m.hostToken }));
+          store.set(ROOM, JSON.stringify({ code: m.code, token: m.hostToken }));
           if (GL.embed && window.parent !== window) {
             window.parent.postMessage({ type: 'gl:room', code: m.code }, '*');
           }
@@ -139,7 +149,7 @@
           }
         } else if (m.t === 'err') {
           if (GL.watching && m.gone) { H.code = null; if (GL.embed) message(m.msg); else { toast(m.msg); watch(); } }
-          else if (m.gone) { store.del('gl.host'); createRoom(); }
+          else if (m.gone) { store.del(ROOM); createRoom(); }
           else if (m.fatal) { store.del('gl.hostkey'); message(m.msg); }
           else toast(m.msg);
         }

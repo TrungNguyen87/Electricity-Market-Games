@@ -21,7 +21,7 @@ export async function until(fn, what, ms = 4000) {
   throw new Error(`waited ${ms / 1000} seconds for: ${what}`);
 }
 
-const freePort = () => new Promise((done, fail) => {
+export const freePort = () => new Promise((done, fail) => {
   const s = net.createServer().on('error', fail).listen(0, '127.0.0.1', () => {
     const { port } = s.address();
     s.close(() => done(port));
@@ -72,7 +72,8 @@ export class Client {
     if (m.t === 'welcome') Object.assign(this, { id: m.id, token: m.token });
     else if (m.t === 'host:ok') Object.assign(this, { code: m.code, hostToken: m.hostToken });
     else if (m.t === 'control:number') this.number = m.number;
-    else if (m.t === 'control:ok') this.key = m.key;
+    else if (m.t === 'control:ok') Object.assign(this, { key: m.key, code: m.code });
+    else if (m.t === 'watch:ok') this.code = m.code;
     else if (m.t === 'err') this.errors.push(m);
     else if (m.t === 'state') {
       this.pub = m.pub;

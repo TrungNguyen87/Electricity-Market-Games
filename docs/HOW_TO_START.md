@@ -189,11 +189,17 @@ The other buttons, for when you need them. They have the same names on the big s
 | **⚙️ More controls → 🏁 To the podium** | The bell rings soon? This shows at once who won, with all secret cards open. The levels that are ready count. The level that you are playing does not. |
 | **⚙️ More controls → 📣 Announce** | Your message comes up on every phone: *"Phones down, look at the big screen"*. |
 | **⚙️ More controls → ↺ Replay** | This level again, from the start. |
+| **⚙️ More controls → 🚪 Back to the lobby** | The game stops. The screen asks who plays the next one: **👥 The same class** stays at the table. For **👋 Another class** you get an empty table and a new code. |
 | **⚙️ More controls → 🎭 New roles** | Back to the lobby, to change roles or to let more people in. Then this level starts again. |
 | **⚙️ More controls → L1 … L5** | Go to another level. What everybody earned in the other levels stays. |
 | **⚙️ More controls → 🖥️ Two screens on this computer** | Your own control screen on the laptop, and the big screen on the projector. [How that works](./HOSTING_GUIDE.md#two-screens). |
 | **⚙️ More controls → 🎛️ Lead the game from my phone** | The same, on your own phone or tablet. |
 | **⚙️ More controls → ⏩ Go on by itself** | The same setting as in step 6. You can switch it on and off at any moment. |
+
+---
+
+**After the podium.** Is there time left? Press **L1 … L5** and play one more level: everybody keeps the money. A level that you did already is played again, and then only the new game counts.
+Does the next class come in? Press the big button **↺ Back to the lobby**, and then **👋 Another class**. The table is empty, the code is new, and your screens and settings stay as they are.
 
 ---
 
@@ -215,11 +221,14 @@ The other buttons, for when you need them. They have the same names on the big s
 | The QR code has the wrong address | Click **🔧 Other address**, and then on the next address in the list. Or start with the right address: `PUBLIC_URL=http://192.168.1.20:3000 npm start`. |
 | You take the laptop to another room | Leave the page open. The big screen shows the new address within 10 seconds. |
 | `No room "ABCD"` | A typing mistake, or the game was started again and has a new code. Look at the big screen. |
+| The next class comes in, and the names of the class before are still on the list | Press **👋 Another class** in the lobby. The big screen asks it by itself when most phones of the list are off. Or during a game: **⚙️ More controls → 🚪 Back to the lobby → 👋 Another class**. |
+| "This room is full" | The names of a class before take the places: press **👋 Another class**. Or put **Most players** higher in the lobby (30 is the most). |
 | Somebody comes in late | They can join at any time. Their phone says "Pull up a chair", and they play from the start of the next level. For every level that they missed they get €150, so they can still win. |
 | A phone froze, or the battery is empty | Open the page again on the **same** phone: same seat, same money. On another phone you are a new player. When nobody can wait for that player, a robot plays on. But who is away for a whole level gets 30 points, however well the robot plays. |
 | All phones lose the connection at the same moment | That is the Wi-Fi. Your control screen says *Not one phone has a connection*. Is a clock running? Press **⏸ Pause**. The game waits: no robot plays, and every phone comes back to its own seat by itself. |
 | Somebody does nothing | The game goes on: homes keep their old plan, and the other roles get few points. But walk to this student. The **?** at the top of the phone shows the goal and a small exercise. With a control screen you read the names after 20 seconds: *🚶 Walk to Bram and Finn*. |
 | The big screen was closed by accident | Open `/host` again **on the same laptop and in the same browser**. The game is still there. With a control screen: press **🖥️ Open the big screen again**. |
+| With `npm run start:public` all phones lose the connection, and the big screen still works | The tunnel broke off. The game goes on, and the command opens a new tunnel by itself. A new address? It is on the big screen within 10 seconds. The phones have to scan it, and come in as new players with €150 for every level that is done. Is the class on one Wi-Fi? Then `npm start` does not need a tunnel. |
 | **🖥️ Two screens on this computer**: no window opens | Your browser keeps new windows closed. Look for a small icon in the address bar, allow them for this page, and press the button again. |
 | `npm start` was stopped | The game is gone, and the big screen makes a new room with a new code. First everybody scans again, or types the new code. Then press **▶ Start the game**, and after that **⚙️ More controls → L2 … L5** to go to the level where you were. Everybody starts with €1,000 again. |
 | The big button is grey | You need four players. Wait for more people, or press **🤖 Robots take the empty chairs**. |

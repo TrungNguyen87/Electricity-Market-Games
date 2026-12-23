@@ -94,7 +94,8 @@ You choose the levels in the lobby. The big screen tells you at once about how m
 | **45 minutes** | Levels **1, 2 and 5**: the button **45 min** in the lobby. Show only page 2 of every debrief. Your clock: 0:00 phones, 0:05 Level 1, 0:15 Level 2, 0:25 Level 5, 0:35 podium, 0:40 ready. Between Level 2 and 5 you say: *"The auction is closed. In real life people now trade, and repair their mistakes. We do that next time. But does all this power fit through our cable?"* |
 | **45 minutes, and your class likes to trade** | Levels **1, 4 and 5** |
 | **60 minutes** | Levels **1, 2, 4 and 5**: the button **60 min** |
-| **2 × 45 minutes** | First lesson: Levels 1, 2 and 3. Next lesson: a new room with Levels 4 and 5, and the podium. Everybody starts with €1,000 again |
+| **2 × 45 minutes** | First lesson: Levels 1, 2 and 3. Next lesson: a new game with Levels 4 and 5, and the podium. Everybody starts with €1,000 again |
+| **Two classes after each other** | Leave everything open. After the podium: **↺ Back to the lobby**, and then **👋 Another class**. The next class gets an empty table and a new code |
 | **75 to 90 minutes** | All five levels, with all pages. Have a short break after Level 3 |
 | **20 minutes** | Only Level 1, without secret cards (switch them off in the lobby) |
 | **A second time with the same class** | Play with *Fast* speed, and let the players make deals with each other. Now it is really about strategy |

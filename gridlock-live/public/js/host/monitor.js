@@ -183,7 +183,7 @@
 
   /** Problems that have nothing to do with the step: they come first. */
   function alarms(pub, me) {
-    const away = pub.players.filter((p) => !p.connected).map((p) => esc(p.name));
+    const away = pub.phase === 'FINAL' ? [] : pub.players.filter((p) => !p.connected).map((p) => esc(p.name)); // after the podium everybody may go
     const last = pub.cards && GL.cardRounds(pub).pop();
     const over = last && last.dark === 'tricks';
     const choosing = pub.phase === 'PLAN' || pub.phase === 'TRADE' || ['write', 'own', 'help', 'forecast', 'race'].includes(pub.day && pub.day.stage);

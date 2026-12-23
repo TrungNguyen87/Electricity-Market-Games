@@ -58,6 +58,7 @@
   function onMessage(m) {
     if (m.t === 'control:ok') {
       Object.assign(S, { code: m.code, key: m.key, tries: [] });
+      if (inPath() && inPath() !== m.code) history.replaceState(null, '', `/control/${m.code}`); // another class came in: the room has another code
       store.set('gl.control', { code: m.code, key: m.key });
       GL.stayAwake();
     } else if (m.t === 'control:number') {
@@ -175,6 +176,10 @@
   const stepper = (key, v, lo, hi, label) => `<span class="ct-stepper"><button type="button" class="ct-btn is-small" data-act="step" data-key="${key}" data-step="-1" aria-label="${label}: less"${v <= lo ? ' disabled' : ''}>−</button><output>${v}</output><button type="button" class="ct-btn is-small" data-act="step" data-key="${key}" data-step="1" aria-label="${label}: more"${v >= hi ? ' disabled' : ''}>+</button></span>`;
 
   function chairs(pub) {
+    const off = GL.host.before(pub);
+    return (off ? `<p class="ct-need"><span>📵 <b>${off} phones are off.</b> Does another class come in?</span><button type="button" class="ct-btn" data-act="class">👋 Another class</button></p>` : '') + need(pub);
+  }
+  function need(pub) {
     return pub.missing ? `<p class="ct-need"><span>👥 <b>${pub.missing} more ${pub.missing === 1 ? 'player' : 'players'} needed.</b></span><button type="button" class="ct-btn" data-act="robots" data-v="1">🤖 Robots take the empty chairs</button></p>`
       : pub.players.length < 4 ? '<p class="ct-need"><span>🤖 Robots take the empty chairs.</span><button type="button" class="ct-btn" data-act="robots" data-v="0">Wait for more people</button></p>' : '';
   }
@@ -190,13 +195,13 @@
   }
 
   function more(pub) {
-    const running = pub.phase !== 'FINAL';
+    const over = pub.phase === 'FINAL';
     const b = (act, text, attrs = '') => `<button type="button" class="ct-btn" data-act="${act}" ${attrs}>${text}</button>`;
     return `<details class="ct-card" data-key="more"><summary>⚙️ More controls</summary><div class="ct-in">
-      ${running ? `${b('finish', '🏁 To the podium', GL.played(pub).length ? '' : 'disabled')}
-      <div class="ct-grid">${b('note', '📣 Announce')}${b('restart', '↺ Replay')}${b('replayRoles', '🎭 New roles', `data-level="${pub.level}"`)}${b('reset', '🚪 Back to the lobby')}</div>
-      <h3>Jump to a level</h3>${seg(GL.ORDER.map((l) => [`L${GL.levelNo(l)}`, `data-act="level" data-level="${l}" aria-label="Level ${GL.levelNo(l)}, ${esc(GL.LEVELS[l].name)}"`, l === pub.level]))}
-      ${check(pub, GL.SETTINGS.checks.find(([key]) => key === 'auto'))}${speed(pub)}` : ''}
+      ${over ? '' : `${b('finish', '🏁 To the podium', GL.played(pub).length ? '' : 'disabled')}
+      <div class="ct-grid">${b('note', '📣 Announce')}${b('restart', '↺ Replay')}${b('replayRoles', '🎭 New roles', `data-level="${pub.level}"`)}${b('reset', '🚪 Back to the lobby')}</div>`}
+      <h3>${over ? 'Time left? Play one more level. The money is kept' : 'Jump to a level'}</h3>${seg(GL.ORDER.map((l) => [`L${GL.levelNo(l)}`, `data-act="level" data-level="${l}" aria-label="Level ${GL.levelNo(l)}, ${esc(GL.LEVELS[l].name)}"`, !over && l === pub.level]))}
+      ${over ? '' : `${check(pub, GL.SETTINGS.checks.find(([key]) => key === 'auto'))}${speed(pub)}`}
       ${b('desk:leave', '🎛️ Stop leading from this screen')}</div></details>`;
   }
 
@@ -207,7 +212,7 @@
     const race = pub.phase === 'RACE' && pub.day.stage === 'race';
     const small = (act, text, attrs = '') => `<button type="button" class="ct-btn" data-act="${act}" ${attrs}>${text}</button>`;
     const pause = (cls, on, off) => `<button type="button" class="ct-btn ${cls}" data-act="pause" data-v="${pub.paused ? 0 : 1}">${pub.paused ? on : off}</button>`;
-    const time = (sec, text) => small('time', text, `data-step="${sec}"${pub.deadline || pub.paused ? '' : ' disabled'}`);
+    const time = (sec, text) => small('time', text, `data-step="${sec}"${pub.deadline ? '' : ' disabled'}`);
     return `<p class="ct-note${go.calm ? ' is-warn' : ''}">${pub.paused ? '⏸ The game is paused' : go.note || ''}</p>
       ${race ? pause('is-go', '▶ Go on with the race', '⏸ Pause the race') : `<button type="button" class="ct-btn is-go hb-go${go.calm ? ' is-calm' : ''}" data-act="${go.act}"${go.off ? ' disabled' : ''}>${go.text}</button>`}
       ${running ? `<div class="ct-small">${go.skip && !pub.deadline && !pub.paused ? '' : `${race ? small('next', go.text) : pause('', '▶ Go on', '⏸ Pause')}${time(30, '+30 s')}${time(-10, '−10 s')}`}${go.skip ? small('skip', go.skip) : ''}</div>` : ''}`;
