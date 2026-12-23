@@ -1150,6 +1150,7 @@ Only rounds in which you had something to do count, and a round is missed only w
 **Phones fall asleep while the class is talking.** Therefore every clock that starts gives the 10 seconds again. And as long as no clock runs, no robot makes a choice that you can make only once: the bricks of a producer and the help of a home in the first part of Level 3, a deal of the Guardian at the first gate of Level 4, and the inspection in the hunt. Asleep phones also stay in the count ("5 of 11 pointed"), so the number of fingers that the class needs does not move while everybody is talking. Without a clock the hunt waits for every finger, or until the game master ends it.
 
 Results between the borders are calculated in proportion (`grade`): 40% saved lies halfway between 25% (40 points) and 55% (60 points), so it gives 50 points.
+Where the borders are empty, the formula itself gives the points.
 
 | Level | Role | What counts | 0 points | 40 (★) | 60 (★★) | 80 (★★★) |
 |---|---|---|---|---|---|---|
