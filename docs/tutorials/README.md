@@ -25,7 +25,7 @@ In all levels there are **[secret cards](./SECRET_CARDS.md)**: play fair, play d
 
 ### Every level starts simple
 
-The first round is there to understand the idea: no clock that ends it, and no tricks. Every next round adds one or two new things, and the phone and the big screen show them with a red **NEW**. And what you did in one round, you still feel in the next one.
+The first round is there to understand the idea: no clock that ends it (in Level 5: no race until you start it), and no tricks. Every next round adds one or two new things, and the phone and the big screen show them with a red **NEW**. And what you did in one round, you still feel in the next one.
 
 | Level | It starts with | Then comes | What stays for the next round |
 |---|---|---|---|
