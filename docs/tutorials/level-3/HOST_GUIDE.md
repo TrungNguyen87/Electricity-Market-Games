@@ -127,13 +127,13 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 | | Night (few missing) | Morning (more missing) | Afternoon (too much) | Evening (storm) |
 |---|---|---|---|---|
-| Solved by the producers themselves | half to two thirds: one brick per plant is never enough | three quarters, or everything in a small class | three quarters, or everything in a small class | half to two thirds |
-| Help price, 6 students | about €65 | nobody has to help | nobody has to help | about €80 |
-| Help price, 13 students | about €75 | nobody has to help | nobody has to help | about €90 |
-| Help price, 30 students | about €80 | about €85 | about €35 | about €110 |
+| Solved by the producers themselves | a third to a half: one brick per plant is never enough | half to three quarters, and more in a small class | half to three quarters | about half |
+| Help price, 6 students | about €70 | about €65, or nobody has to help | about €30, or nobody has to help | about €80 |
+| Help price, 13 students | about €85 | about €80 | about €30 | about €100 |
+| Help price, 30 students | about €90 | about €105 | about €45 | about €110 |
 
-* **In the Night there is always a call for help**, in every class. Own gas costs €90 there, and help mostly less. So waiting was often cheaper. That is a good lesson for the Morning.
-* **Does nobody have to help in the Morning?** Then the producers started a lot of gas, and that was a waste of money. The bill says why who waited still pays €60: that is the lowest price for help.
+* **In the Night there is always a call for help**, in every class. Own gas costs €90 there, and in a small class help costs less. So waiting was often cheaper. That is a good lesson for the Morning.
+* **Does nobody have to help in the Morning?** That happens in more than half of the classes with 4 to 8 students, and hardly ever in a bigger class. Then the producers started a lot of gas, and that was a waste of money. The bill says why who waited still pays €60: that is the lowest price for help.
 * **In the Evening it gets exciting.** The needle is deep in the red, and there are not enough homes with a low price tag.
 * **Emergency power** is needed when the Guardian is too slow, or when the producers all wait. That is rare, but it hurts: €200 per brick.
 * **A blackout because power is missing** happens only when almost nobody does anything. The game goes on, and everybody has lost €100. Ask what went wrong.

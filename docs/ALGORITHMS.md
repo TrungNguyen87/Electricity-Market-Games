@@ -508,7 +508,7 @@ Every Guardian looks after one cable to a neighbour: Germany, Norway, Britain, B
 
 What the cable can really carry is a secret: low, middle or high, each with the same chance. There is one sign that is always true: **wind cools a cable**. If it can carry the most, there is always wind. If it can carry the least, there is never wind. If it is the middle one, the wind is a coin flip. So with wind the highest number is right two times out of three, and without wind the lowest one.
 
-Points: 100 minus 75 for every step beside the right number, on average over three evenings. Who follows the wind gets about 75 points.
+Points: 100 minus 60 for every step beside the right number, on average over three evenings. Who follows the wind gets about 80 points, and nobody can do better: the rest is luck. (It was 75 for every step. Then the best possible Guardian got only 75 points, and good players in the other roles 85 to 90.)
 
 ## 3.5 Wind that may not come
 
@@ -546,7 +546,7 @@ The auction is over: every producer sold the same number of bricks for every par
 
 ## 4.1 Fair surprises
 
-`market.js` · `dealSurprises`, `balance.js` · `surprises`
+`market.js` · `dealSurprises`, `balance.js` · `surprises`, `sizesFor`
 
 **Every producer gets the same four surprises, in a different order.** With the normal mix they are +2, +1, −3 and −4 bricks. So nobody is unlucky: bad weather comes to everybody once.
 
@@ -569,6 +569,11 @@ country closest to the goal. Repeat until nobody can improve. Do this from 24 ra
 differences, and a part of the day that goes in the wrong direction gets a very large penalty. At the end the rows are shuffled: who may choose first gets other orders than who chooses last, and no chair
 may be better than another one.
 
+**The same story for every class.** Surprises are whole bricks. So in some classes even the best order of the usual four sizes is far from the goal. With 7 homes and 4 producers (12 or 13 people) the usual sizes were +1, +1, −2 and −4. That gave 4 bricks too many in the
+Afternoon instead of 6, and in most classes no home had to help. With 5 homes and 3 producers the storm was not bigger than the Morning. Now the game looks first (`sizesFor`): is every part of the day between 78% and 134% of its goal? If not, it tries other sizes, each of the four one brick
+bigger or smaller (at most 81 combinations), takes the best ones, and looks again from there, as long as the day comes closer to the goal. Nobody ever misses more bricks than were promised. All producers of a class still get the same four sizes, and a class of the same size always gets the same
+ones, so the game has to look only once (0.1 to 0.25 seconds). A test checks the day for 2 to 10 producers, with few and with many homes.
+
 Example with 4 producers (8 homes):
 
 | | Night | Morning | Afternoon | Evening |
@@ -584,7 +589,9 @@ What every class size gets in the first game (− = bricks missing, + = too many
 | Homes + producers | Night | Morning | Afternoon | Evening | Emergency power for the whole day |
 |---|---|---|---|---|---|
 | 4 + 2 (4 to 7 people) | −3 | −3 | +4 | −6 | 3 |
+| 5 + 3 (9 people) | −4 | −5 | +4 | −7 | 4 |
 | 6 + 3 (10 people) | −4 | −6 | +5 | −7 | 4 |
+| 7 + 4 (12 and 13 people) | −5 | −7 | +6 | −10 | 5 |
 | 8 + 4 (14 people) | −5 | −7 | +7 | −11 | 6 |
 | 12 + 6 (20 people) | −7 | −12 | +11 | −16 | 8 |
 | 18 + 9 (30 people) | −11 | −17 | +16 | −24 | 13 |
@@ -844,10 +851,10 @@ The Guardian has one advantage: a weather station that says *more than the middl
 
 | The Guardian opens | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
 |---|---|---|---|
-| **what the weather station says:** the middle, and a bit more or less | 70, 0.2× | 67, 0.3× | 68, 0.4× |
-| always the middle | 46, 0.2× | 46, 0.3× | 46, 0.5× |
-| always the most | 37, 0.1× | 33, 0.2× | 26, 0.4× |
-| always the least | 19, 1.1× | 20, 0.9× | 18, 1.0× |
+| **what the weather station says:** the middle, and a bit more or less | 78, 0.2× | 74, 0.3× | 75, 0.4× |
+| always the middle | 58, 0.2× | 57, 0.4× | 54, 0.6× |
+| always the most | 44, 0.1× | 39, 0.3× | 35, 0.5× |
+| always the least | 26, 1.0× | 31, 0.8× | 22, 1.0× |
 
 (Points of the Guardian, and how often the lights go out in one level.)
 
@@ -909,21 +916,21 @@ What is a good moment? Points of one player who always waits for the same step, 
 | Gives (or takes) a brick | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
 |---|---|---|---|
 | at once, for the first price (€40) | 41 | 40 | 37 |
-| from step 2 on (€60) | 83 | 91 | 92 |
-| from step 3 on (€80) | 83 | 88 | 93 |
-| from step 4 on (€100) | 58 | 66 | 68 |
-| from step 5 on (€120) | 42 | 46 | 46 |
-| from step 6 on (€140) | 36 | 34 | 37 |
+| from step 2 on (€60) | 84 | 92 | 92 |
+| from step 3 on (€80) | 86 | 87 | 93 |
+| from step 4 on (€100) | 58 | 66 | 69 |
+| from step 5 on (€120) | 42 | 47 | 43 |
+| from step 6 on (€140) | 34 | 34 | 35 |
 | never | 29 | 30 | 30 |
 
 **Is it worth it to take a brick from the sun or the wind?** Yes, because you can sell it again in the evening. Points of a player who gives a brick from €80 on, and who ...
 
 | Takes | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
 |---|---|---|---|
-| never a brick | 61 | 70 | 70 |
-| one brick, when it is free | 79 | 88 | 92 |
-| one brick for €20 | 78 | 90 | 92 |
-| one brick at once, for €40 | 73 | 83 | 84 |
+| never a brick | 61 | 70 | 69 |
+| one brick, when it is free | 77 | 87 | 93 |
+| one brick for €20 | 77 | 91 | 92 |
+| one brick at once, for €40 | 73 | 85 | 84 |
 
 Paying €20 and waiting until it is free bring the same. Who waits pays nothing, but does not always get a place.
 
@@ -1123,7 +1130,7 @@ bank = bank + €5 × points + everything that the cards brought
 ```
 
 **What the others see.** Until the podium the money of the cards stays a secret. The big screen and all other phones show everybody's bank *without* it: €1,000 + €5 × points + good bets − what everybody pays together. Only your own phone knows your real bank. Otherwise "few points, but a lot of money" would give every cheat away
-after Level 1. For the same reason the coin at the top of your phone stands still **during** a level: money that comes in at the moment of a trick would tell your neighbour which card you have. When you open your card, you see what it brought. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely. In simulated classes the podium has another winner than the list on the big screen in 52 to 64% of the games with 4 to 13 people, and in nearly 80% with 20 and 30.
+after Level 1. For the same reason the coin at the top of your phone stands still **during** a level: money that comes in at the moment of a trick would tell your neighbour which card you have. When you open your card, you see what it brought. On the podium everything is counted (`openBankOf` and `bankOf` in `engine.js`), so the order can still change completely. In simulated classes the podium has another winner than the list on the big screen in 53 to 67% of the games with 4 to 13 people, and in about 80% with 20 and 30.
 
 The euros inside a level (your power bill, your trades) are not added directly, because a home that always pays a bill can never beat a producer that always sells. They decide your points, and the points are paid. So every role has the same chance to win.
 
@@ -1150,7 +1157,7 @@ Results between the borders are calculated in proportion (`grade`): 40% saved li
 | 1 | Producer | Gas sold minus gas that nobody used, compared with the equal share: 100 × (sold − not used + 1) ÷ (share + 1). Never touched the plant: 30 at most | | | | |
 | 1 | Guardian | Time that the flag was on the busiest part of the day | 0% | 40% | 65% | 90% |
 | 2 | Home, producer | 100 − 2 per euro per evening that the best envelope would have brought more. Never wrote anything: 30 at most | | €30 | €20 | €10 |
-| 2 | Guardian | 100 − 75 for every step beside the right number for the cable, on average | | | | |
+| 2 | Guardian | 100 − 60 for every step beside the right number for the cable, on average | | | | |
 | 3 | Home | Right decisions: help when the price is above your tag, and only then. Without emergency power helping is always right. Who never helps although it would have paid gets 0; who could never win anything gets 60 | 0% | 40% | 60% | 80% |
 | 3 | Producer | 100 − 1.5 per euro per brick that the best choice would have saved. No choice counts as €50 | | €40 | €27 | €13 |
 | 3 | Guardian | 100 − 3 per euro per brick above the cheapest help − 10 when the price moved by itself − 30 per blackout. Never moved the price although it was needed: 30 at most | | €20 | €13 | €7 |
@@ -1158,7 +1165,7 @@ Results between the borders are calculated in proportion (`grade`): 40% saved li
 | 4 | Producer | Cheaper than repairing alone | 40% more expensive | 0% | 25% | 50% |
 | 4 | Guardian | Total cost of safety | €1,200 | €900 | €770 | €650 |
 | 5 | Home, producer | Your euros (help, and what is left in the battery), compared with the average player: 70 × yours ÷ average. Never helped: 30 at most | | | | |
-| 5 | Guardian | 100 − 80 when the number of places is as wrong as the forecast can be (half as wrong: 40), on average − 20 every time that the cable gets too hot | | | | |
+| 5 | Guardian | 100 − 60 when the number of places is as wrong as the forecast can be (half as wrong: 30), on average − 20 every time that the cable gets too hot | | | | |
 
 **An example for a producer in Level 1.** The town needed 18 bricks of gas on both days together, and there are 4 producers, so an equal share is 4.5. You sold 5 bricks, and 1 brick was ready but not used: 100 × (5 − 1 + 1) ÷ (4.5 + 1) = 91 points. The *+ 1* on both sides helps on a
 day on which hardly anybody needs gas: then one brick too many is not a disaster.
@@ -1167,13 +1174,13 @@ day on which hardly anybody needs gas: then one brick too many is not a disaster
 
 | | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
 |---|---|---|---|---|---|
-| Home that plays sensibly | 58 to 66 | 85 to 89 | 98 | 85 | 78 to 85 |
-| Home that wants too much | 63 | 55 | 73 | 77 | 49 |
-| Home that does nothing | 0 | 6 | 2 | 0 | 30 |
-| Producer that plays sensibly | 91 | 78 to 84 | 87 | 88 to 89 | 75 to 87 |
-| Producer that always waits | 1 | 40 | 88 | 66 | 42 |
+| Home that plays sensibly | 59 to 66 | 84 to 89 | 100 | 85 | 78 to 85 |
+| Home that wants too much | 63 | 56 | 88 | 78 | 51 |
+| Home that does nothing | 0 | 7 | 0 | 0 | 30 |
+| Producer that plays sensibly | 91 | 78 to 84 | 87 to 95 | 88 to 89 | 75 to 87 |
+| Producer that always waits | 1 | 40 | 79 | 67 | 43 |
 | Producer that does nothing | 30 | 29 | 25 | 0 | 30 |
-| Guardian that pays attention | 77 | 74 | 69 | 68 | 67 |
+| Guardian that pays attention | 77 | 79 | 67 | 67 | 72 |
 
 (A producer that always waits does well in Level 3 here, because in this class others start their gas. When many people wait, waiting is the worst choice: see 4.4. In Level 1 this producer presses *My share* once, at the very beginning, when the whole town still does everything in the evening. Then the homes move away, and the gas stands there for two days while nobody needs it.)
 
@@ -1181,18 +1188,20 @@ day on which hardly anybody needs gas: then one brick too many is not a disaster
 
 | Class: homes + producers + Guardians | Games | A home wins | A producer wins | A Guardian wins | Average money at the end |
 |---|---|---|---|---|---|
-| 2 + 1 + 1 (share of the class: 50 / 25 / 25%) | 600 | 47% | 30% | 23% | €2,720 / €2,760 / €2,770 |
-| 3 + 2 + 1 (50 / 33 / 17%) | 600 | 48% | 33% | 19% | €2,770 / €2,800 / €2,860 |
-| 5 + 2 + 1 (63 / 25 / 13%) | 600 | 66% | 22% | 12% | €2,810 / €2,790 / €2,830 |
-| 7 + 4 + 2 (54 / 31 / 15%) | 600 | 46% | 37% | 18% | €2,610 / €2,700 / €2,710 |
-| 12 + 6 + 2 (60 / 30 / 10%) | 600 | 58% | 35% | 8% | €2,670 / €2,710 / €2,710 |
-| 18 + 9 + 3 (60 / 30 / 10%) | 600 | 65% | 31% | 5% | €2,620 / €2,680 / €2,580 |
+| 2 + 1 + 1 (share of the class: 50 / 25 / 25%) | 600 | 49% | 23% | 28% | €2,760 / €2,730 / €2,840 |
+| 3 + 2 + 1 (50 / 33 / 17%) | 600 | 46% | 36% | 18% | €2,810 / €2,840 / €2,920 |
+| 5 + 2 + 1 (63 / 25 / 13%) | 600 | 67% | 22% | 11% | €2,830 / €2,820 / €2,880 |
+| 7 + 4 + 2 (54 / 31 / 15%) | 600 | 50% | 37% | 13% | €2,710 / €2,780 / €2,760 |
+| 12 + 6 + 2 (60 / 30 / 10%) | 600 | 57% | 40% | 2% | €2,740 / €2,810 / €2,710 |
+| 18 + 9 + 3 (60 / 30 / 10%) | 600 | 55% | 42% | 3% | €2,700 / €2,780 / €2,590 |
 
 (In the two smallest classes robots take the empty seats. They do not win.)
 
-So in every class a role wins about as often as you expect from its number. In a class of 13 a producer has a little more chance than a home. The podium also has a prize for the best player of every role.
+So with 4 to 13 people every role wins about as often as you expect from its number.
 
-**Does good work still count, next to the cards?** Yes. When everybody does their best, the money from work differs by €165 to €180 between players, and the money from cards by €215 to €255. (That is the standard deviation.) So among good players the cards decide who wins, and that is meant to be exciting. But as soon as some players do little or nothing, work decides: €505 to €635 against €245. In 880 cases a player who did almost nothing never reached the top five, whatever card they had. So cheating alone is not enough: you also have to understand the market.
+In a class of 20 or 30 it is different: producers win a bit more often than you expect, and a Guardian hardly ever wins the whole evening. Good work pays a Guardian about as much as the others. But with so many people the winner is always somebody who also had a lot of luck with the cards, and a Guardian has less of that luck, good and bad. That is one more reason why the podium has a prize for the best player of **every role**.
+
+**Does good work still count, next to the cards?** Yes. When everybody does their best, the money from work differs by €165 to €175 between players, and the money from cards by €220 to €255. (That is the standard deviation.) So among good players the cards decide who wins, and that is meant to be exciting. But as soon as some players do little or nothing, work decides: €540 to €650 against €245 to €260, in classes of 13, 20 and 30. In 880 cases a player who did almost nothing never reached the top five, whatever card they had. So cheating alone is not enough: you also have to understand the market.
 
 ---
 

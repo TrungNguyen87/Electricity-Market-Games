@@ -191,7 +191,7 @@ export const GRADES = {
     // 100 points minus the euros per evening that the best envelope would have earned more (with the envelopes of all the others). Who never writes anything gets `passive` at most
     home: { perEuro: 2, passive: 30 },
     producer: { perEuro: 2, passive: 30 },
-    guardian: { off: 75, passive: 30 }, // minus 75 for every step away from the right room on the cable
+    guardian: { off: 60, passive: 30 }, // minus 60 for every step away from the right room on the cable. Who follows the wind gets 80 on average: nobody can do better
   },
   balance: {
     producer: { perEuro: 1.5, noChoice: 50 }, // 100 points minus 1.5 per euro per brick that the best choice would have saved; not choosing counts as €50
@@ -205,6 +205,6 @@ export const GRADES = {
   },
   race: {
     player: { average: 70, passive: 30 }, // the average player gets 70 points, who earns half of that gets half as many (100 at most). Who never helped gets `passive` at most
-    guardian: { edge: 80, dark: 20, passive: 30 }, // 100 points for the right number of places, `edge` less when it is as far off as the edge of the forecast. 20 less every time the cable gets too hot
+    guardian: { edge: 60, dark: 20, passive: 30 }, // 100 points for the right number of places, `edge` less when it is as far off as the edge of the forecast. 20 less every time the cable gets too hot
   },
 };

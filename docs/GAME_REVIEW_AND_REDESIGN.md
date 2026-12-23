@@ -457,9 +457,9 @@ The second step, also in December 2026.
 | Is there one number that always wins in the Blind Auction? | On Monday 70 to 80% of what it is worth to you. From Tuesday on the truth. So it changes with the rule, and that is the lesson |
 | Is there one moment that always wins in Rush Hour? | The second and third price are best when the others behave as usual. When all others wait, you have to be earlier |
 | Does a greedy class lose? | Yes. When everybody waits for a high price, the cable gets too hot more than once in that level |
-| Does the size of the class matter? | Hardly. The best number in an envelope and the best moment in a race are the same with 6, 13 and 30 people |
-| Which role wins? | 13 people: homes 46%, producers 37%, Guardians 18% of the games. There are 7, 4 and 2 of them. 30 people: 65%, 31% and 5%. There are 18, 9 and 3 of them |
-| Is the podium still a surprise? | Another winner than on the open list in 5 or 6 of 10 games with 4 to 13 people, and in 8 of 10 games with 20 or 30 |
+| Does the size of the class matter? | Hardly. The best number in an envelope and the best moment in a race are the same with 6, 13 and 30 people. Only The Broken Promise did not fit every class: with 12 or 13 people there was hardly anything to do in the Afternoon, and with 9 the storm was too small. Now the game looks for a day that fits, for every number of homes and producers |
+| Which role wins? | 13 people: homes 50%, producers 37%, Guardians 13% of the games. There are 7, 4 and 2 of them. 30 people: 55%, 42% and 3%. There are 18, 9 and 3 of them. So in a large class a Guardian hardly ever wins the whole evening. But there is also a prize for the best player of every role |
+| Is the podium still a surprise? | Another winner than on the open list in 5 to 7 of 10 games with 4 to 13 people, and in 8 of 10 games with 20 or 30 |
 
 All tables are in [`ALGORITHMS.md`](./ALGORITHMS.md), and `npm run measure` makes them again.
 

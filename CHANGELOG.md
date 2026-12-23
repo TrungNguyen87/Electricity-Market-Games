@@ -20,12 +20,13 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
   everything still stands in the wrong place, and everybody has something to move. All screens say it. Before, the gas and the flag were simply gone.
 - **Producers sell in turns**, one brick at a time. More bricks than the town needs? Then nobody sells a second brick before everybody sold a first one. So the button *My share* always
   sells what it says, and who sleeps loses only its own points. Before, a producer with far too much gas took a part of the sales of the others.
-- With these rules every role wins about as often as its share of the class, in every class size. Before, producers won half of the games in a class of 13 (31% of the players). The tables in the documents are measured again.
+- With these rules every role wins about as often as its share of a class of 4 to 13 people. Before, producers won half of the games in a class of 13 (31% of the players). The tables in the documents are measured again.
 - **The Broken Promise: your battery remembers.** Who gave a brick wants one step more for the next one (€80 becomes €100), and who took a brick gives more easily. Your phone shows the
   old and the new price tag. The Night is really simple now: every power plant can repair one brick, and together that is never enough. So there is always a call for help, for every
   class size.
 - **The Broken Promise fits every class size.** Bricks are whole numbers, so in some classes a part of the day was far too small: with 12 or 13 people the sunny Afternoon had 4 bricks too many instead of 6, and no
   home had to help. With 9 people the storm was not bigger than the Morning. Now the game looks for the sizes that fit, and a test checks every mix of homes and producers.
+- **Fairer points for the Guardian** in The Blind Auction and in Rush Hour. The weather decides a lot there, so the best possible Guardian got only 75 and 68 points. Now it is 80 and 75, about the same as good players in the other roles.
 - **At least four players.** With fewer the host has to say that robots may take the empty chairs. All numbers grow with the class, from 4 to 30.
 - **Choose the levels of today** in the lobby. The screen counts the minutes: 45 minutes is enough for levels 1, 2 and 5.
 - New tricks for the secret cards (a look in the envelopes, a secret deal), and new true cases with their sources (Reliant, A2A, Enron, Beatrice).

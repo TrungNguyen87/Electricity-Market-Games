@@ -170,14 +170,14 @@ You look after one cable to another country. Power from there costs only €60 p
 </tr>
 </table>
 
-**What you get:** you start with 100 points. For every step beside the right number, on average over the three evenings, 75 points go away.
+**What you get:** you start with 100 points. For every step beside the right number, on average over the three evenings, 60 points go away.
 
 | You were beside the right number | Points |
 |---|---|
 | never | 100 |
-| on one of the three evenings, one step | 75 |
-| on two of the three evenings, one step | 50 |
-| on every evening, one step | 25 |
+| on one of the three evenings, one step | 80 |
+| on two of the three evenings, one step | 60 |
+| on every evening, one step | 40 |
 | you never decided, so the clock did it for you | 30 at most |
 
 ---

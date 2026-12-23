@@ -183,8 +183,8 @@ You are responsible for the cable to our region. You cannot give any help yourse
 
 | | Points |
 |---|---|
-| Your places were beside the real number. As far off as the edge of the forecast, on average | −80 |
-| Half as far | −40 |
+| Your places were beside the real number. As far off as the edge of the forecast, on average | −60 |
+| Half as far | −30 |
 | The cable got too hot | −20, every time |
 | Nobody decided, so the clock did it all the time | 30 points at most |
 

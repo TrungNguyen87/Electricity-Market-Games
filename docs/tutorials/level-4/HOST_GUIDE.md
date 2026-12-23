@@ -108,7 +108,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 * **Shortly before the gate** the price of missing bricks goes up, and the price of spare bricks goes down to €20. Let the class see that.
 * **In a large class** some producers are too late. They pay €200 per brick, and they will tell everybody about it.
 * **The Guardian** buys about eight emergency bricks in total. Six bricks break down on this day (0 + 1 + 2 + 3), so two or three were not needed, and sometimes one is missing at a bad moment. That is not a mistake: that is what safety costs.
-* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In a class of 13 or more there is one trick too many in four out of ten classes. Then the lights go out, and the cards are over for this level. In a small class that is rare.
+* **Dirty cards.** There are three rounds for tricks: Morning, Afternoon and Evening. In a class of 13 or more there is one trick too many in four or five out of ten classes. Then the lights go out, and the cards are over for this level. In a small class that is rare.
 
 ## Questions for the class
 

@@ -81,7 +81,7 @@
       GUARDIAN: {
         goal: 'Let in as much cheap power from abroad as your cable can carry.',
         steps: ['You look after a cable to another country. There is much wind there this week, so power costs only €60 per brick.', 'How much can your cable carry tonight? Choose low, middle or high. Your weather station gives you a hint.', 'One brick too many costs €100, and everybody pays that together. Too few, and more homes stay hungry.'],
-        points: 'Points: 100, minus 75 for every step that you were beside the right number, on average.',
+        points: 'Points: 100, minus 60 for every step that you were beside the right number, on average.',
       },
     },
     balance: {

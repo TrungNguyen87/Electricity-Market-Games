@@ -63,7 +63,7 @@ function sizesFor(producers, { live, k, promise }, target, least) {
   const look = (sizes) => {
     const rows = dealSurprises(producers, sizes, k, target, makeRng(1), least);
     const total = SLOTS4.map((s) => sum(rows.map((r) => r[s])));
-    const fits = total.every((x, s) => (s ? x / goal[s] > 0.8 && x / goal[s] < 1.34 : Math.abs(x) >= least));
+    const fits = total.every((x, s) => (s ? x / goal[s] > 0.78 && x / goal[s] < 1.34 : Math.abs(x) >= least));
     return { sizes, fits, miss: sum(total.map((x, s) => (x - goal[s]) ** 2)) + (Math.abs(total[0]) < least ? 500 : 0) };
   };
   const near = (sizes) => STEPS.flatMap((a) => STEPS.flatMap((b) => STEPS.flatMap((c) => STEPS.map((d) => [a, b, c, d].map((x, i) => x + sizes[i])))))

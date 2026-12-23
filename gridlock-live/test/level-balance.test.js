@@ -167,7 +167,7 @@ await check('every class gets the same story: no part of the day is much smaller
       const text = `${homes} homes, ${producers} producers, game ${variant + 1}: ${net} bricks`;
       day.slice(1).forEach((kind, i) => {
         const part = net[i + 1] / (HOUR[kind] * scale.k * producers);
-        assert.ok(part > 0.74 && part < 1.35, `${text}, part ${i + 1} is ${part.toFixed(2)} of what it should be`);
+        assert.ok(part > 0.77 && part < 1.35, `${text}, part ${i + 1} is ${part.toFixed(2)} of what it should be`);
       });
       assert.ok(net[0] > producers, `${text}: in the first part of the day the plants can not solve everything`);
       if (!variant) assert.ok(net[3] > Math.max(...net.slice(0, 3)), `${text}: the storm is the biggest problem`);
