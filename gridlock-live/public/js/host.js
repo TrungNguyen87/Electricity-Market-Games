@@ -284,6 +284,8 @@
   function rest() {
     H.restUntil = Date.now() + 600;
   }
+  let held = false; // a key that somebody keeps down presses the button again and again
+  document.addEventListener('keydown', (e) => void (held = e.repeat), true);
 
   function extra(e) {
     const b = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
@@ -305,7 +307,7 @@
     if (!b) return;
     if (b.matches('.hb-go, [data-act="next"]')) {
       const early = Date.now() < H.restUntil;
-      if (!early || !e.detail) rest(); // a key (detail 0) that is held down is one long press, so there also a press that came too early makes the rest longer
+      if (!early || (held && !e.detail)) rest(); // a key (detail 0) that is held down is one long press: every press of it makes the rest longer
       if (early) return;
     }
     if (extra(e) || b.tagName === 'INPUT') return;

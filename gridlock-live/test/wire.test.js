@@ -55,6 +55,7 @@ try {
     await until(() => joys().length, 'Joy');
     await sleep(200);
     assert.deepEqual(joys().map((p) => [p.name, p.connected]), [['Joy', true]]);
+    J.send('1'); // "I have state number 1"
     J.ws.close();
     await until(() => joys()[0].connected === false, 'the empty seat');
     host.send({ t: 'h:kick', id: J.id });
@@ -90,8 +91,52 @@ try {
     host.send({ t: 'h:kick', id: line.id });
     await until(() => !zoes().length && host.pub.settings.maxPlayers === 30, 'the kick');
   });
+  await check('a "Join" that stood still on the old line, and comes in when the phone is on a new line: the new line keeps the seat', async () => {
+    const ask = { t: 'join', code, name: 'Uma', role: 'HOUSEHOLD', page: 'the page of Uma' };
+    const [old, older] = [await server.client('Uma').open(), await server.client('Uma').open()];
+    const line = await server.client('Uma').open();
+    line.send(ask);
+    await until(() => line.me, 'the seat');
+    old.send(ask);
+    old.ws.close();
+    older.send({ ...ask, token: line.token });
+    await sleep(300);
+    line.send({ t: 'role', role: 'PRODUCER' });
+    await until(() => line.me.role === 'PRODUCER', 'the phone to hear the answer');
+    assert.deepEqual(host.pub.players.filter((p) => /^Uma/.test(p.name)).map((p) => [p.name, p.connected]), [['Uma', true]]);
+    host.send({ t: 'h:kick', id: line.id });
+    await until(() => line.errors.some((e) => e.gone), 'the kick');
+  });
+  await check('loading the page again while "Join" hangs gives no second seat, also when the level has started in between', async () => {
+    const room = await openRoom(server);
+    const seats = () => room.pub.players.map((p) => [p.name, p.connected, p.pending]);
+    const hangs = async (page) => {
+      const phone = await server.client('Kim').open();
+      phone.send({ t: 'join', code: room.code, name: 'Kim', page }); // it never says that it has an answer
+      await until(() => seats().length && phone.id, 'the seat');
+      return phone;
+    };
+    (await hangs('page one of Kim')).ws.close();
+    await until(() => !seats().length, 'an empty lobby');
+    const phone = await hangs('page two of Kim');
+    room.send({ t: 'h:next' });
+    await until(() => room.pub.phase === 'BRIEF', 'Level 1');
+    phone.ws.close();
+    await until(() => !seats()[0][1], 'the empty seat');
+    const stranger = await server.client('Kim 3').join(room.code);
+    assert.notEqual(stranger.id, phone.id, 'somebody with another name gets another seat');
+    const again = await server.client('Kim').join(room.code);
+    assert.equal(again.id, phone.id);
+    assert.deepEqual(seats(), [['Kim', true, false], ['Kim 3', true, true]], 'and plays right away');
+    again.send('1');
+    again.ws.close();
+    await until(() => !seats()[0][1], 'the empty seat');
+    const thief = await server.client('Kim').join(room.code);
+    assert.notEqual(thief.id, phone.id, 'a seat that a phone has shown belongs to that phone');
+  });
   await check('a phone that opens its own room leaves this one, and hears nothing more from it', async () => {
     const X = await sit('Xavi', 'HOUSEHOLD');
+    X.send('1');
     X.send({ t: 'host:create' });
     await until(() => X.code && X.code !== code, 'the other room');
     await until(() => host.pub.players.find((p) => p.id === X.id).connected === false, 'the empty seat');

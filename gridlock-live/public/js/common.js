@@ -56,15 +56,20 @@
     let retry = 0;
     let heard = 0; // when the server last said something
     let state = {}; // the last state on this line: the server sends only the parts that changed
+    let said = 0; // the number of the last message of this page, over all its lines together
+    let older = 0; // up to here they went over an older line: the first state of the new line has them, or they are lost
+    let known = 0; // up to here the state on the screen has them
     let pinger, waiter, again;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const api = {
-      /** false: there is no line now, so nothing was sent. */
+      /** The number of this message. false: there is no line now, so nothing was sent. */
       send: (o) => {
         if (!ws || ws.readyState !== 1) return false;
-        ws.send(JSON.stringify(o));
-        return true;
+        ws.send(JSON.stringify({ ...o, k: ++said }));
+        return said;
       },
+      /** Has the server done what message number k asked? Then it is in the state on the screen. */
+      done: (k) => k <= known,
       close: () => {
         api.closed = true;
         lost();
@@ -75,6 +80,7 @@
       clearTimeout(again);
       const line = (ws = new WebSocket(`${proto}//${location.host}/ws`));
       state = {};
+      older = said;
       waiter = setTimeout(hangUp, LINE.open);
       line.onopen = () => {
         if (line !== ws) return;
@@ -110,6 +116,7 @@
     /** A numbered message has only the parts of the state that changed. This puts them in the state that is here already. */
     function complete(m) {
       if (m.all) state = {};
+      known = Math.max(older, m.did || 0);
       for (const view of ['pub', 'me']) if (m[view]) state[view] = { ...state[view], ...m[view] };
       return JSON.parse(JSON.stringify({ t: m.t, ...state })); // a copy: what the page does with it can not spoil the next one
     }

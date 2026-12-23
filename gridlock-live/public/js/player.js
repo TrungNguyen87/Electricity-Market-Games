@@ -6,8 +6,9 @@
 //   GL.views.cards.<bar|hunt|money>(ctx)                                        -> html   the secret cards, in every level
 //   GL.views.common.<join|lobby|brief|pending|results|final|header|coach>(ctx)  -> html   (+ optional paused(ctx))
 //
-//   ctx = { S, pub, me, role:'household'|'producer'|'guardian', ROLE, phase, level, ui, send, toast, store, rerender,
+//   ctx = { S, pub, me, role:'household'|'producer'|'guardian', ROLE, phase, level, ui, send, done, toast, store, rerender,
 //           esc, eur, signed, SLOTS, SLOT_ICON, sfx, fx, art, now }
+//   k = ctx.send(message), and ctx.done(k) = the state on the screen has it: until then a stepper counts on from what the player tapped.
 //   ctx.ui is the persistent per-view object S.ui[viewName] (keep selected tab / drag / draft there, never in the DOM).
 //
 // Actions: elements carry data-act="ns:name" (+ data-*). click / input / change / pointerdown / pointerup are delegated to
@@ -57,12 +58,6 @@
     else if (navigator.vibrate) navigator.vibrate(60);
   }
 
-  /** The server said no: a change that was on its way does not count any more. */
-  function refused(msg) {
-    if (S.ui.household) S.ui.household.pend = null;
-    toast(msg);
-  }
-
   const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', l2: 'level2', l3: 'level3', l4: 'level4', card: 'cards', common: 'common', tut: 'tutorial' };
   const uiFor = (name) => S.ui[name] || (S.ui[name] = {});
 
@@ -83,15 +78,20 @@
 
   if (IS_SIM) {
     connEl.classList.add('hide');
-    api = {
+    let said = 0;
+    let known = 0;
+    api = { // the same as GL.connect, but the practice game is in the page around this one
       send(msg) {
-        try { window.parent.postMessage({ glSim: 'act', msg }, '*'); } catch {}
+        try { window.parent.postMessage({ glSim: 'act', msg: { ...msg, k: ++said } }, '*'); } catch {}
+        return said;
       },
+      done: (k) => k <= known,
     };
     window.addEventListener('message', (ev) => {
       const d = ev.data;
       if (!d || typeof d !== 'object') return;
       if (d.glSim === 'state') {
+        known = d.did;
         GL.offset = d.pub.serverNow - Date.now();
         S.pub = d.pub;
         S.me = d.me;
@@ -104,7 +104,7 @@
       } else if (d.glSim === 'resetUi') {
         Object.assign(S, CLEAN()); // another player on this screen: the difference between the two banks is not money that somebody earned
       } else if (d.glSim === 'toast' && d.msg) {
-        refused(d.msg);
+        toast(d.msg);
       }
     });
   } else {
@@ -136,8 +136,8 @@
             Object.assign(S, { pub: null, me: null, id: null, joined: false, asked: false, error: m.msg, ...CLEAN() });
             if (m.gone) store.del('gl.token.' + S.code);
             render();
-          } else refused(m.msg);
-        }
+          } else toast(m.msg);
+        } else if (m.t === 'pong' && m.seat === false && S.joined) join(S.name, S.code); // the server does not know that somebody sits here
       },
     });
   }
@@ -204,8 +204,11 @@
     S.prevSlot = at;
   }
 
+  /** Returns the number of the message, for ctx.done(number). false: there is no connection now, so nothing was sent. */
   const send = (o) => {
-    if (api.send(o) === false) refused('No connection now. Tap again in a moment.');
+    const k = api.send(o);
+    if (k === false) toast('No connection now. Tap again in a moment.');
+    return k;
   };
 
   // ───────────────────────── ctx ─────────────────────────
@@ -220,7 +223,7 @@
       S, pub, me, role, ROLE: GL.ROLE,
       phase: pub && pub.phase, level: pub && pub.level,
       ui: uiFor(viewName || role || 'common'),
-      send, toast, store, rerender,
+      send, done: api.done, toast, store, rerender,
       esc: GL.esc, eur: GL.eur, signed: GL.signed, SLOTS: GL.SLOTS, SLOT_ICON: GL.SLOT_ICON,
       sfx: GL.sfx, fx: GL.fx, art: GL.art, now: GL.now(),
     };

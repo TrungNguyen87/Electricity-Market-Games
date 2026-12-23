@@ -155,41 +155,86 @@ await check('every stepper counts every tap: gas, the battery, the wish of the G
   quick(3, new Hand(t, t.guards[0]), 'l4:wish', { step: -1 });
   assert.equal(t.pub().day.wish, 0);
 });
-await check('a slow line loses no tap on a stepper: the answer to the first tap comes after the third one', () => {
+/** A phone on a slow line: the server hears every tap at once, but the phone hears the answers one by one, and only when the test says so. */
+class SlowHand extends Hand {
+  late = [];
+
+  tapNow(act, data, ms = 110) {
+    const b = this.phone.find(act, data);
+    assert.ok(b, `no button ${act} ${JSON.stringify(data || {})}`);
+    for (const m of this.phone.tap(b, { at: [data && data.step < 0 ? 60 : 300, 300] })) assert.equal(this.t.say(this.player, m), null, JSON.stringify(m));
+    this.late.push([this.t.pub(), this.t.me(this.player), this.phone.said]);
+    this.phone.wait(ms);
+  }
+
+  hear() { this.phone.show(...this.late.shift()); }
+
+  hearAll() { while (this.late.length) this.hear(); }
+}
+await check('a slow line loses no tap on a stepper: the answer to the first tap comes after the third one, or after five seconds', () => {
   const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 }).start(1).to('PLAN');
-  const yard = new Hand(t, t.plants[0]);
+  const yard = new SlowHand(t, t.plants[0]);
   const { phone } = yard;
   const shown = () => Number(/yd-sp-val"[^>]*><b>(\d+)/.exec(phone.html)[1]);
-  const late = []; // what the server says, but the phone did not hear yet
-  const tap = (step) => {
-    for (const m of phone.tap(phone.find('yard:gas', { step }), { at: [step > 0 ? 300 : 60, 300] })) assert.equal(t.say(yard.player, m), null);
-    late.push([t.pub(), t.me(yard.player)]);
-    phone.wait(110);
-  };
-  const hear = () => phone.show(...late.shift());
+  const tap = (step, ms) => yard.tapNow('yard:gas', { step }, ms);
   tap(1);
   tap(1);
   assert.equal(shown(), 2, 'the phone counts on by itself');
-  hear();
+  yard.hear();
   assert.equal(shown(), 2, 'and an old answer does not push it back');
   tap(1);
-  hear();
+  yard.hear();
   tap(-1);
-  tap(1);
-  while (late.length) hear();
-  assert.deepEqual([shown(), t.me(yard.player).gas[3]], [3, 3]);
-  phone.wait(1500);
+  tap(1, 5000);
   assert.equal(shown(), 3);
-  // the wish of the Guardian: the server adds up, so it does not matter what the phone shows
-  t.to('CABLE', 4);
+  tap(-1);
+  assert.equal(shown(), 2, 'also when the server says nothing for five seconds');
+  // the other parts of the day have a number of their own
+  phone.tap(phone.find('yard:slot', { slot: 2 }), { at: [180, 160] });
+  phone.wait(1000);
+  tap(1);
+  phone.tap(phone.find('yard:slot', { slot: 3 }), { at: [250, 160] });
+  phone.wait(1000);
+  assert.equal(shown(), 2);
+  tap(-1);
+  yard.hearAll();
+  assert.deepEqual([shown(), t.me(yard.player).gas], [1, [0, 0, 1, 1]]);
+  phone.wait(1500);
+  assert.equal(shown(), 1);
+});
+await check('a slow line: the second change of a home keeps the first one, also when the answer to that one takes five seconds', () => {
+  const t = new Table({ homes: 4, producers: 2, guardians: 1, seed: 3 }).start(1).to('PLAN');
+  const home = new SlowHand(t, t.homes[0]);
+  const { phone } = home;
+  const at = (slot) => {
+    phone.tap(phone.find('house:slot', { slot }), { at: [180, 160] });
+    phone.wait(1000);
+  };
+  const mine = () => t.me(home.player).sched;
+  assert.notEqual(mine().laundry, 0);
+  at(0);
+  home.tapNow('house:laundry', undefined, 5000);
+  assert.equal(mine().laundry, 0);
+  home.tapNow('house:batCycle', undefined, 5000);
+  home.tapNow('house:batCycle');
+  assert.deepEqual([mine().laundry, mine().bat[0]], [0, -2], 'the laundry stays where it was put, and the battery counts both taps');
+  home.hearAll();
+  assert.deepEqual(phone.over('toast'), []);
+});
+await check('a slow line: the number of the Guardian moves at once, so from zero + + − is one', () => {
+  const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 }).to('CABLE', 4);
   t.next();
-  const guard = new Hand(t, t.guards[0]);
-  const less = guard.phone.find('l4:wish', { step: -1 });
-  for (let i = 0; i < 3; i++) {
-    for (const m of guard.phone.tap(less, HERE)) assert.equal(t.say(guard.player, m), null);
-    guard.phone.wait(110);
-  }
-  assert.equal(t.pub().day.wish, t.day.need - 3);
+  const guard = new SlowHand(t, t.guards[0]);
+  const shown = () => Number(/<b data-key="w\d+">(\d+)/.exec(guard.phone.html)[1]);
+  for (let n = t.day.need; n > 0; n--) guard.tapNow('l4:wish', { step: -1 }, 900);
+  assert.deepEqual([shown(), guard.phone.find('l4:wish', { step: -1 })], [0, undefined]);
+  guard.hear();
+  assert.equal(shown(), 0, 'an old answer does not push it back');
+  for (const step of [1, 1, -1]) guard.tapNow('l4:wish', { step });
+  assert.deepEqual([shown(), t.pub().day.wish], [1, 1]);
+  assert.match(guard.phone.html, /Buy 1 pair/);
+  guard.hearAll();
+  assert.equal(shown(), 1);
 });
 await check('five quick taps on + are five steps, and a tap that closes something does not press what was behind it', () => {
   const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(4).to('CABLE');
@@ -267,14 +312,14 @@ await check('Level 3: when a gate closes, a tap that was meant for the old part 
   hand.phone.tap(later, { at: [30, 80] });
   assert.equal(hand.phone.tap(hand.phone.find('l3:take'), HERE).length, 1);
 });
-await check('the big button: a key that is held down is one press', () => {
+await check('the big button: a key that is held down is one press, and separate presses go on', () => {
   const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1);
   const go = () => big.buttons().find((x) => /hb-go/.test(x.cls));
   big.show(t.pub());
   let sent = big.tap(go()).length;
   for (let i = 0; i < 60; i++) { // three seconds, with a new step every time that it worked
     big.wait(50);
-    const n = big.tap(go(), { tired: true }).length;
+    const n = big.tap(go(), { tired: true, held: true }).length;
     sent += n;
     if (n) t.next();
     big.show(t.pub());
@@ -282,6 +327,17 @@ await check('the big button: a key that is held down is one press', () => {
   assert.equal(sent, 1);
   big.wait(700);
   assert.equal(big.tap(go(), { tired: true }).length, 1, 'let go, and press again');
+  t.next();
+  big.show(t.pub());
+  let steps = 0;
+  for (let i = 0; i < 10; i++) { // three seconds of somebody who can not wait
+    big.wait(300);
+    if (!big.tap(go(), { tired: true }).length) continue;
+    steps++;
+    t.next();
+    big.show(t.pub());
+  }
+  assert.ok(steps >= 3 && steps <= 5, `${steps} steps`);
 });
 await check('the big button: a host who keeps clicking with the mouse goes on, one step at a time', () => {
   for (const ms of [400, 500, 650]) {
@@ -366,6 +422,12 @@ await check('"Join game" before the line is there: the phone is busy, and takes 
   phone.GL.sent.length = 0;
   wire.onOpen();
   assert.deepEqual(phone.GL.sent.map((m) => [m.t, m.code, m.name, m.token]), [['join', 'TEST', 'Ann', 'secret']]);
+  // the server does not know that somebody sits here: the phone says it again, instead of waiting for news that never comes
+  phone.GL.sent.length = 0;
+  phone.server({ t: 'pong', now: 1, seat: true });
+  assert.equal(phone.GL.sent.length, 0);
+  phone.server({ t: 'pong', now: 1, seat: false });
+  assert.deepEqual(phone.GL.sent.map((m) => [m.t, m.token]), [['join', 'secret']]);
   // no room with this code: the form is ready for another try
   const other = new Phone({ line: true });
   other.wait(10);

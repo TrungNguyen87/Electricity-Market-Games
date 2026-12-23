@@ -313,7 +313,7 @@ busy class of 30 on a weak Wi-Fi. And every screen was drawn again, also on smal
 | On a laptop, `/demo` (to try the game alone) hid the big button | The complete big screen, with one phone at a time next to it |
 | The house of Level 1 kept a cheap phone two thirds busy, also when nobody did anything. That costs battery | Less than a quarter |
 
-At the end a last reader tried to break exactly these repairs, again with a running game. That gave 14 findings, 5 of them important, and 3 of those 5 were
+Then another reader tried to break exactly these repairs, again with a running game. That gave 14 findings, 5 of them important, and 3 of those 5 were
 caused by the repairs themselves. All of them are repaired, except one that does no harm: in Level 1 the picture *LIGHTS OUT!* can cover the first seconds of
 the hunt. The ones that a class would have noticed:
 
@@ -324,6 +324,15 @@ the hunt. The ones that a class would have noticed:
 | In Level 3, quick taps on *Buy now* bought one brick, and then nothing happened | You get one brick after the other, and the phone says when the price has just changed |
 | A double tap on the picture *LIGHTS OUT!* bought a brick for €120 | The picture goes away, and nothing else happens |
 | A tap while the phone was reconnecting got lost without a word | The phone says that there is no connection |
+
+So the repairs of these repairs also got a reader of their own. That gave 5 findings, all on a very bad connection or with an impatient finger on the Enter key.
+Two were important, and both of them came from the repairs. All 5 are repaired:
+
+| What was found | Now |
+|---|---|
+| A *Join* that had stood still on the old connection arrived when the phone already had a new one. After that the phone showed the lobby for ever, without a word | The newest connection keeps the seat |
+| On a very slow line (about a second each way) in a busy class, the second change in a home could put the first one back | The phone knows exactly which of its taps the server has. Tried with 1.6 seconds each way: nothing gets lost |
+| Loading the page again while *Join* was hanging gave a second seat, or *This room is full* | A seat that no phone has shown disappears by itself |
 
 Installing a fresh copy of the game, as a teacher does, showed three more. They were all there before the redesign, and a test watches over them now:
 

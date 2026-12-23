@@ -6,7 +6,7 @@
 //
 //   GL.host.demo = { open(H, role?, level?), close(), state }      the button is in the top bar (js/host/board.js), data-act="demo:open"
 //   frame -> here   { glSim: 'ready' } | { glSim: 'act', msg }                       (js/player.js)
-//   here -> frame   { glSim: 'state', pub, me } | { glSim: 'toast', msg } | { glSim: 'resetUi' }
+//   here -> frame   { glSim: 'state', did, pub, me } | { glSim: 'toast', msg } | { glSim: 'resetUi' }
 (function () {
   const GL = window.GL;
   const { esc, ROLE } = GL;
@@ -32,7 +32,7 @@
     const g = D.game;
     if (!g || !D.box) return;
     const { plans, ...pub } = g.publicView(); // plans are only for the big screen
-    post({ glSim: 'state', pub, me: g.privateView(D.id) });
+    post({ glSim: 'state', did: D.did, pub, me: g.privateView(D.id) });
     D.sent = g.version;
     if (pub.level) D.level = pub.level;
     text(pub);
@@ -49,11 +49,14 @@
     if (!D.frame || ev.source !== D.frame.contentWindow || !ev.data) return;
     if (ev.data.glSim === 'ready') {
       D.ready = true;
+      D.did = 0; // the number of the last message from this phone
       push();
     } else if (ev.data.glSim === 'act' && D.game) {
       const g = D.game;
       const seat = g.actorOf(D.id);
-      const err = seat && g.play(seat, ev.data.msg || {});
+      const msg = ev.data.msg || {};
+      D.did = msg.k;
+      const err = seat && g.play(seat, msg);
       if (err) post({ glSim: 'toast', msg: err });
       g.touch();
       push();

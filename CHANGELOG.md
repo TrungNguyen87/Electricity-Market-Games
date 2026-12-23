@@ -31,7 +31,7 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
   button stays under your finger when the text above it changes. A price that changes under your finger does not buy for the new price. A double click on the
   big button is one step, and two taps on *Join* are one player.
 - **Phones that lose their connection** notice it themselves, also after they were locked, and take their own seat again. Before, a phone could show an old
-  game for minutes. A tap that can not be sent says so.
+  game for minutes. A tap that can not be sent says so. Loading the page again while *Join* hangs does not make a second player.
 - **A weak Wi-Fi.** A phone gets only what changed, and always the newest state of the game. Before, a phone with a slow line fell further and further behind: 17
   seconds after half a minute in a class of 30. A whole class now needs less than 2 Mbit/s.
 - **Cheap phones and old laptops.** The house of Level 1 and the clock bar no longer keep the processor busy when nothing happens.

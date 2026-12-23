@@ -111,12 +111,17 @@ function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, host
     // the real morph patches a page; here the new drawing simply replaces the old one
     if (window.GL && !window.GL.morph) window.GL.morph = (el, html) => void (el.html = html);
     if (window.GL && window.GL.connect && !window.GL.connect.fake) {
-      window.GL.connect = (handlers) => {
+      window.GL.connect = (handlers) => { // like the real one
+        let said = 0;
+        let known = 0;
         window.GL.wire = { ...handlers, onMessage(m) {
-          if (m.t === 'state') window.GL.offset = m.pub.serverNow - time.now; // like the real one
+          if (m.t === 'state') {
+            window.GL.offset = m.pub.serverNow - time.now;
+            known = m.did ?? said;
+          }
           handlers.onMessage(m);
         } };
-        return { send: (m) => !window.GL.noLine && !!window.GL.sent.push(m), close() {} };
+        return { send: (m) => !window.GL.noLine && (window.GL.sent.push(m), ++said), done: (k) => k <= known, close() {} };
       };
       window.GL.connect.fake = true;
       window.GL.sent = [];
@@ -142,8 +147,8 @@ export function tappable(html) {
   return out;
 }
 const plain = (x) => JSON.parse(JSON.stringify(x)); // without the page that it came from: then deepEqual works
-/** at = [x, y] of a finger. Without it: the Enter key, like in a browser (detail 0). */
-function tapOn({ document, $ }, { data, tag, cls = '' }, at) {
+/** at = [x, y] of a finger. Without it: the Enter key, like in a browser (detail 0). `held` = that key was down already. */
+function tapOn({ document, $ }, { data, tag, cls = '' }, at, held = false) {
   const el = Object.assign(new FakeElement(tag), { dataset: { ...data } });
   const fits = (what) => {
     const [, name, value] = /^\[data-(\w+)(?:="([^"]*)")?\]$/.exec(what) || [];
@@ -153,6 +158,7 @@ function tapOn({ document, $ }, { data, tag, cls = '' }, at) {
   el.matches = (what) => what.split(', ').some(fits);
   el.closest = (what) => (el.matches(what) ? el : null);
   const [clientX, clientY] = at || [0, 0];
+  if (!at) for (const fn of document.on.keydown || []) fn({ type: 'keydown', key: 'Enter', repeat: held, target: el, preventDefault() {} });
   for (const type of ['pointerdown', 'pointerup', 'click']) {
     let stopped = false;
     const e = { type, target: el, detail: at ? 1 : 0, clientX, clientY, preventDefault() {}, stopPropagation: () => void (stopped = true) };
@@ -163,15 +169,15 @@ function tapOn({ document, $ }, { data, tag, cls = '' }, at) {
 export class Phone {
   /** line = a phone with a line to a server: then this.GL.wire has the ends of that line, see `server`. Else the phone of "Show a phone". */
   constructor({ line = false } = {}) {
-    Object.assign(this, openPage('/bundle/player.js', line ? '?room=TEST' : '?sim=1&embed=1', ['js/morph.js']), { line });
+    Object.assign(this, openPage('/bundle/player.js', line ? '?room=TEST' : '?sim=1&embed=1', ['js/morph.js']), { line, said: 0 });
     this.acts = new Set([...Object.keys(this.GL.actions), 'join', 'role', 'lock', 'unlock', 'coachoff']);
   }
 
-  /** What this player sees now. */
-  show(pub, me) {
+  /** What this player sees now. did = the number of the last message of this phone that the server had then. Without it: all of them. */
+  show(pub, me, did = this.said) {
     this.errors.length = 0;
-    if (this.line) this.server({ t: 'state', pub, me });
-    else for (const fn of this.listeners.message) fn({ data: { glSim: 'state', pub, me } });
+    if (this.line) this.server({ t: 'state', did, pub, me });
+    else for (const fn of this.listeners.message) fn({ data: { glSim: 'state', did, pub, me } });
     return this.$('root').html;
   }
 
@@ -189,12 +195,14 @@ export class Phone {
     return this.buttons().find((x) => x.act === act && Object.entries(data).every(([k, v]) => x.data[k] === String(v)));
   }
 
-  /** Tap a button: the messages that the phone sends. */
+  /** Tap a button: the messages that the phone sends. `said` = how many that are together, since this page was loaded. */
   tap(button, { at } = {}) {
     this.posted.length = 0;
     this.GL.sent.length = 0;
     tapOn(this, button, at);
-    return plain(this.line ? this.GL.sent : this.posted.filter((m) => m.glSim === 'act').map((m) => m.msg));
+    const sent = plain(this.line ? this.GL.sent : this.posted.filter((m) => m.glSim === 'act').map(({ msg: { k, ...msg } }) => msg));
+    this.said += sent.length;
+    return sent;
   }
 
   /** What is on the screen now. */
@@ -235,11 +243,12 @@ export class BigScreen {
   /**
    * Click on a button. The ones that ask "Are you sure?" do that in a window that does not exist here, so they are only good for looking.
    * After every press and every new step the big button rests for a moment. `tired` = click without waiting for that, like a double click.
+   * `held` = with a key that was down already.
    */
-  tap(button, { tired = false, at } = {}) {
+  tap(button, { tired = false, at, held } = {}) {
     if (!tired) this.GL.hostState.restUntil = 0;
     this.GL.sent.length = 0;
-    tapOn(this, button, at);
+    tapOn(this, button, at, held);
     return plain(this.GL.sent);
   }
 }

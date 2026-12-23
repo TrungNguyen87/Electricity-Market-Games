@@ -22,7 +22,6 @@
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
   const slotOf = (v, d) => (Number.isInteger(+v) && v !== '' && v != null ? clamp(+v, 0, 3) : d == null ? 2 : d);
-  const OPT_MS = 1300; // how long an optimistic lever position may outlive a missing server echo
 
   // ═════════════════════════════════════ shared SVG defs (own sprite, injected once like art.js does) ═════════════════════════════════════
   const DEFS = `<svg id="yd-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
@@ -60,13 +59,17 @@
   const ico = (name, cls) => `<svg class="yd-i ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#yd-i-${name}"/></svg>`;
   const tech = (name, px) => A().icon(name, { size: px || 16, cls: 'yd-t t-' + name });
 
+  /** How many gas plants are on. The phone counts on by itself: my last tap counts, also when the server does not know it yet. */
+  function gasOn({ ui, me, done }, s) {
+    const tap = ui.taps && ui.taps[s];
+    return tap && !done(tap.k) ? tap.n : me.gas[s] | 0;
+  }
+
   // ═════════════════════════════════════ data model (everything from pub / me) ═════════════════════════════════════
   function model(ctx) {
-    const { pub, me, ui: u } = ctx;
+    const { pub, me } = ctx;
     const m = pub.market;
     const final = !!m.final;
-    const opt = u.opt;
-    if (opt && (Date.now() - opt.at > OPT_MS || !opt.from.includes(me.gas[opt.slot]))) u.opt = null; // the server has caught up with the last tap, or never will
     const acc = me.prov.acc;
     const slots = [0, 1, 2, 3].map((s) => {
       const fl = { solar: me.fleet.solar[s] | 0, wind: me.fleet.wind[s] | 0, gas: me.fleet.gas[s] | 0 };
@@ -76,7 +79,7 @@
       const sold = { solar: acc.solar[s] | 0, wind: acc.wind[s] | 0, gas: acc.gas[s] | 0 };
       return {
         s, fl, gasSrv, sold, need, offered,
-        gas: u.opt && u.opt.slot === s ? u.opt.n : gasSrv,
+        gas: gasOn(ctx, s),
         missing: Math.max(0, need - offered), extra: Math.max(0, offered - need),
         imp: m.stacks[s].import | 0, idle: Math.max(0, gasSrv - sold.gas), share: me.share[s],
         price: m.price[s], demand: m.demand[s], renew: m.renew[s],
@@ -408,14 +411,12 @@
     const s = slotOf(d.slot, -1);
     if (s < 0) return false;
     const max = me.fleet.gas[s] | 0;
-    const { opt } = ctx.ui;
-    const mine = opt && opt.slot === s; // the server does not know my last tap yet
-    const cur = mine ? opt.n : me.gas[s] | 0;
+    const cur = gasOn(ctx, s);
     const next = clamp(d.step ? cur + Number(d.step) : Math.round(Number(d.value)), 0, max);
     if (!Number.isFinite(next) || next === cur) return false; // tapping the current stop is not an action
-    ctx.send({ t: 'gas', slot: s, n: next });
-    ctx.ui.opt = { slot: s, n: next, from: mine ? [...opt.from, opt.n] : [me.gas[s] | 0], at: Date.now() };
-    setTimeout(() => ctx.rerender && ctx.rerender(), OPT_MS + 60);
+    const k = ctx.send({ t: 'gas', slot: s, n: next });
+    if (!k) return false;
+    ctx.ui.taps = { ...ctx.ui.taps, [s]: { k, n: next } };
     try {
       if (next > cur) {
         if (ctx.sfx) ctx.sfx.play('clack');
@@ -430,7 +431,6 @@
   };
   act['yard:autofit'] = (d, ctx) => {
     if (ctx.phase !== 'PLAN') return false;
-    ctx.ui.opt = null;
     ctx.send({ t: 'autofit' });
     if (ctx.sfx) ctx.sfx.play('click');
   };

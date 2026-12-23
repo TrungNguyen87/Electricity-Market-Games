@@ -164,12 +164,14 @@ const send = (ws, obj) => {
   if (ws.readyState === 1) ws.send(JSON.stringify(obj));
 };
 
+let lines = 0;
 wss.on('connection', (ws, req) => {
+  ws.no = ++lines; // a page that opens a new line has a higher number there
   ws.isAlive = true;
   ws.bucket = 40;
   ws.lastRefill = Date.now();
   ws.ctx = null; // { room, kind: 'host' | 'player', id }
-  Object.assign(ws, { version: null, sent: 0, got: 0, has: null }); // see "the state goes to the pages"
+  Object.assign(ws, { version: null, sent: 0, got: 0, has: null, did: 0, told: 0 }); // see "the state goes to the pages"
   // REQUIRED: ws emits 'error' (e.g. RangeError 1009 "Max payload size exceeded" for a frame > maxPayload, or a malformed frame)
   // and an unhandled 'error' event throws and kills the whole process, i.e. every room, from one hostile phone.
   // ws closes that one socket by itself afterwards (1009 / 1002), so swallowing the event is all that is needed.
@@ -218,10 +220,14 @@ function leave(ws) {
   if (!r) return;
   r.sockets.delete(ws);
   if (c.kind !== 'player') return;
-  const p = r.game.players.get(c.id);
-  if (!p || [...r.sockets].some((s) => s.ctx && s.ctx.kind === 'player' && s.ctx.id === c.id)) return;
+  const g = r.game;
+  const p = g.players.get(c.id);
+  if (!p) return;
+  if (ws.got) p.seen = true; // a phone really showed this seat
+  if ([...r.sockets].some((s) => s.ctx && s.ctx.kind === 'player' && s.ctx.id === c.id)) return;
   p.connected = false;
-  r.game.touch();
+  if (!p.seen && (p.pending || g.phase === 'LOBBY')) g.kick(p.id); // the answer to "Join" never arrived, so nobody knows that this seat exists
+  g.touch();
 }
 
 function handle(ws, m) {
@@ -244,17 +250,21 @@ function handle(ws, m) {
     const code = String(m.code || '').toUpperCase().slice(0, 4);
     const r = rooms.get(code);
     if (!r) return send(ws, { t: 'err', fatal: true, msg: `No room "${code}". Check the code on the big screen.`, gone: true });
+    const page = typeof m.page === 'string' && m.page.length > 9 ? m.page.slice(0, 40) : null; // which page asks: only that page knows it
+    if (page && [...wss.clients].some((x) => x.page === page && x.no > ws.no)) return; // it has a newer line. This "Join" stood still on the old one
     const g = r.game;
     if (ws.ctx && (ws.ctx.kind !== 'player' || ws.ctx.room !== code)) leave(ws);
+    const seats = [...g.players.values()];
     let p = ws.ctx ? g.players.get(ws.ctx.id) || null : null;
-    if (!p && m.token) p = [...g.players.values()].find((x) => safeEq(x.token, m.token));
-    const page = typeof m.page === 'string' && m.page.length > 9 ? m.page.slice(0, 40) : null; // which page asks: only that page knows it
-    if (!p && page) p = [...g.players.values()].find((x) => x.page === page); // it asked before, but the answer (with the token) never arrived
+    if (!p && m.token) p = seats.find((x) => safeEq(x.token, m.token));
+    if (!p && page) p = seats.find((x) => x.page === page); // it asked before, but the answer (with the token) never arrived
+    if (!p) p = seats.find((x) => !x.connected && !x.seen && x.asked === m.name); // the same, and then somebody loaded the page again
     if (!p) {
       const maxP = Number.isFinite(Number(g.settings.maxPlayers)) ? Number(g.settings.maxPlayers) : MAX_PLAYERS;
       const playerCap = Math.min(MAX_PLAYERS, Math.max(0, maxP));
       if (g.players.size >= playerCap) return send(ws, { t: 'err', fatal: true, msg: 'This room is full' });
       p = g.addPlayer(m.name, m.role);
+      p.asked = m.name;
     }
     p.connected = true;
     p.page = ws.page = page;
@@ -264,9 +274,9 @@ function handle(ws, m) {
     g.touch();
     return;
   }
-  if (m.t === 'ping') return send(ws, { t: 'pong', now: Date.now() });
-
   const c = ws.ctx;
+  if (m.t === 'ping') return send(ws, { t: 'pong', now: Date.now(), seat: !!c });
+  if (Number.isSafeInteger(m.k)) ws.did = m.k;
   if (!c) return;
   const r = rooms.get(c.room);
   if (!r) return;
@@ -363,8 +373,10 @@ function dismiss(r, ws) {
 // it has (GL.connect in common.js), and at most ON_THE_WAY messages are on their way to it. So a phone with a slow line, for example one of 30 phones
 // on a single Wi-Fi point, skips a few states. Without that it gets a queue of old ones, and falls further and further behind.
 // A client that never answers gets the whole state, every time.
+// A page also numbers what it says itself (`k`), and the state tells which of that it has (`did`). So the page knows when its own tap has arrived. That
+// answer never waits: somebody is looking at it.
 const ON_THE_WAY = 2;
-const waits = (ws) => ws.got > 0 && ws.sent - ws.got >= ON_THE_WAY;
+const waits = (ws) => ws.did === ws.told && ws.got > 0 && ws.sent - ws.got >= ON_THE_WAY;
 
 /** The parts of a view, each as text. */
 const inParts = (view) => new Map(Object.entries(view).filter(([, x]) => x !== undefined).map(([name, x]) => [name, JSON.stringify(x)]));
@@ -376,7 +388,8 @@ function sendState(ws, views) {
   const all = !ws.got || !has || Object.keys(views).some((v) => !has[v] || [...has[v].keys()].some((name) => !views[v].has(name)));
   const text = (v) => [...views[v]].filter(([name, x]) => all || has[v].get(name) !== x).map(([name, x]) => `"${name}":${x}`).join();
   ws.has = views;
-  ws.send(`{"t":"state","n":${++ws.sent},"all":${all},${Object.keys(views).map((v) => `"${v}":{${text(v)}}`).join()}}`);
+  ws.told = ws.did;
+  ws.send(`{"t":"state","n":${++ws.sent},"did":${ws.did},"all":${all},${Object.keys(views).map((v) => `"${v}":{${text(v)}}`).join()}}`);
 }
 
 function broadcast(r, to) {

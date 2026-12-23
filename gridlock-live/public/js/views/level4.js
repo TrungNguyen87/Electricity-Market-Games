@@ -150,6 +150,9 @@
   }
 
   // ───────────── Guardian: how many pairs, and is a spare one worth it? ─────────────
+  /** The number of pairs: what the server knows, and my taps that are still on their way to it. */
+  const wishOf = ({ pub, ui, done }) => (ui.taps || []).filter((x) => !done(x.k)).reduce((n, x) => n + x.by, pub.day.wish);
+
   function guardian(ctx) {
     const { pub } = ctx;
     const { day } = pub;
@@ -168,16 +171,17 @@
         <ul class="lv-rows">${row('🤝', `${pairs(out.bought)} of help`, eur(out.cost))}${row('🧾', `Everybody pays`, `€${out.fee} each`)}${out.trip ? row('🌑', 'The cable switched off', `€${day.tripCost} each`, 'bad') : ''}
         ${out.trip ? row('🎯', `${pairs(out.actual)} would have cost`, eur(spare.cost), 'good') : ''}</ul>`) + card('Who was chosen?', table(ctx, day, out.bought));
     } else {
-      const now = costOf(day, day.wish);
+      const wish = wishOf(ctx);
+      const now = costOf(day, wish);
       const lower = day.stage === 'lower';
       const buy = lower || !me.onDuty ? '' : `<div class="lv-wheel is-pairs" role="group" aria-label="How many pairs">
-          <button type="button" data-act="l4:wish" data-step="-1" aria-label="One pair less"${day.wish <= 0 ? ' disabled' : ''}>−</button>
-          <output><small>${day.wish < day.need ? 'not enough!' : day.wish > day.need ? `${day.wish - day.need} spare` : 'as forecast'}</small><b data-key="w${day.wish}">${pairs(day.wish)}</b></output>
-          <button type="button" data-act="l4:wish" data-step="1" aria-label="One pair more"${day.wish >= day.need + 2 ? ' disabled' : ''}>+</button></div>
-        <button type="button" class="lv-go${day.wish < day.need ? ' is-bad' : ''}" data-act="l4:buy" data-key="buy"><b>Buy ${pairs(day.wish)}: ${eur(now.cost)}</b><span>${day.wish < day.need ? 'The cable will switch off!' : `everybody pays €${Math.round(now.cost / pub.actors.length)}`}</span></button>
+          <button type="button" data-act="l4:wish" data-step="-1" aria-label="One pair less"${wish <= 0 ? ' disabled' : ''}>−</button>
+          <output><small>${wish < day.need ? 'not enough!' : wish > day.need ? `${wish - day.need} spare` : 'as forecast'}</small><b data-key="w${wish}">${pairs(wish)}</b></output>
+          <button type="button" data-act="l4:wish" data-step="1" aria-label="One pair more"${wish >= day.need + 2 ? ' disabled' : ''}>+</button></div>
+        <button type="button" class="lv-go${wish < day.need ? ' is-bad' : ''}" data-act="l4:buy" data-key="buy"><b>Buy ${pairs(wish)}: ${eur(now.cost)}</b><span>${wish < day.need ? 'The cable will switch off!' : `everybody pays €${Math.round(now.cost / pub.actors.length)}`}</span></button>
         ${day.shoutLeft ? '<button type="button" class="lv-shout" data-act="l4:shout">😤 “Too expensive!” <small>works once in this level</small></button>' : ''}`;
       const who = me.onDuty ? '' : say('👮', `<b>${esc(day.duty.name)}</b> decides this round.${me.shifts.some((r) => r > day.round) ? ' You are next.' : ''}`);
-      inner = card(lower ? 'Everybody may go lower' : 'How many pairs do you buy?', `${who}${lower ? say('😤', 'You said it is too expensive. Now wait what happens to the prices.') : ''}${table(ctx, day, day.wish)}${buy}`) + (lower ? '' : card('Is a spare pair worth it?', risk(pub, day)));
+      inner = card(lower ? 'Everybody may go lower' : 'How many pairs do you buy?', `${who}${lower ? say('😤', 'You said it is too expensive. Now wait what happens to the prices.') : ''}${table(ctx, day, wish)}${buy}`) + (lower ? '' : card('Is a spare pair worth it?', risk(pub, day)));
     }
     return `<div class="lvl lv4 at-${day.stage}">${head(day)}${inner}</div>`;
   }
@@ -208,7 +212,14 @@
     ctx.fx.haptic('tap');
   };
   act['l4:offer'] = (_d, ctx) => send(ctx, { kind: 'offer', price: wheel(ctx).price }, 'clack', 'clack');
-  act['l4:wish'] = (d, ctx) => send(ctx, { kind: 'wish', by: Number(d.step) }, 'click', 'tap');
+  act['l4:wish'] = (d, ctx) => {
+    const by = Number(d.step);
+    const k = ctx.send({ t: 'act', kind: 'wish', by });
+    if (!k) return false;
+    ctx.ui.taps = [...(ctx.ui.taps || []).filter((x) => !ctx.done(x.k)), { k, by }];
+    ctx.sfx.play('click');
+    ctx.fx.haptic('tap');
+  };
   act['l4:buy'] = (_d, ctx) => send(ctx, { kind: 'buy' }, 'coin', 'coin');
   act['l4:shout'] = (_d, ctx) => send(ctx, { kind: 'shout' }, 'alarm', 'alarm');
 

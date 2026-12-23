@@ -120,6 +120,20 @@ try {
     await sleep(300);
     assert.equal(got.length, before + 3);
   });
+  await check('but the answer to what somebody does on that phone does not wait, and it says which message it answers', async () => {
+    await news(2);
+    const before = got.length;
+    slow.send({ t: 'role', role: 'PRODUCER', k: 41 });
+    await until(() => got.length === before + 1, 'the answer');
+    assert.equal(got.at(-1).did, 41);
+    assert.equal(got.at(-1).pub.players.find((p) => p.id === slow.id).role, 'PRODUCER');
+    await news(3);
+    assert.equal(got.length, before + 1, 'the news about others waits again');
+    slow.send({ t: 'ping', k: 42 });
+    await news(1);
+    assert.equal(got.length, before + 1, 'also after a question that only tests the line');
+    assert.ok(got.slice(0, 4).every((m) => m.did === 0));
+  });
   await check('strange answers change nothing for anybody else', async () => {
     for (const x of ['999999999', '0', '-4', '1e9', ' 7', '', '7.5']) slow.send(x);
     await news(2);

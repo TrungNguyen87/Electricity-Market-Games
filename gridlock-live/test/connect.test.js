@@ -111,7 +111,31 @@ await check('a line that the phone closed while it was locked: the new one does 
   w.line.readyState = 3;
   w.fire('visibilitychange').wait(50);
   assert.equal(w.log.pop(), 'hello');
-  assert.equal(w.api.send({ t: 'lock' }), true);
+  assert.ok(w.api.send({ t: 'lock' }));
+});
+await check('every message of the page has a number, and the page knows which of them are in the state on the screen, also after a new line', () => {
+  const w = page();
+  const state = (n, did) => w.line.say({ t: 'state', n, did, all: n === 1, pub: { serverNow: n }, me: {} });
+  const [first, second] = [w.api.send({ t: 'gas', n: 1 }), w.api.send({ t: 'gas', n: 2 })];
+  assert.deepEqual(w.line.sent.filter((x) => x.t === 'gas').map((x) => [x.n, x.k]), [[1, first], [2, second]]);
+  const done = () => [w.api.done(first), w.api.done(second)];
+  assert.deepEqual(done(), [false, false]);
+  state(1, 0);
+  assert.deepEqual(done(), [false, false], 'news about somebody else');
+  state(2, first);
+  assert.deepEqual(done(), [true, false]);
+  w.wait(60000); // however long it takes
+  assert.deepEqual(done(), [true, false]);
+  w.line.dead = true;
+  w.fire('online').wait(3200);
+  assert.equal(w.lines.length, 2);
+  assert.deepEqual(done(), [true, false], 'the old state is still on the screen');
+  const third = w.api.send({ t: 'gas', n: 3 });
+  assert.ok(third > second, 'the page counts on');
+  state(1, 0); // the first state on the new line has the second message, or that message is lost
+  assert.deepEqual([...done(), w.api.done(third)], [true, true, false]);
+  state(2, third);
+  assert.equal(w.api.done(third), true);
 });
 await check('what an old line still says does not count, and it never opens a second line', () => {
   const w = page().wait(1000);

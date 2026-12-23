@@ -585,8 +585,8 @@
     const { pub, me } = ctx;
     const u = ctx.ui;
     if (u.lvl !== `${pub.level}:${pub.dayNo}`) resetUi(u, `${pub.level}:${pub.dayNo}`);
-    if (u.pend && !waiting(u, me)) { // the server has answered
-      if (u.fb && !sameSched(u.pend.from[0], me.sched)) u.fb.ready = true;
+    if (u.pend && !waiting(ctx)) { // the server has answered
+      if (u.fb && !sameSched(u.pend.from, me.sched)) u.fb.ready = true;
       const less = [0, 1, 2, 3].filter((s) => Math.abs(me.sched.bat[s]) < Math.abs(u.pend.sched.bat[s]));
       if (less.length && !me.hems.on && !me.fuseTrip) say(ctx, 'bat', `The battery holds ${SOC_CAP} bricks, so it does less in the ${less.map((s) => SLOT_NAME[s]).join(' and ')} now.`, 5000);
       u.pend = null;
@@ -649,15 +649,17 @@
   // ───────────────────────────── actions ─────────────────────────────
   const FEEDBACK_MS = 3000;
   // A change is on its way to the server. The screen always shows what the server knows; the plan on its way (u.pend.sched) is only used to
-  // build the next message, so two quick taps do not undo each other. A "no" of the server throws it away (player.js).
-  const waiting = (u, me) => !!u.pend && Date.now() < u.pend.until && !sameSched(u.pend.sched, me.sched) && u.pend.from.some((x) => sameSched(x, me.sched));
-  const curSched = (ctx) => copySched(waiting(ctx.ui, ctx.me) ? ctx.ui.pend.sched : ctx.me.sched);
+  // build the next message, so two quick taps do not undo each other, however slow the line is.
+  const waiting = ({ ui, done }) => !!ui.pend && !done(ui.pend.k);
+  const curSched = (ctx) => copySched(waiting(ctx) ? ctx.ui.pend.sched : ctx.me.sched);
   // THE one place a plan leaves the phone: exactly one 'sched' message per intended change
   function sendSched(ctx, next, node) {
     const u = ctx.ui;
     next = copySched(next);
-    ctx.send({ t: 'sched', ev0: next.ev[0], ev1: next.ev[1], laundry: next.laundry, bat: next.bat.slice() });
-    u.pend = { sched: next, from: waiting(u, ctx.me) ? [...u.pend.from, u.pend.sched] : [copySched(ctx.me.sched)], until: Date.now() + 2500 };
+    const from = waiting(ctx) ? u.pend.from : copySched(ctx.me.sched); // the plan before all changes that are on their way
+    const k = ctx.send({ t: 'sched', ev0: next.ev[0], ev1: next.ev[1], laundry: next.laundry, bat: next.bat.slice() });
+    if (!k) return;
+    u.pend = { k, sched: next, from };
     u.moved = true;
     u.fb = { est0: ctx.me.est, node: node || null, at: Date.now(), ready: false };
     if (GL.sfx) GL.sfx.play('click');
