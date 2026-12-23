@@ -130,7 +130,7 @@ Small protections:
   phone with a slow line skips a few states and always gets the newest one. Before, it got every state, one after the other: on a line of 400 kbit/s, in a busy class of 30, a phone showed after half a minute a game of 17 seconds ago. Now that is less than 0.1 second.
 * **A dead connection** (`GL.connect` in `common.js`). Every 8 seconds a phone asks: are you there? No answer within 7 seconds, or within 2.5 seconds after the phone was unlocked: then it hangs up, connects again, and takes its own seat. A tap without a connection does not get lost in silence: the phone says so.
 * **One phone, one seat** (`join` in `server.js`). Every page has a secret number, and sends it along with *Join*. Does the answer never arrive, because the Wi-Fi stands still, then the phone asks again and the server recognises the page: the same seat. What the old connection still says after that does not count.
-* **A slow phone** (`morph.js`, `household.js`). Only what is different is drawn again. Something that keeps moving may only shift, turn, grow or fade, because the graphics chip does that. The dots on the wires of the house can not, so they take eight small steps per second instead of sixty.
+* **A slow phone** (`morph.js`, `fx.js`). Only what is different is drawn again. Something that keeps moving may only shift, turn, grow or fade, because the graphics chip does that (`content.test.js` checks it). The dots that flow along a wire can not, so they take eight small steps per second instead of sixty.
 
 ---
 
