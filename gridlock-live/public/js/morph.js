@@ -115,6 +115,7 @@
       return;
     }
     if (old.hasAttribute(KEEP) && nw.hasAttribute(KEEP)) return; // frozen
+    if (!isHtml(old) && old.isEqualNode(nw)) return; // a (part of a) drawing that did not change: the browser sees that much faster than this script
 
     const tag = old.nodeName;
     const html = isHtml(old);
