@@ -45,6 +45,7 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - A button for full screen.
 - `/screen/ABCD` shows the big screen without buttons, for a second projector or an online class.
 - The four pages after a level come one by one, and the names of players with something to tell are on the control screen.
+- Before every race of Rush Hour the card has its own one or two sentences to say.
 
 **The instruction video**
 

@@ -116,6 +116,8 @@ This race waits for you too. Talk first, and then press **▶ Start the race**.
 
 Everybody comes home, and everybody wants power: demand, demand, **wind**, demand. (In the third race it is dark, but the wind parks make too much power. So there you take a brick again, just like in the Afternoon.) You start the first race, and then they follow each other. **Is it a calm evening or a cold one?** On a cold evening the cable needs two times as much help. Nobody knows which one it is. After the second race the big screen tells it, and the game waits for you.
 
+Before every race your card has *one or two sentences* to read aloud. The next race starts after 13 seconds. Is that too fast? Press **⏸ Pause**.
+
 | Homes and producers in the game | 6 | 10 | 18 | 27 |
 |---|---|---|---|---|
 | Bricks in all batteries before the Evening | about 14 | about 22 | about 39 | about 57 |

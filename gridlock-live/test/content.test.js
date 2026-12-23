@@ -51,7 +51,12 @@ await check('Rush Hour', () => {
   for (const role of ['HOUSEHOLD', 'PRODUCER']) says(L('race', role), `${RACE.start} bricks in your battery`);
   says(L('race', 'GUARDIAN'), `the big factory, for €${RACE.factory} per brick`);
   says(GL.fresh({ level: 'race', day: { round: 2 } }), `there are ${words[RACE.rounds[2].calls.length]} races`);
-  says(JSON.stringify(GL.SCRIPT.race.RACE.forecast[2]), `After ${words[RACE.news]} races you know it`);
+  const evening = GL.SCRIPT.race.RACE.forecast[2];
+  says(evening[0].say.join(' '), `After ${words[RACE.news]} races you know it`);
+  says(evening[RACE.news - 1].say.join(' '), 'After this race we know it');
+  says(evening[3].say.join(' '), `is worth only €${RACE.keep}`);
+  assert.equal(RACE.rounds[2].calls[2].kind, 'wind');
+  says(evening[2].title, 'wind');
 });
 await check('how you get points: every sentence has the numbers of the rules', () => {
   const [a1, a2, a3] = [GRADES.market.home.at, GRADES.market.guardian.at, GRADES.trade.home.at];
@@ -113,7 +118,8 @@ await check('every phase has a name, on the phone and for the game master', () =
   full(s.trade.TRADE, 'trade TRADE');
   for (const round of [0, 1, 2]) for (const k of ['write', 'open']) full(s.auction.BID[k][round], `auction ${k} ${round}`);
   full(s.auction.BID.wind, 'auction wind');
-  for (const round of [0, 1, 2]) full(s.race.RACE.forecast[round], `race forecast ${round}`);
+  assert.equal(String(s.race.RACE.forecast.map((x) => x.length)), String(RACE.rounds.map((x) => x.calls.length)), 'a text before every race');
+  s.race.RACE.forecast.forEach((x, round) => x.forEach((race, i) => full(race, `race forecast ${round} ${i}`)));
   for (const k of ['race', 'result']) full(s.race.RACE[k], `race ${k}`);
   assert.ok(s.LAST.length > 50);
 });

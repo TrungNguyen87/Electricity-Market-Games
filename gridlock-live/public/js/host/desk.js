@@ -64,6 +64,7 @@
     if (pub.phase === 'TRADE') return s.news && d.news && d.news.lines.length ? { ...s, ask: s.news } : s;
     if (pub.phase === 'LIVE') return d.dir === 0 ? s.calm : d.dir > 0 && d.stage === 'own' ? s.many : s[d.stage];
     const step = s.title || !d ? s : s[d.stage];
+    if (pub.phase === 'RACE' && Array.isArray(step)) return step[d.round][d.call.i]; // Rush Hour: another text before every race
     return Array.isArray(step) ? step[d.round] : step;
   }
 
