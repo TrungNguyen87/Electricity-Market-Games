@@ -289,7 +289,7 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 |---|---|
 | Automatic tests, 25 files | All pass |
 | Complete game in real browsers (one big screen, four to six phones, and the phone of the game master), played by a script | Works, without errors |
-| About 300 phone screens, 100 big-screen pages and 100 pages of the control screen, drawn for classes from 4 to 30 players | No text is cut off or too small |
+| About 340 phone screens, 100 big-screen pages and 190 pages of the control screen, drawn for classes from 4 to 30 players | No text is cut off or too small |
 | Phones held sideways, a tablet, a laptop, dark colours, and a browser that translates the page | Works |
 | A cheap phone (a processor that is 6 times slower) in a busy class of 30 | From a tap to the new picture: 0.2 seconds in Level 1, less than 0.1 in Level 3 |
 | 47,000 random taps on every screen | No crash |
@@ -459,3 +459,15 @@ The second step, also in December 2026.
 | Is the podium still a surprise? | Another winner than on the open list in 6 of 10 games with 4 to 13 people, and in 8 of 10 games with 20 or 30 |
 
 All tables are in [`ALGORITHMS.md`](./ALGORITHMS.md), and `npm run measure` makes them again.
+
+## 5.4 Read again, with one question each
+
+The game with five levels also got new test readers, one after the other. Each of them had one question. Again these are computer programs (AI) that play a role, not
+people. Everything that they reported was first checked in the running game, and then repaired.
+
+| Reader | The question | What was found, for example | Now |
+|---|---|---|---|
+| A student who reads every word | *Do I understand it, and is the sum right?* | *What if?* in The Broken Promise said that waiting had cost €10 more. But with that choice the help price would have gone up too: it was €110. And the coin on the phone went up when a trick paid, so a neighbour could see who cheats | *What if?* counts with the price that would have come out then. The coin stands still during a level |
+| A student who wants to win | *What is the best choice, and can I know it?* | No screen said why you would *take* a brick when there is too much sun. And the biggest change of Rush Hour got only 13 seconds | The phone says it. The first race of every part of the day waits for the host |
+| A teacher with one lesson | *Can I lead this alone?* | The bell rings, and there was no way to the podium. The card talked about things that only stand on the projector. Nobody told which student was lost | **🏁 To the podium** works at any moment. The control screen says everything that the class sees, and *🚶 Walk to Sanne: no tap on that phone yet* |
+| A player who looks for holes | *How do I win without playing well?* | Friends who make every round dark, hush money between friends, the fastest finger, a phone in a pocket | [Part 4.3](#43-loopholes-that-were-found-and-closed), the second table |

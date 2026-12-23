@@ -309,6 +309,14 @@ function cards(out) {
   t.do(t.guard(), { t: 'inspect', id: cheat.id }).shot('C9-hush-money-guardian', t.guard());
   const paid = [...t.homes, ...t.plants].find((p) => p.id === cheat.id);
   if (paid) t.shot('C9-hush-money-cheat', paid);
+  // the same two, one level later: the phone of the Guardian warns
+  t.to('BRIEF', 'trade');
+  pick([[paid || t.home(0), 'dirty'], [t.guard(), 'dirty']]);
+  t.to('TRADE').next().wait(1000);
+  use([paid || t.home(0)]);
+  t.to('HUNT');
+  listened();
+  t.shot('C9-hush-money-again', t.guard(), { cards: { pick: cheat.id } });
   t.to('FINAL', 'race').shot('final-home', t.home());
   t.shot('final-guardian', t.guard());
 }

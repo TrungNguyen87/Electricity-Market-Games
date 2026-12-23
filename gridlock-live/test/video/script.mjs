@@ -228,7 +228,20 @@ export const CHAPTERS = [
 
   level('race', 'One cable, and it is full', async (f) => {
     // the first race goes on until €80 at least, and it is not over before Sanne has tapped. And the evening is cold
-    const fits = (day) => day.peak >= 3 && day.places === 3 && day.more && day.cold;
+    const hands = [['Daan'], ['Fatima'], ['Sanne', 'Noor', 'Yusuf']]; // who taps at the first, the second and the third price: three hands for the last two places
+    const fits = (day) => {
+      if (!(day.peak >= 3 && day.places === 3 && day.more && day.cold)) return false;
+      // this is only a copy of the game: it plays the race of the story, to see if the dice choose Sanne
+      let now = day.stageAt;
+      day.places = 4;
+      day.next(now);
+      for (const names of hands) {
+        for (const name of names) day.help(day.players.find((a) => a.name === name), now);
+        day.tick(now += day.tapMs);
+        day.tick(now += day.stepMs - day.tapMs);
+      }
+      return day.stage === 'result' && day.taken.some((x) => x.name === 'Sanne');
+    };
     const [first, second, third] = RACE.prices.rush;
     await f.card(f.chapter, async () => {
       await f.room({ level: 'race', pace: 1.6, fits });
@@ -247,17 +260,19 @@ export const CHAPTERS = [
     await f.say(`Go! The price goes up: ${euro(first)}, ${euro(second)}, ${euro(third)} ... But the places are **limited**.`, async () => {
       await f.ring('screen', '.hl-side');
       await f.wait(1);
-      f.play('Daan', { t: 'act', kind: 'help' });
+      f.play(hands[0][0], { t: 'act', kind: 'help' });
       await f.until('the second price', () => f.day.step >= 1);
       await f.wait(0.6);
-      f.play('Fatima', { t: 'act', kind: 'help' });
+      f.play(hands[1][0], { t: 'act', kind: 'help' });
     });
     await f.say('Tap early, and you are in. Wait, and you get more. **Or nothing!**', async () => {
       await f.until('the price is good', () => f.day.stage !== 'race' || f.day.step >= 2);
       await f.tap('sanne', on('race:help'));
-      f.play('Noor', { t: 'act', kind: 'help' });
+      for (const name of hands[2].slice(1)) f.play(name, { t: 'act', kind: 'help' });
     });
     await f.until('the race is over', () => f.day.stage === 'result');
+    if (!f.day.taken.some((x) => x.name === 'Sanne')) throw new Error('the dice did not choose Sanne');
+    await f.say('Too many hands at one price? Then the **dice** decide, not the fastest finger.', () => f.ring('screen', '.hl-now'));
     await f.say('A brick that you give now is **gone**. And the busy evening is still to come.', async () => {
       await f.ring('sanne', '.lv-bat');
       await f.wait(2.6);
