@@ -2,16 +2,61 @@
 
 ## Unreleased
 
-### Five levels, a race, a blind auction and a screen for the game master (in progress)
+### Five levels, a race, a blind auction and a screen for the game master (December 2026)
 
-- **Cleaned up:** the old video scenes, eleven helper scripts for screenshots, ten old pictures, and the 650 lines of `test/visual/lib.mjs` that nobody used.
-  They are still in the history of git.
-- **Levels have a name in the code** (`market`, `balance`, `trade`, `cable`) instead of a number, so a new level fits in between without renumbering.
+Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_REDESIGN.md#part-5--from-four-levels-to-five).
+
+**New game**
+
+- **Level 2 is new: The Blind Auction.** Everybody writes one number in a closed envelope, and the big screen shows nothing until all envelopes open at once. On
+  Monday every pair has its own price, on Tuesday there is one price for everybody, and on Wednesday producers sell wind that may not come.
+- **Level 5 is new: Rush Hour**, a race for the full cable. Only a few places, a price that goes up step by step, and nobody knows when the peak comes. Every
+  player has a few bricks for the whole day, and can use each of them only once. It replaces The Full Cable.
+- The other levels moved: 3 is The Broken Promise, 4 is The Fix-It Shop.
+- **Every level starts simple.** The first round has no hurry, no tricks and no bets. Every next round adds one or two new things, marked with **NEW**.
+- **A round goes on where the last one stopped**, and the players see it (*Before this*): your plan, a home without dinner that is hungry, a plant that stood still
+  and is cold, the emergency power that is left, your battery, the heat of the cable.
+- **At least four players.** With fewer the host has to say that robots may take the empty chairs. All numbers grow with the class, from 4 to 30.
+- **Choose the levels of today** in the lobby. The screen counts the minutes: 45 minutes is enough for levels 1, 2 and 5.
+- New tricks for the secret cards (a look in the envelopes, a secret deal), and new true cases with their sources (Reliant, A2A, Enron, Beatrice).
+
+**For the game master**
+
+- **A control screen.** Lead the game from your own phone, a tablet or a second window: the big button, what to say, who is still busy, whom to ask something, the
+  players and all settings. In the Blind Auction you can have a quick look in the envelopes. The big screen is then only for the class.
+  [How it works](docs/HOSTING_GUIDE.md#control).
+- `/screen/ABCD` shows the big screen without buttons, for a second projector or an online class.
+- The four pages after a level come one by one, and the names of players with something to tell are on the control screen.
+
+**The instruction video**
+
+- `npm run video` makes a new instruction video: it plays the real game, films it, and adds a voice, subtitles and chapters. The story is in one file,
+  `test/video/script.mjs`, and `npm test` checks that it still fits the game. [How to use it](docs/VIDEO_GUIDE.md).
+
+**Repaired**
+
+- The hint "the lights went out" stayed on the screen of the host during the next round.
+- In a big class the prices in the staircases of the auction touched each other.
+- A button of the secret card moved 20 pixels when the text above it changed.
+
+**Documents**
+
+- Guides for the host and for the players of all five levels, with new pictures and new measured numbers. All other documents are up to date with the five levels.
 - **New:** `CLAUDE.md`, the memory of the project: what the owner wants, how the code is made, and the commands.
+
+**Under the hood**
+
+- Levels have a name in the code (`market`, `auction`, `balance`, `trade`, `race`) and never a number.
+- `npm run measure` lets simulated classes play, and prints the tables of the documents again.
+- 24 test files. The browser game (`npm run play`) also leads the game from a phone, and works for every class from 4 to 11 people.
+- **Cleaned up**, still in the history of git: the old video tool and its scenes (also `add-audio.py`, which made the voice with an online service), eleven helper
+  scripts for screenshots, old pictures, the code and the guides of The Full Cable, and 650 lines of `test/visual/lib.mjs` that nobody used.
 
 ### The redesign of December 2026
 
 Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.md).
+
+This was the first step, with four levels. The numbers of the levels in this part are the ones of that moment.
 
 **New game**
 

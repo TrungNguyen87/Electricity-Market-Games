@@ -22,14 +22,19 @@ moment of delivery:
 ### 1.2 Day-ahead market and dynamic prices
 
 * One European auction (SDAC) sets the prices for the next day. Orders close at 12:00 and the results follow about an hour later. [1][2]
+* The bids are **sealed**: nobody sees the bids of the others, only the price afterwards. A supplier bids for thousands of homes at once. A home does not bid.
+* The same computer also fills the cables between the countries: cheap power from abroad comes in until a cable is full. TenneT gives the capacity that is safe. EU rules say
+  that at least 70% of the capacity of such a cable has to be there for trade. [28]
 * Since delivery day 1 October 2025 the auction trades **quarter-hours**: 96 prices per day instead of 24. [1][2]
 * Offers are sorted from cheap to expensive (the *merit order*). The **last accepted offer sets one price for everybody** in that
   quarter-hour (*uniform pricing*). [3]
 * A household on a **dynamic contract** pays that market price plus tax, network costs and a supplier fee. Prices are known one day ahead.
   Some suppliers bill per hour, others per quarter-hour. A smart meter is required. [4]
 * In August 2026, 8% of Dutch households had a dynamic contract, 29% more than a year earlier. [5]
-* On sunny and windy days there can be more supply than demand and prices drop **below zero**. Sources count about 585 negative hours in 2025
-  and 368 between 1 January and 15 September 2026. Counts differ per source. [6][7]
+* On sunny and windy days there can be more supply than demand and prices drop **below zero**. We counted 581 hours in 2025 and 409 hours in 2026 until 23 December, in the
+  prices per quarter-hour. [29] Other sources count a little differently. [6][7]
+* **Two prices to show in class.** On 3 December 2026 at 18:00 one MWh cost **€930**, the highest price of the year, because there was hardly any wind and sun. A home with a dynamic
+  contract paid €1.22 per kWh. [30] On 1 May 2026 at 13:30 the price was **−€499.62**. [29] The auction had a floor of −€500 then. Later that month it became −€600. [31]
 * The net-metering scheme (*salderingsregeling*) ends on **1 January 2027**. After that, using your own solar power, or storing it, is worth
   much more than sending it to the grid. [8]
 * A **HEMS** (home energy management system) shifts the car, the heat pump or the battery to cheap hours automatically.
@@ -53,6 +58,8 @@ moment of delivery:
   * if you deviate in the direction that **helps**, you receive it. This is called *passive balancing*. [13]
 * In state 2 there are two prices and every deviation costs money. [13] State 2 occurred in about 27% of the quarter-hours in 2025. [14]
 * So the money that a BRP pays for its imbalance is, in essence, the cost of the help that was needed to repair it.
+* **An example of what a broken promise can cost.** On Monday 7 December 2026 at 18:00 the Dutch imbalance price was €15,000 per MWh, nearly three times the old record. [32][33] In the
+  auction of the day before, the same quarter-hour had cost €411. [29] So a missing MWh cost about 36 times as much as in the auction.
 
 ### 1.5 Congestion management
 
@@ -60,30 +67,38 @@ moment of delivery:
   for transport is higher than the grid can handle at that place and time. [15]
 * The grid operator then asks for **redispatch** through **GOPACS**: one party in the congested area turns down (or up), and another party
   **outside** that area does the opposite, so that the national balance does not change. [15][16]
-* The **grid operators pay the price difference** (*spread*) between the two orders. [16]
+* The **grid operators pay the price difference** (*spread*) between the two orders. [16] In the end everybody pays that, in the grid costs on the bill.
+* There is **no race** in reality. The operator looks at every offer, and takes the cheapest ones that really help this cable. First come, first served does exist for the
+  waiting list for a new connection, although hospitals, schools and homes can go first.
 * A **congestion service provider (CSP)** makes the offer on behalf of a company. For redispatch a CSP is mandatory. [15][17]
 * Grid operators also sign contracts in advance. Since May 2026 the *capaciteitssturingscontract* (CSC) has largely replaced the older
   *capaciteitsbeperkingscontract* (CBC): a fixed agreement to use or produce less, or more, at certain moments. [17]
+* **The contract is the normal way, the open call is the exception.** In the first half of 2026 the grid operators used their call contracts 787 times with producers (mostly solar
+  and wind parks) and 68 times with users. They used redispatch 24 times. [34]
 * Peak times on the grid are roughly 16:00 to 21:00. [18]
-* Since 1 July 2026 small consumers can also end up on the waiting list for a new or heavier connection in congested areas. [18] The regional
-  grid operators had about 15,500 requests on the waiting list in mid-2026. [19]
+* On 30 June 2026 **15,498 requests** of companies and institutions were waiting for (more) power at the regional grid operators, together 9,986 MW. [34][19] One company can have more than
+  one request, and homes are not in this number.
+* Since 1 July 2026 small consumers can also end up on a waiting list for a new or heavier connection in congested areas. [18] That happens in the region Utrecht. New connections are
+  expected there again, step by step, from 2028. [35][36]
+* **Homes can help too.** From November 2026 three grid operators want to have 255 MW of flexible power of home batteries, heat pumps and home chargers. The supplier steers them, and the
+  home gets paid. [37][38]
 * TenneT spent about €127 million on congestion management in 2025. [20]
 
 ### 1.6 Who does what
 
 | Party | Job | Not allowed or not responsible |
 |---|---|---|
-| **Household / prosumer** | Uses, stores and sometimes produces power. Chooses *when*. | Does not balance the grid itself. The supplier and its BRP do that. |
-| **Supplier** (Vattenfall, Eneco, Tibber, …) | Buys power for its customers, has or hires a BRP. | |
+| **Household / prosumer** | Uses, stores and sometimes produces power. Chooses *when*. Can let the supplier steer a battery, a car or a heat pump. | Does not bid in the auction, and does not balance the grid itself. The supplier and its BRP do that. |
+| **Supplier** (Vattenfall, Eneco, Tibber, …) | Buys power for its customers, also in the auction. Has or hires a BRP. | |
 | **Producer** | Runs wind, solar or gas plants and sells the output. | |
 | **BRP** | Makes a plan and pays for every deviation. Often the producer or supplier itself. | |
 | **BSP** | Sells quick help to TenneT. | |
 | **CSP** | Sells congestion help to grid operators. | |
 | **Aggregator** | Bundles many homes, cars and batteries so that they can take part in these markets. | |
-| **TenneT** (national grid operator, TSO) | Keeps the national balance at 50 Hz and runs the high-voltage grid. | May not own power plants. It must buy help. |
-| **Regional grid operators** (Liander, Enexis, Stedin and others, DSO) | Run the regional cables and prevent overload. | May not produce or sell power. |
-| **EPEX SPOT, Nord Pool, ETPA** | Run the trading platforms. | |
-| **ACM** | Regulator: approves the rules and grid tariffs, and watches for cheating on the market (see 1.7). | |
+| **TenneT** (national grid operator, TSO) | Keeps the national balance at 50 Hz, runs the high-voltage grid, and says how much power may safely cross the border. | May not own power plants, and does not buy or sell in the auction. It must buy help. |
+| **Regional grid operators** (Liander, Enexis, Stedin and others, DSO) | Run the regional cables. They make forecasts and contracts, call for help, and switch off in an emergency. | May not produce or sell power. |
+| **EPEX SPOT, Nord Pool, ETPA** | Run the trading platforms. EPEX SPOT and Nord Pool collect the bids of the auction. | |
+| **ACM** | Regulator: approves the rules and grid tariffs, decides who may go first on the waiting list, and watches for cheating on the market (see 1.7). | |
 
 ### 1.7 Playing dirty in real life
 
@@ -98,12 +113,18 @@ on it, and suspicious trades have to be reported. In the Netherlands the ACM sup
 |---|---|---|
 | **PZEM Energy**, Netherlands, 2022 | Did not publish important news about the capacity of a power plant, or not in time, several times. Others then trade with the wrong picture. | Fine of €150,000 from the ACM (REMIT, article 4) [22] |
 | **InterGen**, United Kingdom, winter of 2016 | On four days it told the grid operator that plants would not run in the evening peak, which was not true. The grid operator bought expensive help that it did not need. | Gained £12.8 million, paid £37.3 million (£12.8 million back and £24.5 million penalty). Another company on the market had raised the alarm [23] |
+| **Reliant**, California, June 2000 | For two days its traders offered less power than normal in the auction for the next day. Some of them said why: to push the price up. | A settlement: 13.8 million dollars, paid back to the buyers of those two days [39] |
+| **A2A**, Italy, 2022 | Asked very high prices for gas plants in the day-ahead auction. | Fine of €5 million, July 2026. The company does not agree and goes to court, so this is not the last word [40][41] |
 | **Energi Danmark** and **Optimax Energy**, Germany, June 2019 | On three days they offered power shortly before delivery that they did not have and did not intend to buy or make. The price on the market was higher than the imbalance price that they expected. On those days the German grid operators needed all their balancing power for hours. | Fines of €200,000 and €175,000. They were not final when they were announced: the companies could still go to court [24] |
+| **Enron**, California, 2000 | Got paid to take power away from a full cable, but sent it round in a circle, only on paper. The traders called it "Death Star". | Its lawyers described it in a memo of December 2000. [42] How much money it brought was never proved |
+| **Beatrice**, a wind farm in Scotland | Asked too much money for turning down when the cable was full. It accepted that it broke the rules, and said that this was by mistake. | Paid £33.14 million, May 2024 [43] |
 | **Power theft**, Netherlands | In one year the grid operators found 2,300 cannabis farms on stolen power, together 114 million kWh. They estimate the real total at about 1 billion kWh per year. | An old number, from March 2020 [25] |
 
 **A trick that the rules allow: the increase-decrease game.** Where a grid operator pays companies to solve a full cable, it can pay to *make* the cable fuller first. You plan extra power in the full area, and then you get paid to take it away again. Economists showed
 in 2020 that this makes congestion worse, brings companies money for nothing, and is possible even when nobody has market power. [26] A study of October 2025 says that the Dutch system, with one price zone and one platform for all grid operators, "creates opportunities for increase–decrease gaming". [27]
 We found no Dutch case in which a company was punished for it.
+
+**Is it forbidden to ask a high price?** No, not when you can explain it. Holding back a plant to push up the price for everybody is forbidden, and so is an agreement about prices between competitors.
 
 **Why the sums do not work without control.** In all these cases one party won and everybody else paid a little. That is why nobody feels the damage, and why a market needs a referee. The hunt after every level shows this on a small scale.
 
@@ -115,19 +136,26 @@ We found no Dutch case in which a company was punished for it.
 |---|---|
 | Quarter-hours | Four parts of the day: Night, Morning, Afternoon, Evening |
 | MWh | **Bricks** |
-| Day-ahead auction, uniform price | Level 1, *The Sunny Bargain*: the last brick needed sets the price for everybody |
+| Dynamic prices, merit order | Level 1, *The Sunny Bargain*: another price in every part of the day. The last brick that is needed sets it for everybody |
 | Dynamic contract, HEMS | Level 1: plan the car, the laundry and the battery yourself on day 1, and let the HEMS do it on day 2 |
 | Price signals for the grid, "avoid 16:00 to 21:00" | Level 1: the flag of the Guardian, €20 extra per brick in the busiest part of the day |
+| Day-ahead auction, sealed bids | Level 2, *The Blind Auction*: closed envelopes, and a big screen that shows nothing |
+| Uniform price | Level 2, Tuesday and Wednesday: one price for all. On Monday every pair has its own price, to feel the difference |
+| Cables to other countries | Level 2: the Guardian decides how many bricks may come in |
+| Forecast of wind | Level 2, Wednesday: you sell wind before you know if it comes |
 | BRP and its plan | The producer's **promise** |
-| Imbalance price, passive balancing | Level 2, *The Broken Promise*: who makes the problem worse pays the price of help, who makes it smaller receives it |
-| BSPs, balancing energy | Level 2: homes answer the call for help |
-| Emergency power | Level 2: €200 per brick, and there is only a little for the whole day |
+| Imbalance price, passive balancing | Level 3, *The Broken Promise*: who makes the problem worse pays the price of help, who makes it smaller receives it |
+| BSPs, balancing energy | Level 3: homes answer the call for help |
+| Emergency power | Level 3: €200 per brick, and there is only a little for the whole day |
 | TenneT | Levels 2, 3 and 4: the Grid Guardian |
-| Intraday market, order book, gate closure | Level 3, *The Fix-It Shop*: repair the promise before the gate closes |
-| Reserve that TenneT books in advance | Level 3: the Guardian buys emergency bricks against the sealed envelopes |
-| Congestion, GOPACS, redispatch | Level 4, *The Full Cable*: a pair of offers, one on each side of the cable |
-| Capacity contract (CSC) | Level 4: the factory with a contract, €160 per pair |
-| Grid tariff that everybody pays | Level 4: the bill for the help is divided by everybody |
+| Regional grid operator | Level 5: the Grid Guardian |
+| Intraday market, order book, gate closure | Level 4, *The Fix-It Shop*: repair the promise before the gate closes |
+| Reserve that TenneT books in advance | Level 4: the Guardian buys emergency bricks against the sealed envelopes |
+| Congestion, redispatch | Level 5, *Rush Hour*: who gives or takes a brick at the right moment gets paid |
+| Too much sun at noon, too much demand between 16:00 and 21:00 | Level 5: the Afternoon and the Evening |
+| Uncertain forecasts | Level 5: "4 to 8 bricks", and an evening that can be calm or cold |
+| Capacity contract (CSC) | Level 5: the big factory, €200 per brick |
+| Grid tariff that everybody pays | Level 5: the bill for the help is divided by everybody |
 | Market manipulation, and the ACM | The secret cards, and the hunt after every level. The Guardian is then the inspector |
 
 ---
@@ -141,12 +169,11 @@ Teachers should know these, because sharp students will ask. The most important 
 1. **Frequency.** The Netherlands is one small part of the European grid. A Dutch shortage hardly moves the 50 Hz. TenneT steers on the exchange
    with its neighbours. The needle in the game is a picture of the *Dutch* balance.
 2. **Prices.** The game has a few fixed price steps instead of thousands of offers.
-3. **Levels are not in time order.** In reality intraday comes before balancing. The game shows the problem first (Level 2) and the tool that
-   prevents it afterwards (Level 3), because the tool only makes sense once you have felt the problem. The timeline in every briefing and debrief
-   shows the real order.
+3. **Levels are not in time order.** The real order is: auction (Level 2), prices are known (Level 1), does it fit through the cables (Level 5), trade (Level 4), balance (Level 3). The
+   game shows the problem first and the tool afterwards, because a tool only makes sense once you have felt the problem. The timeline in every briefing and debrief shows the real order.
 4. **One producer is one BRP.** In reality a supplier, trader or service company often carries the balance responsibility.
 5. **Homes act directly.** In reality the supplier makes the promise for a household, and pays when it is wrong. An aggregator or supplier bundles thousands of homes before they can help or trade.
-6. **The Guardian plays several parties**: the government and the grid operators in Level 1, TenneT in Levels 2, 3 and 4 (for regional cables: Liander, Enexis, Stedin and others), and the ACM during the hunt.
+6. **The Guardian plays several parties**: the government and the grid operators in Level 1, TenneT in Levels 2, 3 and 4, the grid operator of the region in Level 5 (Liander, Enexis, Stedin and others), and the ACM during the hunt.
 
 **Level 1**
 
@@ -155,24 +182,32 @@ Teachers should know these, because sharp students will ask. The most important 
 
 **Level 2**
 
-9. **The helpers are ready beforehand.** In reality TenneT has a list of offers with prices before the day begins, and walks up that list, mostly automatically and within seconds. In the game the Guardian does this by hand.
-10. **There is no "regulation state 2".** Each part of the day has only too little or only too much. In reality both can happen in one quarter-hour, and then every deviation costs money.
+9. **Monday is not real.** There is always one price in this auction. The first evening, where every pair has its own price, is there to feel why.
+10. **Homes do not bid.** The supplier does it. And a low bid never leaves a home without dinner: the supplier has to deliver.
+11. **The border cable.** In reality a computer uses the free room between the countries. If TenneT gives too much capacity, it has to repair that with expensive help. In the game that costs everybody €100 per brick.
 
 **Level 3**
 
-11. **The last minute is not always expensive.** In reality the imbalance price is sometimes better than the intraday price. Waiting for it is a gamble with very expensive moments.
-12. **Bad luck does not run out.** In the game the four envelopes hold 0, 1, 2 and 3 broken bricks, so after a bad morning the evening is safer. A real power plant does not know that another one is broken. TenneT keeps reserve ready all the time, and buys it in an
-    auction of its own, not on the intraday market.
+12. **The helpers are ready beforehand.** In reality TenneT has a list of offers with prices before the day begins, and walks up that list, mostly automatically and within seconds. In the game the Guardian does this by hand.
+13. **There is no "regulation state 2".** Each part of the day has only too little or only too much. In reality both can happen in one quarter-hour, and then every deviation costs money.
 
 **Level 4**
 
-13. **The pair.** In the game the Guardian pays both halves of a pair. In reality the grid operator pays the *difference* between a buy order and a sell order. The effect on the bill of the grid operator is the same.
-14. **Mostly companies.** The parties on GOPACS are greenhouses, factories, cold stores, solar parks and batteries. A home joins through its supplier or an aggregator.
+14. **The last minute is not always expensive.** In reality the imbalance price is sometimes better than the intraday price. Waiting for it is a gamble with very expensive moments.
+15. **Bad luck does not run out.** In the game the four envelopes hold 0, 1, 2 and 3 broken bricks, so after a bad morning the evening is safer. A real power plant does not know that another one is broken. TenneT keeps reserve ready all the time, and buys it in an
+    auction of its own, not on the intraday market.
+
+**Level 5**
+
+16. **There is no race.** The grid operator takes the cheapest offers that really help this cable. The game makes a race of it, because then everybody feels what is scarce: places, time, and the power in your own battery.
+17. **One half of the pair.** In reality somebody outside the full region does the opposite at the same moment, so that the country stays in balance. In the game the country is so big that you do not see that.
+18. **Contracts first.** Most help is arranged long before, in a contract. In the game that is only the factory.
+19. **Mostly companies.** The parties that help are solar parks, greenhouses, factories, cold stores and batteries. A home joins through its supplier or an aggregator.
 
 **The secret cards**
 
-15. **The lights do not go out because of a few cheats.** The real grid has many layers of protection. The game makes the limit small, so that a class can feel what a shared limit is.
-16. **Justice is slow.** The hunt takes a minute. Real investigations take years, and a company can go to court. And in real life the class does not vote: only the ACM investigates.
+20. **The lights do not go out because of a few cheats.** The real grid has many layers of protection. The game makes the limit small, so that a class can feel what a shared limit is.
+21. **Justice is slow.** The hunt takes a minute. Real investigations take years, and a company can go to court. And in real life the class does not vote: only the ACM investigates.
 
 ---
 
@@ -205,9 +240,26 @@ Teachers should know these, because sharp students will ask. The most important 
 25. DutchNews, *Busted marijuana growers stole €60m worth of electricity*, 9 March 2020, with numbers of Netbeheer Nederland: <https://www.dutchnews.nl/2020/03/busted-marijuana-growers-stole-e60m-worth-of-electricity>
 26. L. Hirth and I. Schlecht, *Market-Based Redispatch in Zonal Electricity Markets: The Preconditions for and Consequence of Inc-Dec Gaming*, 2020: <https://econpapers.repec.org/RePEc:zbw:esprep:194292>
 27. B. van der Holst and others, *Mitigating Increase-Decrease Gaming with Alternative Connection Agreements*, 8 October 2025, arXiv 2510.07102: <https://arxiv.org/html/2510.07102v1>
+28. Regulation (EU) 2019/943, article 16, and ACM about the request of TenneT for 2026: <https://www.acm.nl/system/files/documents/besluit-derogatieverzoek-tennet-2026.pdf>
+29. Day-ahead prices of the Netherlands per quarter-hour, Fraunhofer ISE (Energy-Charts), downloaded on 23 December 2026. The counts and the highest and lowest price are our own calculation: <https://api.energy-charts.info/price?bzn=NL&start=2026-12-03&end=2026-12-03>
+30. ACM, *Energiemonitor*, 11 December 2026: <https://www.acm.nl/nl/node/29962>
+31. NEMO Committee, *Harmonised minimum clearing price for SDAC to be set to −600 EUR per MWh*, from the auction of 28 May 2026: <https://www.nemo-committee.eu/assets/files/harmonised-minimum-clearing-price-for-sdac-to-be-set-to-600-eur-per-mwh-starting-from-the-28th-may-2026-(trading-date).pdf>
+32. Modo Energy, *Fog, forecast errors and price spikes*, 9 December 2026: <https://modoenergy.com/research/en/europe-fog-forecast-errors-power-price-spikes-december-2026>
+33. Covolt, *Onbalanspiek*: <https://covolt.eu/onbalanspiek/>
+34. *Landelijk Actieprogramma Netcongestie, actualisatie najaar 2026*, October 2026, with numbers of Netbeheer Nederland, pages 21 and 27 to 29: <https://www.eerstekamer.nl/overig/20261005/actualisatie_van_de_voortgang_lan/document>
+35. Rijksoverheid, *Can I still get a new or heavier connection in the region Utrecht?*: <https://www.rijksoverheid.nl/vraag-en-antwoord/energie-thuis/kan-ik-nog-een-nieuwe-aansluiting-of-verzwaring-krijgen-in-de-regio-utrecht>
+36. Solar Magazine, *Utrecht en netbeheerders lanceren Megaflex*, 2 October 2026: <https://solarmagazine.nl/nieuws-zonne-energie/i44959/utrecht-en-netbeheerders-lanceren-megaflex-om-aansluitpauze-stroomnet-te-doorbreken-nieuwe-aansluitingen-weer-mogelijk-vanaf-2028>
+37. Solar Magazine, *Netbeheerders betalen tot 120 euro per kilowatt flexvermogen*, 10 July 2026: <https://solarmagazine.nl/nieuws-zonne-energie/i44257/netbeheerders-betalen-tot-120-euro-per-kilowatt-flexvermogen-zonnepanelen-niet-in-eerste-uitvraag>
+38. Solar Magazine, *Consumenten krijgen geld voor slim aansturen thuisbatterij en laadpaal*, 26 June 2026: <https://solarmagazine.nl/nieuws-zonne-energie/i44136/consumenten-krijgen-geld-voor-slim-aansturen-thuisbatterij-en-laadpaal>
+39. FERC, news release of 31 January 2003 about Reliant: <https://webarchive.library.unt.edu/eot2008/20090114221159/http:/www.ferc.gov/news/news-releases/2003/2003-1/01-31-03-reliant.pdf>
+40. ARERA, decision 279/2026/S/eel, 30 July 2026: <https://www.arera.it/fileadmin/allegati/docs/26/279-2026-S-eel_OMISSIS.pdf>
+41. Websim, *A2A: sanzione di 5 milioni di euro* (the company goes to court): <https://www.websim.it/azioni/blue-chip/a2a-sanzione-di-5-milioni-di-euro-per-manipolazione-del-mercato/>
+42. Fox News, *Memo shows Enron manipulated California power prices*, 7 May 2002: <https://www.foxnews.com/story/memo-shows-enron-manipulated-calif-power-prices>
+43. Ofgem, *Ofgem action delivers £33.14 million back to energy consumers*, 28 May 2024: <https://www.ofgem.gov.uk/press-release/ofgem-action-delivers-ps3314-million-back-energy-consumers>
 
-**How firmly each source was checked.** Sources 4, 5, 9, 10, 11, 13, 15, 16, 17, 18 and 21 to 27 were opened and read. Sources 1, 2, 3, 6, 7, 8, 12, 14, 19 and
-20 were read as search extracts only, so check them before you quote a number from them in teaching material.
+**How firmly each source was checked.** Sources 4, 5, 9, 10, 11, 13, 15, 16, 17, 18, 21 to 27, 29, 30, 34, 39, 40, 42 and 43 were opened and read. All others were read as search extracts only, so check them before you quote a number from them in teaching material.
 
 **Not confirmed.** Whether the regulator approved the 14 January 2027 date (source 10 is TenneT's request). The exact closing time for intraday trade
-*inside* the Netherlands. The current length of the waiting list.
+*inside* the Netherlands. Whether homes were really steered for a full cable this winter (the plan was: from November 2026). What the Italian court does with the fine of A2A.
+
+**Not used on purpose.** The fine of €25 million for Iberdrola (2015) is in many old articles about cheating with power plants. A Spanish court cancelled it in July 2026.

@@ -79,7 +79,7 @@ try {
     const watcher = await server.client('second projector').open();
     watcher.send({ t: 'watch', code });
     desk.send({ t: 'h:level', level: 'auction' });
-    await until(() => host.pub.level === 'auction', 'the auction');
+    await until(() => host.pub.level === 'auction' && desk.pub.level === 'auction', 'the auction');
     desk.send({ t: 'h:next', seen: desk.pub.stepKey });
     await until(() => A.pub.phase === 'BID' && watcher.pub.phase === 'BID', 'the first evening');
     for (const c of [host, watcher, ...phones]) c.raw.length = 0;
@@ -89,7 +89,10 @@ try {
     assert.deepEqual([mine.env.price, mine.own], [price, price + 5]);
     assert.ok(!desk.me.busy.includes(A.id) && desk.me.busy.includes(phones[1].id));
     await until(() => [host, watcher, ...phones.slice(1)].every((c) => c.pub.day.ready.includes(A.id)), 'everybody to know that it is closed');
-    for (const c of [host, watcher, ...phones.slice(1)]) for (const x of c.raw) assert.ok(!new RegExp(`"sealed"|"(price|car)":${price}\\b|"worth":${price + 5}\\b.*${A.id}`).test(x), `${c.name} got it: ${x.slice(0, 200)}`);
+    for (const c of [host, watcher, ...phones.slice(1)]) for (const x of c.raw) { // what else could tell it: see "changes nothing on any other page" in level-auction.test.js
+      const { pub, me } = JSON.parse(x);
+      assert.ok(!/"(price|car|worth|own|sealed)":/.test(JSON.stringify([pub && pub.day, me && me.sealed])), `${c.name} got it: ${x.slice(0, 200)}`);
+    }
     watcher.ws.close();
   });
 
@@ -182,7 +185,7 @@ try {
     await sleep(250);
     assert.deepEqual([host.pub.page, host.pub.who, server.errors], [PAGES - 3, null, ''], 'nonsense changes nothing');
     master.send({ t: 'h:who', id: A.id });
-    await until(() => watcher.pub.who === A.id && watcher.pub.page === null, 'the results of Alice for everybody');
+    await until(() => [host, watcher, master].every((c) => c.pub.who === A.id && c.pub.page === null), 'the results of Alice for everybody');
     master.send({ t: 'h:skip', seen: master.pub.stepKey });
     await until(() => watcher.pub.phase === 'BRIEF' && watcher.pub.level === ORDER[ORDER.indexOf('auction') + 1], 'the next level');
     assert.deepEqual([host.pub.page, host.pub.who], [null, null]);

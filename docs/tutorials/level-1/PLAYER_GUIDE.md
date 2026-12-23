@@ -59,6 +59,20 @@ Your battery is full in the morning: that is 2 bricks for free.
 </td>
 </tr>
 <tr>
+<td width="350" valign="top"><img src="./img/home-bill.webp" width="340" alt="The bill of a home after day 1, with numbers 1 to 3"></td>
+<td valign="top">
+
+### The bill of day 1
+
+1. **How much you saved**, compared with the old habit.
+2. **Your bricks**, times the price of that part of the day. The prices are final now. They can be different from the last ones that you saw, because everybody moved until the end.
+3. **The total.** These euros decide your points. Your bank changes when the level is over.
+
+Now you also choose your secret card for day 2. More about that [below](#card).
+
+</td>
+</tr>
+<tr>
 <td width="350" valign="top"><img src="./img/home-hems.webp" width="340" alt="The phone of a home on day 2, with numbers 1 to 6"></td>
 <td valign="top">
 

@@ -171,6 +171,25 @@ Did somebody play a trick in this level? Then there is a hunt before the results
 
 At the podium everybody will see who kept quiet about whom.
 
+<table>
+<tr>
+<td width="350" valign="top"><img src="./img/cards-verdict.webp" width="340" alt="The phone after the hunt: Bram is caught with 1 dirty trick, nothing was found at Noor, and you get €25 because you pointed at a cheat"></td>
+<td valign="top">
+
+### After the hunt
+
+Your phone shows what came out:
+
+* who is caught, with how many tricks, and what that costs;
+* who was inspected, and "nothing found". That can be true. Or the Guardian took hush money …
+* what the hunt brought *you*.
+
+The other tricks stay secret. You see them at the podium, when all masks come off.
+
+</td>
+</tr>
+</table>
+
 <a id="money"></a>
 
 ## What does it bring?

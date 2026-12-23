@@ -1164,7 +1164,7 @@ cd gridlock-live && npm run video    # films the instruction video in the real g
 **The numbers in this document** can be measured again, one table at a time:
 
 ```bash
-cd gridlock-live && npm run measure  # the list of tables
+cd gridlock-live && npm run measure  # the list of tables. `expect` prints the tables "What to expect" of the host guides
 ```
 
 **Looking for loopholes.** One round of tests had only one goal: earn more than is fair. What we found and closed: a home that blew its own fuse to make power look cheap for others, producers who sold more because they joined first, a Guardian who protected a friend,

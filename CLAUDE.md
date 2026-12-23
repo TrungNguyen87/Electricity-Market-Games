@@ -6,7 +6,7 @@ commit as the thing that it describes.
 ## What it is
 
 **GridLock Live** (`gridlock-live/`) is a game for a class about the Dutch electricity market. There is one big screen, and every student plays
-on a phone. A game master leads the game. Four to thirty people play; robots fill the empty seats.
+on a phone. A game master leads the game, from the big screen or from an own phone. Four to thirty people play; robots fill the empty seats.
 
 The rest of the repository: `docs/` (guides, algorithms, research), `src/` and `server.ts` (the first prototype, still served at `/classic`, and
 the start file for Google AI Studio).
@@ -21,34 +21,61 @@ the start file for Google AI Studio).
 - Every level is about another problem. No level repeats another one.
 - There is conflict between players: they choose a strategy, they can play dirty, and the grid can go dark. Game theory, a bit like Monopoly.
 - It has to be fun, and it has to teach how the Dutch market works: day-ahead, dynamic prices, imbalance, intraday, congestion, and who does what.
+- The game master can lead and watch the game on a separate screen.
 - The system in a home that plans by itself is called **HEMS (Home Energy Management System)**. Never call it an autopilot.
 - When a fine or a price appears, the player can see why.
+- Every level has a guide for the host and a guide for the players: goals, actions, what to expect.
 - Language: simple English, for students who do not speak it at home.
 - Work with at most **one agent at a time**.
+
+## The five levels (December 2026)
+
+| | Name in the code | The problem | Rounds |
+|---|---|---|---|
+| 1 The Sunny Bargain | `market` | dynamic prices | 2 days: by hand, then with the HEMS |
+| 2 The Blind Auction | `auction` | day-ahead: closed envelopes, a dark big screen | Monday own price, Tuesday one price, Wednesday wind |
+| 3 The Broken Promise | `balance` | imbalance: help right now | 4 parts of the day |
+| 4 The Fix-It Shop | `trade` | intraday: trade before the gate closes | 4 gates |
+| 5 Rush Hour | `race` | congestion: few places, a price that goes up, every brick only once | 1, 2 and 4 races |
+
+45 minutes = levels 1, 2, 5. 60 minutes = 1, 2, 4, 5. The order is the order of learning, not of the clock. Why: `docs/GAME_REVIEW_AND_REDESIGN.md`, part 5.
 
 ## How the code is made
 
 - Node 18 or newer, ES modules, two packages (`ws`, `qrcode`), no build step. Browser code is plain JavaScript on `window.GL`.
 - `server/rules.js` has every number of the game. `server/engine.js` is the game (phases, seats, money, robots). Every level except the first one
-  is a module with the same interface: `balance.js`, `trade.js`, `cable.js`. `server/results.js` makes points and the explanation of the points.
-- Levels have a name in the code (`market`, `balance`, `trade`, `cable`), never a number. The number that people see is the place in `ORDER`.
+  is a module with the same interface: `auction.js`, `balance.js`, `trade.js`, `race.js`. `server/results.js` makes points and the explanation of the points.
+- Levels have a name in the code, never a number. The number that people see is the place in `ORDER`.
 - The server decides everything. The pages only draw what they get.
+- Four pages: `/join` (phone), `/host` (big screen), `/control` (screen of the game master), `/screen/CODE` (big screen without buttons).
+- What the host can say and what the big button does: `public/js/host/desk.js`. Who is busy and whom to ask: `monitor.js`. Both screens of the host use them.
+- All texts of the game are in `public/js/content.js`; real life is in `public/js/host/reveal.js`, with sources in `docs/DUTCH_MARKET_RESEARCH.md`.
 - Time is always a parameter (`now`), so tests play a complete game on a fake clock.
 
 ## Rules for screens
 
 - Phone: text at least 14 px, buttons at least 44 px. Big screen: text at least 18 px at 1920 × 1080.
-- The first round of a level has no clock. Results wait for the game master.
+- The first round of a level has no clock that ends it. Results wait for the game master.
 - One press is one step. A double tap never does two things.
 - The real name of a market is a surprise: it comes after the level (tests watch over that).
+- Never more than two new things per round, and the screen says **NEW**.
 
 ## Commands (in `gridlock-live/`)
 
 | | |
 |---|---|
 | `npm start` | the game on port 3000 |
-| `npm test` | all tests, about 30 seconds; `node test/run-all.js cards` runs one file |
+| `npm test` | all tests, less than a minute; `node test/run-all.js cards` runs one file |
 | `npm run play` | a complete game in real browsers |
 | `npm run shoot` | a picture of every screen, and a check of sizes |
 | `npm run guide` | the pictures of the guides again |
 | `npm run wifi` | ten phones on a bad Wi-Fi |
+| `npm run measure` | the tables of the documents again, with simulated classes |
+| `npm run video` | films the real game and makes the instruction video (`test/video/script.mjs` is the story) |
+
+After a change of a rule or a screen: `npm test`, look at the pictures (`npm run shoot`), make the pictures of the guides again, check the numbers in
+`docs/ALGORITHMS.md` and the host guides, and film the chapter of the video again.
+
+## Not tested yet
+
+A real class, an iPhone or Safari, Firefox, a school board that you touch, and Google AI Studio itself.

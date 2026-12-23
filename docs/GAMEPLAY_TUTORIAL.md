@@ -35,6 +35,17 @@ The clock runs while players choose. Every result waits until the host goes on, 
 
 In all levels: [the secret cards](./tutorials/SECRET_CARDS.md).
 
+<table>
+<tr>
+<td width="50%"><img src="./screenshots/screen-level-2.webp" alt="The Blind Auction: all envelopes are open. The blue columns are the bids of the homes, the coloured lines are the prices of the producers"><br><b>2 · The Blind Auction.</b> While everybody writes, this screen shows nothing. Then all envelopes open at once.</td>
+<td width="50%"><img src="./screenshots/screen-level-3.webp" alt="The Broken Promise: a needle of 50 hertz, and the price for help"><br><b>3 · The Broken Promise.</b> Bricks are missing. The Guardian calls for help, and the price goes up.</td>
+</tr>
+<tr>
+<td width="50%"><img src="./screenshots/screen-level-4.webp" alt="The Fix-It Shop: the trading board with four parts of the day"><br><b>4 · The Fix-It Shop.</b> The trading board. The gate of one part of the day after the other closes.</td>
+<td width="50%"><img src="./screenshots/screen-level-5.webp" alt="Rush Hour: the full cable, the places, and the price that goes up step by step"><br><b>5 · Rush Hour.</b> Five places, and the price goes up. But the race can be over at every step.</td>
+</tr>
+</table>
+
 ## The words of the game, and the words of real life
 
 During the game you only see easy words. The real names come after every level, on the big screen. This list is for teachers, and for students who want to repeat everything afterwards.

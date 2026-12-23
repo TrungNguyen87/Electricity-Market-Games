@@ -105,14 +105,12 @@ const SCREEN = [
   { to: 'level-5/screen-result', of: 'race-4evening-result', marks: ['.hl-sum', '.hl-places', '.pt-heat', '.pt-plan', '.hb-go'] },
   { to: 'level-5/screen-numbers', of: 'race-results-page1', marks: [] },
 
-  { to: 'screenshots/screen-lobby', of: 'lobby', marks: [] },
   { to: 'screenshots/screen-level-1', of: 'market-day1-busy', marks: [] },
   { to: 'screenshots/screen-level-2', of: 'auction-1monday-open', marks: [] },
   { to: 'screenshots/screen-level-3', of: 'balance-4evening-help', marks: [] },
   { to: 'screenshots/screen-level-4', of: 'trade-2morning-board', marks: [] },
   { to: 'screenshots/screen-level-5', of: 'race-1morning-race', marks: [] },
   { to: 'screenshots/screen-real-life', of: 'market-results-page2', marks: [] },
-  { to: 'screenshots/screen-podium', of: 'final', marks: [] },
 ];
 
 // The screen of the game master, on a phone.

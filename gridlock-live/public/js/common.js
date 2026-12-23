@@ -234,7 +234,6 @@
   // ── registries (filled by the other files; "x = x || {}" so load order can never clobber a neighbour) ──
   GL.views = GL.views || {}; // phone view renderers (js/views/*.js)
   GL.actions = GL.actions || {}; // delegated phone actions: GL.actions['ns:name'](dataset, ctx, ev)
-  GL.widgets = GL.widgets || {}; // shared phone widgets (e.g. GL.widgets.cable)
   GL.art = GL.art || {}; // art primitives (owned by js/art.js)
   GL.host = GL.host || {}; // host registry (js/host/*.js)
   GL.host.stages = GL.host.stages || {}; // PHASE -> (pub, H) => html for #stage

@@ -1,7 +1,11 @@
 # Game review and redesign (December 2026)
 
 [Part 1](#part-1--what-was-wrong) lists what was wrong and how it was found. [Part 2](#part-2--how-every-flaw-was-solved) says how every flaw was solved.
-[Part 3](#part-3--the-new-design) is the new design. [Part 4](#part-4--what-was-tested) says what was tested, what the tests found, and what still has to be tried in a real class.
+[Part 3](#part-3--the-new-design) is the design as it is now. [Part 4](#part-4--what-was-tested) says what was tested, what the tests found, and what still has to be tried in a real class.
+[Part 5](#part-5--from-four-levels-to-five) tells how four levels became five.
+
+**The numbers of the levels.** Parts 1, 2 and 4 tell the story of the first step, when there were four levels. Read there: Level 2 = The Broken Promise (now 3), Level 3 = The Fix-It Shop (now 4), and
+Level 4 = The Full Cable (gone: now The Blind Auction and Rush Hour).
 
 The exact formulas are in [`ALGORITHMS.md`](./ALGORITHMS.md), the real market behind the game is in [`DUTCH_MARKET_RESEARCH.md`](./DUTCH_MARKET_RESEARCH.md), and a guide per level
 for hosts and players is in [`tutorials/`](./tutorials/README.md).
@@ -91,24 +95,37 @@ Every item marked **measured** was reproduced by running the old engine. The oth
 
 # Part 3 · The new design
 
+This is the game as it is now, with five levels. How it got from four to five: [Part 5](#part-5--from-four-levels-to-five).
+
 ## 3.1 Principles
 
 1. **One market per level, and no replays.** Each level starts where its market starts.
-2. **Four markets, four ways of trading.** The mechanism on the screen is the mechanism of the real market:
+2. **Five markets, five ways of trading.** The mechanism on the screen is the mechanism of the real market, as far as that can be played:
 
 | Level | Real market | How the price is made | The question for the players |
 |---|---|---|---|
-| 1 · The Sunny Bargain | Day-ahead, dynamic prices | One auction. The last brick needed sets the price for everybody | When do I use power? |
-| 2 · The Broken Promise | Balancing and imbalance | The price climbs until enough helpers join. All get the last price | Do I repair it myself, or do I wait for help? |
-| 3 · The Fix-It Shop | Intraday | Non-stop trading. Every deal has its own price | Do I trade now, or later? |
-| 4 · The Full Cable | Congestion management | Secret offers in pairs. Everybody gets what they asked | How much do I dare to ask? |
+| 1 · The Sunny Bargain | Dynamic prices | The last brick that is needed sets the price for everybody, in every part of the day | *When* do I use power? |
+| 2 · The Blind Auction | Day-ahead auction | Closed envelopes. First every pair has its own price, then there is one price for all | Which number do I write, when I know nothing about the others? |
+| 3 · The Broken Promise | Balancing and imbalance | The price climbs until enough helpers join. All get the last price | Do I repair it myself, or do I wait for help? |
+| 4 · The Fix-It Shop | Intraday | Non-stop trading. Every deal has its own price | Do I trade now, or later? |
+| 5 · Rush Hour | Grid congestion | The price climbs step by step, there are only a few places, and it can be over at any moment | I can use my brick once. Now, or tonight? |
 
-3. **Three questions are answered on every briefing: who is responsible, who can help, who pays?**
-4. **No unavoidable penalties.** Every cost is announced before it happens, has a cause with a name, and can be avoided.
-5. **Every role has a real decision in every level.**
-6. **Fair by design.** Every producer gets the same good and bad luck, every home the same price tags, every helper the same costs, in another order.
-7. **A real conflict in every level.** What is good for me can be bad for all of us. Money decides who wins, as in Monopoly.
-8. **Small whole numbers**, so that players can calculate in their heads.
+3. **Every level starts simple.** The first round has no clock that ends it, no tricks and no bets. Every next round adds one or two new things, never more, and says **NEW**.
+4. **What a round leaves behind is the start of the next one**, and the players can see it: *Before this*.
+5. **Three questions are answered on every briefing: who is responsible, who can help, who pays?**
+6. **No unavoidable penalties.** Every cost is announced before it happens, has a cause with a name, and can be avoided.
+7. **Every role has a real decision in every level.**
+8. **Fair by design.** Every producer gets the same good and bad luck, every home the same price tags, in another order.
+9. **A real conflict in every level.** What is good for me can be bad for all of us. Money decides who wins, as in Monopoly.
+10. **Small whole numbers**, so that players can calculate in their heads.
+
+| Level | Round 1 | Round 2 | Round 3 and 4 | What stays for the next round |
+|---|---|---|---|---|
+| 1 | A sunny day, by hand | Other weather, the HEMS, the cards | | Your plan |
+| 2 | Every pair has its own price | One price for all, a clock | Wind that may not come, a brick for the car | Hungry homes, cold plants, your last number |
+| 3 | A few bricks missing | A clock, bets, the cards | Too much power. Then a storm | The emergency power that is left |
+| 4 | One part of the day | Two parts at once, a gate, the cards | A forecast that changes. Then the last part | Your battery, and your deals |
+| 5 | One race, and nothing can break | Too much sun, and a cable that gets hot | Four races, and an evening that nobody can predict | Your bricks, and the heat of the cable |
 
 ## 3.2 Level 1 · The Sunny Bargain
 
@@ -120,7 +137,18 @@ Every item marked **measured** was reproduced by running the old engine. The oth
 * **Producers** decide how much gas stands ready. Sold gas earns €20 per brick, gas that nobody uses costs €20.
 * **The Guardian** puts a flag on the busiest part of the day: €20 extra per brick. When the crowd moves, the flag has to move too.
 
-## 3.3 Level 2 · The Broken Promise
+## 3.3 Level 2 · The Blind Auction
+
+**Steps:** briefing → three evenings, each with *write* and *open* → the wind → (hunt) → results.
+
+There is too little for everybody: 0.8 brick per home. Every home has a secret number (what is dinner worth to you?), every producer too (what does a brick cost you?). Everybody writes one number. **The big screen shows only closed envelopes**, no prices and no news. Then all envelopes open at once.
+
+* **Monday: every pair has its own price.** The home pays what it wrote, the producer gets what they asked. What is between the two goes to a trader. So two homes can pay €140 and €95 for the same brick. This is a guess about the others.
+* **Tuesday: one price for everybody.** The same envelopes, another rule. Now your own number only decides *if* you are in, so the truth is the best answer.
+* **Wednesday: the wind of tomorrow.** Producers can sell 0, 1 or 2 bricks of wind that may not come. A brick that is sold and does not come costs €100. That is the bridge to Level 3.
+* **The Guardian** decides how many bricks may come in over a cable from another country. Too many costs everybody €100 per brick, too few means more homes without dinner.
+
+## 3.4 Level 3 · The Broken Promise
 
 **Steps:** briefing → four parts of the day, each with three steps → (hunt) → results.
 
@@ -134,7 +162,7 @@ No help left? Then emergency power for €200. Nothing left? Then the lights go 
 
 This is a *game of chicken*: waiting is smart as long as the others do not wait too.
 
-## 3.4 Level 3 · The Fix-It Shop
+## 3.5 Level 4 · The Fix-It Shop
 
 **Steps:** briefing → four gates, one after the other → (hunt) → results.
 
@@ -145,17 +173,23 @@ This is a *game of chicken*: waiting is smart as long as the others do not wait 
 * **The Guardian** buys emergency bricks against four sealed envelopes with 0, 1, 2 and 3 broken bricks.
 * A robot shop always sells for €120, so a hole can always be repaired.
 
-## 3.5 Level 4 · The Full Cable
+## 3.6 Level 5 · Rush Hour
 
-**Steps:** briefing → three rounds of offer, buy and test → (hunt) → results.
+**Steps:** briefing → seven races in three rounds (1, 2 and 4) → (hunt) → results.
 
-* The country is in balance, but the cable between East and West is too small. Only a **pair** helps: one brick less on one side, one more on the other.
-* **Offer (25 s):** everybody sees their own cost and writes a secret price. The cheapest win, and get exactly what they asked.
-* **Buy (20 s):** the Guardian decides how many pairs to buy. In one of the three rounds one brick more comes than forecast. Buy a spare pair, or take the risk?
-* The Guardian can say **"Too expensive!"** once. A factory with a contract always helps for €160 per pair.
-* **Test:** enough pairs, or the cable trips and everybody loses €100. Everybody pays the help together with a grid fee.
+There is enough power, but the cable to our region is full. Everybody has two bricks in the battery and room for three. **A brick can be used only once.**
 
-## 3.6 The secret cards: strategy, conflict and a grid that can collapse
+1. **The forecast (13 s).** *4 to 8 bricks are needed.* The Guardian opens a number of places.
+2. **The race.** The price for help goes up: €40, €60, €80 … €140. One tap, and you have a place for the price of that moment. It is over when all places are taken, or when the peak comes. Nobody knows when that is.
+3. **The result.** Every missing brick heats the cable, and the heat stays. Too hot? Then the cable switches off and everybody loses €100.
+
+* **Morning:** one race, to learn it. Nothing can break.
+* **Afternoon:** the other way round. Too much sun, so who *takes* a brick helps, and fills the battery for the evening.
+* **Evening:** four races in a row. It can be calm or cold, and nobody knows which. On a cold evening every brick is needed.
+
+A brick that is left at the end is worth €40. So there is always the question: now, or later?
+
+## 3.7 The secret cards: strategy, conflict and a grid that can collapse
 
 In every level everybody secretly picks one of three cards:
 
@@ -165,7 +199,7 @@ In every level everybody secretly picks one of three cards:
 | 😈 **Play dirty** | A trick per round for €60 to €200. All others pay it together. Caught: everything back, and €200 on top |
 | 🛢️ **Bet on the dark** | Rent a generator for €75 per round. If the lights go out you earn €100, and everybody else loses €100 |
 
-The tricks are different per level and copy real fraud: a meter that "forgets" bricks, a plant that is "broken", ghost help, selling air, a fake traffic jam.
+The tricks are different per level and copy real fraud: a meter that "forgets" bricks, a plant that is "broken", a look in the envelopes, a secret deal between producers, ghost help, selling air, a fake traffic jam.
 
 **The grid can take only so many tricks per round**: about one for every five homes and producers. One more and the lights go out for everybody: no trick pays, and everybody loses €100. After the level there is a **hunt**: tips, pointing at suspects, and a few
 inspections by the Guardians. A Guardian can be dirty too, and take hush money. That is why the class can inspect one player itself, when enough people point at the same one.
@@ -173,28 +207,29 @@ inspections by the Guardians. A Guardian can be dirty too, and take hush money. 
 So everybody has to guess what the others do, and there is no card that always wins. In simulations players who learn keep mixing all three cards, and together they are poorer than an honest class. The debrief uses that for a talk about the tragedy of the commons, free
 riding and supervision, with a true case per level.
 
-## 3.7 Who works against whom
+## 3.8 Who works against whom
 
 | | 🏠 Home | ⚡ Producer | 🛡️ Guardian |
 |---|---|---|---|
 | **Level 1** | Other homes run to the same cheap hour | Other producers sell the same gas | The crowd runs away from the flag, to the next cheap hour |
-| **Level 2** | Other homes may help first | Other producers: do they repair, or wait like me? | Homes want a high price, producers a low one, and time runs |
-| **Level 3** | Other batteries are faster | Other producers need the same bricks at the same moment | Buys on the same board as the producers |
-| **Level 4** | Everybody on your side of the cable: the cheapest wins | The same | The helpers know that you need them |
+| **Level 2** | Who writes a bit more takes your dinner | Who asks a bit less takes your place | Homes want many bricks from abroad, producers want none |
+| **Level 3** | Other homes may help first | Other producers: do they repair, or wait like me? | Homes want a high price, producers a low one, and time runs |
+| **Level 4** | Other batteries are faster | Other producers need the same bricks at the same moment | Buys on the same board as the producers |
+| **Level 5** | Who taps first has the place. Who waits gets more, or nothing | The same | Everybody waits for a higher price while the cable gets hotter |
 | **Always** | The cheats, the generators and the Guardian | | |
 
-## 3.8 Who does what
+## 3.9 Who does what
 
-| Role in the game | Level 1 | Level 2 | Level 3 | Level 4 |
-|---|---|---|---|---|
-| 🏠 Home | Chooses *when* to use power | Sells quick help | Trades with the battery | Sells help on its side of the cable |
-| ⚡ Producer | Decides how much gas stands ready | **Responsible for the promise**: repairs it or pays | **Responsible for the promise**: repairs it in advance | Sells help on its side of the cable |
-| 🛡️ Guardian | Spreads the crowd with a flag | **Responsible for the balance**, but owns no power plant | Buys emergency power in advance | **Responsible for the cable**, buys pairs |
-| In real life the Guardian is | Government and grid operators | TenneT | TenneT | TenneT, or Liander, Enexis, Stedin and others |
+| Role in the game | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| 🏠 Home | Chooses *when* to use power | Writes what it is worth | Sells quick help | Trades with the battery | Gives or takes a brick |
+| ⚡ Producer | Decides how much gas stands ready | Writes what it costs, and promises wind | **Responsible for the promise**: repairs it or pays | **Responsible for the promise**: repairs it in advance | Gives or takes a brick |
+| 🛡️ Guardian | Spreads the crowd with a flag | Decides what the border cable can carry | **Responsible for the balance**, but owns no power plant | Buys emergency power in advance | **Responsible for the cable**: opens places, calls the factory |
+| In real life the Guardian is | Government and grid operators | TenneT | TenneT | TenneT | The grid operator of the region: Liander, Enexis, Stedin and others |
 
 After each level the debrief shows the same roles with their real names.
 
-## 3.9 Money, points and stars
+## 3.10 Money, points and stars
 
 * Good work gives **0 to 100 points** per level. 40, 60 and 80 points are one, two and three stars.
 * Everybody starts with **€1,000**. Every point pays **€5**. The secret cards and the bets add or take money.
@@ -203,21 +238,27 @@ After each level the debrief shows the same roles with their real names.
 
 What you have to do for each star is in [`ALGORITHMS.md`](./ALGORITHMS.md#8-points-stars-and-money). The borders were set with complete games of simulated players: a careless player gets 0 or 1 star, a sensible player about 2, a very good player 3.
 
-## 3.10 After every level: the debrief
+## 3.11 After every level: the debrief
 
 The host opens the curtain on the big screen. Four pages: **Your numbers** (what this class did), **In real life** (the real names, who does what, and what is different from the game), **The game behind it** (one idea from game theory, and what the secret cards paid) and **Cheating in real life** (a
 true case with its source). The host can also click on a name, to see what that player did.
 
-## 3.11 The clock and the host
+## 3.12 The clock, the host and the control screen
 
-**The clock runs while players choose. Every result waits for the host.** So a teacher can stop at every bill and ask *why?*, and nobody misses the most important screen because the clock went on. The first round of Levels 2, 3 and 4 has no clock at all, because
+**The clock runs while players choose. Every result waits for the host.** So a teacher can stop at every bill and ask *why?*, and nobody misses the most important screen because the clock went on. The first round of a level has no hurry, because
 everything is new then. For a group without a teacher there is a setting *Go on by itself*.
 
-## 3.12 Robots and small groups
+The host can lead the game from the big screen, or from **an own phone, tablet or second window**. That control screen shows what the class does not see: who is still busy, what to say, whom to ask something, and the big button. The big screen is then only for the class. A student who opens the same address only sees a number, and gets no buttons until the host types that number on the big screen. [How it works](./HOSTING_GUIDE.md#control).
 
-Robots fill empty roles, so the game works from 1 player to a whole class. There are always at least 4 homes, 2 producers and 1 Guardian. Robots play by the same rules, and a little slower than people.
+## 3.13 From 4 to 30 players
 
-## 3.13 Ideas that were tested and rejected
+At least four people play. With fewer the host has to say: *robots take the empty chairs*. There are always at least 4 homes, 2 producers and 1 Guardian. Robots play by the same rules, and a little slower than people.
+
+**All numbers grow with the class**: cheap bricks, the bricks that are missing, the places in a race, the heat that the cable can take, the size of the factory, the limit for dirty tricks, the inspections. So a class of 6 and a class of 30 have the same problem. The rules are in [`ALGORITHMS.md`](./ALGORITHMS.md#12-group-size).
+
+A lesson of 45 minutes is too short for five levels. In the lobby the host chooses levels, and the screen counts the minutes.
+
+## 3.14 Ideas that were tested and rejected
 
 | Idea | Why not |
 |---|---|
@@ -228,8 +269,12 @@ Robots fill empty roles, so the game works from 1 player to a whole class. There
 | The lights can go out only once per level | After that everybody could cheat without risk |
 | The class inspects a player in every hunt, also without agreement | A lone cheat was caught nearly always. In a small class nobody dared to play dirty any more |
 | More inspections per Guardian | The same, and there was less to discuss before an inspection |
+| Rush Hour starts with the bricks that you kept in Level 4 | Clever traders sell everything, so 80 to 100% of the homes would start with an empty battery |
+| A race with a price that goes up every second | That is a test of fast fingers. A slow reader was never in. Now a step takes 3 or 4 seconds, and the first two are always safe |
+| An evening in Rush Hour of which everybody knows the size | Then even a greedy class was nearly always safe, and nobody had to think about later |
+| In the Blind Auction, the pair meets in the middle | Nobody asks where the difference goes. With a trader in between the whole class asks it |
 
-## 3.14 Kept on purpose
+## 3.15 Kept on purpose
 
 The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping to a level, one phone per player without installing anything, and no market jargon until the debrief.
 
@@ -241,15 +286,15 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 
 | What | Result |
 |---|---|
-| Automatic tests, 21 files | All pass |
-| Complete game in seven real browsers (one big screen, six phones), played by a script | Works, without errors |
-| About 180 phone screens and 75 big-screen pages, drawn for classes from 1 to 40 players | No text is cut off or too small |
+| Automatic tests, 24 files | All pass |
+| Complete game in real browsers (one big screen, four to six phones, and the phone of the game master), played by a script | Works, without errors |
+| About 270 phone screens, 100 big-screen pages and 100 pages of the control screen, drawn for classes from 4 to 30 players | No text is cut off or too small |
 | Phones held sideways, a tablet, a laptop, dark colours, and a browser that translates the page | Works |
 | A cheap phone (a processor that is 6 times slower) in a busy class of 30 | From a tap to the new picture: 0.2 seconds in Level 1, less than 0.1 in Level 3 |
 | 47,000 random taps on every screen | No crash |
-| Complete games with a scripted class (sensible, greedy, lazy and clever players) | 21 to 24 minutes with only the page *In real life* after each level, about 40 minutes with all four pages. With joining and talking: 50 to 60 minutes |
-| Every strategy against every other one: producers in Level 2, Guardians, all secret cards | No choice always wins |
-| 2,860 complete games to see which role gets richest | In a class of 20 or 30 every role wins about as often as you expect from its number |
+| Complete games of five levels with a scripted class (sensible, greedy, lazy and clever players) | 28 to 34 minutes of play. With joining, talking and all pages: 65 to 90 minutes |
+| Every strategy against every other one: producers in The Broken Promise, bids, the moment in a race, Guardians, all secret cards | No choice always wins |
+| Thousands of complete games to see which role gets richest | In a class of 20 or 30 every role wins about as often as you expect from its number |
 | Does good work still count, next to the cards? | Yes. When everybody does their best, both weigh about the same. When some players do little, work decides |
 
 ## 4.2 Read as a student, and as a teacher
@@ -353,7 +398,50 @@ Installing a fresh copy of the game, as a teacher does, showed three more. They 
 
 1. Is 90 seconds enough for the first plan of Level 1? If not: *Speed* on the host screen, or **+30 s**.
 2. How many people really cheat? If the lights go out in every round, talk about it before the next level. You can also switch the cards off.
-3. Do players read their bill in Level 2? It is the most important screen of the level, so give it time.
+3. Do players read their bill in The Broken Promise? It is the most important screen of the level, so give it time.
+4. Rush Hour: is a step of 3 seconds enough for somebody who reads slowly? If not: *Speed* → *Calm*.
+5. The control screen on the Wi-Fi of the school, on your own phone.
 
 **Not tested either: an iPhone, Firefox, and a school board that you touch.** All tests used Chromium, the engine of Chrome, Edge and most Android phones. The
 program uses nothing that is newer than the iPhone software of 2021 (iOS 15). Let one iPhone join before the lesson starts.
+
+---
+
+# Part 5 · From four levels to five
+
+The second step, also in December 2026.
+
+## 5.1 What was asked
+
+| The wish | What was made |
+|---|---|
+| At least four players, and rules that adapt to the number of players | Four people, or the host says that robots may take the empty chairs. All numbers grow with the class, from 4 to 30 |
+| Start simple, and add something in every round | No level has more than two new things per round, and the first round has no hurry and no tricks. A test watches over it |
+| The result of a round is the start of the next one | Your plan, hunger, a cold plant, the emergency power, your battery, the heat of the cable. The phone and the big screen show it |
+| A race to solve congestion: few places, time that runs, uncertain forecasts, and what you use now is gone later | **Rush Hour** |
+| Blind bidding: the big screen shows nothing, and everybody decides alone | **The Blind Auction** |
+| A separate screen to lead the game | **The control screen**, on a phone, a tablet or a second window |
+| A new instruction video, made with a script | [`npm run video`](./VIDEO_GUIDE.md) plays and films the real game |
+
+## 5.2 The advice, and the choices
+
+* **The Full Cable is gone.** It had secret offers *and* a full cable. With a blind auction and a race it would repeat both. The best parts moved: secret numbers to Level 2, the factory with a contract and the grid fee to Level 5.
+* **The auction comes second, not first.** In Level 1 there is a price for everybody, and nobody asks why. In Level 2 the class finds out where it comes from. And the wind that is sold on Wednesday is the promise that breaks in Level 3.
+* **The race is the last level.** It is about using something only once, and that is easier to understand when everybody knows what a brick is worth.
+* **A race may not be won by the fastest finger.** The first two prices are always safe, a step takes 3 or 4 seconds, and the best moment is in the middle. What counts is *when*, not *how fast*.
+* **"I cannot do it again later" needs a hard border.** Everybody has two bricks and room for three. On a cold evening the class needs all of them.
+* **Blind means blind.** While everybody writes, the big screen shows closed envelopes, and nothing else. The game master can have a quick look, but only on the control screen.
+* **Three levels are enough for one lesson.** The levels 1, 2 and 5 are a complete story in 45 minutes: *when do we use it, who gets it, and does it fit?*
+
+## 5.3 What the simulated classes showed
+
+| Question | Answer |
+|---|---|
+| Is there one number that always wins in the Blind Auction? | On Monday 70 to 80% of what it is worth to you. From Tuesday on the truth. So it changes with the rule, and that is the lesson |
+| Is there one moment that always wins in Rush Hour? | The second and third price are best when the others behave as usual. When all others wait, you have to be earlier |
+| Does a greedy class lose? | Yes. When everybody waits for a high price, the cable gets too hot more than once in that level |
+| Does the size of the class matter? | Hardly. The best number in an envelope and the best moment in a race are the same with 6, 13 and 30 people |
+| Which role wins? | 13 people: homes 45%, producers 39%, Guardians 17% of the games. 30 people: 50%, 47% and 3%. There are 18, 9 and 3 of them |
+| Is the podium still a surprise? | Another winner than on the open list in more than half of the games with 4 to 8 people, and in about 8 of 10 games with 20 or 30 |
+
+All tables are in [`ALGORITHMS.md`](./ALGORITHMS.md), and `npm run measure` makes them again.

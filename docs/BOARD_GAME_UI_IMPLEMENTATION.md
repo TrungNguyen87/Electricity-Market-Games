@@ -1,7 +1,8 @@
 # GridLock Live — Board-Game UI v2: what was built
 
 > **History.** This document is about the version of the game before the redesign of December 2026. Levels 2, 3 and 4, the points and the HEMS
-> work differently now, and the secret cards did not exist yet. How the game is today: [the whole game on one page](./GAMEPLAY_TUTORIAL.md),
+> work differently now, there are five levels, and the secret cards did not exist yet. The commands in part 4 are from that time too: the tools of today are in
+> [`test/visual/README.md`](../gridlock-live/test/visual/README.md). How the game is today: [the whole game on one page](./GAMEPLAY_TUTORIAL.md),
 > [all algorithms](./ALGORITHMS.md), and [why it was changed](./GAME_REVIEW_AND_REDESIGN.md).
 
 Implements [`BOARD_GAME_UI_SPEC.md`](./BOARD_GAME_UI_SPEC.md) against the reference art in [`art/`](./art).

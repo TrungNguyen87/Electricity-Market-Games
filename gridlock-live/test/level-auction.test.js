@@ -91,6 +91,22 @@ await check('before the envelopes open, the big screen and the phones only know 
   assert.ok(!JSON.stringify(t.pub()).includes(`"worth"`) && !JSON.stringify(t.pub()).includes('sealed'));
   assert.equal(t.me(a).day.mine.price, 85, 'on the own phone it is there');
 });
+await check('the number in an envelope changes nothing on any other page: the same game twice, with only that number different', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const [one, two] = [5, 40].map((less) => {
+      const t = new Table({ homes: 2 + (seed % 5), producers: 1 + (seed % 3), guardians: 1, seed });
+      t.now = 1.8e12; // the same clock for both
+      t.start('auction').to('BID');
+      const [a, ...rest] = everybody(t);
+      if (seed % 2) writeAll(t, (p) => (p === a ? { price: 5 } : null)); // the others have closed theirs too, or not
+      assert.equal(t.say(a, write({ price: t.me(a).day.worth - less })), null);
+      t.wait(400);
+      const names = [...t.g.players.keys()]; // the keys of the players are dice of their own
+      return names.reduce((text, id, i) => text.replaceAll(id, `player${i}`), JSON.stringify([t.pub(), ...rest.map((p) => t.me(p))]));
+    });
+    assert.equal(one, two, `seed ${seed}`);
+  }
+});
 await check('only the desk of the game master can look into the envelopes, with the own number next to it', () => {
   const t = auction();
   const [a] = t.homes;
