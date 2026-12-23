@@ -146,7 +146,8 @@ Players can take another role, so have a look at the numbers before you start.
 | 24 | 14 | 7 | 3 |
 | 30 | 18 | 9 | 3 |
 
-It does not have to be exact. Robots take the empty seats: there are always at least four homes, two producers and one Guardian. More than 30 people? Let some of
+It does not have to be exact. Robots take the empty seats: there are always at least four homes, two producers and one Guardian. About two homes for every producer is
+the most exciting. With more producers than homes there is enough power for everybody in the auction of Level 2, and then nobody has to fight for it. More than 30 people? Let some of
 them share a phone and discuss.
 
 **Fewer than four people?** Then the big button says how many are missing. Press **🤖 Robots take the empty chairs** next to it, and you can play.
