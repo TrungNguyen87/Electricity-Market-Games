@@ -260,6 +260,7 @@ export class Camera {
 
   async ring(who, selector) {
     clearInterval(this.follow);
+    this.marked = null; // a drawing that is on its way comes too late now
     if (!who) return this.page.evaluate(() => stage.ring());
     const draw = async () => { const r = await this.place(who, selector); if (this.marked === mark) await this.page.evaluate((x) => stage.ring(x), r); };
     const mark = (this.marked = {});

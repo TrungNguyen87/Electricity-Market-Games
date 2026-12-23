@@ -354,7 +354,7 @@ export const CHAPTERS = [
         await f.everybody();
         await f.see('screen');
       });
-      await f.say('The class looks at the big screen. But you can have your **own screen**.');
+      await f.say('You can lead the game from your **own screen**.');
       await f.say('On your **phone**, when you like to walk around ...', () => f.ring('screen', on('remote:open')));
       await f.say('... or on the **same computer**: press this button.', () => f.tap('screen', on('windows:two')));
       await f.say('The laptop and the projector have to show **different pictures**. Here you read how.', () => f.ring('screen', '.hb-two ul'));
@@ -386,12 +386,17 @@ export const CHAPTERS = [
         await f.wait(0.8);
         await f.tap('laptop', on('desk:look'));
       });
-      await f.say('Is the lesson over soon? Then go to the **podium**. You can do that at any moment.', async () => {
+      await f.say('Is the lesson over soon? Go to the **podium**, at any moment.', async () => {
         await f.tap('laptop', '[data-key="more"] summary');
         await f.wait(0.5);
         await f.tap('laptop', on('finish'));
         await f.wait(0.5);
         await f.answer('laptop');
+      });
+      await f.say('Does the next class come in? One press, and you choose **another class**.', async () => {
+        await f.wait(1.2);
+        await f.tap('laptop', on('reset'));
+        await f.ring('laptop', '[data-choice="h:class"]');
       });
       await f.see('screen');
       await f.say('That is all. Have fun, and keep the **lights on**!');

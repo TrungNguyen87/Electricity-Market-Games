@@ -46,7 +46,7 @@ play that part:
 | Level 4 · The Fix-It Shop | red and green bricks; buy and sell before the gate closes | at the briefing of level 4 |
 | Level 5 · Rush Hour | one full cable, a few places, a price that goes up | at the briefing of level 5 |
 | The secret cards | fair, dirty or the dark; the hunt; the podium | only when you play with the cards |
-| For the game master | two screens on your own computer; what the class sees; to the podium at any moment | for you, not for the class |
+| For the game master | two screens on your own computer; what the class sees; to the podium at any moment; the next class | for you, not for the class |
 
 Every line of the voice is also in the picture, so it works without sound. The subtitles (`.srt`) can be translated.
 

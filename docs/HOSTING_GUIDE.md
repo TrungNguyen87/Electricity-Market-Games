@@ -175,7 +175,7 @@ You can also begin with the control screen: open **http://localhost:3000/control
 
 ### From your phone or tablet
 
-So you can walk around in the classroom. Connect it once per game:
+So you can walk around in the classroom. Connect it once. It stays connected, also when the next class comes in:
 
 1. On the big screen, press **🎛️ Lead the game from my phone**. (During the game you find it in **⚙️ More controls**.)
 2. Scan the QR code in that window with your phone. The phone shows a number of four digits.
@@ -200,7 +200,7 @@ With every result comes **🙋 Ask one of these**: names of players with somethi
 Lower on the page you find:
 
 * **🖥️ Show the big screen as a picture**, and on a computer also **🖥️ Open a copy on this computer**: the same picture in a window of its own. The projector stays as it is.
-* **⚙️ More controls**: the other buttons of the big screen, with the same names. One of them is **🏁 To the podium**, for when the bell rings. The levels that are ready count, the level that you are playing does not.
+* **⚙️ More controls**: the other buttons of the big screen, with the same names. Two of them are for the start of a lesson: **📱 Show the QR code** for who comes in late, and **🚪 Back to the lobby → 👋 Another class** for the next class. Another one is **🏁 To the podium**, for when the bell rings. The levels that are ready count, the level that you are playing does not.
 
 **On a phone** the same cards stand below each other:
 

@@ -90,9 +90,10 @@ export class Dry {
     if (!page) throw new Error(`there is no device "${who}"`);
     const pub = JSON.parse(JSON.stringify(this.game.publicView(this.t)));
     if (kind === 'phone') return id ? page.show(pub, JSON.parse(JSON.stringify(this.game.privateView(id, this.t)))) : page.html;
+    const above = () => page.document.body.children.map((x) => `<div class="${x.className}">${x.html}</div>`).join(''); // messages and questions
     const top = (o) => (o ? `<div class="gl-modal"><h3>${o.title}</h3>${o.body}<button type="button" id="gl-modal-ok">${o.confirmLabel}</button></div>` : '');
-    if (kind === 'screen') return Object.values(page.show({ ...pub, remote: this.film.master === 'screen' ? null : 'on' })).join('') + top(this.window) + page.document.body.children.map((x) => `<div class="${x.className}">${x.html}</div>`).join('');
-    return Object.values(page.show(pub, { ...JSON.parse(JSON.stringify(this.game.deskView())), screens: 1 })).join('');
+    if (kind === 'screen') return Object.values(page.show({ ...pub, remote: this.film.master === 'screen' ? null : 'on' })).join('') + top(this.window) + above();
+    return Object.values(page.show(pub, { ...JSON.parse(JSON.stringify(this.game.deskView())), screens: 1 })).join('') + above();
   }
 
   /** Draw this device, and look for mistakes in it. */
