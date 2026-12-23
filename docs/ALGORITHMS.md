@@ -1109,6 +1109,8 @@ off in a part of it       at most 100 − 70 × rounds that you missed ÷ all ro
 
 Only rounds in which you had something to do count, and a round is missed only when the phone was off all that time. So a phone that falls asleep while the teacher talks costs nothing (`whoIsThere` in `engine.js`, `absent` in `results.js`).
 
+**When is a phone off?** After 10 seconds without a connection (`OFF_MS`), not earlier: on the Wi-Fi of a school a line is often gone for a second. And when *not one* phone has a connection, it is the Wi-Fi. Then nobody counts as off, no robot takes over, and no step ends because "everybody is ready". When the first phone is back, the others get their 10 seconds again. Before this rule, one second without Wi-Fi opened all envelopes of the Blind Auction while the class was still writing.
+
 Results between the borders are calculated in proportion (`grade`): 40% saved lies halfway between 25% (40 points) and 55% (60 points), so it gives 50 points.
 
 | Level | Role | What counts | 0 points | 40 (★) | 60 (★★) | 80 (★★★) |

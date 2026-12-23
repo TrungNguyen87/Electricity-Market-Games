@@ -12,7 +12,7 @@
 //
 // One brick = one unit of energy in one part of the day. A day has four parts. All money is whole euros.
 
-import { SLOT_NAMES, SLOT_ICONS, TECHS, COST, GAS_FUEL, STANDBY, SOC_CAP, FUSE_MAX, NAIVE, SMART, WEATHER, HEMS, FLAG_FEE, QUIET_MS, NORMAL_PRICE, GRADES, BANK, CARDS, MIN_PLAYERS, scaleOf, minHomes, minProducers } from './rules.js';
+import { SLOT_NAMES, SLOT_ICONS, TECHS, COST, GAS_FUEL, STANDBY, SOC_CAP, FUSE_MAX, NAIVE, SMART, WEATHER, HEMS, FLAG_FEE, QUIET_MS, OFF_MS, NORMAL_PRICE, GRADES, BANK, CARDS, MIN_PLAYERS, scaleOf, minHomes, minProducers } from './rules.js';
 import { clamp, int, sum, zeros, SLOTS4, normBat, householdPlan, fitBattery, fleetFor, allocate, clearSlot, priceFor } from './market.js';
 import { STRATEGIES, bestDay, requiredGain, describeMove } from './hems.js';
 import { randomHex, randomSeed, makeRng } from './random.js';
@@ -948,25 +948,35 @@ export class Game {
   }
 
   // ───────────────────────── time ─────────────────────────
-  /** Whose phone is on? A robot plays for a phone that is off, so that nobody has to wait. But its good work is not yours: see `absent` in results.js. */
-  whoIsThere() {
+  /**
+   * Whose phone is off (`away`)? A robot plays for it, so that nobody has to wait. But its good work is not yours: see `absent` in results.js. A line that
+   * is gone for a moment is not a phone that is off, so this takes OFF_MS. And when not one phone has a line, it is the Wi-Fi: then the game waits for all of them.
+   */
+  whoIsThere(now) {
     const { L } = this;
     const day = DAY[this.phase] ? L.day : null;
+    const noWifi = ![...this.players.values()].some((p) => p.connected);
     for (const a of L.actors.values()) {
       if (!a.human) continue;
-      a.away = !(this.players.get(a.id) || {}).connected;
+      const on = this.hasLine(a);
+      if (on || noWifi || !a.offAt) a.offAt = on ? null : now;
+      a.away = !on && now - a.offAt >= OFF_MS;
       if (this.phase !== 'PLAN' && !day) continue; // a briefing, a bill or a hunt: nobody plays
-      a.here = a.here || !a.away; // at least one moment in this level
+      a.here = a.here || on; // at least one moment in this level
       const round = day ? (day.standIn ? day.standIn(a) : null) : a === this.onDuty() ? L.dayNo : null;
-      if (round !== null) a.rounds.set(round, a.rounds.get(round) || !a.away);
+      if (round !== null) a.rounds.set(round, a.rounds.get(round) || on);
     }
+  }
+
+  hasLine(a) {
+    return !!(this.players.get(a.id) || {}).connected;
   }
 
   tick(now = Date.now()) {
     if (this.paused || !this.L) return false;
     const L = this.L;
     let changed = false;
-    this.whoIsThere();
+    this.whoIsThere(now);
     if (DAY[this.phase]) {
       if (L.day.handheld === !!this.settings.auto) L.day.auto(!!this.settings.auto, now); // the host changed the checkbox during the level
       changed = L.day.tick(now);
@@ -1119,7 +1129,7 @@ export class Game {
   deskView() {
     const day = this.L && this.L.day;
     const waiting = this.waiting();
-    const busy = waiting && waiting.filter((a) => a.human && !a.away);
+    const busy = waiting && waiting.filter((a) => a.human && this.hasLine(a)); // who has no line has an own list on that screen
     const ids = (list) => list && list.map((a) => a.id);
     return { startedAt: this.startedAt, busy: ids(busy), idle: ids(busy && busy.filter((a) => a.touched !== this.stepKey)), ...(day && day.forHost ? day.forHost() : {}) };
   }

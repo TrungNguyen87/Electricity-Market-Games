@@ -2,6 +2,7 @@
 import { check, assert, total, range, Table } from './kit.js';
 import { Game, LEVELS, ORDER, DEFAULTS, BANK, MIN_PLAYERS, TICKER_KINDS } from '../server/engine.js';
 import { results } from '../server/results.js';
+import { OFF_MS } from '../server/rules.js';
 
 const count = (t, role) => [...t.g.players.values()].filter((p) => p.role === role).length;
 const robots = (list) => list.filter((a) => !a.human).length;
@@ -453,17 +454,60 @@ await check('who is removed leaves a robot behind, in every role and level, and 
 await check('a phone that is away: the game goes on, and it can come back', () => {
   const t = new Table({ settings: { auto: true } }).start('balance').to('LIVE').wait(500);
   t.plants[0].connected = false;
-  t.wait(15000);
+  t.wait(OFF_MS - 500);
+  assert.deepEqual([t.seat(t.plants[0]).away, t.day.choice.has(t.plants[0].id)], [false, false], 'a line that is gone for a moment is not a phone that is off');
+  assert.ok(!t.desk().busy.includes(t.plants[0].id), 'but nobody has to wait for it');
+  t.wait(6000);
   assert.equal(t.seat(t.plants[0]).away, true);
   assert.ok(t.day.choice.has(t.plants[0].id) || t.day.stage !== 'own', 'a robot chooses for it');
   t.plants[0].connected = true;
   t.wait(300);
   assert.equal(t.seat(t.plants[0]).away, false);
 });
-/** One person in this role, and robots who play well in all other chairs. Returns [table, person]. */
-const alone = (role, seed) => {
-  const t = new Table({ homes: 0, producers: 0, guardians: 0, [role]: 1, seed, settings: { auto: true, cards: false } });
-  return [t, [...t.g.players.values()][0]];
+await check('the Wi-Fi is gone for a second, or for a minute: no step ends, and no robot chooses', () => {
+  const steps = [];
+  for (const level of ORDER) for (const ms of [1000, 60000]) for (let n = 1; ; n++) {
+    const go = (gone) => {
+      const t = new Table({ homes: 5, producers: 3, guardians: 1, seed: 11 }).start(level);
+      for (let i = 0; i < n; i++) t.next();
+      if (t.g.phase === 'RESULTS' || t.g.level !== level) return null;
+      t.wait(4000);
+      const at = t.g.stepKey;
+      const { deadline } = t.g;
+      const people = [...t.g.players.values()];
+      const line = (on) => people.forEach((p) => { p.connected = on; });
+      if (gone) line(false);
+      t.wait(Math.min(ms, deadline ? deadline - t.now - 300 : ms)); // a clock goes on, and may end the step
+      const after = [t.g.stepKey, t.cards.picks.length, people.filter((p) => t.seat(p).away).length];
+      line(true);
+      return { at, after };
+    };
+    const x = go(true);
+    if (!x) break;
+    const y = go(false);
+    assert.deepEqual(x.after, y.after, `${level}: ${ms / 1000} s without Wi-Fi in ${x.at}`);
+    if (x.after[0] === x.at) steps.push(x.at);
+  }
+  assert.ok(new Set(steps).size > 30, `${new Set(steps).size} steps`);
+});
+await check('after the Wi-Fi is back the phones come one by one: nobody is "off" because another one was faster', () => {
+  const t = new Table({ homes: 5, producers: 3, guardians: 1 }).start('auction').to('BID').next().next(); // the second evening: now everybody ready = the envelopes open
+  const people = [...t.g.players.values()];
+  assert.deepEqual([t.day.round, t.day.stage], [1, 'write']);
+  people.forEach((p) => { p.connected = false; });
+  t.wait(20000);
+  people[0].connected = true;
+  t.wait(OFF_MS - 1000);
+  assert.deepEqual([t.day.stage, people.filter((p) => t.seat(p).away).length], ['write', 0]);
+  t.wait(1500);
+  assert.equal(people.filter((p) => t.seat(p).away).length, people.length - 1, 'who does not come back at all is off');
+});
+/** One person in this role, and robots who play well in all other chairs. Returns [table, person], at the briefing of the level. */
+const alone = (level, role, seed) => {
+  const t = new Table({ homes: 0, producers: 0, guardians: 0, [role]: 1, seed, settings: { auto: true, cards: false } }).start(level);
+  const [p] = t.g.players.values();
+  t.g.addPlayer('Late'); // somebody who waits for the next level: one phone with a line, so it is not the Wi-Fi
+  return [t, p];
 };
 /** The points of a seat when nobody looks at the phone that was off. */
 const played = (t, a) => {
@@ -476,9 +520,9 @@ const played = (t, a) => {
 await check('a phone that is off the whole level: exactly 30 points in every level and every role, however well the robot plays', () => {
   const robot = [];
   for (const level of ORDER) for (const role of ['homes', 'producers', 'guardians']) for (const seed of [3, 4, 5]) {
-    const [t, p] = alone(role, seed);
+    const [t, p] = alone(level, role, seed);
     p.connected = false;
-    t.start(level).to(LEVELS[level].phases[1]).until(() => t.g.phase === 'RESULTS', 900000);
+    t.to(LEVELS[level].phases[1]).until(() => t.g.phase === 'RESULTS', 900000);
     const r = t.pub().results[p.id];
     assert.deepEqual([r.points, r.stars, r.headline, r.score], [BANK.missed, 0, 'Your phone was off', 'phone off'], `${level} ${role}`);
     assert.match(r.how, /off the whole level.* 30 points/);
@@ -490,8 +534,8 @@ await check('a phone that is off the whole level: exactly 30 points in every lev
 await check('a phone that is off in a part of the rounds: so many points less are possible, and the phone says why', () => {
   let less = 0;
   for (const role of ['homes', 'producers', 'guardians']) for (const off of [[], [1], [0, 2], [1, 2, 3]]) for (const seed of [1, 2, 3]) {
-    const [t, p] = alone(role, seed);
-    t.start('balance').to('LIVE');
+    const [t, p] = alone('balance', role, seed);
+    t.to('LIVE');
     while (t.g.phase === 'LIVE') {
       p.connected = !off.includes(t.day.slot);
       t.wait(150);
@@ -513,8 +557,8 @@ await check('a phone that is off in a part of the rounds: so many points less ar
 });
 await check('a phone that falls asleep for a moment in every round costs nothing', () => {
   for (const role of ['homes', 'producers', 'guardians']) {
-    const [t, p] = alone(role, 2);
-    t.start('balance').to('LIVE');
+    const [t, p] = alone('balance', role, 2);
+    t.to('LIVE');
     let k = 0;
     while (t.g.phase === 'LIVE') {
       p.connected = k++ % 6 < 2; // two of every six moments

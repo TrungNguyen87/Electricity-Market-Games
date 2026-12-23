@@ -87,6 +87,9 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - In a big class the prices in the staircases of the auction touched each other, and in a small class the line of an expensive gas plant ran through the legend.
 - On a small laptop the right side of the big screen was narrower than on a projector, and three buttons were cut off. Now it is the same picture on every screen.
 - A button of the secret card moved 20 pixels when the text above it changed.
+- **One second without Wi-Fi does not end a round any more.** When all phones lost the line at the same moment, the game thought that everybody was gone: the envelopes of
+  The Blind Auction opened while the class was still writing, and a robot did the inspection of the Guardian. Now a phone is only "off" after 10 seconds, and when not one phone
+  has a line the game waits for all of them. The control screen says: *Not one phone has a connection. Look at the Wi-Fi.*
 - The podium: two players with the same money share a place on both screens (the control screen called one of them "third"), and nobody gets a prize for 0 points.
 - The Fix-It Shop started with "same promises, same problem", also for a class that did not play The Broken Promise. It now has a first sentence for them.
 - A third Guardian in The Sunny Bargain read "tomorrow it is your turn", but there is no third day.

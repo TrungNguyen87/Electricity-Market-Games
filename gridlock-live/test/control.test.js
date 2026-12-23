@@ -355,6 +355,22 @@ await check('a complete game: what to say, the same big button as on the big scr
     assert.match(stage, /won, with €/);
   }
 });
+await check('one phone without a line has a name. All of them is the Wi-Fi, and the screen says what to do', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1, seed: 4 }).start('auction').to('BID');
+  const c = new ControlScreen();
+  const says = () => text(c.show(t.pub(), t.desk()).stage);
+  const people = [...t.g.players.values()];
+  people[2].connected = false;
+  assert.match(says(), new RegExp(`No connection: ${people[2].name}`));
+  assert.doesNotMatch(says(), /Wi-Fi/);
+  people.forEach((p) => { p.connected = false; });
+  assert.match(says(), /Not one phone has a connection\. Look at the Wi-Fi\./);
+  assert.doesNotMatch(says(), /The clock goes on|No connection:/, 'the first evening has no clock');
+  t.next().next();
+  assert.match(says(), /The clock goes on, so press Pause/);
+  t.g.pause(true, t.now);
+  assert.doesNotMatch(says(), /The clock goes on/);
+});
 await check('the screen never tells who plays dirty, also not to the game master', () => {
   const t = new Table({ homes: 7, producers: 4, guardians: 2, seed: 4 }).start('auction').to('BID');
   const c = new ControlScreen();

@@ -10,6 +10,7 @@ export const COST = { solar: 0, wind: 10, gas: 90, import: 100 }; // the price e
 export const GAS_FUEL = 70; // fuel for one gas brick
 export const BATTERY_VALUE = 40; // what one brick in a home battery is worth to its owner (in the Fix-It Shop)
 export const EMERGENCY_PRICE = 200; // the last way out, per brick: emergency power, or switching off by force
+export const OFF_MS = 10000; // a phone without a connection is "off" after this long, not earlier: on a school Wi-Fi a line is often gone for a second
 
 // ── The home ──
 export const SOC_CAP = 2; // battery size (bricks)
