@@ -2,7 +2,7 @@
 import { check, assert, Table, ORDER } from './kit.js';
 import { startServer, openRoom, until, sleep } from './net.js';
 import { People } from './people.js';
-import { BigScreen, ControlScreen } from './screens.js';
+import { BigScreen, ControlScreen, Phone, problems } from './screens.js';
 import { PAGES } from '../server/engine.js';
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -156,6 +156,32 @@ try {
   });
 
   console.log('a screen that only looks, and the pages about real life');
+  await check('the bell rings: the button to the podium works from this screen too, and before the first result it says why not', async () => {
+    const room = await openRoom(server);
+    const master = await server.client('laptop').open();
+    master.send({ t: 'host:resume', code: room.code, hostToken: room.hostToken, as: 'control' });
+    await until(() => master.pub, 'the desk');
+    const pupils = await Promise.all(['Ann', 'Ben', 'Cas', 'Dee'].map((name) => server.client(name).join(room.code)));
+    pupils[0].send({ t: 'h:finish' }); // a student cannot do that
+    master.send({ t: 'h:next', seen: master.pub.stepKey });
+    await until(() => master.pub.phase === 'BRIEF', 'the first level');
+    master.send({ t: 'h:finish' });
+    await until(() => master.errors.some((e) => /First finish one level/.test(e.msg)), 'the answer');
+    while (master.pub.phase !== 'RESULTS') {
+      const { stepKey: seen } = master.pub;
+      master.send({ t: 'h:skip', seen });
+      await until(() => master.pub.stepKey !== seen, 'the next step');
+    }
+    master.send({ t: 'h:skip', seen: master.pub.stepKey });
+    await until(() => master.pub.level === ORDER[1], 'the second level');
+    pupils[0].send({ t: 'h:finish' });
+    await sleep(200);
+    assert.equal(master.pub.phase, 'BRIEF');
+    master.send({ t: 'h:finish' });
+    await until(() => [room, master, ...pupils].every((c) => c.pub.phase === 'FINAL'), 'the podium on every screen');
+    assert.equal(server.errors, '');
+    for (const c of [room, master, ...pupils]) c.ws.terminate();
+  });
   await check('/screen/CODE sees what the big screen sees, and has no buttons. The page of the results is the same on all screens', async () => {
     const watcher = await server.client('second projector').open();
     watcher.send({ t: 'watch', code });
@@ -263,6 +289,8 @@ await check('after a break of the line it comes back by itself. When the big scr
 
 console.log('what stands on it');
 const big = await BigScreen.open();
+/** One card of the control screen. */
+const part = (html, key) => (new RegExp(`<section class="[^"]*" data-key="${key}">[^]*?</section>`).exec(html) || [''])[0];
 const golden = (screen) => screen.buttons().find((b) => /hb-go/.test(b.cls));
 await check('a complete game: what to say, the same big button as on the big screen, who is busy, and whom to ask, in every step', () => {
   for (const [n, seed] of [[4, 1], [13, 2]]) {
@@ -396,12 +424,132 @@ await check('everybody is ready: the number is complete, and nobody is on the li
   people.forEach((p, i) => {
     const { stage } = c.show(t.pub(), t.desk());
     assert.match(stage, new RegExp(`<b>${i}<small> of 5</small></b> are ready`));
-    for (const [k, q] of people.entries()) assert.equal(stage.includes(`<b>${q.name}</b>`), k >= i, `${q.name} after ${i}`);
+    const now = part(stage, 'now');
+    for (const [k, q] of people.entries()) assert.equal(now.includes(`<b>${q.name}</b>`), k >= i, `${q.name} after ${i}`);
     assert.equal(t.say(p, { t: 'lock', v: true }), null);
   });
   const { stage } = c.show(t.pub(), t.desk());
   assert.match(stage, /is-full"><b>5<small> of 5/);
   assert.ok(!stage.includes('ct-busy'));
+});
+await check('what the class sees stands on this screen too, in every step of every level: the game master never has to turn around', async () => {
+  const wall = await BigScreen.open();
+  const seen = {};
+  for (const seed of [1, 2]) {
+    const t = new Table({ homes: 7, producers: 4, guardians: 2, seed });
+    const people = new People(t.g, { seed, cards: { dirty: 0.5, generator: 0.1 } });
+    const c = new ControlScreen();
+    t.start();
+    for (let i = 0; t.g.phase !== 'FINAL'; i++) {
+      assert.ok(i < 9000, `stuck in ${t.g.phase}`);
+      if (i % 5 === 4) t.press();
+      for (let k = 0; k < 8; k++) { t.now += 150; people.step(t.now); t.g.tick(t.now); }
+      const pub = t.pub();
+      const { phase, page, day } = pub;
+      const card = part(c.show(pub, t.desk()).stage, 'wall');
+      const where = `${pub.level} ${phase} ${day ? day.stage : ''} ${page ?? ''}`;
+      assert.deepEqual(c.errors, [], where);
+      assert.deepEqual(problems(card, c.acts), [], where);
+      wall.show(pub);
+      wall.wait(20000); // the prices come one by one
+      const there = text(Object.values(wall.show(pub)).join(' ')).replace(/\s+([.,:?!)])/g, '$1');
+      const flat = text(card).replace(/\s+([.,:?!)])/g, '$1');
+      const key = phase === 'RESULTS' ? `page ${page}` : `${phase} ${day && day.stage ? day.stage : ''}`.trim();
+      const lines = [...card.matchAll(/<p[^>]*>(.*?)<\/p>/gs)].map((x) => text(x[1]).replace(/\s+([.,:?!)])/g, '$1'));
+      if (['PLAN', 'CLEARING'].includes(phase)) for (const s of [0, 1, 2, 3]) assert.ok(flat.includes(`${c.GL.SLOTS[s]} €${pub.market.price[s]}`), `${where}: ${flat}`);
+      if (phase === 'LIVE') { const [hz] = /[\d.]+ Hz/.exec(flat); assert.ok(there.includes(hz), `${where}: ${hz}`); }
+      if (phase === 'HUNT') for (const x of pub.cards.tips) for (const n of x.names) assert.ok(flat.includes(n) && there.includes(n), `${where}: ${n}`);
+      if (phase === 'BID') assert.equal(day.stage === 'write', /dark/.test(flat), where);
+      if (phase === 'RESULTS' && page !== null) { // the text to read aloud: word for word the same
+        assert.ok(lines.length > 1, where);
+        for (const line of lines) assert.ok(there.includes(line), `${where}: "${line}" is not on the big screen`);
+      }
+      seen[key] = Math.max(seen[key] || 0, flat.length);
+    }
+  }
+  for (const key of ['BRIEF', 'PLAN', 'CLEARING', 'BID write', 'BID open', 'LIVE own', 'LIVE help', 'LIVE bill', 'TRADE', 'RACE forecast', 'RACE race', 'RACE result', 'HUNT', 'page 0', 'page 1', 'page 2', 'page 3']) {
+    assert.ok(Object.entries(seen).some(([k, n]) => k.startsWith(key) && n > 40), `${key}: nothing about it (${Object.keys(seen).join(', ')})`);
+  }
+});
+await check('somebody has not touched the phone for 20 seconds: the name is on the desk. Not at the start of a step, and not when it is half of the class', () => {
+  const t = new Table({ homes: 5, producers: 3, guardians: 1 }).start('market').to('PLAN');
+  const c = new ControlScreen({ beat: true });
+  const people = [...t.homes, ...t.plants];
+  const show = () => part(c.show(t.pub(), t.desk()).stage, 'now');
+  const walk = () => text((/<p class="ct-idle">(.*?)<\/p>/.exec(show()) || ['', ''])[1]).replace(' :', ':');
+  const [first, second, ...others] = people;
+  for (const p of others) assert.equal(t.say(p, { t: 'lock', v: true }), null);
+  assert.equal(walk(), '', 'everybody may read first');
+  c.wait(21000);
+  assert.equal(walk(), `🚶 Walk to ${first.name} and ${second.name}: no tap on those phones yet.`);
+  assert.match(c.html.side, /no tap yet/);
+  t.say(first, { t: 'lock', v: true });
+  t.say(first, { t: 'lock', v: false }); // not ready, but busy with it
+  assert.equal(walk(), `🚶 Walk to ${second.name}: no tap on that phone yet.`);
+  t.next();
+  assert.equal(walk(), '', 'a new step');
+  const slow = new Table({ homes: 5, producers: 3, guardians: 1 }).start('market').to('PLAN');
+  const d = new ControlScreen({ beat: true });
+  d.show(slow.pub(), slow.desk());
+  d.wait(60000);
+  assert.ok(!d.show(slow.pub(), slow.desk()).stage.includes('ct-idle'), 'nobody has started: then it is not about one student');
+});
+await check('the lights go out in Rush Hour: the desk says that the cable was too hot, and not that it is cold again', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 2 }).start('race').to('RACE');
+  while (t.day.round === 0) t.next();
+  const c = new ControlScreen();
+  while (t.day.stage !== 'race') t.next();
+  t.day.heat = t.day.limit;
+  while (t.day.stage === 'race') t.next(); // nobody helps
+  assert.equal(t.day.stage, 'result');
+  assert.ok(t.pub().day.result.dark);
+  const now = text(part(c.show(t.pub(), t.desk()).stage, 'now'));
+  assert.match(now, /The cable got too hot, and switched itself off/);
+  assert.doesNotMatch(now, /The cable is at/);
+});
+await check('the class did not play The Broken Promise: then the briefing of The Fix-It Shop does not talk about it', () => {
+  const c = new ControlScreen();
+  const brief = (first) => {
+    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 4 }).start(first).to('RESULTS');
+    t.g.jumpToLevel('trade', t.now);
+    const say = text(part(c.show(t.pub(), t.desk()).stage, 'say'));
+    assert.ok(text(big.show(t.pub()).side).includes(say.slice(20, 120)), 'the same text on the big screen');
+    return say;
+  };
+  assert.match(brief('balance'), /Same promises, same problem/);
+  assert.match(brief('auction'), /Yesterday the producers sold their power\. That is a promise/);
+  assert.doesNotMatch(brief('auction'), /[Ss]ame problem/);
+});
+await check('the button to the podium: grey until a level is ready, on both screens, and it asks first', () => {
+  const t = new Table().start();
+  const c = new ControlScreen();
+  for (const [screen, show] of [[c, () => c.show(t.pub(), t.desk())], [big, () => big.show(t.pub())]]) {
+    const button = () => screen.buttons().find((b) => b.act === 'finish');
+    const t0 = t.g.level;
+    show();
+    assert.equal(!!button(), t.g.players.get(t.homes[0].id).scores.market !== undefined, t0);
+  }
+  t.to('RESULTS').next().to('BID');
+  c.show(t.pub(), t.desk());
+  assert.deepEqual(c.tap(c.find('finish')), [], 'first a question');
+  const question = c.document.body.children.find((x) => x.id === 'gl-modal');
+  assert.match(question.html, /Level 2 is not ready, so it does not count/);
+  question.querySelector('#gl-modal-ok').onclick();
+  assert.deepEqual(plain(c.GL.sent), [{ t: 'h:finish' }]);
+  big.show(t.pub());
+  assert.ok(big.buttons().some((b) => b.act === 'finish'));
+  assert.ok(t.g.finish());
+  const { stage } = big.show(t.pub());
+  assert.deepEqual([...big.errors, ...problems(stage, big.acts)], []);
+  assert.match(text(big.html.top), /L1 L2/);
+  assert.equal((big.html.top.match(/class="done"/g) || []).length, 1, 'only Level 1 is done');
+  assert.deepEqual(problems(Object.values(c.show(t.pub(), t.desk())).join(''), c.acts), []);
+  for (const p of [...t.homes, ...t.plants, ...t.guards]) {
+    const phone = new Phone();
+    const html = phone.show(t.pub(), t.me(p));
+    assert.deepEqual([...phone.errors, ...problems(html, phone.acts)], []);
+    assert.match(text(html), / of 3 stars/, 'one level, three stars');
+  }
 });
 await check('the big screen is not there: the desk says it at once', () => {
   const t = new Table().start('market');
@@ -419,6 +567,8 @@ await check('with a screen of the game master the class sees only the question. 
     to();
     const [with_, without] = [see(null), see('on')];
     assert.ok(with_.has('next') && !with_.has('remote:here'), t.g.phase);
+    const phone = big.buttons().find((b) => b.act === 'demo:open'); // the game master explains with it in the lobby and in a briefing: there it has words
+    assert.equal(/Show a phone/.test(phone.text), ['LOBBY', 'BRIEF'].includes(t.g.phase), t.g.phase);
     for (const act of ['next', 'skip', 'pause', 'time', 'cycle', 'kick', 'setting', 'set', 'step', 'levels', 'robots', 'level', 'restart', 'reset', 'note', 'remote:stop']) assert.ok(!without.has(act), `${t.g.phase}: ${act} (allowed: ${only})`);
     assert.match(big.html.side, /is-ask/, 'the question for the class stays');
     big.tap(big.buttons().find((b) => b.act === 'remote:here'));

@@ -11,7 +11,7 @@
   const A = GL.art;
   const P = GL.parts;
   const { esc, eur, SLOTS, SLOT_ICON, ROLE } = GL;
-  const { townBill, dayBills, dayMoney } = GL.host;
+  const { townBill, dayBills, dayMoney, cover, why } = GL.host;
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   const S4 = [0, 1, 2, 3];
@@ -36,38 +36,12 @@
     if (st.import > 0) return 'import';
     return ['gas', 'wind', 'solar'].find((t) => st[t].acc > 0) || 'none';
   }
-  /** The price when the town would use `d` bricks. */
-  function priceAt(st, d) {
-    const a = st.solar.off;
-    const b = a + st.wind.off;
-    return d <= a ? 0 : d <= b ? PRICE.wind : d <= b + st.gas.off ? PRICE.gas : PRICE.import;
-  }
   /** All bricks of one bucket, cheapest first; `used` = under the line. */
   function cubesOf(st) {
     const out = [];
     for (const t of TECHS) for (let i = 0; i < st[t].off; i++) out.push({ tech: t, i, used: i < st[t].acc });
     for (let i = 0; i < st.import; i++) out.push({ tech: 'import', i, used: true });
     return out;
-  }
-  /** One sentence that explains the most expensive part of the day, or else the cheapest one. */
-  function why(pub) {
-    const { demand, price, stacks, final } = pub.market;
-    const plans = (pub.plans && pub.plans.hh) || [];
-    const cars = S4.map((s) => sum(plans.map((h) => h.sched.ev.filter((x) => x === s).length)));
-    const carHomes = S4.map((s) => plans.filter((h) => h.sched.ev.includes(s)).length);
-    const wash = S4.map((s) => plans.filter((h) => h.sched.laundry === s).length);
-    const top = price.indexOf(Math.max(...price));
-    if (price[top] >= PRICE.gas) {
-      const below = (d) => priceAt(stacks[top], d) < price[top];
-      const few = stacks[top].import;
-      const what = few ? `because the producers ${final ? 'offered' : 'offer'} ${P.bricks(few)} of gas too few`
-        : cars[top] && below(demand[top] - cars[top]) ? `because ${homes(carHomes[top])} charge${carHomes[top] === 1 ? 's' : ''} the car there`
-        : wash[top] && below(demand[top] - wash[top]) ? `because ${homes(wash[top])} run${wash[top] === 1 ? 's' : ''} the washing machine there`
-        : 'because sun and wind are not enough there';
-      return `The ${SLOTS[top]} ${final ? 'cost' : 'is heading for'} €${price[top]}, ${what}.`;
-    }
-    const low = price.indexOf(Math.min(...price));
-    return `Sun and wind are enough for the whole day. In the ${SLOTS[low]} power ${final ? 'was' : 'is'} ${price[low] ? `only €${price[low]}` : 'free'}.`;
   }
 
   // ───────────── the sky: what the sun and the wind bring ─────────────
@@ -102,7 +76,7 @@
   }
 
   function tower(pub, s, G, clearing) {
-    const { demand, price, gasNeed, final, stacks } = pub.market;
+    const { demand, price, stacks } = pub.market;
     const st = stacks[s];
     const p = price[s];
     const cubes = cubesOf(st);
@@ -131,12 +105,8 @@
     const line = Math.round((Math.ceil(used / G.cols) * G.bs) / 2 + G.bs * 0.16);
     const mg = marginal(st);
     const peak = clearing && landed && p === Math.max(...price) && p >= PRICE.gas && p > Math.min(...price); // €10 is not expensive, also when all the rest is free
-    const short = st.import || gasNeed[s];
     const fee = pub.flag === s ? pub.fee : 0; // what everybody pays here on top of the price
-    // while people plan: how many cheap places are left? The phones use the same words
-    const room = st.solar.off + st.wind.off - demand[s];
-    const places = final || room < 0 ? '' : room ? `${room} cheap left` : `full: next €${PRICE.gas}`;
-    const cover = !landed ? '&nbsp;' : places ? places : st.import && final ? `🚢 ${st.import} from abroad` : short ? `⚠ ${short} missing` : '✔ covered';
+    const under = landed ? cover(pub.market, s) : { text: '&nbsp;', cls: 'is-wait' };
     return `<div class="hb-col m-${mg}${peak ? ' is-peak' : ''}" ${K('col')}>
       <div class="hb-colhd">${A.icon(['night', 'morning', 'afternoon', 'evening'][s], { size: 28 })}<span>${SLOTS[s]}</span></div>
       <div class="hb-cylwrap" ${K('wrap')}>${peak ? `<span class="hb-peak" ${K('peak')}>most expensive</span>` : ''}
@@ -145,7 +115,7 @@
           <div class="hb-wl${pour ? ' hb-drops' : ''}" ${K('wl')} style="--wl-y:${line}px;--wl-from:${G.ch - 20}px"><b>${demand[s]}</b></div>
         </div></div>
       <div class="hb-tag k-${mg}${landed && pour ? ' hb-flip' : ''}" ${K('tag')}><div class="hb-tag-price">${landed ? `<b class="hb-eur">${eur(p)}</b>${fee ? `<em class="hb-fee">+${eur(fee)}</em>` : `<i class="hb-arrow ${GL.priceClass(p)}" aria-hidden="true">${GL.priceArrow(p)}</i>`}` : '<b class="hb-eur hb-wait" aria-hidden="true">· · ·</b>'}</div></div>
-      <div class="hb-cover ${!landed ? 'is-wait' : st.import && final ? 'is-bad' : short ? 'is-warn' : places && !room ? 'is-full' : 'is-ok'}" ${K('cover')}>${cover}</div></div>`;
+      <div class="hb-cover ${under.cls}" ${K('cover')}>${under.text}</div></div>`;
   }
 
   function towers(pub, G, clearing) {
@@ -257,16 +227,17 @@
         ${sc.tip ? `<p class="hb-gm-tip"><span aria-hidden="true">💡</span> ${esc(sc.tip)}</p>` : ''}</section>` : '';
     const running = pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
     const btn = (act, text, attrs = '') => `<button type="button" class="btn small hb-btn" data-act="${act}" ${attrs}>${text}</button>`;
-    // the game master can take all this to another screen: on this computer, or a phone
-    const lead = pub.remote ? btn('remote:stop', '🎛️ Stop the other control screen') : GL.embed ? '' : btn('windows:two', '🖥️ Two screens on this computer') + btn('remote:open', '🎛️ Lead the game from my phone');
+    // the game master can take all this to another screen: on this computer, or a phone. Also with a control screen on the laptop a phone can come in
+    const lead = GL.embed ? '' : `${pub.remote ? '' : btn('windows:two', '🖥️ Two screens on this computer')}${btn('remote:open', '🎛️ Lead the game from my phone')}${pub.remote ? btn('remote:stop', '🎛️ Stop the other control screen') : ''}`;
     const ctl = `<section class="hb-ctl" aria-label="Controls" data-key="ctl">
       <button type="button" class="btn ${go.calm ? 'is-calm' : 'primary'} big hb-btn hb-go" data-act="${go.act}"${go.off ? ' disabled' : ''}>${go.text}</button>
       ${go.note ? `<p class="hb-go-note${go.calm ? ' is-warn' : ''}">${go.note}</p>` : ''}
       ${go.skip ? btn('skip', go.skip) : ''}
-      ${running ? `<div class="hb-ctl-3">${btn('pause', pub.paused ? '▶ Resume' : '⏸ Pause', `data-v="${pub.paused ? 0 : 1}"`)}${btn('time', '+30 s', `data-step="30"${pub.deadline ? '' : ' disabled'}`)}${btn('time', '−10 s', `data-step="-10"${pub.deadline ? '' : ' disabled'}`)}</div>
+      ${running ? `<div class="hb-ctl-3">${btn('pause', pub.paused ? '▶ Go on' : '⏸ Pause', `data-v="${pub.paused ? 0 : 1}"`)}${btn('time', '+30 s', `data-step="30"${pub.deadline ? '' : ' disabled'}`)}${btn('time', '−10 s', `data-step="-10"${pub.deadline ? '' : ' disabled'}`)}</div>
       <details class="hb-more"><summary><span>⚙️ More controls</span><i aria-hidden="true">▾</i></summary><div class="hb-more-body">
-        <div class="hb-ctl-3">${btn('note', '📣 Announce')}${btn('restart', '↺ Replay')}${btn('replayRoles', '🎭 Roles')}</div>
+        <div class="hb-ctl-3">${btn('note', '📣 Announce')}${btn('restart', '↺ Replay')}${btn('replayRoles', '🎭 New roles')}</div>
         <div class="hb-levels" role="group" aria-label="Jump to a level">${GL.ORDER.map((l) => `<button type="button" class="btn small hb-btn${pub.level === l ? ' is-on' : ''}" data-act="level" data-level="${l}"${pub.level === l ? ' aria-current="true"' : ''}>L${GL.levelNo(l)}</button>`).join('')}</div>
+        <div class="hb-ctl-2">${btn('finish', '🏁 To the podium', GL.played(pub).length ? '' : 'disabled')}${btn('reset', '🚪 Back to the lobby')}</div>
         <label class="hb-auto"><input type="checkbox" data-act="setting" data-key="auto"${pub.settings.auto ? ' checked' : ''}> <span>Go on by itself when the time is up</span></label>
         ${lead}
       </div></details>` : lobby ? lead : ''}</section>`;
@@ -286,7 +257,13 @@
     const lobby = pub.phase === 'LOBBY';
     const muted = GL.sfx.muted;
     const at = GL.levelNo(pub.level);
-    const dots = GL.ORDER.filter((l) => l === pub.level || pub.levels.includes(l)).map(GL.levelNo).map((l) => `<span class="${at === l ? 'on' : at > l || pub.phase === 'FINAL' ? 'done' : ''}"${at === l ? ' aria-current="step"' : ''}>L${l}</span>`).join('');
+    const over = pub.phase === 'FINAL';
+    const played = GL.played(pub);
+    const dots = GL.ORDER.filter((l) => l === pub.level || pub.levels.includes(l)).map((l) => {
+      const no = GL.levelNo(l);
+      const now = !over && at === no;
+      return `<span class="${now ? 'on' : over ? (played.includes(l) ? 'done' : '') : at > no ? 'done' : ''}"${now ? ' aria-current="step"' : ''}>L${no}</span>`;
+    }).join('');
     const steps = (pub.phases || []).map((p, i) => `<li class="${i === pub.step ? 'on' : i < pub.step ? 'past' : ''}"${i === pub.step ? ' aria-current="step"' : ''} title="${esc(GL.PHASE[p])}">${i === pub.step ? esc(GL.PHASE[p]) : i < pub.step ? '✓' : i + 1}</li>`).join('');
     const address = (lobby ? H.joinUrl() : H.joinBase || '').replace(/^https?:\/\//, ''); // during the game the code next to it is enough: the bar is full
     return `<div class="hb-top${!lobby && address.length > 24 ? ' is-long' : ''}">
@@ -295,7 +272,7 @@
       ${lobby ? '' : `<div class="lv" role="group" aria-label="Level">${dots}</div>`}
       ${pub.phases && pub.phases.length && !lobby && pub.phase !== 'FINAL' ? `<ol class="hb-steps" aria-label="Steps of this level">${steps}</ol>` : '<span class="grow"></span>'}
       ${lobby && !GL.embed && !bare(pub, H) ? '<nav class="hb-nav" aria-label="More pages"><a class="hb-nav-a" href="/join">📱 Join as a player</a><a class="hb-nav-a" href="/demo">🧪 One-screen preview</a></nav>' : ''}
-      ${GL.host.demo && !GL.watching ? `<button type="button" class="hb-nav-a" data-act="demo:open" aria-label="Show a phone">🎭${pub.remote ? '' : ' Show a phone'}</button>` : ''}
+      ${GL.host.demo && !GL.watching ? `<button type="button" class="hb-nav-a" data-act="demo:open" aria-label="Show a phone">🎭${pub.remote && !lobby && pub.phase !== 'BRIEF' ? '' : ' Show a phone'}</button>` : ''}
       ${pub.remote ? `<button type="button" class="hb-snd hb-remote${pub.remote === 'on' ? '' : ' is-asleep'}" data-act="remote:here" aria-pressed="${!!H.here}" aria-label="${H.here ? 'Hide the buttons of the game master' : 'Show the buttons of the game master here'}">🎛️</button>` : ''}
       ${GL.windows.canFull() && !GL.embed ? `<button type="button" class="hb-snd" data-act="windows:full" aria-label="Full screen">${GL.windows.corners}</button>` : ''}
       <button type="button" class="hb-snd" data-act="board:sound" aria-pressed="${!muted}" aria-label="${muted ? 'Sound is off, turn on' : 'Sound is on, turn off'}">${muted ? '🔇' : '🔊'}</button>
@@ -312,7 +289,7 @@
   GL.host.actions['board:sound'] = { click: () => void GL.sfx.toggle() };
   GL.host.pourMs = () => (B.landed ? 0 : T.land + 1400); // how long until the prices of The Sunny Bargain are on the board
   GL.host.landed = () => B.landed;
-  GL.host.market = { why, marginal, cubesOf, bars };
+  GL.host.market = { marginal, cubesOf, bars };
   window.addEventListener('gl:sfx', rerender);
 
   // After every drawing: start the sounds of the pouring, and give the buckets the height that is really there.

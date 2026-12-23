@@ -1,6 +1,6 @@
-// The screen of the game master (/control): a phone, a tablet, or a second window. With it nobody has to stand at the big screen: it tells what to say, who
-// is still busy and whom to ask something, and it has the same buttons (js/host/buttons.js). What the class must not see, like the closed envelopes,
-// is only here.
+// The screen of the game master (/control): a phone, a tablet, or a second window. With it nobody has to look at the big screen: it tells what to say, what
+// the class sees, who is still busy and whom to ask something, and it has the same buttons (js/host/buttons.js). What the class must not see, like the
+// closed envelopes, is only here.
 //
 // How a device gets in (server: "who may do what"):
 //   - in the browser of the big screen: that one keeps the secret of the room in localStorage('gl.host'), so it works at once. That is the second window
@@ -15,12 +15,13 @@
   const H = { pub: null, me: null, restUntil: 0, send: (o) => api && api.send(o), render };
   GL.hostState = H;
   GL.sfx.muted = true; // the big screen makes the sounds. Not setMuted(): that would also change the big screen in this browser
-  const S = { page: 'wait', code: null, key: null, number: null, text: '', tries: [], look: 0, live: false, busy: 0, stepKey: null };
+  const S = { page: 'wait', code: null, key: null, number: null, text: '', tries: [], look: 0, live: false, busy: 0, stepKey: null, at: 0, slow: false };
   const { dialog, toast, rest } = GL.hostButtons(root, H);
   let api;
 
   const LOOK_MS = 8000; // how long the envelopes stay open
   const FEW = 8; // so many names fit under "Waiting for". More people than this: only the number
+  const SLOW_MS = 20000; // so long everybody may read and think. Who has not touched the phone after that, may be lost
   const store = {
     get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -66,7 +67,7 @@
       const { pub, me } = m;
       if (S.stepKey !== pub.stepKey) {
         if (S.stepKey) rest();
-        S.look = 0;
+        Object.assign(S, { look: 0, at: Date.now(), slow: false });
       } else if (S.busy && me.busy && !me.busy.length && navigator.vibrate) navigator.vibrate(80); // everybody is ready: you can feel it
       Object.assign(S, { stepKey: pub.stepKey, busy: (me.busy || []).length });
       Object.assign(H, { pub, me });
@@ -92,7 +93,7 @@
       ${GL.windows.computer() ? `<p class="ct-door-p">Is there no big screen yet?</p>${bigButton('🖥️ Open the big screen')}` : ''}`,
     number: () => `<h1>🎛️ Lead the game from this screen</h1><p class="ct-door-p">Type this number on the big screen of room <b>${esc(S.code)}</b>:</p>
       <p class="ct-number" aria-label="Number ${esc(S.number.split('').join(' '))}">${S.number.split('').map((c) => `<b>${c}</b>`).join('')}</p>
-      <p class="ct-door-p is-small">On the big screen, press <b>🎛️ Lead the game from my phone</b>. During the game you find it in <b>⚙️ More controls</b>.</p>
+      <p class="ct-door-p is-small">On the big screen, press <b>🎛️ Lead the game from my phone</b>. During the game you find it in <b>⚙️ More controls</b>. No buttons there? Then first press <b>🎛️</b> at the top.</p>
       <p class="ct-door-p is-small">Do you play along? <a href="/join/${esc(S.code)}">Then join as a player</a></p>`,
     stop: () => `<h1>🎛️ Not connected</h1><p class="ct-door-p">${esc(S.text)}</p><button type="button" class="ct-btn is-go" data-act="desk:again">Connect again</button>`,
   };
@@ -111,9 +112,11 @@
   function now(pub, me) {
     const m = GL.host.monitor(pub, me);
     const { count: c, busy } = m;
+    const idle = S.slow ? m.idle : [];
     const bar = c && c.of ? `<div class="ct-bar" role="img" aria-label="${c.n} of ${c.of}"><i style="width:${Math.min(100, Math.round((c.n / c.of) * 100))}%"></i></div>` : '';
     return card('now', m.title, `${c ? `<p class="ct-count${c.of && c.n >= c.of ? ' is-full' : ''}"><b>${c.n}${c.of ? `<small> of ${c.of}</small>` : ''}</b> ${c.text}</p>${bar}` : ''}
       ${busy.length && busy.length <= FEW ? `<p class="ct-busy"><span>⏳ Waiting for</span>${busy.map((n) => `<b>${esc(n)}</b>`).join('')}</p>` : ''}
+      ${idle.length ? `<p class="ct-idle">🚶 Walk to ${GL.names(idle.map((n) => `<b>${esc(n)}</b>`))}: no tap on ${idle.length === 1 ? 'that phone' : 'those phones'} yet.</p>` : ''}
       ${me.screens === 0 && GL.windows.computer() ? bigButton('🖥️ Open the big screen again') : ''}
       ${m.facts.length ? `<ul class="ct-facts">${m.facts.map((f) => `<li class="${f.tone ? `is-${f.tone}` : ''}"><i aria-hidden="true">${f.icon}</i><span>${f.text}</span></li>`).join('')}</ul>` : ''}`, 'is-now');
   }
@@ -124,6 +127,12 @@
     return card('say', `<small>Say this</small>${esc(s.title)}`, `${s.say.map((t) => `<p>${esc(t)}</p>`).join('')}
       ${cards ? `<p class="ct-cards"><i aria-hidden="true">${pub.cards.open ? '🃏' : '🕵️'}</i> ${esc(cards)}</p>` : ''}
       ${s.ask ? `<p class="ct-ask"><i aria-hidden="true">❓</i> ${esc(s.ask)}</p>` : ''}${s.tip ? `<p class="ct-tip"><i aria-hidden="true">💡</i> ${esc(s.tip)}</p>` : ''}`, 'is-say');
+  }
+
+  /** What the class looks at now, in words: so the game master can talk about it without turning around. */
+  function wall(pub) {
+    const html = GL.host.wall(pub);
+    return html && card('wall', '🖥️ On the big screen now', html, 'is-wall');
   }
 
   function names(pub, me) {
@@ -146,11 +155,12 @@
   // ───────────── the players ─────────────
   function players(pub, me) {
     const busy = new Set(me.busy || []);
+    const idle = new Set(S.slow ? me.idle : []);
     const lobby = pub.phase === 'LOBBY';
     const list = pub.players.slice().sort((a, b) => (lobby ? 0 : b.bank - a.bank));
     const row = (p) => {
       const next = !lobby && p.nextRole !== p.role ? ` → ${ROLE[p.nextRole].icon}` : '';
-      return `<li data-key="p-${esc(p.id)}" class="${p.connected ? '' : 'is-off'}"><span class="ct-p-n"><b>${esc(p.name)}</b><small>${!p.connected ? '📵 no connection' : p.pending ? 'plays from the next level' : lobby ? ROLE[p.role].name : `${busy.has(p.id) ? '⏳ busy · ' : busy.size && p.role !== 'GUARDIAN' ? '✓ ready · ' : ''}${eur(p.bank)}`}</small></span>
+      return `<li data-key="p-${esc(p.id)}" class="${p.connected ? '' : 'is-off'}"><span class="ct-p-n"><b>${esc(p.name)}</b><small>${!p.connected ? '📵 no connection' : p.pending ? 'plays from the next level' : lobby ? ROLE[p.role].name : `${idle.has(p.id) ? '🚶 no tap yet · ' : busy.has(p.id) ? '⏳ busy · ' : busy.size && p.role !== 'GUARDIAN' ? '✓ ready · ' : ''}${eur(p.bank)}`}</small></span>
         <button type="button" class="ct-btn is-small" data-act="cycle" data-step="1" data-id="${esc(p.id)}" aria-label="${esc(p.name)} is a ${esc(ROLE[p.nextRole].name)}${next ? ' from the next level' : ''}. Tap for another role">${ROLE[p.role].icon}${next}</button>
         <button type="button" class="ct-btn is-small" data-act="kick" data-id="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="Remove ${esc(p.name)}">✕</button></li>`;
     };
@@ -181,11 +191,13 @@
 
   function more(pub) {
     const running = pub.phase !== 'FINAL';
+    const b = (act, text, attrs = '') => `<button type="button" class="ct-btn" data-act="${act}" ${attrs}>${text}</button>`;
     return `<details class="ct-card" data-key="more"><summary>⚙️ More controls</summary><div class="ct-in">
-      ${running ? `<div class="ct-grid"><button type="button" class="ct-btn" data-act="note">📣 Announce</button><button type="button" class="ct-btn" data-act="restart">↺ Replay this level</button><button type="button" class="ct-btn" data-act="replayRoles" data-level="${pub.level}">🎭 New roles, and replay</button><button type="button" class="ct-btn" data-act="reset">🚪 Back to the lobby</button></div>
-      <h3>Jump to a level</h3>${seg(GL.ORDER.map((l) => [GL.levelNo(l), `data-act="level" data-level="${l}" aria-label="Level ${GL.levelNo(l)}, ${esc(GL.LEVELS[l].name)}"`, l === pub.level]))}
+      ${running ? `${b('finish', '🏁 To the podium', GL.played(pub).length ? '' : 'disabled')}
+      <div class="ct-grid">${b('note', '📣 Announce')}${b('restart', '↺ Replay')}${b('replayRoles', '🎭 New roles', `data-level="${pub.level}"`)}${b('reset', '🚪 Back to the lobby')}</div>
+      <h3>Jump to a level</h3>${seg(GL.ORDER.map((l) => [`L${GL.levelNo(l)}`, `data-act="level" data-level="${l}" aria-label="Level ${GL.levelNo(l)}, ${esc(GL.LEVELS[l].name)}"`, l === pub.level]))}
       ${check(pub, GL.SETTINGS.checks.find(([key]) => key === 'auto'))}${speed(pub)}` : ''}
-      <button type="button" class="ct-btn" data-act="desk:leave">🎛️ Stop leading from this screen</button></div></details>`;
+      ${b('desk:leave', '🎛️ Stop leading from this screen')}</div></details>`;
   }
 
   /** The buttons at the bottom. While a race runs, Pause is the big one: a race cannot wait. */
@@ -218,14 +230,16 @@
       S.live = false;
       root.innerHTML = door ? '<main class="ct-door" id="door"></main>'
         : `<header class="ct-top" id="top"></header><main class="ct-main"><div class="ct-col" id="stage"></div><div class="ct-col"><div class="ct-col" id="side"></div>
-            <section class="ct-card ct-live"><button type="button" class="ct-btn" data-act="desk:live" id="live"></button><div id="view"></div>${GL.windows.computer() ? bigButton('🖥️ Open a big screen in a window') : ''}</section><div class="ct-col" id="more"></div></div></main><footer class="ct-foot" id="foot"></footer>`;
+            <section class="ct-card ct-live"><button type="button" class="ct-btn" data-act="desk:live" id="live"></button><div id="view"></div><div class="ct-col" id="window"></div></section><div class="ct-col" id="more"></div></div></main><footer class="ct-foot" id="foot"></footer>`;
     }
     if (door) return patch('door', DOOR[S.page === 'desk' ? 'wait' : S.page]());
     const lobby = pub.phase === 'LOBBY';
     patch('top', top(pub));
-    patch('stage', lobby ? now(pub, me) + chairs(pub) + settings(pub) : now(pub, me) + envelopes(pub, me) + say(pub) + names(pub, me));
-    patch('side', lobby ? say(pub) : players(pub, me));
-    patch('live', S.live ? '🖥️ Close the big screen' : '🖥️ What is on the big screen?');
+    const seen = lobby ? '' : wall(pub); // on a phone it comes after the words to say, on a laptop next to them
+    patch('stage', lobby ? now(pub, me) + chairs(pub) + settings(pub) : now(pub, me) + envelopes(pub, me) + say(pub) + (wide() ? '' : seen) + names(pub, me));
+    patch('side', lobby ? say(pub) : (wide() ? seen : '') + players(pub, me));
+    patch('live', S.live ? '🖥️ Close the picture' : '🖥️ Show the big screen as a picture');
+    patch('window', !GL.windows.computer() ? '' : bigButton(me.screens ? '🖥️ Open a copy on this computer' : '🖥️ Open the big screen in a window'));
     patch('more', lobby ? `${players(pub, me)}<button type="button" class="ct-btn" data-act="desk:leave">🎛️ Stop leading from this screen</button>` : more(pub)); // in the lobby the players come last: that list grows
     patch('foot', buttons(pub));
     showClock();
@@ -240,6 +254,7 @@
   }
   setInterval(() => {
     if (S.look && S.look <= Date.now()) { S.look = 0; render(); }
+    if (!S.slow && S.page === 'desk' && Date.now() - S.at >= SLOW_MS) { S.slow = true; render(); }
     showClock();
   }, 250);
 

@@ -24,7 +24,13 @@ class FakeElement {
 
   get innerHTML() { return this.html; }
 
-  querySelector(what) { return this.querySelectorAll(what)[0] || null; }
+  /** '#id' = that element in what was drawn, so a test can press the button of a dialog. */
+  querySelector(what) {
+    if (what[0] !== '#') return this.querySelectorAll(what)[0] || null;
+    const id = what.slice(1);
+    this.parts = this.parts || {};
+    return this.html.includes(`id="${id}"`) ? (this.parts[id] = this.parts[id] || new FakeElement('button', id)) : null;
+  }
 
   /** Only what the screens need: the buttons in what was drawn, and what was laid on top of the page by hand. */
   querySelectorAll(what) {
@@ -267,7 +273,7 @@ export class BigScreen {
   }
 }
 
-const DESK = ['top', 'stage', 'side', 'live', 'more', 'foot'];
+const DESK = ['top', 'stage', 'side', 'live', 'window', 'more', 'foot'];
 /** The screen of the game master (/control). `in: false` = the page as it opens, before the server has said anything: see server(). */
 export class ControlScreen {
   constructor({ code = 'TEST', in: inside = true, ...world } = {}) {

@@ -202,9 +202,7 @@ export class Game {
 
   /** meta = { kind, slot?, amount? }; kind is one of TICKER_KINDS (default 'info'). */
   log(icon, actor, text, sev = 'info', meta = {}) {
-    const t = new Date();
-    const two = (n) => String(n).padStart(2, '0');
-    const e = { id: ++this.tickerSeq, t: `${two(t.getHours())}:${two(t.getMinutes())}:${two(t.getSeconds())}`, icon, actor, text, sev, kind: (meta && meta.kind) || 'info' };
+    const e = { id: ++this.tickerSeq, icon, actor, text, sev, kind: (meta && meta.kind) || 'info' };
     if (Number.isFinite(meta.slot)) e.slot = meta.slot;
     if (Number.isFinite(meta.amount)) e.amount = meta.amount;
     this.ticker.unshift(e);
@@ -447,12 +445,20 @@ export class Game {
       this.afterHunt(now);
     } else if (this.step + 1 < this.phasesForLevel().length) this.nextPhase(now);
     else if (this.todo) this.setupLevel(this.todo);
-    else {
-      this.phase = 'FINAL';
-      this.page = this.who = null;
-      this.deadline = null;
-      this.log('🏁', 'Host', 'All levels complete!', 'good');
-    }
+    else this.podium();
+    this.touch();
+    return true;
+  }
+
+  podium() {
+    Object.assign(this, { phase: 'FINAL', page: null, who: null, deadline: null, paused: false });
+    this.log('🏁', 'Host', 'The game is over: here is the podium!', 'good');
+  }
+
+  /** The bell rings: the podium, now. Every level with a result counts, a level that is still going on does not. No result yet: then there is no podium. */
+  finish() {
+    if (!this.L || this.phase === 'FINAL' || ![...this.players.values()].some((p) => Object.keys(p.scores).length)) return false;
+    this.podium();
     this.touch();
     return true;
   }
@@ -524,6 +530,7 @@ export class Game {
 
   /** One message from the phone of seat `a`. Returns null when it worked, or a short friendly reason why not. */
   play(a, m, now = Date.now()) {
+    a.touched = this.stepKey; // this player is not lost, see deskView
     if (this.paused && m.t !== 'card') return 'The game is paused';
     switch (m.t) {
       // The Sunny Bargain
@@ -1078,13 +1085,15 @@ export class Game {
   }
 
   /**
-   * For the screen of the game master only (public/control.html): who is still busy, and what a level keeps secret from the class. Never who plays dirty:
-   * a face can give that away.
+   * For the screen of the game master only (public/control.html): who is still busy, who of them has not touched the phone in this step (`idle`: maybe
+   * lost, or slow), and what a level keeps secret from the class. Never who plays dirty: a face can give that away.
    */
   deskView() {
     const day = this.L && this.L.day;
-    const busy = this.waiting();
-    return { startedAt: this.startedAt, busy: busy && busy.filter((a) => a.human && !a.away).map((a) => a.id), ...(day && day.forHost ? day.forHost() : {}) };
+    const waiting = this.waiting();
+    const busy = waiting && waiting.filter((a) => a.human && !a.away);
+    const ids = (list) => list && list.map((a) => a.id);
+    return { startedAt: this.startedAt, busy: ids(busy), idle: ids(busy && busy.filter((a) => a.touched !== this.stepKey)), ...(day && day.forHost ? day.forHost() : {}) };
   }
 
   /** The seats that still have something to do in this step, or null when nobody has to do anything. */

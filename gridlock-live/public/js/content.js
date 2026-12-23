@@ -288,6 +288,8 @@
   };
   /** The level that was played just before this one (of the levels that the host chose), or null. */
   GL.levelBefore = (pub) => { const l = pub.levels || GL.ORDER; return l[l.indexOf(pub.level) - 1] || null; };
+  /** The levels with a result. In a short lesson, or when the bell rings, these are not all levels of today. */
+  GL.played = (pub) => GL.ORDER.filter((l) => pub.players.some((p) => p.byLevel && p.byLevel[l]));
   GL.before = (pub) => (BEFORE[pub.level] ? BEFORE[pub.level](GL.levelBefore(pub), pub) : '');
 
   // ── Spark, the coach on the phone: GL.COACH[level][role][phase]. The other levels explain every step in the view itself. ──
@@ -325,14 +327,14 @@
     LOBBY: {
       title: 'Open the room',
       say: ['Scan the code, type your name and pick a role. There is no wrong choice.', 'We play {levels}. Every level has its own problem, and somebody who has to solve it.'], // {levels}: see GL.fill
-      ask: 'Who knows what one kilowatt-hour costs at home? And who knows why that changes every hour?',
+      ask: 'Who knows what one kilowatt-hour costs at home? And who has a contract with another price for every hour?',
       tip: 'The page does not open on a phone? Then the phone is on another network. You need at least four players. For a class of 30: 18 homes, 9 producers, 3 Guardians. Robots take the empty seats.',
     },
     market: {
       BRIEF: { say: ['Every day, everybody plans the next day. Homes choose when they use power. Producers decide how much gas stands ready. The Guardian makes the busiest part of the day more expensive.', 'The last brick that is needed sets the price for everybody.'], ask: 'Which part of a sunny day will be cheapest?', tip: 'Start when everybody has read the card on the phone. Day 1 is by hand. On day 2 the HEMS arrives, the Home Energy Management System.' },
       PLAN: [
         { title: 'Day 1: sunny, plan by hand', say: ['Look at the prices under the buckets. Sun and wind used up? Then a bucket is full, and one more brick costs everybody €90.', 'In the last 12 seconds (after the orange mark on the clock) nobody can make power more expensive any more.'], ask: 'What happens to the price when EVERYBODY goes to the afternoon?', tip: 'Point at a bucket when the price jumps and ask who did that. Time is up? You close the market with the big button.' },
-        { title: 'Day 2: grey and windy, with HEMS', say: ['Other weather! Yesterday’s clever plan is still in place, and today it is expensive.', 'Every home may switch on its HEMS now: the Home Energy Management System. It keeps looking for the cheapest plan.'], ask: 'Every HEMS wants the cheapest hour. Is that a problem?', tip: 'Watch the HEMS messages in the news on the right: the homes move one by one. A HEMS stays away from a bucket that is full, also when that bucket looks cheaper.' },
+        { title: 'Day 2: grey and windy, with HEMS', say: ['Other weather! Yesterday’s clever plan is still in place, and today it is expensive.', 'Every home may switch on its HEMS now: the Home Energy Management System. It keeps looking for the cheapest plan.'], ask: 'Every HEMS wants the cheapest hour. Is that a problem?', tip: 'Watch the news: the homes move one by one. A HEMS stays away from a bucket that is full, also when that bucket looks cheaper.' },
       ],
       CLEARING: [
         { title: 'Day 1 is sold', say: ['From cheap to expensive: sun, wind, gas, and power from abroad. The last brick sets the price for all bricks.'], ask: 'Who made gas in the evening? Who paid the gas price? Is that the same person?', tip: 'Ask a home that saved a lot what it did. Then go on to day 2.' },
@@ -341,7 +343,7 @@
       RESULTS: { say: ['Using power at the right moment is cheaper for you, and it needs less gas.'], ask: 'You saw every price while it was made. What would you do if you could see nothing?', tip: 'Look at the money list together: who is the richest so far? Then the big button opens four short pages about real life.' },
     },
     auction: {
-      BRIEF: { say: ['Everybody writes one number, in secret. Homes want a brick for dinner, producers sell bricks. Then we open all envelopes together.', 'Look at your own secret number, and do not show it to your neighbour.'], ask: 'Would you write what dinner is really worth to you? Or less?', tip: 'The first evening has no clock. While people write, this screen stays dark. It only shows who is still busy.' },
+      BRIEF: { say: ['Everybody writes one number, in secret. Homes want a brick for dinner, producers sell bricks. Then we open all envelopes together.', 'Look at your own secret number, and do not show it to your neighbour.'], ask: 'Would you write what dinner is really worth to you? Or less?', tip: 'The first evening has no clock. While people write, the big screen shows no numbers, only who is still busy.' },
       BID: {
         write: [
           { title: 'Monday: everybody writes', say: ['Every pair makes its own price. The highest bid gets the cheapest brick, the next bid the next brick. Homes pay what they wrote, and producers get what they asked.', 'What is left in the middle goes to the trader.'], ask: 'How low do you dare to go?', tip: 'It is quiet now, and that is fine. Everybody ready? Then open the envelopes with the big button.' },
@@ -369,7 +371,9 @@
       RESULTS: { say: ['Nobody could do anything about the weather. But every promise had an owner, and every helper got paid.'], ask: 'What if you could have repaired it earlier, before it was urgent?', tip: 'First the big button shows how this works in real life.' },
     },
     trade: {
-      BRIEF: { say: ['Same promises, same problem. But now you know it earlier, and you can trade with each other.', 'Every part of the day has a gate. When it closes, it is too late to repair.'], ask: 'Why would a spare brick be worth less, the closer the gate is?', tip: 'The Night has no clock. The board counts who has made an offer or a deal: is it nearly everybody? Then close the gate with the big button. It counts, like all other gates.' },
+      BRIEF: { say: ['Same promises, same problem. But now you know it earlier, and you can trade with each other.', 'Every part of the day has a gate. When it closes, it is too late to repair.'],
+        first: ['Yesterday the producers sold their power. That is a promise. But the weather has changed: some have too little now, others too much.', 'You know it early, so you can trade with each other. Every part of the day has a gate. When it closes, it is too late to repair.'], // instead of `say`, for a class that did not play The Broken Promise
+        ask: 'Why would a spare brick be worth less, the closer the gate is?', tip: 'The Night has no clock. The board counts who has made an offer or a deal: is it nearly everybody? Then close the gate with the big button. It counts, like all other gates.' },
       TRADE: {
         title: 'Trade until the gate closes',
         say: ['Red bricks are missing, green bricks are spare. Find each other!', 'Best price first. At the same price: first come, first served.', 'After the orange mark on the clock it is too late to start a gas plant. Then only the board and the robot shop are left.'],
@@ -392,7 +396,7 @@
             { title: 'The last race', say: ['The last chance to sell a brick. What you still have after this race is worth only €40.'], ask: 'How hot is the cable? And how many bricks do we have together?', tip: SOON }],
         ],
         race: { title: 'The race is on!', say: ['Is the price good enough for you? Then tap. All places taken? Then you are too late.'], ask: 'Who goes first?', tip: 'Say nothing now, and watch the faces.' },
-        result: { title: 'Was it enough?', say: ['Every place that stayed empty is a brick that is missing. From the second round on, that makes the cable hotter.'], ask: 'Who waited, and got more? Who waited, and got nothing?', tip: 'At the end of a round the game waits for you. Between two races it goes on by itself.' },
+        result: { title: 'Was it enough?', say: ['What was needed, minus what came: so many bricks are missing. From the second round on, every missing brick makes the cable hotter.'], ask: 'Who waited, and got more? Who waited, and got nothing?', tip: 'All places taken, and still not enough? Then ask the Guardian: why not more places? At the end of a round the game waits for you.' },
       },
       RESULTS: { say: ['A brick can be used only once. So the question is not if you help, but when.'], ask: 'When would you charge your car, if the cable in your street was full?', tip: 'First the big button shows how this works in real life.' },
     },
@@ -429,7 +433,8 @@
   /** Fills in what depends on the levels of today: {levels} and {solved}. */
   const SOLVED = { market: 'another price for every part of the day', auction: 'secret bids for tomorrow', balance: 'a price for this moment', trade: 'a trade just before it is urgent', race: 'help for a full cable' };
   GL.fill = (text, pub) => {
-    const l = pub.levels || GL.ORDER;
+    const played = pub.phase === 'FINAL' ? GL.played(pub) : [];
+    const l = played.length ? played : pub.levels || GL.ORDER;
     const list = l.map((x) => SOLVED[x]);
     return text.replace('{levels}', l.length === 1 ? 'one short level' : `${['', '', 'two', 'three', 'four', 'five'][l.length]} short levels`).replace('{solved}', list.length > 1 ? `${list.slice(0, -1).join(', ')}, and ${list[list.length - 1]}` : list[0]);
   };

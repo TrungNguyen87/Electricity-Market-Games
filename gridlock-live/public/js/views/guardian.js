@@ -55,10 +55,11 @@
     const m = pub.market;
     const top = topOf(m.demand);
     const st = status(pub, me, top);
+    const next = pub.dayNo === 0 && pub.actors.filter((a) => a.role === 'GUARDIAN').findIndex((a) => a.id === me.id) === 1; // two days: a third Guardian has no turn here
     const watch = me.watch === null ? '' : `<span>Flag on the right spot <b>${me.watch}%</b> of the time</span>`;
     const head = me.onDuty
       ? `<p class="ds-status is-${st.k}" role="status" aria-live="polite">${A.icon('bolt', { size: 22 })}<span>${st.t}</span></p>`
-      : `<p class="ds-status"><span>👮 <b>${esc(pub.duty.name)}</b> has the flag today. ${pub.dayNo === 0 ? 'Watch closely: tomorrow it is your turn.' : 'Give advice: where should the flag go?'}</span></p>`;
+      : `<p class="ds-status"><span>👮 <b>${esc(pub.duty.name)}</b> has the flag today. ${next ? 'Watch closely: tomorrow it is your turn.' : 'Give advice: where should the flag go?'}</span></p>`;
     return chassis(`${P.weather(pub, watch)}${head}
       ${A.panel(`${town({ demand: m.demand, habit: pub.habit.demand, price: m.price, flag: pub.flag, act: me.onDuty, disabled: pub.quiet })}${legend}`, { cls: 'navy ds-forecast', title: 'What the town uses' })}
       <p class="ds-coach"><span class="ds-coach-ic" aria-hidden="true">${FLAG()}</span><span>${pub.quiet ? 'Last seconds: the flag stays where it is.' : me.onDuty ? `Tap a column to plant the flag. Every brick there costs a home <b>€${pub.fee} extra</b>, so people look for another moment.` : `Where the flag stands, every brick costs a home <b>€${pub.fee} extra</b>.`}</span></p>

@@ -501,7 +501,7 @@
       <article class="cm-card gl-panel cm-me ${onPodium ? 'is-podium' : ''}">
         <div class="cm-me-rank"><span class="cm-me-n">${rank}</span><small>${esc(ordinal(rank).replace(/^\d+/, ''))}</small></div>
         <div class="cm-me-body"><b>${onPodium ? 'On the podium!' : 'Great game!'}</b><span>You finished ${ordinal(rank)} of ${Math.max(1, all.length)} ${all.length === 1 ? 'player' : 'players'}.${unmasked && unmasked !== rank ? ` Without the secret cards: ${ordinal(unmasked)}.` : ''}</span>
-          <span class="cm-me-st"><b>${GL.eur(mine.bank)}</b> and ${svgUse('star', 'cm-ni')}<b>${Number(mine.stars) || 0}</b> of ${3 * pub.levels.length} stars</span></div>
+          <span class="cm-me-st"><b>${GL.eur(mine.bank)}</b> and ${svgUse('star', 'cm-ni')}<b>${Number(mine.stars) || 0}</b> of ${3 * GL.played(pub).length} stars</span></div>
         ${meepleOf(me.role, 'l')}
       </article>
       <article class="cm-card gl-panel cm-board"><h2 class="cm-board-h">Top ${Math.min(6, all.length)}</h2><ol class="cm-rows">${board}</ol></article>

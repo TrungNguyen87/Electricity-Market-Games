@@ -11,6 +11,7 @@
   const GL = window.GL;
   const BIG = 'gridlock-big'; // the names of the windows: a second press uses the same window again
   const DESK = 'gridlock-control';
+  const COPY = 'gridlock-copy';
 
   /** Do the laptop and the projector show different pictures? null = this browser does not tell. */
   const extended = () => (window.screen && typeof window.screen.isExtended === 'boolean' ? window.screen.isExtended : null);
@@ -82,12 +83,13 @@
 
   const DIFFERENT = `<p><b>Laptop and projector have to show different pictures:</b></p>
     <ul><li>Windows: press the <b>Windows key + P</b>, and choose <b>Extend</b></li><li>Mac: open <b>System Settings → Displays</b>, and switch mirroring off</li></ul>`;
+  const NOT_HERE = '<p>Is that not possible here? Then the class sees your control screen too. Press <b>Cancel</b>, and choose <b>🎛️ Lead the game from my phone</b>.</p>';
   const ALLOW = 'Your browser asks if this page may manage windows on all your displays. Choose <b>Allow</b>: then every window opens at the right place.';
   /** The button. Two displays, and the browser has nothing to ask: then both windows are there at once. Else it first tells what is going to happen. */
   function two(H) {
     const explain = (help, now) => H.dialog({
       title: '🖥️ Two screens on this computer', confirmLabel: 'Open my control screen', onConfirm: () => desk(H),
-      body: `<div class="hb-two"><p>The class looks at the big screen, on the projector. You look at your own control screen, on the laptop.</p>${help}<p class="hb-two-now" role="status">${now}</p></div>`,
+      body: `<div class="hb-two"><p>The class looks at the big screen, on the projector. You look at your own control screen, on the laptop.</p>${help}<p class="hb-two-now" role="status">${now}</p>${help && NOT_HERE}</div>`,
     });
     if (extended()) {
       navigator.permissions.query({ name: 'window-management' }).then((x) => (x.state === 'prompt' ? explain('', ALLOW) : desk(H)), () => desk(H));
@@ -103,14 +105,18 @@
   }
 
   // ───────────── from the screen of the game master: the big screen ─────────────
-  /** With the key of this room it is the real big screen. On a second computer, without that key, it is one that only shows the game. */
+  /**
+   * With the key of this room it is the real big screen. On a second computer, without that key, it is one that only shows the game. Is there a big screen
+   * already? Then the class is looking at it: that window stays as it is, and a copy without sound opens here.
+   */
   function big(H, second = false) {
     let mine = null;
     try { mine = JSON.parse(localStorage.getItem('gl.host')); } catch {}
-    const url = !H.pub || (mine && mine.code === H.pub.code) ? '/host' : `/screen/${H.pub.code}`;
-    displays((d) => {
-      if (!open(url, BIG, d ? fill(d.other) : here(1280, 760))) blocked(H, url, big, second);
-    });
+    const copy = !!(H.me && H.me.screens);
+    const url = !copy && (!H.pub || (mine && mine.code === H.pub.code)) ? '/host' : `/screen/${H.pub.code}`;
+    const go = (d) => { if (!open(url, copy ? COPY : BIG, d ? fill(d.other) : here(1280, 760))) blocked(H, url, big, second); };
+    if (copy) go(null);
+    else displays(go);
   }
 
   // ───────────── full screen ─────────────
@@ -135,7 +141,7 @@
   window.addEventListener('resize', () => { if (isFull()) for (const el of document.querySelectorAll('.hb-hint')) el.remove(); }); // also after F11
 
   GL.windows = {
-    BIG, computer, hint,
+    COPY, computer, hint,
     corners: '<svg class="hb-corners" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
     canFull: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
   };

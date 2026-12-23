@@ -1,10 +1,10 @@
 // The big screen: the SHELL. It owns the connection, room create/resume, join URL, rendering (#top / #stage / #side through GL.morph), timers,
 // phase-entry tracking and the ticker event bus. The buttons and the dialogs are in js/host/buttons.js. The same page at /screen/CODE is only there
-// to look at (GL.watching): a second projector, an online class, or the small picture on the screen of the game master.
+// to look at (GL.watching): a second projector, an online class, or a copy (small, or in a window) for the game master.
 // What is drawn lives in js/host/*.js:
 //   GL.host.stages[PHASE](pub, H) -> html for #stage      GL.host.top(pub, H) -> #top      GL.host.side(pub, H) -> #side
 //   GL.onHostRender(fn(stageEl, pub, H))   runs after any #top/#stage/#side patch
-//   GL.host.events.on('ticker', fn(entry)) fires ONCE for every new ticker entry (by id; fallback: time + text hash)
+//   GL.host.events.on('ticker', fn(entry)) fires ONCE for every new line in the news, the oldest one first
 //   GL.host.actions['ns:name'](dataset, H, ev)  optional extra data-act handlers (click / input / change), tried first
 // H = { pub, code, info, joinBase, joinUrl(), phaseEnteredAt, phaseSeq, prevPhase, send(msg), render(), here }
 //   here = show the buttons on this screen, also when the game master has a screen of their own
@@ -18,7 +18,7 @@
   GL.hostState = H; // the timer bars of js/parts.js read the clock from here
   GL.watching = /^\/screen(\/|$)/.test(location.pathname);
   document.body.classList.toggle('is-watching', GL.watching);
-  if (GL.watching && GL.embed) GL.sfx.muted = true; // the small picture has no sound of its own. Not setMuted(): that also changes the big screen in this browser
+  if (GL.watching && (GL.embed || window.name === GL.windows.COPY)) GL.sfx.muted = true; // the copy of the game master has no sound of its own. Not setMuted(): that also changes the big screen in this browser
   let api;
   H.joinUrl = () => `${H.joinBase || ''}/join/${H.code}`;
   H.send = (o) => api && api.send(o);
@@ -163,24 +163,13 @@
     }
   }
 
-  const hash = (s) => {
-    let h = 5381;
-    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-    return (h >>> 0).toString(36);
-  };
-  const tickKey = (t) => (t.id != null ? 'i' + t.id : 't' + t.t + '|' + hash(String(t.actor) + String(t.text)));
-  let tickSeen = null; // keys of the ticker window of the previous state; null until the first state arrives
+  let newest = null; // the number of the newest line that was here already. null = the first state: what happened before this page was open is not news
   function emitTicker(pub) {
-    const list = pub.ticker || [];
-    const cur = new Set(list.map(tickKey));
-    if (tickSeen === null) { tickSeen = cur; return; } // first state (page load / host resume): history is not "news"
-    const fresh = list.filter((t) => !tickSeen.has(tickKey(t)));
-    tickSeen = cur;
-    if (!fresh.length) return;
-    // oldest first; the server lists newest first
-    if (fresh.every((t) => t.id != null)) fresh.sort((a, b) => a.id - b.id);
-    else fresh.reverse();
-    fresh.forEach((t) => GL.host.events.emit('ticker', t));
+    const [top] = pub.ticker; // the newest line is in front
+    const id = top ? top.id : 0;
+    const last = newest;
+    newest = id; // lower than before = a new room
+    if (last !== null && id > last) for (const t of pub.ticker.filter((x) => x.id > last).reverse()) GL.host.events.emit('ticker', t);
   }
 
   // ───────────────────────── render ─────────────────────────

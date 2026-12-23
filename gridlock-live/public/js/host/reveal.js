@@ -11,8 +11,8 @@
 // text on the card of the game master.
 //
 //   GL.host.stages.RESULTS(pub)
-//   GL.host.reveal = { PAGES, REAL, THEORY, CASES, TALK, state, numbers(pub), paid(pub), script(pub), next() }
-//                                                               numbers and paid are pure, see test/reveal.test.js
+//   GL.host.reveal = { PAGES, REAL, THEORY, CASES, TALK, numbers(pub), paid(pub), script(pub), read(pub) }
+//                       script = the card of the game master, read = the text of the open page. All of them are pure, see test/reveal.test.js
 (function () {
   const GL = window.GL;
   const A = GL.art;
@@ -215,26 +215,31 @@
   }
   const per = (r) => (r && r.bricks ? Math.round(r.eur / r.bricks) : null);
 
-  const tile = (big, text, tone = '') => `<p class="rv-tile ${tone}"><b>${big}</b><span>${text}</span></p>`;
+  const tile = (big, text, tone = '') => `<p class="rv-tile ${tone}"><b>${big}</b> <span>${text}</span></p>`;
   /** Bars that share one scale: [label, value, text, colour]. */
   const bars = (list, max) => `<div class="rv-bars">${list.map(([label, v, text, cls]) => `<p class="${cls}"><span>${label}</span><i style="--w:${Math.max(1, (v / max) * 100).toFixed(1)}%"></i><b>${text}</b></p>`).join('')}</div>`;
 
-  function numbersPage(pub) {
+  /** What stands on the page with the numbers: { title, lead, chart(), tiles }. The chart is only for the big screen. */
+  function story(pub) {
     const x = numbers(pub);
     if (pub.level === 'market') {
       const less = x.gasHabit - x.gas;
-      return `<h2>${x.saved > 0 ? `Your power became ${x.saved}% cheaper` : 'The old habit was just as good'}</h2>
-        ${GL.host.market.bars(x.bills.map((b) => ({ ...b, title: `${b.title}: an average home paid` })))}
-        <div class="rv-tiles">${tile(`${x.gas} instead of ${x.gasHabit}`, less > 0 ? `gas bricks for the town. ${many(less, 'brick')} less, only because you used power at another moment.` : 'gas bricks for the town.', less > 0 ? 'is-good' : '')}
+      return {
+        title: x.saved > 0 ? `Your power became ${x.saved}% cheaper` : 'The old habit was just as good',
+        chart: () => GL.host.market.bars(x.bills.map((b) => ({ ...b, title: `${b.title}: an average home paid` }))),
+        tiles: `${tile(`${x.gas} instead of ${x.gasHabit}`, less > 0 ? `gas bricks for the town. ${many(less, 'brick')} less, only because you used power at another moment.` : 'gas bricks for the town.', less > 0 ? 'is-good' : '')}
           ${x.auto.n && x.hand.n ? tile(`${eur(x.auto.bill)} or ${eur(x.hand.bill)}`, `on day 2 a home with HEMS paid ${eur(x.auto.bill)}, and a home by hand ${eur(x.hand.bill)}. The same day, so this you can compare.`) : x.auto.n ? tile(`${eur(x.again)} or ${eur(x.auto.bill)}`, `on day 2 the plan of yesterday would have cost ${eur(x.again)}. The HEMS looked at the new weather and made a new plan: ${eur(x.auto.bill)}.`)
-            : tile(`${eur(x.again)} or ${eur(x.hand.bill)}`, `on day 2 the plan of yesterday would have cost ${eur(x.again)}. You all made a new plan by hand: ${eur(x.hand.bill)}. A HEMS does that by itself.`)}</div>`;
+            : tile(`${eur(x.again)} or ${eur(x.hand.bill)}`, `on day 2 the plan of yesterday would have cost ${eur(x.again)}. You all made a new plan by hand: ${eur(x.hand.bill)}. A HEMS does that by itself.`)}`,
+      };
     }
     if (pub.level === 'balance') {
       const own = 90;
       const cost = per(x.repair);
-      return `<h2>${cost === null ? 'Nothing was missing today' : `A missing brick cost ${eur(cost)} at the last minute`}</h2>
-        <table class="rv-table"><thead><tr><th>Part of the day</th><th>Problem</th><th>Producers</th><th>Homes</th><th>Emergency</th><th>Helpers got</th><th>Who waited paid</th></tr></thead><tbody>${x.rows.map((d) => `<tr><th>${SLOT_ICON[d.slot]} ${SLOTS[d.slot]}</th><td>${d.dir ? `${d.need} ${d.dir < 0 ? 'missing' : 'too many'}` : 'nothing'}</td><td>${d.started || '–'}</td><td>${d.helps || '–'}</td><td>${d.emergency || d.dark ? `<b class="is-bad">${[d.emergency || '', d.dark ? `🌑 ${d.dark} never came` : ''].filter(Boolean).join(' + ')}</b>` : '–'}</td><td>${d.helps ? eur(d.price) : '–'}</td><td><b class="${d.pay > own ? 'is-bad' : ''}">${d.pay ? eur(d.pay) : '–'}</b></td></tr>`).join('')}</tbody></table>
-        <div class="rv-tiles">${tile(many(x.own, 'brick'), 'repaired by the producers themselves. The fewer do that, the more expensive the help.')}${tile(many(x.helps, 'brick'), 'of help from homes. They were paid by who broke the promise.', 'is-good')}${x.dark ? tile(`🌑 ${many(x.dark, 'brick')}`, `never came. The lights went out, and that cost everybody €100.${x.emergency ? ` ${many(x.emergency, 'more brick')} cost €200${GL.each(x.emergency)}: too late for normal help.` : ''}`, 'is-bad') : x.emergency ? tile(many(x.emergency, 'brick'), `too late for normal help, for €200${GL.each(x.emergency)}.`, 'is-bad') : ''}</div>`;
+      return {
+        title: cost === null ? 'Nothing was missing today' : `A missing brick cost ${eur(cost)} at the last minute`,
+        chart: () => `<table class="rv-table"><thead><tr><th>Part of the day</th><th>Problem</th><th>Producers</th><th>Homes</th><th>Emergency</th><th>Helpers got</th><th>Who waited paid</th></tr></thead><tbody>${x.rows.map((d) => `<tr><th>${SLOT_ICON[d.slot]} ${SLOTS[d.slot]}</th><td>${d.dir ? `${d.need} ${d.dir < 0 ? 'missing' : 'too many'}` : 'nothing'}</td><td>${d.started || '–'}</td><td>${d.helps || '–'}</td><td>${d.emergency || d.dark ? `<b class="is-bad">${[d.emergency || '', d.dark ? `🌑 ${d.dark} never came` : ''].filter(Boolean).join(' + ')}</b>` : '–'}</td><td>${d.helps ? eur(d.price) : '–'}</td><td><b class="${d.pay > own ? 'is-bad' : ''}">${d.pay ? eur(d.pay) : '–'}</b></td></tr>`).join('')}</tbody></table>`,
+        tiles: `${tile(many(x.own, 'brick'), 'repaired by the producers themselves. The fewer do that, the more expensive the help.')}${tile(many(x.helps, 'brick'), 'of help from homes. They were paid by who broke the promise.', 'is-good')}${x.dark ? tile(`🌑 ${many(x.dark, 'brick')}`, `never came. The lights went out, and that cost everybody €100.${x.emergency ? ` ${many(x.emergency, 'more brick')} cost €200${GL.each(x.emergency)}: too late for normal help.` : ''}`, 'is-bad') : x.emergency ? tile(many(x.emergency, 'brick'), `too late for normal help, for €200${GL.each(x.emergency)}.`, 'is-bad') : ''}`,
+      };
     }
     if (pub.level === 'trade') {
       const early = per(x.early);
@@ -245,20 +250,31 @@
       const list = [late === null ? null : [`Level ${GL.levelNo('balance')}: at the last minute`, late, eur(late), color(late, early)], early === null ? null : [`Level ${GL.levelNo('trade')}: in advance`, early, eur(early), color(early, late)], ['Own gas, in time', 70, '€70', ''], ['The robot shop', 120, '€120', '']].filter(Boolean);
       const title = early === null ? `You made ${many(x.deals, 'deal')}` : !both ? `A missing brick cost ${eur(early)} in advance` : early < late ? `Repairing in advance: ${eur(early)} instead of ${eur(late)}`
         : early === late ? `In advance or at the last minute: ${eur(early)}` : `This time the last minute was cheaper: ${eur(late)} instead of ${eur(early)}`;
-      return `<h2>${title}</h2>
-        <p class="rv-lead">What did the producers pay on average for one missing brick?${x.missed ? ` ${many(x.missed, 'brick was', 'bricks were')} not repaired before the gate closed, and cost €200${GL.each(x.missed)}: that is in this average.` : ''}${both && early >= late ? ` Waiting in Level ${GL.levelNo('balance')} was a gamble, and this time it went well. With too few helpers a brick costs up to €200.` : ''}</p>${bars(list, Math.max(...list.map((l) => l[1])))}
-        <div class="rv-tiles">${tile(many(x.deals, 'deal'), x.price === null ? 'on the board.' : `between players on the board, for ${eur(x.price)} on average.`)}${tile(`${x.booked} bought`, `by the Guardian for safety, and ${many(x.broken, 'brick')} broke down.${x.needed ? ` ${many(x.needed, 'brick')} had to come at the last minute, for €200${GL.each(x.needed)}.` : ''}`, x.needed ? 'is-bad' : 'is-good')}</div>`;
+      return {
+        title,
+        lead: `What did the producers pay on average for one missing brick?${x.missed ? ` ${many(x.missed, 'brick was', 'bricks were')} not repaired before the gate closed, and cost €200${GL.each(x.missed)}: that is in this average.` : ''}${both && early >= late ? ` Waiting in Level ${GL.levelNo('balance')} was a gamble, and this time it went well. With too few helpers a brick costs up to €200.` : ''}`,
+        chart: () => bars(list, Math.max(...list.map((l) => l[1]))),
+        tiles: `${tile(many(x.deals, 'deal'), x.price === null ? 'on the board.' : `between players on the board, for ${eur(x.price)} on average.`)}${tile(`${x.booked} bought`, `by the Guardian for safety, and ${many(x.broken, 'brick')} broke down.${x.needed ? ` ${many(x.needed, 'brick')} had to come at the last minute, for €200${GL.each(x.needed)}.` : ''}`, x.needed ? 'is-bad' : 'is-good')}`,
+      };
     }
     if (pub.level === 'auction') {
       const [mon] = x.rounds;
       const rule = ['every pair its own price', 'one price for everybody', 'one price, and wind'];
-      return `<h2>${mon.deals && mon.high > mon.low ? `On Monday the same brick cost ${eur(mon.low)} or ${eur(mon.high)}` : mon.deals ? `On Monday every brick cost ${eur(mon.low)}` : 'On Monday nobody sold anything'}</h2>
-        <table class="rv-table"><thead><tr><th>Evening</th><th>Rule</th><th>Sold</th><th>What homes paid</th><th>Homes with dinner</th></tr></thead><tbody>${x.rounds.map((r, i) => `<tr><th>${['Monday', 'Tuesday', 'Wednesday'][i]}</th><td>${rule[i]}</td><td>${many(r.deals, 'brick')}</td><td><b>${!r.deals ? '–' : r.high > r.low ? `${eur(r.low)} to ${eur(r.high)}` : eur(r.price)}</b></td><td>${r.dinners} of ${x.homes}</td></tr>`).join('')}</tbody></table>
-        <div class="rv-tiles">${tile(eur(x.gap), 'was between the numbers on Monday. That money went to a trader who does nothing.')}${tile(`${x.dinners} of ${3 * x.homes}`, 'dinners in three evenings.', 'is-good')}${x.wind.sold ? tile(many(x.wind.sold, 'brick'), x.wind.late ? `of wind sold in advance, and ${x.wind.late} of them never came. That cost €100${GL.each(x.wind.late)}.` : 'of wind sold in advance, and the wind brought them all.', x.wind.late ? 'is-bad' : 'is-good') : tile('Nobody', 'sold wind in advance.')}</div>`;
+      return {
+        title: mon.deals && mon.high > mon.low ? `On Monday the same brick cost ${eur(mon.low)} or ${eur(mon.high)}` : mon.deals ? `On Monday every brick cost ${eur(mon.low)}` : 'On Monday nobody sold anything',
+        chart: () => `<table class="rv-table"><thead><tr><th>Evening</th><th>Rule</th><th>Sold</th><th>What homes paid</th><th>Homes with dinner</th></tr></thead><tbody>${x.rounds.map((r, i) => `<tr><th>${['Monday', 'Tuesday', 'Wednesday'][i]}</th><td>${rule[i]}</td><td>${many(r.deals, 'brick')}</td><td><b>${!r.deals ? '–' : r.high > r.low ? `${eur(r.low)} to ${eur(r.high)}` : eur(r.price)}</b></td><td>${r.dinners} of ${x.homes}</td></tr>`).join('')}</tbody></table>`,
+        tiles: `${tile(eur(x.gap), 'was between the numbers on Monday. That money went to a trader who does nothing.')}${tile(`${x.dinners} of ${3 * x.homes}`, 'dinners in three evenings.', 'is-good')}${x.wind.sold ? tile(many(x.wind.sold, 'brick'), x.wind.late ? `of wind sold in advance, and ${x.wind.late} of them never came. That cost €100${GL.each(x.wind.late)}.` : 'of wind sold in advance, and the wind brought them all.', x.wind.late ? 'is-bad' : 'is-good') : tile('Nobody', 'sold wind in advance.')}`,
+      };
     }
-    return `<h2>${x.dark ? `The cable got too hot, ${times(x.dark)}` : 'Your cable held, the whole day'}</h2>
-      <table class="rv-table is-dense"><thead><tr><th>Race</th><th>Problem</th><th>Needed</th><th>Came</th><th>Best price</th><th>Result</th></tr></thead><tbody>${x.races.map((r) => `<tr><th>${SLOT_ICON[r.slot]} ${SLOTS[r.slot]}</th><td>${GL.TROUBLE[r.kind].name}</td><td>${r.need}</td><td>${r.got}${r.factory ? ` <small>(factory: ${r.factory})</small>` : ''}</td><td>${r.got > r.factory ? P.priceText(r.price) : '–'}</td><td>${r.dark ? '<b class="is-bad">lights out</b>' : r.missing ? `<b class="is-bad">${r.missing} missing</b>` : r.spare ? `${r.spare} too many` : 'exactly enough'}</td></tr>`).join('')}</tbody></table>
-      <div class="rv-tiles">${tile(eur(x.bill), `for all help together. Everybody paid ${eur(x.fee)} for that.`)}${x.price === null ? '' : tile(eur(x.price), `on average for a brick that somebody gave. Who kept a brick until the end had ${eur(x.keep)}.`)}${x.factory ? tile(many(x.factory, 'brick'), `from the factory, for €200${GL.each(x.factory)}, because nobody else came in time.`, 'is-bad') : ''}</div>`;
+    return {
+      title: x.dark ? `The cable got too hot, ${times(x.dark)}` : 'Your cable held, the whole day',
+      chart: () => `<table class="rv-table is-dense"><thead><tr><th>Race</th><th>Problem</th><th>Needed</th><th>Came</th><th>Best price</th><th>Result</th></tr></thead><tbody>${x.races.map((r) => `<tr><th>${SLOT_ICON[r.slot]} ${SLOTS[r.slot]}</th><td>${GL.TROUBLE[r.kind].name}</td><td>${r.need}</td><td>${r.got}${r.factory ? ` <small>(factory: ${r.factory})</small>` : ''}</td><td>${r.got > r.factory ? P.priceText(r.price) : '–'}</td><td>${r.dark ? '<b class="is-bad">lights out</b>' : r.missing ? `<b class="is-bad">${r.missing} missing</b>` : r.spare ? `${r.spare} too many` : 'exactly enough'}</td></tr>`).join('')}</tbody></table>`,
+      tiles: `${tile(eur(x.bill), `for all help together. Everybody paid ${eur(x.fee)} for that.`)}${x.price === null ? '' : tile(eur(x.price), `on average for a brick that somebody gave. Who kept a brick until the end had ${eur(x.keep)}.`)}${x.factory ? tile(many(x.factory, 'brick'), `from the factory, for €200${GL.each(x.factory)}, because nobody else came in time.`, 'is-bad') : ''}`,
+    };
+  }
+  function numbersPage(pub) {
+    const { title, lead, chart, tiles } = story(pub);
+    return `<h2>${title}</h2>${lead ? `<p class="rv-lead">${lead}</p>` : ''}${chart()}<div class="rv-tiles">${tiles}</div>`;
   }
 
   // ───────────── what did the secret cards pay? ─────────────
@@ -294,7 +310,7 @@
   // What the game master says and asks next to every page.
   const TALK = {
     say: ['These are the numbers of your own class.', 'What you just played really exists. Only the names are different.', 'Behind this level there is a small game that scientists have studied. And one about the secret cards.', 'Dirty tricks also really exist. Somebody tried this one.'],
-    tip: ['Turn the pages with the big button, or with the arrow keys.', 'Read the left side aloud. On the right the class can find its own role.', 'Read the text aloud, or let a student do it.', 'Read the newspaper aloud, or let a student do it. After this page the next level starts.'],
+    tip: ['Turn the pages with the big button, or with the arrow keys.', 'Read the text aloud, or let a student do it. Next to it, on the big screen, everybody can find their own role.', 'Read the text aloud, or let a student do it.', 'Read the newspaper aloud, or let a student do it. After this page the next level starts.'],
     ask: {
       market: ['The town used just as much power as before. So why was it cheaper?', 'Who has a contract at home with another price for every hour? Would you want one?', 'When did you change your plan because of what the others did?', 'Would €150,000 stop a big power company? What would?'],
       auction: ['Who paid the most on Monday, and who the least? For exactly the same brick!', 'Who writes the bid for your home? And what if your supplier writes too little?', 'What did you write on Tuesday: your real number, or less? Why?', 'How can the market police see that a company keeps a plant switched off on purpose?'],
@@ -323,6 +339,23 @@
     const tricks = [...new Set([trick.HOUSEHOLD, trick.PRODUCER])].map((x) => `<span>${x.icon} <b>${x.name}</b>: ${x.text.replace(/ That is worth .*/, '')}</span>`).join('');
     return `<div class="rv-news"><article><header>The Grid Times</header><h2>${c.head}</h2><p>${c.text}</p><small>Source: ${c.source}</small></article>
       <aside><p class="rv-tricks"><b>In the game:</b>${tricks}</p><p><b>${c.ask[0]}</b> ${c.ask[1]}</p>${c.also ? `<p>${c.also[0]} ${c.also[1]} <small>Source: ${c.also[2]}</small></p>` : ''}</aside></div>`;
+  }
+
+  /** The text of the page that is open: the screen of the game master has it too, so nobody has to read it from the wall. */
+  function read(pub) {
+    const { page, level } = pub;
+    const p = (l) => l.map((x) => `<p>${x}</p>`).join('');
+    if (page === 0) {
+      const { title, lead, tiles } = story(pub);
+      return `<h3>${title}</h3>${lead ? p([lead]) : ''}${tiles}`;
+    }
+    if (page === 1) return `<h3>${REAL[level].name}</h3>${p([`<b>${REAL[level].sub}</b>`, ...REAL[level].text, `<b>Different from the game:</b> ${REAL[level].diff}`])}`;
+    if (page === 2) {
+      const { name, text, cheat } = THEORY[level];
+      return `<h3>${name}</h3>${p(text)}${pub.cards ? `<h3>${cheat[0]}</h3>${p([cheat[1], paid(pub).verdict])}` : ''}`;
+    }
+    const { head, text, source, ask, also } = CASES[level];
+    return `<h3>${head}</h3>${p([text, `<small>Source: ${source}</small>`, `<b>${ask[0]}</b> ${ask[1]}`, ...(also ? [also[1]] : [])])}`;
   }
 
   function curtain(pub) {
@@ -366,7 +399,7 @@
   }
 
   GL.host.stages.RESULTS = results;
-  GL.host.reveal = { PAGES, REAL, THEORY, CASES, TALK, numbers, paid, script };
+  GL.host.reveal = { PAGES, REAL, THEORY, CASES, TALK, numbers, paid, script, read };
   Object.assign(GL.host.actions, {
     'reveal:go': { click: (d, H) => void H.send({ t: 'h:page', ...(d.step ? { by: Number(d.step) } : { page: Number(d.i) }) }) }, // page -1 is the list of results
     'reveal:who': { click: (d, H) => void H.send({ t: 'h:who', id: d.id || null }) },

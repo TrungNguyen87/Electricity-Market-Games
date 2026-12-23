@@ -60,6 +60,7 @@
     const s = X[pub.level][pub.phase];
     if (!s) return null;
     if (pub.phase === 'RESULTS') return pub.todo ? s : { ...s, tip: X.LAST };
+    if (s.first && !(pub.repair && pub.repair.balance)) return { ...s, say: s.first };
     if (Array.isArray(s)) return s[pub.dayNo]; // The Sunny Bargain: another text for every day
     if (pub.phase === 'TRADE') return s.news && d.news && d.news.lines.length ? { ...s, ask: s.news } : s;
     if (pub.phase === 'LIVE') return d.dir === 0 ? s.calm : d.dir > 0 && d.stage === 'own' ? s.many : s[d.stage];

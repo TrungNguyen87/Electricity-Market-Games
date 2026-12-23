@@ -83,6 +83,10 @@
     cycle: (d, H) => H.send({ t: 'h:role', id: d.id }),
     reset: (d, H) => dialog({ title: 'Back to lobby?', message: 'Go back to the lobby and start again? Everybody begins with the same money.', confirmLabel: 'Back to lobby', onConfirm: () => H.send({ t: 'h:reset' }) }),
     level: (d, H) => dialog({ title: `Jump to Level ${GL.levelNo(d.level)}?`, message: `${GL.LEVELS[d.level].name}. The money of finished levels is kept.`, confirmLabel: `Start Level ${GL.levelNo(d.level)}`, onConfirm: () => H.send({ t: 'h:level', level: d.level }) }),
+    finish: (d, H) => dialog({
+      title: 'To the podium?', confirmLabel: 'To the podium', onConfirm: () => H.send({ t: 'h:finish' }),
+      message: `The game ends here, and everybody sees who has won. ${H.pub.phase === 'RESULTS' ? 'All levels that you played count.' : `Level ${GL.levelNo(H.pub.level)} is not ready, so it does not count. The levels before it do.`}`,
+    }),
     restart: (d, H) => dialog({ title: 'Replay this level?', message: 'Play this level again from the briefing? The money of the other levels is kept.', confirmLabel: 'Replay level', onConfirm: () => H.send({ t: 'h:restart' }) }),
     replayRoles: (d, H) => dialog({
       title: 'Back to the lobby to change roles?',

@@ -265,5 +265,5 @@
     return `<div class="pt-weather"><b>Day ${pub.dayNo + 1} of 2</b><span>${pub.weather.icon} ${esc(pub.weather.name)}</span>${extra}</div>`;
   }
 
-  GL.parts = { days, steps, bar, tickBars, hzDial, tray, ladder, stairs, region, heat, rungs, plan, shared, fresh, priceText, who, when, weather, skyArt, bricks, sym };
+  GL.parts = { days, steps, bar, tickBars, hz: hzText, hzDial, tray, ladder, stairs, region, heat, rungs, plan, shared, fresh, priceText, who, when, weather, skyArt, bricks, sym };
 })();

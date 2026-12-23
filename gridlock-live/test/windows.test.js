@@ -142,7 +142,7 @@ await check('Firefox and Safari cannot tell the displays: first the help, and th
   const pc = computer({ ask: null });
   const b = await bigOn(pc);
   await b.press('windows:two');
-  assert.match(text(pc.dialogs[0].body), /Windows key \+ P , and choose Extend .* switch mirroring off After that, drag the big screen to the projector/);
+  assert.match(text(pc.dialogs[0].body), /Windows key \+ P , and choose Extend .* switch mirroring off After that, drag the big screen to the projector\. Is that not possible here\? .* choose 🎛️ Lead the game from my phone/);
   pc.click = true;
   pc.dialogs[0].onConfirm();
   assert.deepEqual(seen(pc), [['/control/TEST', 'gridlock-control', 'popup,left=960,top=0,width=480,height=860']], 'at once');
@@ -239,10 +239,23 @@ await check('it opens the big screen: the real one with the key of this room, el
   ]) {
     const pc = computer(world);
     const c = deskOn(pc, { stored });
-    c.show(t.pub(), t.desk());
+    c.show(t.pub(), t.desk(0));
     await c.press('windows:big');
     assert.deepEqual(seen(pc), [[url, 'gridlock-big', where]]);
   }
+});
+await check('the class is looking at a big screen already: that window stays as it is, and a copy without buttons and without sound opens on the laptop', async () => {
+  const t = new Table().start('market');
+  for (const [world, stored] of [[{}, HOST], [{ ask: 'prompt' }, HOST], [{ ask: null }, {}]]) {
+    const pc = computer(world);
+    const c = deskOn(pc, { stored });
+    c.show(t.pub(), t.desk(1));
+    assert.match(c.find('windows:big').text, /Open a copy on this computer/);
+    await c.press('windows:big');
+    assert.deepEqual([seen(pc), pc.dialogs.length], [[['/screen/TEST', 'gridlock-copy', 'popup,left=160,top=0,width=1280,height=760']], 0]);
+  }
+  const sound = async (name) => (await BigScreen.open({ pathname: '/screen/TEST', computer: computer({ name }) })).GL.sfx.muted;
+  assert.deepEqual([await sound('gridlock-copy'), await sound('')], [true, false], 'a second projector does have sound');
 });
 await check('the big screen is closed: a button to open it again. On a phone there is no such button, because a phone has no projector', () => {
   const t = new Table().start('market');

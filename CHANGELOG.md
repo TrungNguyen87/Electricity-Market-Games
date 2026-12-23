@@ -46,6 +46,12 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - `/screen/ABCD` shows the big screen without buttons, for a second projector or an online class.
 - The four pages after a level come one by one, and the names of players with something to tell are on the control screen.
 - Before every race of Rush Hour the card has its own one or two sentences to say.
+- **You do not have to look at the big screen any more.** The control screen has a card *On the big screen now*: the prices, the tips of the hunt, and the text of every
+  page after a level, word for word.
+- **🏁 To the podium**, in *More controls* on both screens. When the bell rings, one press shows who won. The levels that are ready count, the one that is running does not.
+- **Who does not know what to do?** After 20 seconds the control screen names the students who did not touch their phone yet, so you can walk to them.
+- *Open a copy on this computer* shows the big screen in a window on your laptop. The projector stays as it is.
+- The buttons have the same names on both screens.
 
 **The instruction video**
 
@@ -61,6 +67,9 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - The hint "the lights went out" stayed on the screen of the host during the next round.
 - In a big class the prices in the staircases of the auction touched each other.
 - A button of the secret card moved 20 pixels when the text above it changed.
+- The Fix-It Shop started with "same promises, same problem", also for a class that did not play The Broken Promise. It now has a first sentence for them.
+- A third Guardian in The Sunny Bargain read "tomorrow it is your turn", but there is no third day.
+- The card after a race told a rule that was often not true ("every empty place is a missing brick"). Now it says: what was needed, minus what came.
 
 **Documents**
 

@@ -281,6 +281,18 @@ await check('the money of the cards is a secret between you and your phone, unti
   assert.doesNotMatch(end, /Without the money/);
   assert.match(stage, /from cards</);
 });
+await check('three Guardians and two days in The Sunny Bargain: one has the flag, the next one gets ready, and nobody promises a turn to the third one', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 3 }).start('market').to('PLAN');
+  const says = () => t.guards.map((p) => new Phone().show(t.pub(), t.me(p)));
+  const [one, two, three] = says();
+  assert.match(two, /tomorrow it is your turn/);
+  for (const html of [one, three]) assert.doesNotMatch(html, /tomorrow it is your turn/);
+  assert.match(three, /Give advice/);
+  t.next().to('PLAN');
+  while (t.g.L.dayNo === 0) t.next();
+  t.to('PLAN');
+  for (const html of says()) assert.doesNotMatch(html, /tomorrow it is your turn/);
+});
 await check('the call for help: while bricks are missing the big button is not golden, and tells what stopping costs', () => {
   const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start('balance').to('LIVE');
   t.until(() => t.day.stage === 'own' && t.day.dir < 0, 400000);

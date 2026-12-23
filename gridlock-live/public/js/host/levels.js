@@ -81,21 +81,13 @@
     ['One price, and wind that nobody knows yet', 'The price works as yesterday. Homes can buy a second brick, for the car.', 'Producers can also sell the wind of tonight: 0, 1 or 2 bricks.', `Sold, and the wind does not come? You pay <b>€${d.eur.missing}</b> per brick.`],
   ][d.round];
 
-  /** Who made the one price for everybody: the first home that is too late, or the last seller who is in. */
-  function maker(d, price) {
-    const late = d.lists.bids.find((b) => !b.in);
-    if (late && late.price === price) return `${esc(late.name)} wrote ${eur(price)} and is just out: that makes the price.`;
-    const last = d.lists.asks.filter((s) => s.in).pop();
-    return last.what === 'gas' ? `${esc(last.name)} sold the last brick and asked ${eur(price)}: that makes the price.` : `The last brick ${last.what === 'wind' ? 'was wind' : `came from ${esc(last.name)}`}, for ${eur(price)}: that makes the price.`;
-  }
-
   function bidText(pub, d) {
     const r = d.rounds[d.round];
     if (d.stage === 'write') return `<b>This screen shows nothing now.</b> Write your number on your phone. ${d.round ? 'Nobody can see it.' : 'Nobody can see it: not your neighbour, and not this screen.'}`;
     if (d.stage === 'wind') return r.wind ? `<b>The wind brings ${bricks(r.wind)} to every wind park.</b> Who sold more than that has to buy the rest.` : '<b>No wind at all tonight.</b> Who sold wind has to buy every brick of it.';
     if (!r.deals) return '<b>Nothing was sold.</b> All producers asked more than the homes want to pay.';
     if (!d.round) return `<b>${bricks(r.deals)} sold, and every pair has its own price.</b> The yellow part is the difference: ${eur(r.gap)} for the trader.`;
-    return `<b>One price for everybody: €${r.price}.</b> ${maker(d, r.price)} Homes that wrote more also pay only that.`;
+    return `<b>One price for everybody: €${r.price}.</b> ${GL.host.maker(d, r.price)} Homes that wrote more also pay only that.`;
   }
 
   /** While everybody writes: who has closed the envelope? Nothing else. */

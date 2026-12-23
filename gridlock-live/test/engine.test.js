@@ -335,6 +335,33 @@ await check('after the podium the last level can be played again, without counti
   assert.equal(t.g.phase, 'BRIEF');
   assert.equal(t.homes[0].scores[ORDER.at(-1)], undefined);
 });
+await check('the bell rings: from every step the podium is one press away. Every finished level counts, the level that is still going on does not', () => {
+  const steps = (n) => {
+    const t = new Table({ seed: 3 }).start();
+    for (let i = 0; i < n && t.g.phase !== 'FINAL'; i++) t.next();
+    return t;
+  };
+  assert.equal(new Table().g.finish(), false, 'not from the lobby');
+  let podiums = 0;
+  for (let n = 0; ; n++) {
+    const t = steps(n);
+    if (t.g.phase === 'FINAL') break;
+    const { level, phase } = t.g;
+    const done = ORDER.slice(0, ORDER.indexOf(level) + (phase === 'RESULTS' ? 1 : 0));
+    if (n % 3 === 0) t.g.pause(true, t.now);
+    assert.equal(t.g.finish(), done.length > 0, `${level} ${phase}`);
+    if (!done.length) { assert.equal(t.g.phase, phase); continue; }
+    podiums++;
+    const pub = t.pub();
+    assert.deepEqual([pub.phase, pub.paused, pub.deadline, pub.masked], ['FINAL', false, null, false], `${level} ${phase}`);
+    for (const p of pub.players) {
+      assert.deepEqual(Object.keys(p.byLevel), done, `${level} ${phase}: the levels of ${p.name}`);
+      assert.equal(p.bank, BANK.start + total(Object.values(p.byLevel).map((x) => x.eur)), `${level} ${phase}: the money of ${p.name}`);
+    }
+    assert.equal(t.g.finish(), false, 'only once');
+  }
+  assert.ok(podiums > 40, `${podiums} steps`);
+});
 await check('back to the lobby to change roles: the other results stay, and the same level comes back', () => {
   const t = new Table().start().to('RESULTS');
   t.next().to('RESULTS', 'balance');

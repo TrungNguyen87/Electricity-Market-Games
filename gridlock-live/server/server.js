@@ -409,6 +409,9 @@ function hostAction(ws, r, m) {
     case 'h:level':
       if (g.phase !== 'LOBBY') g.jumpToLevel(m.level);
       break;
+    case 'h:finish': // the bell rings: the podium, now
+      if (!g.finish()) send(ws, { t: 'err', msg: 'First finish one level: then there is something to show' });
+      break;
     case 'h:restart':
       g.restartLevel();
       break;

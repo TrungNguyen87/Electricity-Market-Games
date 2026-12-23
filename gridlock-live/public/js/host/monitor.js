@@ -1,11 +1,15 @@
-// What the game master wants to know at this moment: who is still busy, how is it going, and whom can I ask something? Pure functions of `pub`
-// (= game.publicView) and `me` (= game.deskView: only the screen of the game master gets that). Used by js/control.js, and the sums by js/host/board.js.
+// What the game master wants to know at this moment: who is still busy, how is it going, what does the class see, and whom can I ask something? Pure functions of
+// `pub` (= game.publicView) and `me` (= game.deskView: only the screen of the game master gets that). Used by js/control.js; the sums and the sentences that
+// explain a price also by the big screen (js/host/board.js and levels.js).
 //
-//   GL.host.monitor(pub, me) -> { title, count: { n, of, text } or null, busy: [names], facts: [{ icon, text, tone }] }     text is html
+//   GL.host.monitor(pub, me) -> { title, count: { n, of, text } or null, busy: [names], idle: [names], facts: [{ icon, text, tone }] }     text is html
+//                               idle = who of the busy ones has not touched the phone in this step, when they are only a few: maybe they are lost
+//   GL.host.wall(pub)        -> html: what the big screen shows and the card of the game master talks about. So nobody has to turn around to read it
 //   GL.host.ask(pub, me)     -> [{ id, name, role, text }]      a few people with something to tell. Never robots, and never who plays dirty
 //   GL.host.look(pub, me)    -> [{ id, name, role, text, own, ready }]     what is in the envelopes, for one look: the best numbers first
 //   GL.host.minutesLeft(pub) -> about how long this game still takes
 //   GL.host.townBill(day, homes, fee), GL.host.dayBills(pub), GL.host.dayMoney(pub)     The Sunny Bargain in euros
+//   GL.host.cover(market, part), GL.host.why(pub), GL.host.maker(day, price)            where a price comes from, in one sentence
 (function () {
   const GL = window.GL;
   const P = GL.parts;
@@ -46,6 +50,47 @@
       hh: pub.plans.hh.map((h) => ({ ...h, role: 'HOUSEHOLD', eur: -(sum(h.grid.map((x, s) => x * price[s])) + (pub.flag === null ? 0 : pub.fee * h.grid[pub.flag])) })),
       prod: pub.plans.prod.map((p) => ({ ...p, role: 'PRODUCER', eur: sum(S4.map((s) => (p.acc.solar[s] + p.acc.wind[s] + p.acc.gas[s]) * price[s] - p.acc.wind[s] * wind - p.acc.gas[s] * gas - (p.gas[s] - p.acc.gas[s]) * 20)) })),
     };
+  }
+
+  // ───────────── where does a price come from? ─────────────
+  /** What stands under a bucket of The Sunny Bargain: how many cheap places are left, or what is missing. The phones use the same words. */
+  function cover({ demand, stacks, gasNeed, final }, s) {
+    const st = stacks[s];
+    const room = st.solar.off + st.wind.off - demand[s];
+    if (!final && room >= 0) return room ? { text: `${room} cheap left`, cls: 'is-ok' } : { text: `full: next €${GL.COST.gas}`, cls: 'is-full' };
+    if (final && st.import) return { text: `🚢 ${st.import} from abroad`, cls: 'is-bad' };
+    const short = st.import || gasNeed[s];
+    return short ? { text: `⚠ ${short} missing`, cls: 'is-warn' } : { text: '✔ covered', cls: 'is-ok' };
+  }
+  /** The Sunny Bargain: one sentence that explains the most expensive part of the day, or else the cheapest one. */
+  function why(pub) {
+    const { demand, price, stacks, final } = pub.market;
+    const { wind, gas } = GL.COST;
+    const homes = (n) => many(n, 'home');
+    const at = (st, d) => (d <= st.solar.off ? 0 : d <= st.solar.off + st.wind.off ? wind : d <= st.solar.off + st.wind.off + st.gas.off ? gas : GL.COST.import); // the price when the town would use `d` bricks
+    const plans = (pub.plans && pub.plans.hh) || [];
+    const cars = S4.map((s) => sum(plans.map((h) => h.sched.ev.filter((x) => x === s).length)));
+    const carHomes = S4.map((s) => plans.filter((h) => h.sched.ev.includes(s)).length);
+    const wash = S4.map((s) => plans.filter((h) => h.sched.laundry === s).length);
+    const top = price.indexOf(Math.max(...price));
+    if (price[top] >= gas) {
+      const below = (d) => at(stacks[top], d) < price[top];
+      const few = stacks[top].import;
+      const what = few ? `because the producers ${final ? 'offered' : 'offer'} ${P.bricks(few)} of gas too few`
+        : cars[top] && below(demand[top] - cars[top]) ? `because ${homes(carHomes[top])} charge${carHomes[top] === 1 ? 's' : ''} the car there`
+        : wash[top] && below(demand[top] - wash[top]) ? `because ${homes(wash[top])} run${wash[top] === 1 ? 's' : ''} the washing machine there`
+        : 'because sun and wind are not enough there';
+      return `The ${SLOTS[top]} ${final ? 'cost' : 'is heading for'} €${price[top]}, ${what}.`;
+    }
+    const low = price.indexOf(Math.min(...price));
+    return `Sun and wind are enough for the whole day. In the ${SLOTS[low]} power ${final ? 'was' : 'is'} ${price[low] ? `only €${price[low]}` : 'free'}.`;
+  }
+  /** The Blind Auction: who made the one price for everybody? The first home that is too late, or the last seller who is in. */
+  function maker(d, price) {
+    const late = d.lists.bids.find((b) => !b.in);
+    if (late && late.price === price) return `${esc(late.name)} wrote ${eur(price)} and is just out: that makes the price.`;
+    const last = d.lists.asks.filter((s) => s.in).pop();
+    return last.what === 'gas' ? `${esc(last.name)} sold the last brick and asked ${eur(price)}: that makes the price.` : `The last brick ${last.what === 'wind' ? 'was wind' : `came from ${esc(last.name)}`}, for ${eur(price)}: that makes the price.`;
   }
 
   // ───────────── how is it going? ─────────────
@@ -113,7 +158,8 @@
       const r = d.result;
       const stock = me.stock || [];
       const out = stock.filter((x) => (rush ? !x.n : x.n >= d.max)).map((x) => esc(nameOf(pub, x.id)));
-      const heat = fact('🌡️', `The cable is at <b>${d.heat} of ${d.limit}</b>${d.heat >= d.limit ? '. One brick too few, and the lights go out' : ''}`, d.heat >= d.limit ? 'bad' : d.heat ? 'warn' : '');
+      const heat = r && r.dark ? fact('🌡️', 'The cable got too hot, and switched itself off') // after that it is cold again, but the class still sees the red bar
+        : fact('🌡️', `The cable is at <b>${d.heat} of ${d.limit}</b>${d.heat >= d.limit ? '. One brick too few, and the lights go out' : ''}`, d.heat >= d.limit ? 'bad' : d.heat ? 'warn' : '');
       const bricks = fact('🔋', `<b>${P.bricks(d.town)}</b> left in all batteries. ${out.length ? `${rush ? 'Empty' : 'Full'}: ${names(out.length > 5 ? [...out.slice(0, 5), `${out.length - 5} more`] : out)}` : rush ? 'Nobody is empty' : 'Nobody is full'}`);
       const title = `${SLOTS[d.slot]}: ${GL.TROUBLE[d.call.kind].name}`;
       if (d.stage === 'forecast') return { title, count: { n: d.places, text: `${d.places === 1 ? 'place' : 'places'}, chosen by ${esc(d.duty.name)}` }, facts: [fact('🔮', `Needed: <b>${d.forecast.lo === d.forecast.hi ? d.forecast.lo : `${d.forecast.lo} to ${d.forecast.hi}`}</b> bricks`), bricks, heat] };
@@ -153,7 +199,55 @@
     // while everybody chooses a secret card, that is what we wait for. In a round it is only a number next to it
     if (cards && cards.open && !x.count) x.count = { n: cards.chosen, of: cards.people, text: 'chose a secret card' };
     else if (cards && cards.open && cards.chosen < cards.people) x.facts.push(fact('🃏', `<b>${cards.chosen} of ${cards.people}</b> chose a secret card`));
-    return { title: x.title, count: x.count || null, busy: (me.busy || []).map((id) => nameOf(pub, id)), facts: [...alarms(pub, me), ...x.facts] };
+    const idle = me.idle || [];
+    const here = pub.players.filter((p) => p.connected && !p.pending).length;
+    // at the start of a step nobody has touched anything yet. Later on, the few who still did not are the ones to walk to
+    return { title: x.title, count: x.count || null, busy: (me.busy || []).map((id) => nameOf(pub, id)), idle: idle.length <= here / 3 ? idle.map((id) => nameOf(pub, id)) : [], facts: [...alarms(pub, me), ...x.facts] };
+  }
+
+  // ───────────── what does the class see? ─────────────
+  const li = (icon, text) => `<li><i aria-hidden="true">${icon}</i><span>${text}</span></li>`;
+  const prices = ({ market: m, flag, fee }) => `<ul class="ct-prices">${S4.map((s) => {
+    const c = cover(m, s);
+    return `<li class="${c.cls}"><small>${SLOTS[s]}</small><b>€${m.price[s]}${flag === s ? ` <em>+€${fee} 🚩</em>` : ''}</b><span>${c.text}</span></li>`;
+  }).join('')}</ul>`;
+  const either = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0] || '');
+  const news = (pub, n = 4) => pub.ticker.slice(0, n).map((t) => li(esc(t.icon), `<b>${esc(t.actor)}</b> ${esc(t.text)}`));
+  /** What the card of the game master talks about: [html, lines]. */
+  const WALL = {
+    BRIEF: (pub) => ['', GL.before(pub) ? [li('↩️', `<b>Before this:</b> ${esc(GL.before(pub))}`)] : []],
+    PLAN: (pub) => [prices(pub), [li('💬', esc(why(pub))), ...news(pub)]],
+    CLEARING: (pub) => [prices(pub), [li('💬', esc(why(pub)))]],
+    BID(pub) {
+      const d = pub.day;
+      const r = d.rounds[d.round];
+      return ['', d.stage === 'write' ? [li('🙈', 'It is dark, for everybody. The class only sees who is still writing.')] : d.round && r.deals ? [li('💬', maker(d, r.price))] : []];
+    },
+    LIVE(pub) {
+      const d = pub.day;
+      return ['', [li('🧭', `The needle is at <b>${P.hz(d.hz)}</b>${d.gap ? `: ${P.bricks(d.gap)} too ${d.dir < 0 ? 'few' : 'many'}` : ''}`), ...news(pub)]];
+    },
+    TRADE(pub) {
+      const d = pub.day;
+      return ['', [...(d.news ? d.news.lines.slice(0, 4).map((l) => li('📰', `New forecast for the ${SLOTS[d.news.slot]}: <b>${esc(l.name)}</b> ${l.change < 0 ? `loses ${P.bricks(-l.change)}` : `gets ${P.bricks(l.change)} extra`}`)) : []),
+        ...d.deals.filter((x) => x.sellerRole !== 'SHOP').slice(0, 4).map((x) => li('🤝', `<b>${esc(x.seller)}</b> sold a brick for the ${SLOTS[x.slot]} to <b>${esc(x.buyer)}</b>, for <b>€${x.price}</b>`))]];
+    },
+    RACE(pub) {
+      const d = pub.day;
+      const sky = GL.evening(d);
+      return ['', [...(sky ? [li(sky.icon, `<b>${sky.title}</b> ${sky.text}`)] : []), ...news(pub, 3)]];
+    },
+    HUNT(pub) {
+      const { rounds, tips, hunt } = pub.cards;
+      return ['', [...rounds.filter((r) => r.round > 0).map((r) => li('😈', `${esc(r.name)}: <b>${many(r.count, 'dirty trick')}</b>`)), ...tips.map((t) => li('👀', `${esc(t.name)}, at least one of: <b>${esc(either(t.names))}</b>`)),
+        ...hunt.picks.map((p) => li(p.caught ? '🚨' : '🔎', `<b>${esc(p.name)}</b>: ${p.caught ? 'caught!' : 'nothing found'}`))]];
+    },
+    RESULTS: (pub) => [pub.page === null ? '' : GL.host.reveal.read(pub), []],
+  };
+  function wall(pub) {
+    if (!WALL[pub.phase]) return '';
+    const [html, lines] = WALL[pub.phase](pub);
+    return `${html}${lines.length ? `<ul class="ct-facts">${lines.join('')}</ul>` : ''}`;
   }
 
   // ───────────── whom can I ask something? ─────────────
@@ -250,5 +344,5 @@
     return pub.phase === 'FINAL' ? 0 : Math.max(5, 5 * Math.round((3 + (now + sum(next.map((l) => GL.LEVELS[l].minutes))) * speed) / 5));
   }
 
-  Object.assign(GL.host, { monitor, ask, look, minutesLeft, townBill, dayBills, dayMoney });
+  Object.assign(GL.host, { monitor, wall, ask, look, minutesLeft, townBill, dayBills, dayMoney, cover, why, maker });
 })();
