@@ -282,6 +282,11 @@
   let held = { until: 0 };
   const letGo = () => void (held.until = 0);
   ['touchmove', 'wheel'].forEach((type) => window.addEventListener(type, letGo, { passive: true }));
+  /** Does it move with the page? Not when it is gone, or in a sheet or a bar that is fixed to the screen. */
+  function scrolls(el) {
+    for (; el && el.offsetParent; el = el.offsetParent) if (el.offsetParent === document.body) return true; // "fixed" has no offsetParent
+    return false;
+  }
   function show(el) {
     letGo();
     if (el) el.scrollIntoView({ behavior: GL.fx.reduced() ? 'auto' : 'smooth', block: 'center' });
@@ -292,13 +297,13 @@
     if (html === S.lastHtml) return;
     const screen = screenKey();
     if (screen !== lastScreen) fresh = { until: Date.now() + GL.FINGER_MS, old: new Set([...root.querySelectorAll('[data-act]')].map(GL.buttonId)) };
-    const finger = Date.now() < held.until && screen === lastScreen && held.button.offsetParent ? held.button : null;
+    const finger = Date.now() < held.until && screen === lastScreen && scrolls(held.button) ? held.button : null;
     const top = finger && finger.getBoundingClientRect().top;
     GL.morph(root, html); // in place: keeps focus, scroll, running animations and an input that is being dragged
     S.lastHtml = html;
     document.body.classList.toggle('has-dock', html.includes('class="cd-dock"')); // the bar of the secret card needs room at the bottom
     if (screen !== lastScreen) window.scrollTo(0, 0);
-    if (finger && finger.isConnected && finger.offsetParent) window.scrollBy(0, finger.getBoundingClientRect().top - top);
+    if (finger && scrolls(finger)) window.scrollBy(0, finger.getBoundingClientRect().top - top);
     lastScreen = screen;
     ctx.ui = uiFor('common');
     GL.hooks.render.forEach((fn) => {
