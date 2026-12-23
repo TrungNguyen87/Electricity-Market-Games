@@ -110,6 +110,7 @@ Common rules: **one instance only** (rooms live in that process's memory), **nev
 - **Render:** *New → Blueprint* and select this repo (`gridlock-live/render.yaml`), or *New → Web Service → Docker* with root directory `gridlock-live`. Use a paid plan; free instances sleep and a sleeping server loses the running room. After the first deploy, set `PUBLIC_URL` to the service URL.
 - **Fly.io:** `cd gridlock-live`, edit the app name in `fly.toml`, then `fly launch --no-deploy --copy-config`, `fly secrets set HOST_KEY=… PUBLIC_URL=https://<app>.fly.dev`, `fly deploy`, and `fly scale count 1`.
 - **Railway / others:** deploy the `gridlock-live` directory (Dockerfile detected), expose port 3000, add the variables below.
+- **Google AI Studio:** `server.ts` in the root of the repository starts the same game, and the preview opens the demo page. *Publish* makes a Cloud Run service. Set its maximum number of instances to 1, otherwise some phones end up in a copy that does not know your room. And set the request timeout to 3600 seconds: Cloud Run [cuts every connection](https://docs.cloud.google.com/run/docs/triggering/websockets) after that time, which is 5 minutes if you change nothing. The phones do come back by themselves. (The same commands are tested, but not in AI Studio itself.)
 
 ## 3. Configuration (environment variables)
 

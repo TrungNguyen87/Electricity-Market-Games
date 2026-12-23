@@ -112,7 +112,7 @@ function sendFile(req, res, file, isAssetImg, headers) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
+export const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     const headers = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };

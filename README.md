@@ -50,4 +50,5 @@ npm start            # then open http://localhost:3000/host and let players scan
 |---|---|
 | `gridlock-live/` | the multiplayer game: Node server (`server/`), phone and big screen (`public/`), tests (`test/`) |
 | `docs/` | guides, market research, algorithms, pictures (`docs/screenshots/`), and the reference art and design documents of the first version |
-| `src/`, `server.ts` | the earlier React prototype with its own small Express/WebSocket server (not connected to `gridlock-live`) |
+| `server.ts` | starts the same game from this folder: `npm install` and `npm run dev` here, or Google AI Studio. On a computer it opens the demo page |
+| `src/` | the first prototype (React), for one player. With `server.ts` it is at `/classic` |

@@ -325,8 +325,12 @@ the hunt. The ones that a class would have noticed:
 | A double tap on the picture *LIGHTS OUT!* bought a brick for €120 | The picture goes away, and nothing else happens |
 | A tap while the phone was reconnecting got lost without a word | The phone says that there is no connection |
 
-Installing a fresh copy of the game showed one more: a known fault in the package `ws`, which carries all messages. One hostile client could fill the memory of
-the server, from 69 MB to 1.4 GB in four seconds. That is a risk with a public address. The package is updated, and a test watches over it.
+Installing a fresh copy of the game, as a teacher does, showed two more. Both were there before the redesign, and a test watches over them now:
+
+| What was found | Now |
+|---|---|
+| A known fault in the package `ws`, which carries all messages: with a public address, one hostile client could fill the memory of the server, from 69 MB to 1.4 GB in four seconds | The package is updated, and such a client loses its connection |
+| `npm run dev` in the root of the repository (also the start of Google AI Studio) stopped with an error. It had its own copy of the server, which did not match the game any more | It starts the real server |
 
 ## 4.5 What still has to be tried
 

@@ -29,9 +29,9 @@ const freePort = () => new Promise((done, fail) => {
 });
 
 /** Starts the server on a free port, so several tests can run at the same time. */
-export async function startServer(env = {}) {
+export async function startServer(env = {}, file = 'server/server.js') {
   const port = await freePort();
-  const child = spawn(process.execPath, ['server/server.js'], { cwd: ROOT, env: { ...process.env, PORT: String(port), ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [file], { cwd: ROOT, env: { ...process.env, PORT: String(port), ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   const server = { child, port, errors: '', out: '' };
   child.stderr.on('data', (d) => (server.errors += d));
   child.stdout.on('data', (d) => (server.out += d));
@@ -39,7 +39,7 @@ export async function startServer(env = {}) {
     if (child.exitCode !== null) throw new Error(`the server stopped: ${server.errors.slice(0, 500)}`);
     return server.out.includes('is running');
   }, 'the server to start');
-  server.get = async (url) => fetch(`http://127.0.0.1:${server.port}${url}`);
+  server.get = async (url, options) => fetch(`http://127.0.0.1:${server.port}${url}`, options);
   server.alive = async () => child.exitCode === null && (await (await server.get('/healthz')).json()).ok === true;
   server.stop = () => child.kill();
   server.client = (name) => new Client(server.port, name);

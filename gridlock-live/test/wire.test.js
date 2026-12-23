@@ -1,5 +1,7 @@
 // Clients that try to break the game, over real connections with a real server: nobody can crash it, cheat outside the rules, or see a secret.
+import fs from 'node:fs';
 import net from 'node:net';
+import { fileURLToPath } from 'node:url';
 import { check, assert } from './kit.js';
 import { startServer, openRoom, until, sleep } from './net.js';
 
@@ -252,4 +254,29 @@ try {
   console.error(`  ✗ ${e.stack}\n${server.errors.slice(0, 800)}`);
 } finally {
   server.stop();
+}
+
+// server.ts in the root of the repository: `npm run dev` over there, and Google AI Studio. Node runs TypeScript by itself since version 22.18.
+const start = fileURLToPath(new URL('../../server.ts', import.meta.url));
+if (fs.existsSync(start) && process.features.typescript) {
+  console.log('the start in the root of the repository');
+  await check('it is the same game, and on a computer / opens the demo page', async () => {
+    const root = await startServer({}, start);
+    try {
+      const { code } = await openRoom(root);
+      const P = await root.client('Pia').join(code, 'PRODUCER');
+      assert.equal(P.me.role, 'PRODUCER');
+      const file = (name) => fs.readFileSync(new URL(`../public/${name}.html`, import.meta.url), 'utf8');
+      const page = async (url, device) => (await root.get(url, { headers: { 'user-agent': device } })).text();
+      assert.equal(await page('/', 'Windows NT 10.0'), file('demo'));
+      for (const url of ['/?sim=1&embed=1', '/?room=ABCD', '/join/ABCD']) assert.equal(await page(url, 'Windows NT 10.0'), file('index'), url);
+      assert.equal(await page('/', 'iPhone'), file('index'));
+      assert.equal(await page('/host', 'Windows NT 10.0'), file('host'));
+      for (const url of ['/bundle/host.js', '/bundle/player.css', '/engine/engine.js']) assert.equal((await root.get(url)).status, 200, url);
+      assert.equal((await root.get('//')).status, 500, 'a crazy address does not stop the server');
+      assert.ok(await root.alive(), root.errors);
+    } finally {
+      root.stop();
+    }
+  });
 }
