@@ -37,7 +37,7 @@
     const { day } = ctx.pub;
     const s = Math.min(3, day.open);
     const text = day.noClock ? 'No clock: the host closes the gate' : `🚪 ${SLOTS[s]} closes in`;
-    return `<div class="lv-clock">${P.bar(day.openedAt, day.gateAt, text, role === 'producer' && !day.gasShut ? day.gasAt : null)}</div>`;
+    return `<div class="lv-clock">${P.bar(day.openedAt, day.gateAt, text, role === 'producer' && !day.gasShut ? day.gasAt : null)}</div>${P.fresh(ctx.pub)}`;
   }
 
   const strip = (ctx, sel, tile) => P.days((s) => {

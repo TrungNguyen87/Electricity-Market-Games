@@ -32,7 +32,7 @@ export class Table {
   constructor({ homes = 3, producers = 2, guardians = 1, seed = 7, settings = {} } = {}) {
     this.now = Date.now();
     this.g = new Game('TEST', 'host-token', seed);
-    Object.assign(this.g.settings, settings);
+    Object.assign(this.g.settings, { robots: true }, settings); // robots take the empty chairs, so a test can play with one player
     const sit = (role, n) => range(n).map(() => this.g.addPlayer(NAMES[this.g.players.size % NAMES.length], role));
     this.homes = sit('HOUSEHOLD', homes);
     this.plants = sit('PRODUCER', producers);

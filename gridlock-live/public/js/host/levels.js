@@ -1,8 +1,9 @@
 // The big screen for the levels after the market, for the hunt, and for what the secret cards do to the grid. Styles: css/host-levels.css (all .hl-*).
 //
+//   GL.host.stages.BID      the blind auction: a dark screen while everybody writes, then all envelopes open
 //   GL.host.stages.LIVE     50 Hz: who repairs the missing bricks, and for what price?
 //   GL.host.stages.TRADE    the trading board, one column per part of the day
-//   GL.host.stages.CABLE    the cable between East and West, and the pairs that take bricks off it
+//   GL.host.stages.RACE     Rush Hour: the cable to our region, the price that goes up, and who has a place
 //   GL.host.stages.HUNT     who played dirty?
 //   GL.host.gridStrip(pub)  "how much can the grid take?", on every screen where cards are played
 //
@@ -22,17 +23,18 @@
   const meeple = (role, size = 's') => A.meeple((ROLE[role] || ROLE.HOUSEHOLD).color, { size, shadow: true });
   const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0] || '');
   /** The time bar of a step. The first round of a level has no clock, and every result waits for the host. */
-  const barOf = (d, label) => P.bar(d.stageAt, d.stageEnd, d.stageEnd ? label : ['bill', 'test'].includes(d.stage) ? `${label} · the host goes on` : `${label} · no clock now, but it counts`);
+  const barOf = (d, label) => P.bar(d.stageAt, d.stageEnd, d.stageEnd ? label : ['bill', 'open', 'wind', 'result'].includes(d.stage) ? `${label} · the host goes on` : `${label} · no clock now, but it counts`);
   /** Who is still missing comes first: that is who everybody waits for. */
   const lateFirst = (l, ready) => l.slice().sort((a, b) => ready(a) - ready(b));
   /** The first `max` items of a list, and how many more there are. */
   const cut = (items, max, html) => items.slice(0, max).map(html).join('') + (items.length > max ? `<li class="hl-more">+ ${items.length - max} more</li>` : '');
 
-  /** Every stage: what is this, what happens now, which step, how long; then the picture, and at the bottom how the grid is doing. */
+  /** Every stage: what is this, what happens now, what is new, which step, how long; then the picture, and at the bottom how the grid is doing. */
   function frame(pub, o) {
     return `<div class="hl-stage is-${o.cls}"><div class="hl-board gl-panel navy">
       <header class="hl-head"><h2><i aria-hidden="true">${o.icon}</i><span>${esc(o.title)}</span></h2>${o.steps || ''}</header>
       <p class="hl-now" aria-live="polite"><span>${o.text}</span></p>
+      ${o.fresh ? P.fresh(pub, 'is-big') : ''}
       ${o.bar}
       <div class="hl-main">${o.main}</div>
       ${o.foot || ''}
@@ -64,6 +66,69 @@
     </section>`;
   }
 
+  // ───────────── The Blind Auction: a dark screen, then all envelopes at once ─────────────
+  const EVENINGS = ['Monday', 'Tuesday', 'Wednesday'];
+  const fact = (big, text, cls = '') => `<p class="${cls}"><b>${big}</b><span>${text}</span></p>`;
+  /** The rule of this evening, in three steps. */
+  const rule = (d) => [
+    ['Every pair has its own price', 'The highest number of a home meets the cheapest brick, then the next two, and so on.', 'The home pays its own number. The producer gets their own number.', 'What is between the two numbers goes to the trader.'],
+    ['One price for everybody', 'The bids meet in the same way. The last brick that is sold makes the price.', 'Everybody who is in pays or gets this one price.', 'So your own number only decides if you are in.'],
+    ['One price, and the wind of tomorrow', 'The price works as yesterday. Homes can buy a second brick, for the car.', 'Producers can also sell wind that is not there yet: 0, 1 or 2 bricks.', `Sold, and the wind does not come? <b>−€${d.eur.missing}</b> per brick.`],
+  ][d.round];
+
+  function bidText(pub, d) {
+    const r = d.rounds[d.round];
+    if (d.stage === 'write') return '<b>This screen shows nothing now.</b> Write your number on your phone. Nobody can see it: not your neighbour, and not this screen.';
+    if (d.stage === 'wind') return r.wind ? `<b>The wind brings ${bricks(r.wind)} to every wind park.</b> Who sold more than that has to buy the rest.` : '<b>No wind at all tonight.</b> Who sold wind has to buy every brick of it.';
+    if (!r.deals) return '<b>Nothing was sold.</b> All producers asked more than the homes want to pay.';
+    if (!d.round) return `<b>${bricks(r.deals)} sold, and every pair has its own price.</b> The yellow part is the difference: ${eur(r.gap)} for the trader.`;
+    return `<b>One price for everybody: €${r.price}.</b> Homes that wrote more pay only that. Homes that wrote less have no dinner.`;
+  }
+
+  /** While everybody writes: who has closed the envelope? Nothing else. */
+  function writing(pub, d) {
+    const ready = (a) => d.ready.includes(a.id);
+    const all = lateFirst(pub.actors, ready);
+    const [title, ...steps] = rule(d);
+    return `<section class="hl-wall"><p class="hl-count"><b>${d.ready.length}</b><span>of ${d.people} envelopes<br>are closed</span></p>
+        <ul class="hl-envs${all.length > 16 ? ' is-many' : ''}">${all.map((a) => `<li class="${ready(a) ? 'is-shut' : ''}" data-key="en-${esc(a.id)}">${P.sym('pt-env', '0 0 48 34')}<b>${esc(a.name)}</b></li>`).join('')}</ul></section>
+      <section class="hl-rule"><h3>${esc(title)}</h3><ol>${steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol>
+        <p class="hl-note">🥪 No dinner today? Then it is worth <b>€${d.eur.hungry} more</b> to you tomorrow. 🥶 A plant that stands still gets cold: <b>€${d.eur.cold} more</b> per brick.</p></section>`;
+  }
+
+  function opened(pub, d) {
+    const r = d.rounds[d.round];
+    const full = d.cables.filter((c) => c.over);
+    const facts = `<div class="hl-facts">${fact(r.deals, `${r.deals === 1 ? 'brick' : 'bricks'} sold`)}${fact(`${r.dinners} of ${d.homes}`, 'homes have dinner')}${d.round ? fact(r.price === null ? '–' : `€${r.price}`, 'is the price for everybody') : fact(eur(r.gap), 'for the trader', 'is-gap')}${full.length ? fact(`−${eur(r.over * d.eur.tooMany)}`, `cable to ${esc(list(full.map((c) => c.to)).replace(' or ', ' and '))} too full, all pay`, 'is-bad') : ''}</div>`;
+    return `<section class="hl-open">${facts}${P.stairs(d, { names: true, cls: 'is-big' })}</section>`;
+  }
+
+  /** The third evening: what the promises of the wind parks are worth now that the wind has blown. */
+  function windy(pub, d) {
+    const came = d.rounds[2].wind;
+    const parks = pub.actors.filter((a) => a.role === 'PRODUCER').map((a) => ({ ...a, sold: d.lists.asks.filter((x) => x.id === a.id && x.what === 'wind' && x.in).length })).sort((a, b) => b.sold - a.sold);
+    const pay = (n) => (n > came ? `−${eur((n - came) * d.eur.missing)}` : n < came ? `+${eur((came - n) * d.eur.spare)}` : 'exactly right');
+    return `${opened(pub, d)}<section class="hl-side" data-key="wind"><h3>💨 ${came ? `${bricks(came)} of wind for everybody` : 'No wind'}</h3>
+      <ul class="hl-list is-rows${parks.length > 7 ? ' is-many' : ''}">${cut(parks, 12, (p) => `<li class="hl-tag" data-key="wi-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span>sold ${p.sold}</span><strong class="${p.sold > came ? 't-bad' : 't-good'}">${pay(p.sold)}</strong></li>`)}</ul></section>`;
+  }
+
+  function bid(pub) {
+    const d = pub.day;
+    if (!d) return '';
+    const names = d.round === 2 ? ['Write', 'Open', 'Wind'] : ['Write', 'Open'];
+    const at = ['write', 'open', 'wind'].indexOf(d.stage);
+    const label = d.stage === 'write' ? 'All envelopes open in' : 'Look at your phone: what is it worth to you?';
+    return frame(pub, {
+      cls: `auction at-${d.stage}`, icon: d.stage === 'write' ? '🔒' : '✉️', title: `${EVENINGS[d.round]} evening`, text: bidText(pub, d), fresh: d.stage === 'write',
+      steps: P.steps(names, at, 'is-big'), bar: d.stage === 'write' && !d.stageEnd ? P.bar(d.stageAt, null, 'No clock now: the host opens the envelopes. But it counts!') : barOf(d, label),
+      main: [writing, opened, windy][at](pub, d),
+      foot: `<ol class="hl-rounds">${EVENINGS.map((name, i) => {
+        const r = d.rounds[i];
+        return `<li class="${i === d.round ? 'is-now' : ''}"><b>${name}</b><span>${r ? `${r.dinners} of ${d.homes} homes have dinner` : i === d.round ? 'now' : 'later'}</span>${r ? `<em>${i ? (r.price === null ? 'no price' : `€${r.price}`) : 'own prices'}</em>` : ''}</li>`;
+      }).join('')}</ol>`,
+    });
+  }
+
   // ───────────── The Broken Promise: 50 Hz ─────────────
   const LIVE_STEPS = ['Repair or wait', 'Help wanted', 'The bill'];
   /** With too much power nobody can bring "emergency power": then it is switched off by force. */
@@ -72,7 +137,7 @@
   function liveText(d) {
     const short = d.dir < 0;
     if (!d.dir) return 'The surprises cancel each other out. Nobody has to do anything.';
-    if (d.stage === 'own') return `<b>${bricks(d.need)} ${short ? 'missing' : 'too many'}!</b> Every producer chooses in secret: ${short ? 'start gas in a hurry' : 'switch something off'} for €${d.unit} per brick, or wait for help? The others bet where the help price will end.`;
+    if (d.stage === 'own') return `<b>${bricks(d.need)} ${short ? 'missing' : 'too many'}!</b> Every producer chooses in secret: ${short ? 'start gas in a hurry' : 'switch something off'} for €${d.unit} per brick, or wait for help?${d.bets === null ? '' : ' The others bet where the help price will end.'}`;
     if (d.stage === 'help') return `The producers solved ${d.started} of the ${bricks(d.need)}. <b>Now the Guardian asks:</b> ${short ? `who gives a brick for €${d.price}?` : `who uses a brick right now, and gets €${d.price} for it?`}`;
     const b = d.bill;
     if (b.dark) return `<b>Lights out.</b> ${bricks(b.dark)} still missing: too few homes helped, and the emergency power was used up.`;
@@ -87,7 +152,7 @@
     return `<h3>${chosen} of ${d.producers.length} producers have chosen</h3>
       <ul class="hl-list is-wide${d.producers.length > 6 ? ' is-many' : ''}">${cut(lateFirst(d.producers, (p) => p.chosen), 12, (p) => `<li class="hl-tag${p.chosen ? ' is-ok' : ''}" data-key="ow-${esc(p.id)}">${meeple('PRODUCER')}<b>${esc(p.name)}</b><span class="${p.delta ? (p.delta < 0 ? 't-bad' : 't-warn') : 't-good'}">${p.delta < 0 ? `${-p.delta} missing` : p.delta > 0 ? `${p.delta} too many` : 'exact'}</span><i aria-label="${p.chosen ? 'has chosen' : 'is thinking'}">${p.chosen ? '✓' : '…'}</i></li>`)}</ul>
       <div class="hl-duel"><p><b>€${d.unit}</b><span>${short ? 'Own gas' : 'Switch off'}: that is certain</span></p><i>or</i><p class="is-risk"><b>€?</b><span>${wait}</span></p></div>
-      <p class="hl-note">🎯 <b>${many(d.bets, 'bet')}</b> on the help price. A good bet brings €${d.bet}.</p>`;
+      <p class="hl-note">${d.bets === null ? `🏠 What the producers leave over goes to the homes. The first call is €${d.prices[0]}, and it goes up.` : `🎯 <b>${many(d.bets, 'bet')}</b> on the help price. A good bet brings €${d.bet}.`}</p>`;
   }
 
   function helpStep(d) {
@@ -121,7 +186,7 @@
     const at = { own: 0, help: 1, bill: 2 }[d.stage];
     const solved = [[d.started, '⚡', d.dir < 0 ? 'gas' : 'switched off by producers'], [d.helps.length, '🏠', 'from homes'], [d.emergency, d.dir < 0 ? '🚨' : '✂️', force(d)]].filter(([n]) => n);
     return frame(pub, {
-      cls: 'live', icon: SLOT_ICON[d.slot], title: SLOTS[d.slot], text: liveText(d),
+      cls: 'live', icon: SLOT_ICON[d.slot], title: SLOTS[d.slot], text: liveText(d), fresh: d.stage === 'own',
       steps: P.steps(LIVE_STEPS, at, 'is-big'), bar: barOf(d, LIVE_STEPS[at]),
       main: `<section class="hl-dial">${P.hzDial(d, 'l')}${P.tray(d, 'm', 48)}
           <p class="hl-note">${solved.length ? `Bricks: ${solved.map(([n, i, t]) => `${i} <b>${n}</b> ${t}`).join(' · ')}` : d.dir ? 'One open place = one brick to solve.' : ''}</p></section>
@@ -173,72 +238,64 @@
     const gas = d.gasShut ? `Too late for own gas: only the board and the robot shop (€${d.shop}) are left.` : `Missing a brick at the gate costs €${d.fee}. Own gas costs €${d.gas}${d.gateAt ? ' (only until the orange mark on the clock)' : ''}, and the robot shop asks €${d.shop}.`;
     const deals = d.deals.length ? d.deals.slice(0, 6).map((x) => `<li data-key="dl-${x.id}"><b>€${x.price}</b><i aria-label="${SLOTS[x.slot]}">${SLOT_ICON[x.slot]}</i><span>${esc(x.seller)} ▸ ${esc(x.buyer)}</span></li>`).join('') + (d.dealCount > 6 ? `<li class="hl-more">+ ${d.dealCount - 6} more</li>` : '') : '<li class="hl-more">Waiting for the first deal</li>';
     return frame(pub, {
-      cls: 'trade', icon: '🤝', title: 'The trading board', text: `${news}${gas}`,
+      cls: 'trade', icon: '🤝', title: 'The trading board', text: `${news}${gas}`, fresh: true,
       bar: P.bar(d.openedAt, d.gateAt, d.noClock ? `The gate of the ${SLOTS[s]} closes when the host says so · no clock now, but it counts` : `The gate of the ${SLOTS[s]} closes in`, d.gasShut ? null : d.gasAt),
       main: `${[0, 1, 2, 3].map((x) => column(d, x)).join('')}<aside class="hl-deals"><h3>Deals <b>${d.dealCount}</b></h3><p class="hl-active">✋ <b>${d.active} of ${d.people}</b> players joined in</p><ol class="is-pop">${deals}</ol></aside>`,
     });
   }
 
-  // ───────────── The Full Cable: the cable ─────────────
-  const SIDE = { E: 'East', W: 'West' };
-  const CABLE_STEPS = ['Secret offers', 'Guardian buys', 'Power flows'];
+  // ───────────── Rush Hour: a race for the places ─────────────
+  const RACE_STEPS = ['The forecast', 'The race', 'The result'];
+  const about = (f) => (f.lo === f.hi ? bricks(f.lo) : `${f.lo} to ${f.hi} bricks`);
 
-  function cableText(d) {
-    const o = d.outcome;
-    if (d.stage === 'offer') return `${esc(d.why)} <b>That is ${bricks(d.need)} too much for the cable.</b>`;
-    if (d.stage === 'buy') return `<b>${esc(d.duty.name)} buys help.</b> Always one helper in the West and one in the East, the cheapest first. ${d.risk ? 'Is one spare pair a good idea?' : 'The surprise is behind us.'}`;
-    if (d.stage === 'lower') return '<b>“Too expensive!”</b> Everybody may lower the price once. Who does?';
-    return o.trip ? `<b>The cable switched off.</b> ${bricks(o.actual)} too much, and only ${many(o.bought, 'pair')} of help.` : `<b>The cable holds.</b> ${bricks(o.actual)} too much, and ${many(o.bought, 'pair')} of help${o.spare ? `: ${o.spare} more than needed` : ''}.`;
+  function raceText(d) {
+    const rush = d.call.kind === 'rush';
+    const r = d.result;
+    if (d.stage === 'forecast') return rush ? `<b>Everybody uses power at the same moment, and our cable is full.</b> It needs help: ${about(d.forecast)}. Nobody knows exactly how many.`
+      : `<b>The sun makes more power than our cable can take away.</b> Somebody here has to use it: ${about(d.forecast)}.`;
+    if (d.stage === 'race') return `<b>Who taps first has the place.</b> The price goes up step by step. But at every step the peak can come, and then the race is over.`;
+    const why = r.full ? 'All places are taken.' : '<b>The peak is here!</b>';
+    if (r.dark) return `${why} ${bricks(r.missing)} missing, and the cable was too hot already. <b>It switched itself off.</b>`;
+    if (r.missing) return `${why} ${bricks(r.need)} needed, and ${r.got || 'none'} came. <b>${bricks(r.missing)} missing:</b> ${d.counts ? 'the cable gets hotter.' : 'from the next round on that makes the cable hotter.'}`;
+    return `${why} ${bricks(r.need)} needed, and ${r.got} came. <b>The cable is safe.</b>${r.spare ? ` ${bricks(r.spare)} more than needed: that costs money for nothing.` : ''}`;
   }
 
-  /** Who has put a price in the envelope? On the side with too much power people use more or make less, on the other side the other way round. */
-  function offers(d) {
-    const side = (k) => {
-      const l = d.sides.filter((x) => x.side === k);
-      const n = l.filter((x) => d.ready.includes(x.id)).length;
-      return `<div class="hl-half${k === d.from ? ' is-full' : ''}"><h3>${SIDE[k]} <b>${n}/${l.length}</b></h3><p>${k === d.from ? 'Use more power, or make less' : 'Use less power, or make more'}</p>
-        <ul class="hl-list${l.length > 7 ? ' is-many' : ''}">${cut(lateFirst(l, (x) => d.ready.includes(x.id)), 9, (x) => `<li class="hl-tag${d.ready.includes(x.id) ? ' is-ok' : ''}" data-key="of-${esc(x.id)}">${meeple(x.role)}<b>${esc(x.name)}</b><i aria-label="${d.ready.includes(x.id) ? 'ready' : 'still writing'}">${d.ready.includes(x.id) ? '✉️' : '…'}</i></li>`)}</ul></div>`;
-    };
-    return `<div class="hl-halves">${side('W')}${side('E')}</div>`;
+  /** One tile for every place. Who is in, and for what price. */
+  function seats(d) {
+    const n = Math.max(d.places, d.taken.length);
+    return `<ul class="hl-places${n > 12 ? ' is-many' : ''}">${Array.from({ length: n }, (_, i) => {
+      const x = d.taken[i];
+      return x ? `<li class="is-on" data-key="pl${i}">${x.id ? meeple(x.role) : '<i aria-hidden="true">🏭</i>'}<b>${esc(x.id ? x.name : 'Factory')}</b><em>${P.priceText(x.price)}</em></li>` : `<li data-key="pl${i}"><span>free</span></li>`;
+    }).join('')}</ul>`;
   }
 
-  /** The open envelopes: every line is one pair, cheapest first. After the players comes the factory with its contract. */
-  function market(d) {
-    const o = d.outcome;
-    const [west, east] = d.from === 'W' ? [d.down, d.up] : [d.up, d.down];
-    const rows = [];
-    for (let i = 0; i < Math.min(west.length, east.length); i++) rows.push({ w: west[i], e: east[i], price: west[i].price + east[i].price });
-    const pairs = rows.filter((r) => r.price <= d.contract);
-    const dear = rows.length - pairs.length;
-    const want = o ? o.bought : d.wish || d.need;
-    const show = pairs.slice(0, Math.max(6, Math.min(8, want + 1)));
-    const cell = (x) => `<span class="hl-off">${meeple(x.role)}<b>${esc(x.name)}</b><em>€${x.price}</em></span>`;
-    const extra = Math.max(0, want - pairs.length);
-    const plan = want > d.need ? `${many(want, 'pair')}: ${d.need} + ${want - d.need} spare` : want < d.need ? `only ${want} of the ${many(d.need, 'pair')} needed` : many(want, 'pair');
-    return `<h3>${o ? `${many(o.bought, 'pair')} for ${eur(o.cost)}` : d.stage === 'lower' ? `${many(d.need, 'pair')} needed` : `${esc(d.duty.name)} wants ${plan}`}</h3>
-      <div class="hl-pairs${show.length > 5 ? ' is-many' : ''}"><div class="hl-pairs-h"><span>West</span><span>East</span><span>Pair</span></div>
-      ${show.map((r, i) => `<div class="hl-pair${i < want ? ' is-in' : ''}" data-key="pr-${esc(r.w.id)}-${esc(r.e.id)}">${cell(r.w)}${cell(r.e)}<strong>€${r.price}</strong></div>`).join('')}
-      ${pairs.length > show.length ? `<p class="hl-more">+ ${many(pairs.length - show.length, 'more pair', 'more pairs')}</p>` : ''}
-      <div class="hl-pair is-factory${extra ? ' is-in' : ''}"><span class="hl-off"><i aria-hidden="true">🏭</i><b>The factory with a contract</b></span><span class="hl-off">${extra ? `<b>${many(extra, 'pair')}</b>` : ''}</span><strong>€${d.contract}</strong></div></div>
-      ${dear && !o ? `<p class="hl-note">${many(dear, 'pair')} asked more than the factory: not sold.</p>` : ''}
-      ${o ? `<p class="hl-note">Everybody pays this together: <b>€${o.fee} per person</b>.</p>` : ''}`;
+  function raceSide(pub, d) {
+    const rush = d.call.kind === 'rush';
+    const r = d.result;
+    const weather = d.news ? `<p class="hl-news is-${d.news}">${d.news === 'cold' ? '❄️ <b>It is a cold evening.</b> The next races need more help than usual.' : '🌙 <b>It is a calm evening.</b> The next races need less help than usual.'}</p>` : '';
+    if (d.stage === 'forecast') return `${weather}<p class="hl-count"><b>${d.places}</b><span>${d.places === 1 ? 'place is' : 'places are'} open<br>${esc(d.duty.name)} decides this</span></p>
+        <p class="hl-note">${rush ? 'Every place is one brick that somebody <b>gives</b>. You get the price of the moment when you tap.' : 'Every place is one brick that somebody <b>takes</b>. First you pay for it, later you even get money.'}</p>${P.rungs(d, 'is-big')}`;
+    if (d.stage === 'race') return `<p class="hl-price"><span>${rush ? 'Who gives a brick now gets' : d.prices[d.step] < 0 ? 'Who takes a brick now pays' : 'Who takes a brick now gets'}</span><b data-key="rp${d.step}">€${Math.abs(d.prices[d.step])}</b></p>${seats(d)}${P.rungs(d, 'is-big')}`;
+    const tile = (big, text, cls) => `<p class="${cls}"><b>${big}</b><span>${text}</span></p>`;
+    return `${weather}<div class="hl-sum">${tile(r.need, 'needed', '')}<i>−</i>${tile(r.got, 'came', '')}<i>=</i>${r.missing ? tile(r.missing, 'missing', 'is-bad') : tile(r.spare || '✓', r.spare ? 'too many' : 'exactly', 'is-good')}</div>${seats(d)}
+      <p class="hl-note">🧾 This help costs <b>${eur(r.cost)}</b>. Everybody pays that together.</p>`;
   }
 
-  function cable(pub) {
+  function race(pub) {
     const d = pub.day;
     if (!d) return '';
-    const at = { offer: 0, buy: 1, lower: 1, test: 2 }[d.stage];
-    const fact = (big, text) => `<p><b>${big}</b><span>${text}</span></p>`;
+    const at = { forecast: 0, race: 1, result: 2 }[d.stage];
+    const rush = d.call.kind === 'rush';
+    const next = d.stage === 'race' ? d.prices[d.step + 1] : undefined;
+    const bar = d.stage === 'race' ? P.bar(d.stepAt, d.stepAt + d.stepMs, next === undefined ? 'This is the last price' : `Next price: ${P.priceText(next)}`)
+      : d.stage === 'forecast' && !d.stageEnd ? P.bar(d.stageAt, null, 'No clock now: the host starts the race. But it counts!') : barOf(d, d.stage === 'forecast' ? 'The race starts in' : d.stageEnd ? 'The next race' : 'The result');
     return frame(pub, {
-      cls: 'cable', icon: SLOT_ICON[d.slot], title: `${SLOTS[d.slot]}: ${SIDE[d.from]} ▸ ${SIDE[d.to]}`, text: cableText(d),
-      steps: P.steps(CABLE_STEPS, at, 'is-big'), bar: barOf(d, d.stage === 'lower' ? 'Lower your price' : CABLE_STEPS[at]),
-      main: `<section class="hl-map">${P.cable(d, { cls: 'is-big' })}
-          <div class="hl-facts">${fact(d.need, `${d.need === 1 ? 'brick' : 'bricks'} too much in the forecast`)}${d.outcome ? fact(d.outcome.actual, d.outcome.actual > d.need ? 'came in the end: one more!' : 'came, exactly as forecast') : fact(d.risk ? `1 in ${Math.round(1 / d.risk)}` : 'No', d.risk ? 'chance that one more comes' : 'surprise can come any more')}${fact(`€${d.tripCost}`, 'lost by everybody when the cable switches off')}</div></section>
-        <section class="hl-side" data-key="st-${d.stage}-${d.round}">${d.up ? market(d) : offers(d)}</section>`,
-      foot: `<ol class="hl-rounds">${[0, 1, 2].map((i) => {
-        const r = d.rounds[i];
-        return `<li class="${i === d.round ? 'is-now' : ''}${r ? (r.trip ? ' is-bad' : ' is-ok') : ''}"><b>Round ${i + 1}</b><span>${r ? `${SLOT_ICON[r.slot]} ${r.bought} bought, ${r.actual} needed ${r.trip ? '🌑' : '✓'}` : i === d.round ? 'now' : 'later'}</span>${r ? `<em>${eur(r.cost)}</em>` : ''}</li>`;
-      }).join('')}</ol>`,
+      cls: `race at-${d.stage}`, icon: rush ? '🔌' : '☀️', title: `${SLOTS[d.slot]}: ${rush ? 'too much demand' : 'too much sun'}`, text: raceText(d), fresh: d.stage === 'forecast' && !d.call.i,
+      steps: P.steps(RACE_STEPS, at, 'is-big'), bar,
+      main: `<section class="hl-map">${P.region(d, { cls: 'is-big' })}${P.heat(d, 'is-big')}
+          <div class="hl-facts">${fact(d.town, `${d.town === 1 ? 'brick' : 'bricks'} left in all batteries together`)}${rush ? fact(d.empty, `of ${d.people} batteries are empty`) : fact(d.full, `of ${d.people} batteries are full`)}${fact(eur(d.bill), 'for all help today, everybody pays')}</div></section>
+        <section class="hl-side" data-key="ra-${d.at}-${d.stage}">${raceSide(pub, d)}</section>`,
+      foot: P.plan(d, 'is-big'),
     });
   }
 
@@ -302,7 +359,7 @@
   });
 
   // Sounds and overlays follow the news, which arrives exactly once.
-  const SOUND = { trade: 'coin', 'assist-up': 'coin', 'assist-down': 'coin', restore: 'ding', caught: 'bell', trick: 'whoosh', tip: 'whoosh', weather: 'whoosh' };
+  const SOUND = { trade: 'coin', 'assist-up': 'coin', 'assist-down': 'coin', restore: 'ding', caught: 'bell', trick: 'whoosh', tip: 'whoosh', weather: 'whoosh', clear: 'bell', overload: 'buzz' };
   GL.host.events.on('ticker', (e) => {
     const pub = GL.hostState && GL.hostState.pub;
     if (!pub) return;
@@ -311,12 +368,12 @@
         const now = GL.hostState.pub;
         const last = now.cards && now.cards.rounds[now.cards.rounds.length - 1];
         const d = now.day;
-        const own = e.kind === 'burst' ? { dark: 'cable', missing: d.outcome ? Math.max(1, d.outcome.actual - d.outcome.bought) : 1 } : { dark: 'power', missing: (d && d.dark) || 1 };
+        const own = e.kind === 'burst' ? { dark: 'cable', missing: (d && d.result && d.result.missing) || 1 } : { dark: 'power', missing: (d && d.dark) || 1 };
         dark(now, last && last.dark ? last : own);
       });
     } else if (SOUND[e.kind] && pub.level !== 'market') GL.sfx.play(SOUND[e.kind], { vol: 0.6 });
   });
 
-  Object.assign(GL.host.stages, { LIVE: live, TRADE: trade, CABLE: cable, HUNT: hunt });
+  Object.assign(GL.host.stages, { BID: bid, LIVE: live, TRADE: trade, RACE: race, HUNT: hunt });
   Object.assign(GL.host, { gridStrip, dark, meter });
 })();

@@ -57,6 +57,7 @@
 .rv-body .hb-bars { gap: calc(var(--u) * 26); } .rv-body .hb-bar { min-height: calc(var(--u) * 56); }
 .rv-bars { display: flex; flex-direction: column; gap: calc(var(--u) * 10); }
 .rv-bars p { display: grid; grid-template-columns: 11.5em minmax(0, 1fr) 4em; align-items: center; gap: 14px; font-weight: 700; } .rv-bars i { justify-self: start; width: var(--w); height: calc(var(--u) * 46); min-height: 26px; border-radius: 6px; background: linear-gradient(180deg, #c9b27a, #a48a4e); } .rv-bars .is-good i { background: linear-gradient(180deg, #7ad49a, #2f9a5c); } .rv-bars .is-bad i { background: linear-gradient(180deg, #ee8a78, #c23c36); } .rv-bars b { font-size: 1.25em; font-weight: 900; color: #2b1d05; } .rv-bars p span { color: #2b1d05; }
+.rv-table.is-dense :is(th, td) { padding-block: calc(var(--u) * 4); }
 .rv-table { width: 100%; border-collapse: collapse; } .rv-table th, .rv-table td { padding: calc(var(--u) * 9) calc(var(--u) * 12); text-align: left; border-bottom: 1.5px solid rgba(90, 66, 16, .3); } .rv-table thead th { font-size: max(18px, calc(var(--u) * 22)); color: #6a4a10; } .rv-table tbody th { font-weight: 800; }
 
 /* ---------- 6. in real life ---------- */

@@ -335,6 +335,8 @@
         break;
       case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.value) }); break;
       case 'step': api.send({ t: 'h:setting', key: d.key, by: Number(d.step) }); break;
+      case 'levels': api.send({ t: 'h:setting', key: 'levels', value: d.v.split(',') }); break;
+      case 'robots': api.send({ t: 'h:setting', key: 'robots', value: d.v === '1' }); break;
       case 'kick':
         hostDialog({ title: 'Remove player?', message: 'Remove this player from the room? A robot takes over the seat.', confirmLabel: 'Remove', onConfirm: () => api.send({ t: 'h:kick', id: d.id }) });
         break;

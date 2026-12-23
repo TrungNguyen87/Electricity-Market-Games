@@ -72,7 +72,7 @@
     const t = trickOf(ctx);
     const btn = (cls, text, small, attrs = `data-act="card:use" data-on="${m.armed ? 0 : 1}"`) => `<button type="button" class="cd-use ${cls}" ${attrs}><b>${text}</b><small>${small}</small></button>`;
     const busy = `data-act="card:busy"`;
-    const wait = `<p class="cd-lead"><b>${pub.level === 'market' ? 'You can use it on day 2.' : 'The first round is clean.'}</b> ${pub.level === 'market' ? 'Then open' : 'After that: open'} this bar and press the button${pub.level === 1 ? '' : ', in every round'}.</p>`;
+    const wait = `<p class="cd-lead"><b>${pub.level === 'market' ? 'You can use it on day 2.' : 'The first round is clean.'}</b> ${pub.level === 'market' ? 'Then open' : 'After that: open'} this bar and press the button${pub.level === 'market' ? '' : ', in every round'}.</p>`;
     if (m.card === 'dirty' && isGuard(ctx)) return `<p class="cd-lead">${esc(t.text)} You use this card in the hunt, when the level is over.</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
     if (m.card === 'fair') return `<p class="cd-lead">${esc(isGuard(ctx) ? c.guard(E) : `${c.text(E)} ${c.plus(E)}`)}</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
     if (!m.canUse) return `<p class="cd-lead">${esc(c.text(E, t))}</p>${m.open ? wait : ''}`;
@@ -100,7 +100,7 @@
     const { pub, me, ui } = ctx;
     const m = me.cards;
     if (pub.phase !== 'HUNT') ui.pick = null; // the suspect of the last hunt
-    if (!m || !(m.open || ['LIVE', 'TRADE', 'CABLE'].includes(pub.phase))) {
+    if (!m || !(m.open || ['BID', 'LIVE', 'TRADE', 'RACE'].includes(pub.phase))) {
       ui.open = false; // it does not come back by itself in the next level
       return '';
     }

@@ -87,9 +87,10 @@ export class AuctionDay {
     return this.gas.get(a.id) + this.st.get(a.id).extra;
   }
 
-  /** Where the dial starts: at your own number of yesterday, and on the first evening halfway. */
+  /** Where the dial stands: as somebody left it, else at the own number of yesterday, and on the first evening halfway. */
   start(a) {
     const { last } = this.st.get(a.id);
+    if (this.dials.has(a.id)) return this.dials.get(a.id);
     if (a.role === 'HOUSEHOLD') return { price: last ? last.price : round5(this.worth(a) / 2), car: round5(this.worth(a, 'car') / 2) };
     if (a.role === 'PRODUCER') return { price: last ? Math.max(this.costOf(a), last.price) : round5(this.costOf(a) * 1.5), wind: 0 };
     return { room: 1 };
@@ -98,7 +99,8 @@ export class AuctionDay {
   // ───────────── the steps of an evening ─────────────
   startRound(r, now) {
     this.round = r;
-    this.env = new Map(); // id -> { price, car, wind, room, at, auto }
+    this.env = new Map(); // id -> { price, car, wind, room, at, auto }: the closed envelopes
+    this.dials = new Map(); // id -> the same, for who is still turning the dial
     this.bots = new Map(this.all.map((a) => [a.id, now + this.rng.int(3000, 14000)]));
     this.setStage('write', now);
   }
@@ -199,7 +201,8 @@ export class AuctionDay {
 
   /** All envelopes open at the same moment. */
   open(now) {
-    for (const a of this.all) if (!this.env.has(a.id)) this.env.set(a.id, { ...this.start(a), at: now, auto: true }); // no envelope: the dial counts as it stood
+    // not closed in time: the dial counts as it stands. `auto` = somebody who never touched it
+    for (const a of this.all) if (!this.env.has(a.id)) this.env.set(a.id, { ...this.start(a), at: now, auto: !this.dials.has(a.id) });
     const lists = this.lists();
     const { bids, asks } = lists;
     const { deals, price } = meet(bids, asks);
@@ -236,9 +239,9 @@ export class AuctionDay {
     this.repair += tooMany * AUCTION.tooMany;
     const inside = (list) => list.slice(0, deals);
     const homesIn = inside(bids).filter((b) => b.what === 'dinner').length;
-    this.results.push({ round: this.round, bids, asks, deals, price, dinners: homesIn, gap: this.round ? 0 : sum(inside(bids).map((b) => b.price)) - sum(inside(asks).map((x) => x.price)), over: tooMany, wind: null });
+    this.results.push({ round: this.round, bids, asks, deals, price, high: deals ? (this.round ? price : bids[0].price) : null, low: deals ? (this.round ? price : bids[deals - 1].price) : null, dinners: homesIn, gap: this.round ? 0 : sum(inside(bids).map((b) => b.price)) - sum(inside(asks).map((x) => x.price)), over: tooMany, wind: null });
     this.log('✉️', 'Auction', deals ? `${deals} bricks sold${this.round ? ` for €${price} each` : ''}, ${homesIn} of ${this.homes.length} homes have dinner` : 'no deals: all asks were higher than all bids', 'info', { kind: 'clear', slot: EVENING, amount: price || 0 });
-    if (tooMany) this.log('🔌', 'Border cable', `${tooMany} ${tooMany === 1 ? 'brick' : 'bricks'} too many: everybody pays €${tooMany * AUCTION.tooMany} together`, 'bad', { kind: 'burst', slot: EVENING, amount: tooMany });
+    if (tooMany) this.log('🔌', 'Border cable', `${tooMany} ${tooMany === 1 ? 'brick' : 'bricks'} too many: everybody pays €${tooMany * AUCTION.tooMany} together`, 'bad', { kind: 'overload', slot: EVENING, amount: tooMany });
     this.setStage('open', now);
     this.onRound({ round: this.round, slot: EVENING, price: CARDS.bricks * (price || 0) });
   }
@@ -297,23 +300,33 @@ export class AuctionDay {
   }
 
   // ───────────── what players can do ─────────────
-  /** Every tap of a player ends up here. Returns null when it worked, or a short friendly reason why not. */
+  /** Every tap of a player ends up here: turn the dial, close the envelope, open it again. Returns null when it worked, or a short friendly reason why not. */
   act(a, m, now) {
-    if (m.kind !== 'write' && m.kind !== 'back') return 'You cannot do that';
+    if (!['dial', 'write', 'back'].includes(m.kind)) return 'You cannot do that';
     if (this.stage !== 'write') return 'The envelopes are open already';
-    if (m.kind === 'back') this.env.delete(a.id);
-    else this.write(a, m, now);
+    if (m.kind === 'write') this.write(a, m, now);
+    else if (m.kind === 'dial') this.dials.set(a.id, this.read(a, m));
+    else if (this.env.has(a.id)) {
+      const { at, ...e } = this.env.get(a.id);
+      this.dials.set(a.id, e);
+      this.env.delete(a.id);
+    }
     return null;
+  }
+
+  /** The numbers of a message, in whole steps and inside the limits of this player. */
+  read(a, m) {
+    const from = this.start(a);
+    const at = (x, d, lo, hi) => clamp(round5(int(x, d)), lo, hi);
+    return a.role === 'HOUSEHOLD' ? { price: at(m.price, from.price, 0, this.worth(a)), car: at(m.car, from.car, 0, this.worth(a, 'car')) }
+      : a.role === 'PRODUCER' ? { price: at(m.price, from.price, this.costOf(a), AUCTION.max), wind: clamp(int(m.wind, from.wind), 0, AUCTION.windMax) }
+        : { room: clamp(int(m.room, from.room), 0, 2) };
   }
 
   /** An envelope goes in, or replaces the last one. */
   write(a, m, now) {
     const old = this.env.get(a.id);
-    const from = this.start(a);
-    const at = (x, d, lo, hi) => clamp(round5(int(x, d)), lo, hi);
-    const e = a.role === 'HOUSEHOLD' ? { price: at(m.price, from.price, 0, this.worth(a)), car: at(m.car, from.car, 0, this.worth(a, 'car')) }
-      : a.role === 'PRODUCER' ? { price: at(m.price, from.price, this.costOf(a), AUCTION.max), wind: clamp(int(m.wind, 0), 0, AUCTION.windMax) }
-        : { room: clamp(int(m.room, 1), 0, 2) };
+    const e = this.read(a, m);
     this.env.set(a.id, { ...e, at: old && old.price === e.price ? old.at : now });
   }
 
@@ -345,7 +358,7 @@ export class AuctionDay {
       ready: this.all.filter((a) => this.env.has(a.id)).map((a) => a.id), people: this.all.length, homes: this.homes.length,
       lists: open ? { bids: last.bids.map(show(last.deals)), asks: last.asks.map(show(last.deals)) } : null,
       cables: open ? this.guards.map((g) => { const e = this.st.get(g.id).evenings[this.round]; return { id: g.id, name: g.name, to: this.cables.get(g.id).to, gave: this.rooms[e.room], real: this.rooms[e.real], over: e.over }; }) : null,
-      rounds: this.results.map(({ round, deals, price, dinners, gap, over, wind }) => ({ round, deals, price, dinners, gap, over, wind })),
+      rounds: this.results.map(({ round, deals, price, high, low, dinners, gap, over, wind }) => ({ round, deals, price, high, low, dinners, gap, over, wind })), // high, low = what homes paid for a brick
       eur: { missing: AUCTION.missing, spare: AUCTION.spare, abroad: AUCTION.abroad, tooMany: AUCTION.tooMany, hungry: AUCTION.hungry, cold: AUCTION.cold },
     };
   }

@@ -50,7 +50,10 @@
   const say = (icon, html, tone = '') => `<p class="lv-say ${tone ? 'is-' + tone : ''}"><i aria-hidden="true">${icon}</i><span>${html}</span></p>`;
   const row = (icon, text, value, tone = '') => `<li class="${tone ? 'is-' + tone : ''}"><i aria-hidden="true">${icon}</i><span>${text}</span><b>${value}</b></li>`;
   const money = (n, size = 'm') => A.coin(n ? signed(n) : '€0', { kind: n < 0 ? 'minus' : n > 0 ? 'plus' : 'plain', size });
-  const page = (day, inner) => `<div class="lvl lv-balance at-${day.stage}">${head(day)}${country(day)}${inner}</div>`;
+  const page = (ctx, inner) => {
+    const { day } = ctx.pub;
+    return `<div class="lvl lv-balance at-${day.stage}">${head(day)}${day.stage === 'own' ? P.fresh(ctx.pub) : ''}${country(day)}${inner}</div>`;
+  };
   /** The last way out: emergency power, or with too much power switching off by force. */
   const force = (day, n) => (day.dir < 0 ? `${bricks(n)} of emergency power` : `${bricks(n)} switched off by force`);
   const calm = '<p class="lv-big-t">🟢 Nothing to repair</p><p class="lv-mute">One producer made more, another one made less. Together it fits exactly.</p>';
@@ -180,7 +183,7 @@
   function producer(ctx) {
     const { day } = ctx.pub;
     const me = ctx.me.day;
-    return page(day, day.stage === 'own' ? producerOwn(ctx, day, me) : day.stage === 'help' ? producerHelp(day, me) : producerBill(ctx, day));
+    return page(ctx, day.stage === 'own' ? producerOwn(ctx, day, me) : day.stage === 'help' ? producerHelp(day, me) : producerBill(ctx, day));
   }
 
   // ───────────── home ─────────────
@@ -188,11 +191,11 @@
     const { day } = ctx.pub;
     const me = ctx.me.day;
     const short = day.dir < 0;
-    if (day.stage === 'bill') return page(day, homeBill(day, me));
-    if (!day.dir) return page(day, card(SLOTS[day.slot], calm));
+    if (day.stage === 'bill') return page(ctx, homeBill(day, me));
+    if (!day.dir) return page(ctx, card(SLOTS[day.slot], calm));
     const tag = `<div class="lv-tag"><i aria-hidden="true">${me.icon}</i><span><small>Your price tag now</small><b>€${me.tag}</b></span><p>${esc(me.why)}.</p></div>`;
     if (day.stage === 'own') {
-      return page(day, bet(day, me.bet)
+      return page(ctx, bet(day, me.bet)
         + card('Your home', `${tag}${say('✋', `Is something still ${short ? 'missing' : 'too much'} when the producers are ready? Then ${esc(day.duty.name)} calls you. The call starts at €${day.prices[0]} and goes up.`)}${P.ladder(day, { mine: me.tag })}`));
     }
     const profit = day.price - me.tag;
@@ -202,7 +205,7 @@
       ? `<div class="lv-joined">${say('✅', `<b>You help!</b> You get <b>€${day.price}</b>, and more if the price still goes up.`, 'good')}</div>`
       : `<button type="button" class="lv-go ${profit < 0 ? 'is-bad' : ''}" data-act="balance:help" data-key="help"><b>${short ? 'Give 1 brick' : 'Take 1 brick'}</b><span>${profit < 0 ? `you get €${day.price}, it costs you €${me.tag}: <em>${signed(profit)}</em>` : `you get €${day.price} <em>or more</em>, it costs you €${me.tag}`}</span></button>
          <p class="lv-mute">${profit < 0 ? `Below your price tag. Wait until the price is at least €${me.tag}.` : `Everybody gets the last price, so joining early costs you nothing. ${left} ${short ? 'still missing' : 'still too many'}: too slow, and somebody else gets the job.`}</p>`;
-    return page(day, card(short ? 'Who has a brick?' : 'Who can use a brick?', `<div class="lv-price is-call"><span>${short ? 'You get' : 'You take a brick <b>and</b> get'}</span><b data-key="p${day.price}">€${day.price}</b></div>${act}${tag}`)
+    return page(ctx, card(short ? 'Who has a brick?' : 'Who can use a brick?', `<div class="lv-price is-call"><span>${short ? 'You get' : 'You take a brick <b>and</b> get'}</span><b data-key="p${day.price}">€${day.price}</b></div>${act}${tag}`)
       + card('Who helps?', `${P.ladder(day, { mine: me.tag })}${mine}`));
   }
 
@@ -228,13 +231,13 @@
     const me = ctx.me.day;
     const short = day.dir < 0;
     const shift = me.onDuty ? '' : say('👮', `<b>${esc(day.duty.name)}</b> is on duty now. ${me.shifts.some((s) => s > day.slot) ? `Your turn: ${SLOTS[me.shifts.find((s) => s > day.slot)]}.` : 'You have done your turn.'}`);
-    if (day.stage === 'bill') return page(day, shift + guardianBill(day, me));
-    if (!day.dir) return page(day, shift + card('Control room', calm));
+    if (day.stage === 'bill') return page(ctx, shift + guardianBill(day, me));
+    if (!day.dir) return page(ctx, shift + card('Control room', calm));
     const spare = short ? `<p class="lv-mute">🚨 Emergency power: <b>${day.emergencyLeft} of ${day.emergencyMax}</b> bricks left today, €${day.emergencyPrice} each. All gone and still missing? Then the lights go out.</p>`
       : `<p class="lv-mute">✂️ Still too much at the end of this step? Then it is switched off by force, for €${day.emergencyPrice} per brick.</p>`;
     if (day.stage === 'own') {
       const ready = day.producers.filter((x) => x.chosen).length;
-      return page(day, shift + bet(day, me.bet) + card('Control room', `${say('🤫', `The producers choose in secret how much they repair themselves. <b>${ready} of ${day.producers.length}</b> ready.`)}
+      return page(ctx, shift + bet(day, me.bet) + card('Control room', `${say('🤫', `The producers choose in secret how much they repair themselves. <b>${ready} of ${day.producers.length}</b> ready.`)}
           <p class="lv-mute">After that <b>you</b> ask the homes for help with whatever is left. This is what they want for it:</p>${P.ladder(day)}${spare}`));
     }
     const i = day.prices.indexOf(day.price);
@@ -246,7 +249,7 @@
     const button = !me.onDuty ? '' : day.atLimit
       ? say('⛰️', `This is the highest price. What is still ${short ? 'missing' : 'too much'} at the end of this step ${short ? 'needs emergency power' : 'is switched off by force'}.`)
       : `<button type="button" class="lv-go" data-act="balance:price" data-key="price"${soon > 0 ? ' disabled' : ''}><b>Ask the next helpers: €${next}</b><span>${soon > 0 ? 'Give people a moment…' : `${rung.homes ? `${bricks(day.ladder[i + 1].homes)} more` : 'More bricks'}, but <em>everybody</em> gets the higher price`}</span></button>`;
-    return page(day, shift + card('Control room', `<div class="lv-price is-call"><span>${short ? 'You offer for a brick' : 'You pay who takes a brick'}</span><b data-key="p${day.price}">€${day.price}</b></div>
+    return page(ctx, shift + card('Control room', `<div class="lv-price is-call"><span>${short ? 'You offer for a brick' : 'You pay who takes a brick'}</span><b data-key="p${day.price}">€${day.price}</b></div>
         ${say(open ? '⏳' : '👉', open ? `${open} ${open === 1 ? 'home' : 'homes'} with this price tag did not answer yet.` : 'Everybody with this price tag has joined.')}
         ${button}${P.ladder(day)}${spare}`));
   }

@@ -384,8 +384,12 @@ export class PromiseDay {
     return this.producers.filter((a) => !this.choice.has(a.id));
   }
 
-  /** Everybody who only watches step 1: all homes, and the Guardians who are not on duty. The one on duty moves the price, so no bet. */
+  /** Everybody who only watches step 1: all homes, and the Guardians who are not on duty. The one on duty moves the price, so no bet.
+   *  In the first part of the day nobody bets: first everybody sees once how the help price works. */
   canBet(a) {
+    return this.slot > 0 && this.watches(a);
+  }
+  watches(a) {
     return a.role === 'HOUSEHOLD' || (a.role === 'GUARDIAN' && a !== this.onDuty());
   }
 
@@ -426,7 +430,8 @@ export class PromiseDay {
 
   /** Where will the help price end? 0 = the producers solve it themselves. Can be changed until the choices are shown. */
   bet(a, price, now) {
-    if (!this.canBet(a)) return 'You have work to do: the others bet';
+    if (!this.watches(a)) return 'You have work to do: the others bet';
+    if (!this.canBet(a)) return 'You can bet from the next part of the day';
     if (this.stage !== 'own') return 'Too late to bet: the choices are on the table';
     price = Number(price);
     if (price !== 0 && !this.prices.includes(price)) return 'Pick one of the prices';
@@ -484,7 +489,7 @@ export class PromiseDay {
       dir: this.dir, need: this.need, started: open ? this.started : null, left: this.left, gap: this.gap(), hz: this.hz(), dark: this.dark,
       price: this.price, prices: this.dir ? this.prices : [], atLimit: this.stage === 'help' && this.atLimit, priceAt: this.priceAt || null, nextMs: this.robotic(g) ? this.ms.step : this.ms.slow,
       ladder: this.ladder(), alone: this.dir ? this.fairPrice(this.need) : null, promise: this.promise, unit: unitOf(this.dir), max: this.max,
-      emergency: this.emergency, emergencyLeft: this.emergencyLeft, emergencyMax: this.emergencyMax, emergencyPrice: EMERGENCY_PRICE, bet: BALANCE.bet, bets: this.bets.size, blackouts: this.blackouts, slow: this.slow, duty: { id: g.id, name: g.name, human: g.human },
+      emergency: this.emergency, emergencyLeft: this.emergencyLeft, emergencyMax: this.emergencyMax, emergencyPrice: EMERGENCY_PRICE, bet: BALANCE.bet, bets: this.slot > 0 ? this.bets.size : null, blackouts: this.blackouts, slow: this.slow, duty: { id: g.id, name: g.name, human: g.human },
       producers: this.producers.map((a) => {
         const delta = this.pr.get(a.id).delta[this.slot];
         return { id: a.id, name: a.name, human: a.human, delta, chosen: this.choice.has(a.id), n: open ? this.choice.get(a.id) || 0 : null, news: newsFor(this.slot, delta) };

@@ -9,7 +9,8 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
-import { Game } from './engine.js';
+import { Game, ORDER } from './engine.js';
+import { MIN_PLAYERS } from './rules.js';
 import { BUNDLES, ENGINE } from './bundles.js';
 import { lanUrls } from './lan.js';
 
@@ -310,8 +311,12 @@ function hostAction(ws, g, m) {
       g.addTime(Math.max(-60, Math.min(120, Number(m.sec) || 0)));
       break;
     case 'h:setting': {
-      const lim = { pace: [0.5, 2], maxPlayers: [0, MAX_PLAYERS], cpuHousehold: [0, 10], cpuProducer: [0, 10], cpuGuardian: [0, 3] };
-      if (['auto', 'allHomes', 'cards'].includes(m.key)) g.settings[m.key] = !!m.value;
+      const lim = { pace: [0.5, 2], maxPlayers: [MIN_PLAYERS, MAX_PLAYERS], cpuHousehold: [0, 10], cpuProducer: [0, 10], cpuGuardian: [0, 3] };
+      if (['auto', 'allHomes', 'cards', 'robots'].includes(m.key)) g.settings[m.key] = !!m.value;
+      else if (m.key === 'levels') {
+        const list = ORDER.filter((l) => Array.isArray(m.value) && m.value.includes(l));
+        if (list.length) g.settings.levels = list;
+      }
       else if (Object.hasOwn(lim, m.key)) {
         const [lo, hi] = lim[m.key];
         const raw = m.by === undefined ? Number(m.value) : g.settings[m.key] + Number(m.by); // + and − send a step, so a slow line does not lose one

@@ -153,32 +153,64 @@ function trade(out) {
   all('trade-results');
 }
 
-function cable(out) {
-  const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 5 }, out).start('cable');
+function auction(out) {
+  const t = new Film({ homes: 5, producers: 3, guardians: 2, seed: 5 }, out).start('auction');
   const d = () => t.day;
-  const bid = (p, extra) => t.do(p, act('offer', { price: d().job(t.seat(p)).cost + extra }));
-  t.all('cable-brief');
+  const start = (p) => t.me(p).day.start;
+  const write = (p, x = {}) => t.do(p, act('write', { ...start(p), ...x }));
+  const everybody = [...t.homes, ...t.plants, ...t.guards];
+  t.all('auction-brief');
   t.next().wait(300);
-  t.all('cable-1offer-start');
-  bid(t.plant(0), 20);
-  bid(t.home(0), 60);
-  bid(t.home(1), 10);
-  bid(t.home(2), 30);
-  t.wait(300).all('cable-1offer-given');
-  bid(t.plant(1), 90);
-  bid(t.plant(2), 15);
-  bid(t.home(3), 5);
-  bid(t.home(4), 40);
-  t.wait(20000).all('cable-1buy');
-  t.do(t.guard(), act('wish', { n: d().need + 1 })).wait(200).shot('cable-1buy-spare-guardian', t.guard());
-  t.do(t.guard(), act('shout')).wait(300).all('cable-1lower');
-  t.until(() => d().stage === 'buy', 20000).do(t.guard(), act('buy')).wait(200).all('cable-1test');
-  t.shot('cable-1test-chosen-home', t.home(1));
-  t.next().wait(3000).all('cable-2offer');
-  t.until(() => d().stage === 'buy', 60000).do(t.guard(), act('wish', { n: d().need - 1 })).wait(200).shot('cable-2buy-too-few-guardian', t.guard());
-  t.do(t.guard(), act('buy')).wait(200).all('cable-2trip');
-  t.next().until(() => d().round === 2 && d().stage === 'buy', 90000).shot('cable-3buy-guardian', t.guard());
-  t.to('RESULTS').all('cable-results');
+  t.all('auction-1monday-write');
+  write(t.home(), { price: start(t.home()).price + 20 }).wait(300).shot('auction-1monday-closed-home', t.home());
+  write(t.plant()).wait(300).shot('auction-1monday-closed-producer', t.plant());
+  write(t.guard()).wait(300).shot('auction-1monday-closed-guardian', t.guard());
+  write(t.home(4), { price: 20 }); // much too low: a sandwich
+  write(t.plant(2), { price: 180 }); // much too expensive: a cold plant
+  everybody.filter((p) => !t.me(p).day.mine).forEach((p) => write(p));
+  t.next().wait(200).all('auction-1monday-open'); // no clock on Monday: the host opens the envelopes
+  t.shot('auction-1monday-open-hungry-home', t.home(4));
+  t.shot('auction-1monday-open-cold-producer', t.plant(2));
+  t.next().wait(300).all('auction-2tuesday-write');
+  t.shot('auction-2tuesday-write-hungry-home', t.home(4));
+  t.shot('auction-2tuesday-write-cold-producer', t.plant(2));
+  everybody.slice(0, -1).forEach((p) => write(p)); // the second Guardian forgets it
+  t.until(() => d().stage === 'open', 90000).wait(200).all('auction-2tuesday-open');
+  t.shot('auction-2tuesday-open-forgot-guardian', t.guard(1));
+  t.next().wait(300).all('auction-3wednesday-write');
+  write(t.plant(), { wind: 2 }).wait(300).shot('auction-3wednesday-closed-producer', t.plant());
+  write(t.home()).wait(300).shot('auction-3wednesday-closed-home', t.home());
+  everybody.filter((p) => !t.me(p).day.mine).forEach((p) => write(p));
+  t.until(() => d().stage === 'open', 5000).wait(200).all('auction-3wednesday-open');
+  t.next().wait(200).all('auction-4wind');
+  t.to('RESULTS').all('auction-results');
+}
+
+function race(out) {
+  const t = new Film({ homes: 5, producers: 3, guardians: 2, seed: 5 }, out).start('race');
+  const d = () => t.day;
+  const help = (p) => t.say(p, act('help')); // too late is fine here
+  const all = (name) => (t.all(name), t.shot(`${name}-guardian2`, t.guard(1)));
+  t.all('race-brief');
+  const name = () => `race-${d().at + 1}${['morning', 'sun', 'sun', 'evening', 'evening', 'sun', 'evening'][d().at]}`;
+  t.next().wait(300);
+  for (let at = 0; at < 7 && t.g.phase === 'RACE'; at++) {
+    all(`${name()}-forecast`);
+    t.do(t.guard(at % 2), act('places', { n: d().forecast.hi })).wait(200).shot(`${name()}-more-places-guardian`, t.guard(at % 2));
+    while (d().stage === 'forecast') t.next();
+    t.wait(800).all(`${name()}-race-start`);
+    t.until(() => d().stage !== 'race' || d().step === 2, 20000);
+    if (d().stage === 'race') {
+      help(t.home());
+      t.wait(150);
+      if (d().stage === 'race') all(`${name()}-race`);
+    }
+    t.until(() => d().stage === 'result', 60000).wait(150);
+    all(`${name()}-result`);
+    t.next().wait(300);
+    if (t.g.phase === 'RACE' && d().at <= at) break;
+  }
+  t.to('RESULTS').all('race-results');
 }
 
 /** The money, the secret cards, the hunt and the help window. */
@@ -224,6 +256,10 @@ function cards(out) {
   t.shot('C8-results-dirty', t.home(0));
   t.shot('C8-results-generator', t.plant(0));
   t.shot('C8-results-guardian', t.guard());
+  t.to('BRIEF', 'auction').shot('C9-auction-brief-home', t.home());
+  pick([[t.home(0), 'dirty'], [t.plant(0), 'dirty']]);
+  t.to('BID').next().next().wait(500).shot('C9-auction-home', t.home(), open);
+  t.shot('C9-auction-producer', t.plant(), open);
   t.to('BRIEF', 'balance').shot('C9-balance-brief-home', t.home());
   pick([[t.home(0), 'dirty'], [t.home(2), 'dirty'], [t.plant(0), 'generator'], [t.guard(), 'dirty'], [t.plant(1), 'dirty']]);
   t.to('LIVE').wait(1000).shot('C9-balance-practice-round', t.home(), open);
@@ -239,12 +275,12 @@ function cards(out) {
   t.do(t.guard(), { t: 'inspect', id: cheat.id }).shot('C9-hush-money-guardian', t.guard());
   const paid = [...t.homes, ...t.plants].find((p) => p.id === cheat.id);
   if (paid) t.shot('C9-hush-money-cheat', paid);
-  t.to('FINAL', 'cable').shot('final-home', t.home());
+  t.to('FINAL', 'race').shot('final-home', t.home());
   t.shot('final-guardian', t.guard());
 }
 
 /** Every phone situation, in groups that do not depend on each other. */
-export const PHONES = { lobby, market, manyPlants, balance, trade, cable, cards };
+export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, cards };
 export function phones(groups = Object.keys(PHONES)) {
   const out = [];
   for (const name of groups) PHONES[name](out);
@@ -316,6 +352,24 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
 
   t.next();
   run(9000);
+  shot('auction-brief');
+  t.next();
+  run(9000);
+  while (g.phase === 'BID') {
+    const d = t.day;
+    const key = `${d.round}${d.stage}`;
+    const same = () => g.phase === 'BID' && `${d.round}${d.stage}` === key;
+    run(d.stage === 'write' ? 4000 : 1500);
+    if (!same()) continue;
+    shot(`auction-${d.round + 1}${['monday', 'tuesday', 'wednesday'][d.round]}-${d.stage}`, { wait: 4000 });
+    until(() => !same() || (!d.stageEnd && t.now - d.stageAt > 60000));
+    if (same()) t.next();
+  }
+  hunt('auction');
+  debrief('auction');
+
+  t.next();
+  run(9000);
   shot('balance-brief');
   t.next();
   run(1500);
@@ -355,20 +409,21 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
 
   t.next();
   run(9000);
-  shot('cable-brief');
+  shot('race-brief');
   t.next();
-  while (g.phase === 'CABLE') {
+  run(1500);
+  while (g.phase === 'RACE') {
     const d = t.day;
-    const key = `${d.round}${d.stage}`;
-    const same = () => g.phase === 'CABLE' && `${d.round}${d.stage}` === key;
-    run(5000);
+    const key = `${d.at}${d.stage}`;
+    const same = () => g.phase === 'RACE' && `${d.at}${d.stage}` === key;
+    run(d.stage === 'race' ? 5000 : 2500);
     if (!same()) continue;
-    shot(`cable-${d.round + 1}${['afternoon', 'night', 'evening'][d.round]}-${d.stage}`);
-    until(() => !same() || (!d.stageEnd && t.now - d.stageAt > 30000));
+    shot(`race-${d.at + 1}${DAY[d.call && d.call.slot]}-${d.stage}`, { wait: 1500 });
+    until(() => !same() || (!d.stageEnd && d.stage !== 'race' && t.now - d.stageAt > 30000));
     if (same()) t.next();
   }
-  hunt('cable');
-  debrief('cable');
+  hunt('race');
+  debrief('race');
   t.next();
   shot('final');
   return out;

@@ -2,7 +2,7 @@
 // delegated events, timers and side-effects (vibration, coin float). Everything the player SEES lives in js/views/*.js.
 //
 //   GL.views.<household|producer|guardian>.<plan|clearing>(ctx)                 -> html   The Sunny Bargain
-//   GL.views.<balance|trade|cable>.<household|producer|guardian>(ctx)           -> html   phase LIVE, TRADE and CABLE
+//   GL.views.<auction|balance|trade|race>.<household|producer|guardian>(ctx)    -> html   phase BID, LIVE, TRADE and RACE
 //   GL.views.cards.<bar|hunt|money>(ctx)                                        -> html   the secret cards, in every level
 //   GL.views.common.<join|lobby|brief|pending|results|final|header|coach>(ctx)  -> html   (+ optional paused(ctx))
 //
@@ -16,7 +16,7 @@
 //   or GL.actions[act] = { click(d, ctx, ev), input(...), pointerdown(...) }   (explicit per-event form, for drag/long-press)
 // After a handler returns the shell re-renders (return false to skip). The four acts that every screen shares (join, role, lock,
 // unlock) and coachoff are handled below. Namespaces map to a ctx.ui view: house -> household, yard -> producer, desk -> guardian,
-// balance, trade, cable, common -> the same name, card -> cards, tut -> tutorial; anything else -> the player's role view.
+// auction, balance, trade, race, common -> the same name, card -> cards, tut -> tutorial; anything else -> the player's role view.
 (function () {
   const { signed } = GL;
   const root = document.getElementById('root');
@@ -58,7 +58,7 @@
     else if (navigator.vibrate) navigator.vibrate(60);
   }
 
-  const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', balance: 'balance', trade: 'trade', cable: 'cable', card: 'cards', common: 'common', tut: 'tutorial' };
+  const NS_VIEW = { house: 'household', yard: 'producer', desk: 'guardian', auction: 'auction', balance: 'balance', trade: 'trade', race: 'race', card: 'cards', common: 'common', tut: 'tutorial' };
   const uiFor = (name) => S.ui[name] || (S.ui[name] = {});
 
   // This page, until it is loaded again. Does the answer to "Join" never arrive, because the line stands still, then the phone asks again on a new
@@ -183,7 +183,9 @@
 
   // money floats up when it changes during play: a deal in the Fix-It Shop (the bills of the other levels say it in words), and what the secret cards
   // did to your bank. And the phone buzzes when a new problem starts
-  const PLAY = ['LIVE', 'TRADE', 'CABLE'];
+  const PLAY = ['BID', 'LIVE', 'TRADE', 'RACE'];
+  // where a level is now: a new round (the phone buzzes), and a new step of a round (the page starts at the top again)
+  const roundOf = (d) => ({ auction: d.round, balance: d.slot, trade: d.open, race: d.at })[d.kind];
   function sideEffects() {
     const { pub, me } = S;
     if (!pub || !me) return;
@@ -199,7 +201,7 @@
       if (S.prevBank != null && playing && Math.abs(d) >= 1) setTimeout(() => GL.floatText(`🏦 ${signed(d)}`, d > 0, '.cm-wallet'), 900);
       S.prevBank = me.bank;
     }
-    const at = playing && pub.day ? `${pub.phase}:${pub.day.kind === 'cable' ? pub.day.round : pub.day.kind === 'balance' ? pub.day.slot : pub.day.open}` : null;
+    const at = playing && pub.day ? `${pub.phase}:${roundOf(pub.day)}` : null;
     if (at && S.prevSlot && at !== S.prevSlot && GL.fx && GL.fx.haptic) GL.fx.haptic('alarm');
     S.prevSlot = at;
   }
@@ -243,7 +245,7 @@
   }
 
   // The Sunny Bargain has one screen per role and phase; in the other levels the phase decides which screen a role sees
-  const LEVEL_VIEW = { LIVE: 'balance', TRADE: 'trade', CABLE: 'cable' };
+  const LEVEL_VIEW = { BID: 'auction', LIVE: 'balance', TRADE: 'trade', RACE: 'race' };
   function pickView(role, phase) {
     const lv = LEVEL_VIEW[phase];
     if (lv) return { name: lv, fn: GL.views[lv] && GL.views[lv][role] };
@@ -260,7 +262,7 @@
     if (pub.phase === 'LOBBY') body = run(ctx, 'common', C.lobby, 'common.lobby');
     else if (me.pending) body = run(ctx, 'common', C.pending, 'common.pending');
     else if (pub.phase === 'BRIEF') body = run(ctx, 'common', C.brief, 'common.brief');
-    else if (['PLAN', 'CLEARING', 'LIVE', 'TRADE', 'CABLE'].includes(pub.phase)) {
+    else if (['PLAN', 'CLEARING', ...PLAY].includes(pub.phase)) {
       const v = pickView(ctx.role, pub.phase);
       body = v.fn ? run(ctx, v.name, v.fn, v.name + '.' + pub.phase.toLowerCase()) : '<div class="card center mute">…</div>';
     } else if (pub.phase === 'HUNT') body = run(ctx, 'cards', V.cards.hunt, 'cards.hunt');
@@ -280,7 +282,7 @@
     const { pub } = S;
     if (!pub) return '';
     const d = pub.day;
-    return `${pub.level}:${pub.step}:${pub.phase}:${d && d.kind === 'balance' ? `${d.slot}${d.stage}` : d && d.kind === 'cable' ? `${d.round}${d.stage}` : ''}`;
+    return `${pub.level}:${pub.step}:${pub.phase}:${d && d.stage ? `${roundOf(d)}${d.stage}` : ''}`; // in the Fix-It Shop everything goes on without steps
   };
   let lastScreen = '';
   let fresh = { until: 0, old: new Set() }; // a new step just came on the screen; old = the buttons that were there before

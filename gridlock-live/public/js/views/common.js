@@ -45,7 +45,7 @@
   // ───────────────────────────── the sprite (own symbols, ids cm-*) ─────────────────────────────
   // Outline colour #2b1d05 = the "thick cartoon outline" of docs/art/03. Bricks are re-used from the art sprite (#gl-b-*).
   const OUT = '#2b1d05';
-  const VB = { spark: '0 0 52 58', house: '0 0 64 64', pylon: '0 0 64 64', shield: '0 0 64 64', lv_market: '0 0 64 64', lv_balance: '0 0 64 64', lv_trade: '0 0 64 64', lv_cable: '0 0 64 64', medalon: '0 0 64 78', medaloff: '0 0 64 78', star: '0 0 24 24', sndon: '0 0 24 24', sndoff: '0 0 24 24', east: '0 0 24 24', west: '0 0 24 24', trophy: '0 0 36 36', crown: '0 0 32 22', glass: '0 0 40 52', pause: '0 0 24 24', warn: '0 0 24 24', check: '0 0 24 24', arrow: '0 0 24 24', coins: '0 0 24 24', x: '0 0 24 24', fuse: '0 0 32 32', dial: '0 0 36 26', lever: '0 0 32 32' };
+  const VB = { spark: '0 0 52 58', house: '0 0 64 64', pylon: '0 0 64 64', shield: '0 0 64 64', lv_market: '0 0 64 64', lv_auction: '0 0 64 64', lv_balance: '0 0 64 64', lv_trade: '0 0 64 64', lv_race: '0 0 64 64', medalon: '0 0 64 78', medaloff: '0 0 64 78', star: '0 0 24 24', sndon: '0 0 24 24', sndoff: '0 0 24 24', trophy: '0 0 36 36', crown: '0 0 32 22', glass: '0 0 40 52', pause: '0 0 24 24', warn: '0 0 24 24', check: '0 0 24 24', arrow: '0 0 24 24', coins: '0 0 24 24', x: '0 0 24 24', fuse: '0 0 32 32', dial: '0 0 36 26', lever: '0 0 32 32' };
 
   const bucketsSvg = (() => {
     const layers = [[['wind', 15]], [['solar', 9], ['wind', 7]], [['solar', 25]], [['wind', 9], ['gas', 14]]];
@@ -147,15 +147,23 @@
   <circle cx="32" cy="39" r="5.3" fill="url(#cm-g-gold)" stroke="${OUT}" stroke-width="1.6"/><path d="M33.8 36.6a3.3 3.3 0 1 0 0 4.9M29.2 38.2H33.6M29.2 40H33" stroke="#7a5410" fill="none" stroke-width="1.1" stroke-linecap="round"/>
   <rect x="3.5" y="44.5" width="57" height="11" rx="2.4" fill="#b9814a" stroke="${OUT}" stroke-width="2.2"/><path d="M3.8 50H60.2" stroke="${OUT}" stroke-opacity=".35" stroke-width="1.2"/>
 </symbol>
-<symbol id="cm-lv_cable" viewBox="${VB.lv_cable}">
-  <path d="M0 50Q10 35 25 42L31 50V60H0Z" fill="#6fb84a" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>
-  <circle cx="10" cy="14" r="6" fill="#ffd93a" stroke="${OUT}" stroke-width="2"/>
-  <path d="M10 3.6V5.6M10 22.4V24.4M-0.4 14H1.6M18.4 14H20.4" stroke="#ffb020" stroke-width="2" stroke-linecap="round"/>
-  <path d="M21 41V27" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M21 27L18 17M21 27L28.5 22M21 27L14.5 30" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M21 27L18 17M21 27L28.5 22M21 27L14.5 30" stroke="${OUT}" stroke-opacity=".55" stroke-width=".8" stroke-linecap="round"/>
-  <path d="M36 60V32H44V22H50V34H54V60Z" fill="#4a5a8a" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M52 60V26H62V60Z" fill="#35457a" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M39 37h2M39 42h2M39 47h2M45 29h2M45 36h2M45 43h2M56 31h2M56 37h2M56 43h2M56 49h2" stroke="#ffd36a" stroke-width="2" stroke-linecap="round"/>
-  <path d="M2 53.5H62" stroke="${OUT}" stroke-width="9.4" stroke-linecap="round"/><path d="M2 53.5H62" stroke="#e8543a" stroke-width="6" stroke-linecap="round"/><path d="M2 52H62" stroke="#ffb59a" stroke-width="1.8" stroke-linecap="round"/>
-  <path d="M33 38L27.4 49H32L30 58.6L38.4 46.6H33.8Z" fill="#ffd23a" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>
+<symbol id="cm-lv_auction" viewBox="${VB.lv_auction}">
+  <g stroke="${OUT}" stroke-width="2" stroke-linejoin="round">
+    <g transform="rotate(-16 22 26)"><rect x="5" y="9" width="34" height="23" rx="2.5" fill="#7fc4ff"/><path d="M5.600 11L22 24L38.400 11" fill="none"/></g>
+    <g transform="rotate(15 44 26)"><rect x="26" y="8" width="34" height="23" rx="2.5" fill="#ffc46a"/><path d="M26.600 10L43 23L59.400 10" fill="none"/></g>
+    <rect x="8" y="25" width="48" height="32" rx="3" fill="#fff6dc"/><path d="M9 27L32 45L55 27M9.500 55.500L26 41M54.500 55.500L38 41" fill="none"/>
+    <circle cx="32" cy="43.500" r="8" fill="#e0344a"/>
+  </g>
+  <path d="M33.200 38L28 44.600H31.600L30.600 49.400L36 42.400H32.600Z" fill="#ffd23a"/>
+</symbol>
+<symbol id="cm-lv_race" viewBox="${VB.lv_race}">
+  <path d="M0 48Q16 41 32 46T64 45V61H0Z" fill="#6fb84a" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M4 53L10.500 15L17 53M6.500 39H14.500M0.500 23H20.500M2.500 30H18.500" fill="none" stroke="${OUT}" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M43 56V37L53 28L63 37V56Z" fill="#d8644a" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M48 41h4v5h-4zM55 41h4v5h-4z" fill="#ffd36a" stroke="${OUT}" stroke-width="1.200"/>
+  <path d="M19 24Q34 58 44 40" fill="none" stroke="${OUT}" stroke-width="6.400" stroke-linecap="round"/><path d="M19 24Q34 58 44 40" fill="none" stroke="#ff5a3a" stroke-width="3.400" stroke-linecap="round"/>
+  <path d="M29 1.800H37V6H29Z" fill="url(#cm-g-brass)" stroke="${OUT}" stroke-width="1.800" stroke-linejoin="round"/><path d="M43.500 9L46.500 6" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="33" cy="19" r="13.500" fill="#f6ebc9" stroke="${OUT}" stroke-width="2.600"/><path d="M33 19V8.600A10.400 10.400 0 0 1 42.600 23Z" fill="#ff9a8a"/>
+  <path d="M33 8.500V10.500M43.500 19H41.500M33 29.500V27.500M22.500 19H24.500" stroke="${OUT}" stroke-width="1.600" stroke-linecap="round"/><path d="M33 19L40.200 22.400" stroke="#d8322a" stroke-width="2.600" stroke-linecap="round"/><circle cx="33" cy="19" r="2.200" fill="${OUT}"/>
 </symbol>
 <symbol id="cm-medalon" viewBox="${VB.medalon}">
   <path d="M13 2H28L41 36H26Z" fill="#d8423a" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M51 2H36L23 36H38Z" fill="#2f6fd0" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>
@@ -172,8 +180,6 @@
 <symbol id="cm-star" viewBox="${VB.star}"><path d="M12 2.2L14.9 8.9L22 9.6L16.6 14.3L18.2 21.4L12 17.7L5.8 21.4L7.4 14.3L2 9.6L9.1 8.9Z" fill="url(#cm-g-gold)" stroke="#7a5410" stroke-width="1.6" stroke-linejoin="round"/></symbol>
 <symbol id="cm-sndon" viewBox="${VB.sndon}"><path d="M3.5 9.2V14.8H7.6L13 19.2V4.8L7.6 9.2Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M16.2 8.6a4.6 4.6 0 0 1 0 6.8M18.8 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 <symbol id="cm-sndoff" viewBox="${VB.sndoff}"><path d="M3.5 9.2V14.8H7.6L13 19.2V4.8L7.6 9.2Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M16.4 9.4L21.6 14.6M21.6 9.4L16.4 14.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
-<symbol id="cm-east" viewBox="${VB.east}"><circle cx="8" cy="8" r="3.6" fill="#ffd93a" stroke="${OUT}" stroke-width="1.3"/><path d="M8 1.6V3M8 13V14.4M1.6 8H3M13 8H14.4M3.5 3.5l1 1M12.5 3.5l-1 1" stroke="#ffb020" stroke-width="1.4" stroke-linecap="round"/><path d="M1 21V17Q8 12 14 16.5Q19 13 23 16V21Z" fill="#6fb84a" stroke="${OUT}" stroke-width="1.4" stroke-linejoin="round"/><path d="M19 15.4V8M19 8L17.2 4.6M19 8L22 6.4M19 8L16.8 9.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></symbol>
-<symbol id="cm-west" viewBox="${VB.west}"><path d="M2 21V10H8V5H13V12H17V8H22V21Z" fill="#4a5a8a" stroke="${OUT}" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 13H6.4M5 16.6H6.4M9.4 9H10.8M9.4 12.6H10.8M9.4 16.2H10.8M18.6 12H20M18.6 15.6H20" stroke="#ffd36a" stroke-width="1.5" stroke-linecap="round"/></symbol>
 <symbol id="cm-trophy" viewBox="${VB.trophy}"><path d="M9 3.5H27V14A9 9 0 0 1 9 14Z" fill="url(#cm-g-gold)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M9 6H4.5V9Q4.5 14 10 15M27 6H31.5V9Q31.5 14 26 15" fill="none" stroke="${OUT}" stroke-width="2" stroke-linecap="round"/><path d="M15 22H21V27H15Z" fill="url(#cm-g-brass)" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 27H26V32H10Z" fill="url(#cm-g-brass)" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 6.5V13" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="cm-crown" viewBox="${VB.crown}"><path d="M2.5 19.5L4 5L11 11.5L16 2L21 11.5L28 5L29.5 19.5Z" fill="url(#cm-g-gold)" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16" cy="14.5" r="1.9" fill="#e0344a" stroke="${OUT}" stroke-width="1"/><circle cx="8.5" cy="15.5" r="1.4" fill="#6ccbff" stroke="${OUT}" stroke-width=".9"/><circle cx="23.5" cy="15.5" r="1.4" fill="#6ccbff" stroke="${OUT}" stroke-width=".9"/></symbol>
 <symbol id="cm-glass" viewBox="${VB.glass}"><path d="M9 6C9 18 18 22 20 26C18 30 9 34 9 46H31C31 34 22 30 20 26C22 22 31 18 31 6Z" fill="url(#cm-g-glass)" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/><path d="M12.5 44H27.5C27 38 23 34.5 20 31.5C17 34.5 13 38 12.5 44Z" fill="#f2c230"/><path d="M20 24.5V32" stroke="#f2c230" stroke-width="1.6" stroke-linecap="round"/><path d="M12.5 8H27.5C27 12.5 24 15.5 20 18.5C16 15.5 13 12.5 12.5 8Z" fill="#f2c230" opacity=".35"/><rect x="5.5" y="2" width="29" height="5" rx="2" fill="url(#cm-g-brass)" stroke="${OUT}" stroke-width="1.8"/><rect x="5.5" y="45" width="29" height="5" rx="2" fill="url(#cm-g-brass)" stroke="${OUT}" stroke-width="1.8"/></symbol>
@@ -268,7 +274,6 @@
     const bank = Math.round(me.bank == null ? GL.MONEY.start : me.bank);
     const secs = GL.secsLeft(pub);
     const muted = !!(GL.sfx && GL.sfx.muted);
-    const reg = pub.level === 'cable' && running && me.day && me.day.side;
     const phaseName = GL.PHASE_SHORT[pub.phase] || GL.PHASE[pub.phase] || pub.phase || '';
     let tab = '';
     if (pub.phase === 'FINAL') tab = `<b class="cm-lv cm-lv-ic">${svgUse('trophy')}</b>`;
@@ -276,7 +281,7 @@
     const tmr = secs != null ? `<b id="tmr" class="cm-tmr${pub.paused ? ' is-paused' : ''}${secs <= 5 && !pub.paused ? ' low' : ''}" role="timer" aria-label="Time left">${GL.clock(secs)}</b>` : '';
     return `<div class="ph-top cm-head" data-key="head">
       <span class="cm-av" role="img" aria-label="${esc(me.name)}, ${esc(roleOf(k).name)}" style="--rc:${rcol(k)}"><span class="cm-av-disc">${meepleOf(k, 'm', { shadow: false })}</span>${svgUse(ROLE_TOY[k] || 'house', 'cm-av-toy')}<i class="cm-dot" aria-hidden="true"></i></span>
-      <div class="cm-name"><b class="who" title="${esc(me.name)}">${esc(me.name)}</b><span class="cm-role-w">${esc(ROLE_SHORT[k] || '')}</span>${reg ? `<span class="cm-reg cm-reg-${reg === 'E' ? 'e' : 'w'}">${svgUse(reg === 'E' ? 'east' : 'west')}<span class="cm-reg-t">${reg === 'E' ? 'East' : 'West'}</span></span>` : ''}</div>
+      <div class="cm-name"><b class="who" title="${esc(me.name)}">${esc(me.name)}</b><span class="cm-role-w">${esc(ROLE_SHORT[k] || '')}</span></div>
       <div class="wallet cm-wallet" role="group" aria-label="Your bank: ${esc(GL.eur(bank))}"><span class="cm-net" data-v="${bank}">${art('coin', GL.eur(bank), { kind: bank < 0 ? 'minus' : 'plain', size: 'm' })}</span></div>
       <div class="cm-row2"><span class="cm-pill" aria-label="${esc(running ? `Level ${no}, ${phaseName}` : phaseName)}">${tab}<span class="cm-ph">${esc(phaseName)}</span></span>${tmr}</div>
       <button type="button" class="cm-help" data-act="tut:open" aria-label="Open the guide of your role">?</button>
@@ -343,7 +348,7 @@
       'cm-lobby',
       'lobby',
       'cm-bg-wood',
-      `<div class="cm-welcome">${svgUse('spark', 'cm-welcome-spark')}<div class="cm-welcome-t"><span class="gl-plaque cm-plq cm-plq-l">Welcome, ${esc(me.name)}!</span><p class="cm-sign">Everybody starts with ${GL.eur(GL.MONEY.start)}. After four levels the richest player wins. Pick your role!</p></div></div>
+      `<div class="cm-welcome">${svgUse('spark', 'cm-welcome-spark')}<div class="cm-welcome-t"><span class="gl-plaque cm-plq cm-plq-l">Welcome, ${esc(me.name)}!</span><p class="cm-sign">Everybody starts with ${GL.eur(GL.MONEY.start)}. After ${GL.fill('{levels}', pub)} the richest player wins. Pick your role!</p></div></div>
       <div class="cm-roles" role="radiogroup" aria-label="Choose your role">${cards}</div>
       <div class="tut-cta-row"><button type="button" class="tut-open-btn" data-act="tut:open"><span class="tut-open-btn-ic" aria-hidden="true">?</span><span>How to play as ${esc(roleOf(me.role).name)}</span></button></div>
       <div class="cm-table-foot">${roster(pub)}<p class="cm-sign cm-wait" role="status"><span class="cm-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${n} ${n === 1 ? 'player' : 'players'} connected · waiting for the host</span></p></div>`
@@ -351,9 +356,10 @@
   }
 
   // ───────────────────────────── 6. BRIEF (the level card, your mission, who does what, and when this happens) ─────────────────────────────
-  function track(id) {
-    const level = GL.levelNo(id);
-    return `<ol class="cm-track" aria-label="Level ${level} of ${GL.ORDER.length}">${GL.ORDER.map((_, i) => i + 1)
+  /** The levels of today. The host can leave some out, and then their number is missing here too. */
+  function track(pub) {
+    const level = GL.levelNo(pub.level);
+    return `<ol class="cm-track" aria-label="The levels of today">${GL.ORDER.filter((l) => l === pub.level || pub.levels.includes(l)).map(GL.levelNo)
       .map((i) => `<li class="${i < level ? 'is-done' : i === level ? 'is-now' : ''}"${i === level ? ' aria-current="step"' : ''}><b>${i < level ? svgUse('check') : i}</b><span class="gl-sr">${i < level ? 'done' : i === level ? 'now' : 'later'}</span></li>`)
       .join('')}</ol>`;
   }
@@ -363,6 +369,7 @@
     const k = me.role;
     const L = GL.LEVELS[pub.level];
     const M = L[k];
+    const before = GL.before(pub);
     const mission = `<div class="cm-mission-top">${meepleOf(k, 'l')}<div><div class="cm-mission-you">You are the</div><b class="cm-mission-name">${esc(roleOf(k).name)}</b></div>${toyArt(k, 'is-sm')}</div>
       <p class="cm-goal"><span>Goal</span>${esc(M.goal)}</p>
       <ol class="cm-steps">${M.steps.map((t) => `<li><span>${esc(t)}</span></li>`).join('')}</ol>
@@ -377,7 +384,8 @@
         <h2 class="cm-level-name">${esc(L.name)}</h2>
         <p class="cm-level-intro">${esc(L.intro)}</p>
         <div class="cm-toy" data-lv="${esc(pub.level)}"><span class="cm-toy-ic">${svgUse(`lv_${pub.level}`, '', '')}</span><div class="cm-toy-body"><span class="cm-toy-tag">New</span><b class="cm-toy-name">${esc(L.toy)}</b><span class="cm-toy-d">${esc(L.toyText)}</span></div></div>
-        ${track(pub.level)}
+        ${before ? `<p class="cm-before"><b>Before this</b><span>${esc(before)}</span></p>` : ''}
+        ${track(pub)}
       </article>
       ${art('panel', mission, { cls: 'cm-mission', title: 'Your mission' })}
       ${art('panel', GL.parts.who(pub.level), { cls: 'cm-extra', title: 'Who does what?' })}
@@ -493,7 +501,7 @@
       <article class="cm-card gl-panel cm-me ${onPodium ? 'is-podium' : ''}">
         <div class="cm-me-rank"><span class="cm-me-n">${rank}</span><small>${esc(ordinal(rank).replace(/^\d+/, ''))}</small></div>
         <div class="cm-me-body"><b>${onPodium ? 'On the podium!' : 'Great game!'}</b><span>You finished ${ordinal(rank)} of ${Math.max(1, all.length)} ${all.length === 1 ? 'player' : 'players'}.${unmasked && unmasked !== rank ? ` Without the secret cards: ${ordinal(unmasked)}.` : ''}</span>
-          <span class="cm-me-st"><b>${GL.eur(mine.bank)}</b> and ${svgUse('star', 'cm-ni')}<b>${Number(mine.stars) || 0}</b> of 12 stars</span></div>
+          <span class="cm-me-st"><b>${GL.eur(mine.bank)}</b> and ${svgUse('star', 'cm-ni')}<b>${Number(mine.stars) || 0}</b> of ${3 * pub.levels.length} stars</span></div>
         ${meepleOf(me.role, 'l')}
       </article>
       <article class="cm-card gl-panel cm-board"><h2 class="cm-board-h">Top ${Math.min(6, all.length)}</h2><ol class="cm-rows">${board}</ol></article>

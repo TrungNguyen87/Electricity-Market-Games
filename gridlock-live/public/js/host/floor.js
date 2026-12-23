@@ -32,6 +32,7 @@
 
   // ───────────── LOBBY ─────────────
   const CPU = { HOUSEHOLD: 'cpuHousehold', PRODUCER: 'cpuProducer', GUARDIAN: 'cpuGuardian' };
+  const LESSONS = [['45 min', ['market', 'auction', 'race']], ['60 min', ['market', 'auction', 'trade', 'race']], ['All', GL.ORDER]]; // see docs/tutorials/README.md
   const ROLE_IS = { HOUSEHOLD: 'A car, a washer and a battery', PRODUCER: 'Sun, wind and gas', GUARDIAN: 'Nothing but the grid' };
   let zoom = false; // the big QR code
   /** An address that only works inside one network: then the phones have to be on that network too. */
@@ -43,6 +44,18 @@
   const stepper = (key, v, [lo, hi], label) => `<span class="hf-step2">${knob(key, -1, `${label}: less`, v <= lo)}<output>${v}</output>${knob(key, 1, `${label}: more`, v >= hi)}</span>`;
   const check = (st, key, title, text) => `<label class="hf-check"><input type="checkbox" data-act="setting" data-key="${key}"${st[key] ? ' checked' : ''}><span><b>${title}</b><small>${text}</small></span></label>`;
 
+  /** Which levels today? One press on a level takes it out, or puts it back. */
+  function today(pub) {
+    const now = pub.levels;
+    const go = (list) => `data-act="levels" data-v="${GL.ORDER.filter((l) => list.includes(l)).join()}"`;
+    const same = (list) => list.length === now.length && list.every((l) => now.includes(l));
+    return `<section class="hf-today" aria-label="The levels of today"><p><b>Today: ${GL.minutes(now, pub.settings.pace)} minutes</b><small>with talking</small></p>
+      <ol>${GL.ORDER.map((l) => {
+        const on = now.includes(l);
+        return `<li><button type="button" ${go(on ? now.filter((x) => x !== l) : [...now, l])} aria-pressed="${on}"${on && now.length === 1 ? ' disabled' : ''}><i>${on ? '✓' : ''}</i><span><b>${GL.levelNo(l)} ${esc(GL.LEVELS[l].name)}</b><small>${esc(GL.LEVELS[l].about)}</small></span></button></li>`;
+      }).join('')}</ol><div class="hf-seg">${LESSONS.map(([name, list]) => `<button type="button" ${go(list)} aria-pressed="${same(list)}" class="${same(list) ? 'is-on' : ''}">${name}</button>`).join('')}</div></section>`;
+  }
+
   function lobby(pub, H) {
     const url = H.joinUrl();
     const code = String(H.code || '····').toUpperCase();
@@ -53,18 +66,17 @@
     const qr = (alt) => `<img alt="${alt}" src="/api/qr?text=${encodeURIComponent(url)}">`;
     const hero = `<header class="hf-hero">
       <div class="hf-hero-t"><h1 class="hf-title gl-brass-text">GridLock Live</h1>
-        <p class="hf-sub">${pub.replayLevel ? `Level ${GL.levelNo(pub.replayLevel)} once more. You can change roles now.` : 'Four levels, one electricity grid. The richest player wins. If the lights stay on…'}</p>
+        <p class="hf-sub">${pub.replayLevel ? `Level ${GL.levelNo(pub.replayLevel)} once more. You can change roles now.` : `${GL.fill('{levels}', pub).replace(/^./, (x) => x.toUpperCase())}, one electricity grid. The richest player wins. If the lights stay on…`}</p>
         <div class="hf-hero-join"><div class="hf-code" role="img" aria-label="Room code ${esc(code.split('').join(' '))}">${tiles}</div>
           <div class="hf-addr"><span>On your phone, go to</span><b>${addr}</b><button type="button" class="hf-link" data-act="editurl">🔧 Other address</button>${NOWHERE.test(addr) ? '<small>⚠️ This computer has <b>no network</b> now. Phones can only come in when it is on the Wi-Fi.</small>' : isLocal(addr) ? '<small>📶 Phones need the <b>same Wi-Fi</b> as this computer, not 4G or 5G. The page does not open? Try “Other address”.</small>' : ''}</div></div></div>
       <button type="button" class="hf-qrcard" data-act="floor:qr" aria-label="Show the QR code big"><span class="hf-qr">${qr('QR code to join')}</span><b>Scan me 🔍</b></button></header>`;
 
     const roles = ROLES.map((k) => {
-      const humans = players.filter((p) => p.role === k).length;
-      const robots = st[CPU[k]];
+      const { people: humans, robots } = pub.seats[k];
       const shown = Math.min(humans, 9);
       const stack = Array.from({ length: shown }, () => meeple(k, 'm')).join('') + Array.from({ length: Math.min(robots, 9 - shown) }, () => meeple(null, 'm')).join('');
       return `<article class="hf-role" style="--rc:${color(k)}"><header><i aria-hidden="true">${ROLE[k].icon}</i><div><h3>${ROLE[k].name}</h3><p>${ROLE_IS[k]}</p></div><b>${humans}</b></header>
-        <footer><div class="hf-stack" aria-hidden="true">${stack}</div><span title="Extra robots">+ 🤖</span>${stepper(CPU[k], robots, [0, k === 'GUARDIAN' ? 3 : 10], `Extra robots, ${ROLE[k].name}`)}</footer></article>`;
+        <footer><div class="hf-stack" aria-hidden="true">${stack}</div><span>${robots ? `+ ${robots} 🤖` : '🤖'}</span>${stepper(CPU[k], st[CPU[k]], [0, k === 'GUARDIAN' ? 3 : 10], `Extra robots, ${ROLE[k].name}`)}</footer></article>`;
     }).join('');
 
     const seats = players.map((p) => `<li class="hf-seat${p.connected ? '' : ' is-off'}" data-key="seat-${esc(p.id)}" style="--rc:${color(p.role)}">${meeple(p.role, 's')}<b title="${esc(p.name)}">${esc(p.name)}</b>
@@ -72,14 +84,17 @@
         <button type="button" class="hf-x" data-act="kick" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></li>`).join('');
     const pace = [[1.5, 'Calm'], [1, 'Normal'], [0.7, 'Fast']].map(([v, name]) => `<button type="button" data-act="set" data-key="pace" data-value="${v}" aria-pressed="${st.pace === v}" class="${st.pace === v ? 'is-on' : ''}">${name}</button>`).join('');
     const plate = `<aside class="hf-plate" aria-label="Settings"><h2>Settings</h2>
-      <div class="hf-row"><span><b>Speed</b><small>Normal: about 50 minutes with talking</small></span><span class="hf-seg">${pace}</span></div>
+      <div class="hf-row"><span><b>Speed</b><small>How long the clocks run</small></span><span class="hf-seg">${pace}</span></div>
       ${check(st, 'cards', '🃏 Secret cards', 'Play fair, play dirty, or bet on the dark')}
-      ${check(st, 'allHomes', '🏠 Level 1: everybody has a home', 'Robots run the plants, so all learn the prices first')}
+      ${pub.levels.includes('market') ? check(st, 'allHomes', '🏠 Level 1: everybody has a home', 'Robots run the plants, so all learn the prices first') : ''}
       ${check(st, 'auto', '⏩ Go on by itself', 'Off: the clock runs while players choose, and every result waits for you')}
-      <div class="hf-row"><span><b>Most players</b></span>${stepper('maxPlayers', st.maxPlayers, [1, 30], 'Most players')}</div></aside>`;
+      <div class="hf-row"><span><b>Most players</b></span>${stepper('maxPlayers', st.maxPlayers, [4, 30], 'Most players')}</div></aside>`;
     const big = zoom ? `<div class="gl-modal hf-qr-ov" role="dialog" aria-modal="true" aria-label="QR code" data-act="floor:qr"><div class="hf-qr-zoom"><span class="hf-qr">${qr('Large QR code to join')}</span><div class="hf-code">${tiles}</div><b>${addr}</b></div></div>` : '';
-    return wrap('hf-lobby', `${hero}<section class="hf-roles" aria-label="Roles">${roles}</section>
-      <div class="hf-lobby-b"><section class="hf-roster" aria-label="Players"><h2><span>Players <b>${players.length}</b></span><small>Click a role to change it</small></h2>
+    // at least four people. With fewer the host can still play: robots take the empty chairs
+    const need = pub.missing ? `<p class="hf-need"><span>👥 <b>${plural(pub.missing, 'more player')} needed.</b> You play with at least 4 people.</span><button type="button" class="hf-link" data-act="robots" data-v="1">🤖 Robots take the empty chairs</button></p>`
+      : players.length < 4 ? '<p class="hf-need is-ok"><span>🤖 Robots take the empty chairs.</span><button type="button" class="hf-link" data-act="robots" data-v="0">Wait for more people</button></p>' : '';
+    return wrap('hf-lobby', `${hero}<section class="hf-roles" aria-label="Roles">${roles}</section>${today(pub)}
+      <div class="hf-lobby-b"><section class="hf-roster" aria-label="Players"><h2><span>Players <b>${players.length}</b></span><small>Click a role to change it</small></h2>${need}
         ${players.length ? `<ul class="hf-seats">${seats}</ul>` : '<p class="hf-wait">Waiting for the first player…</p>'}</section>${plate}</div>${big}`, players.length > 21 ? 'is-full' : '');
   }
 
@@ -121,29 +136,33 @@
       <span class="hf-trade-t">FIX-IT</span></div>`;
   }
 
-  function cableToy() {
-    const bld = [[34, 112, 26, 70], [64, 96, 30, 86], [98, 118, 24, 64], [126, 104, 28, 78], [154, 124, 22, 58]]
-      .map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#7a5a4a" stroke="#2f2018" stroke-width="2.4"/>` + Array.from({ length: Math.floor(h / 16) }, (_, r) => `<rect x="${x + 5}" y="${y + 7 + r * 16}" width="5" height="6" fill="#ffd36a"/><rect x="${x + w - 11}" y="${y + 7 + r * 16}" width="5" height="6" fill="#ffd36a"/>`).join('')).join('');
-    const turb = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0V64" stroke="#f2f4f8" stroke-width="4" stroke-linecap="round"/><g class="gl-spin"><g stroke="#f2f4f8" stroke-width="4" stroke-linecap="round"><path d="M0 0L0-26M0 0L22 13M0 0L-22 13"/></g></g></g>`;
-    const solar = [[318, 206], [350, 212], [334, 232]].map(([x, y]) => `<path d="M${x} ${y}l22-4 8 14-22 4Z" fill="#2f6fd0" stroke="#e8f0ff" stroke-width="1.6" stroke-linejoin="round"/>`).join('');
-    return `<div class="hf-toy hf-cable" role="img" aria-label="A map: a busy city in the west, countryside with solar and wind in the east, one cable between them"><svg viewBox="0 0 440 330" aria-hidden="true" focusable="false">
-      <path d="M0 214C60 196 130 236 190 220S300 190 440 214V330H0Z" fill="rgba(255,255,255,.1)"/>
-      <path d="M12 270C10 200 24 130 40 98L180 86C196 110 206 168 200 214C190 250 150 282 100 288Z" fill="#a99f94" stroke="#2f2018" stroke-width="3" stroke-linejoin="round"/>${bld}
-      <path d="M262 238C262 160 292 96 350 80C398 70 430 104 430 150V258C400 296 296 300 262 238Z" fill="#7cc04a" stroke="#2f5a1a" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M284 262C316 250 340 258 372 246M276 210C310 196 346 202 380 186" stroke="#5a9a30" stroke-width="3" fill="none" stroke-linecap="round"/>
-      ${turb(318, 128, 1.1)}${turb(372, 112, .9)}${solar}
-      <path d="M182 168C204 160 226 178 262 164" stroke="rgba(0,0,0,.5)" stroke-width="12" fill="none" stroke-linecap="round"/>
-      <path class="hf-cable-cab" d="M182 168C204 160 226 178 262 164" stroke="#ff4a2a" stroke-width="8" fill="none" stroke-linecap="round"/><path class="gl-flow" d="M182 168C204 160 226 178 262 164" stroke="#fff3b0" stroke-width="4"/>
-      <path d="M222 168V138M214 150h16" stroke="#2f2018" stroke-width="4" stroke-linecap="round"/>
-      <path class="hf-cable-arc" d="M200 120C216 62 252 62 262 112" stroke="#ffd23a" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="6 9"/></svg>
-      <span class="hf-cable-w">West</span><span class="hf-cable-e">East</span></div>`;
+  function auctionToy() {
+    const bar = (x, h, on) => `<rect x="${x}" y="${190 - h}" width="24" height="${h}" rx="3" fill="${on ? '#3f7fd8' : '#33406e'}"/>`;
+    const env = (x, y, turn, s) => `<use href="#pt-env" x="-48" y="-34" width="96" height="68" transform="translate(${x} ${y}) rotate(${turn}) scale(${s})"/>`;
+    const who = (x, c) => `<use href="#gl-meeple" x="${x}" y="176" width="58" height="64" style="color:${c}"/>`;
+    return `<div class="hf-toy hf-auction" role="img" aria-label="Three players behind three closed envelopes. Behind them the bids stand in a row, from high to low"><svg viewBox="0 0 440 330" aria-hidden="true" focusable="false">
+      ${[136, 124, 112, 98, 82, 66, 50, 38, 26].map((h, i) => bar(82 + i * 31, h, i < 5)).join('')}
+      <path d="M80 176H142V158H204V136H235V104H297V74H358" fill="none" stroke="#ffb020" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M0 236H440V330H0Z" fill="#7a4d2a"/><path d="M0 236H440" stroke="#c68a54" stroke-width="5"/>
+      ${who(52, '#3b86e6')}${who(191, '#f08a24')}${who(330, '#35b45a')}
+      <g class="hf-auction-env">${env(82, 270, -9, 1)}${env(220, 274, 3, 1.16)}${env(360, 270, 8, 1)}</g></svg></div>`;
   }
-  const TOYS = { market: marketToy, balance: balanceToy, trade: tradeToy, cable: cableToy };
+
+  function raceToy() {
+    const step = (i) => `<rect x="${20 + i * 67}" y="${290 - i * 18}" width="65" height="${40 + i * 18}" fill="${['#3f9a5a', '#5a9f4e', '#8fa03c', '#c79a2e', '#d8742c', '#c9402e'][i]}" stroke="#1c2440" stroke-width="2.4"/><text x="${52 + i * 67}" y="${317 - i * 18}" text-anchor="middle">€${40 + i * 20}</text>`;
+    return `<div class="hf-toy hf-race" role="img" aria-label="A cable that is too hot, and stairs with a higher price on every step. A player stands on the third step"><svg viewBox="0 0 440 330" aria-hidden="true" focusable="false">
+      <use href="#pt-region" x="0" y="0" width="440" height="152"/><path d="M0 151H440" stroke="#1c2440" stroke-width="4"/>
+      ${[0, 1, 2, 3, 4, 5].map(step).join('')}
+      <g class="hf-race-run"><use href="#gl-meeple" x="156" y="186" width="58" height="64" style="color:#3b86e6"/><use href="#gl-b-battery" x="202" y="196" width="29" height="34"/></g>
+      <use href="#pt-flag" x="376" y="150" width="32" height="49"/></svg></div>`;
+  }
+  const TOYS = { market: marketToy, auction: auctionToy, balance: balanceToy, trade: tradeToy, race: raceToy };
 
   function brief(pub) {
     const lv = pub.level;
     const L = GL.LEVELS[lv];
     const no = `Level ${GL.levelNo(lv)} of ${GL.ORDER.length}`;
+    const before = GL.before(pub);
     const cards = ROLES.map((k) => {
       const here = pub.actors.filter((a) => a.role === k);
       const humans = here.filter((a) => a.human).length;
@@ -153,7 +172,7 @@
     }).join('');
     return wrap('hf-brief', `<section class="hf-card" aria-label="${no}: ${esc(L.name)}">${orn('tl')}${orn('tr')}${orn('bl')}${orn('br')}
         <div class="hf-card-art"><div class="hf-frame">${TOYS[lv]()}</div><p><b>${esc(L.toy)}</b> ${esc(L.toyText)}</p></div>
-        <div class="hf-card-txt"><span class="hf-ribbon">${no}</span><h1>${esc(L.name)}</h1><p class="hf-blurb">${esc(L.intro)}</p>${P.who(lv)}</div></section>
+        <div class="hf-card-txt"><span class="hf-ribbon">${no}</span><h1>${esc(L.name)}</h1>${before ? `<p class="hf-before"><b>↩ Before this:</b> ${esc(before)}</p>` : ''}<p class="hf-blurb">${esc(L.intro)}</p>${P.who(lv)}</div></section>
       <section class="hf-jobs" aria-label="Who plays what">${cards}</section>${P.when(lv, 'is-row')}`);
   }
 

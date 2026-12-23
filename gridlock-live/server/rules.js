@@ -54,7 +54,7 @@ export function scaleOf(homes, producers) {
   const [small, short, big] = [Math.max(1, r(0.5 * k)), -r(2 * k), -r(3 * k)];
   return { k, promise: Math.max(4, r(4 * k)), plant: r(k / 0.7), live: [Math.max(1, -r(2.86 * k) - small - short - big), small, short, big], trade: [r(3 * k), r(k), short, big] };
 }
-export const MIN_PLAYERS = 4; // people, or robots that the host puts at the table
+export const MIN_PLAYERS = 4; // with fewer people the host has to say that robots take the empty chairs
 /** At least four homes (one per price tag of the Broken Promise) and two producers, and robots keep the two groups in proportion. */
 export const minHomes = (producers) => Math.max(4, Math.ceil((producers * 2) / 3));
 export const minProducers = (homes) => Math.max(2, Math.ceil(homes / 5));

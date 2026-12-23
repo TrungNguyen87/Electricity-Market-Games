@@ -44,7 +44,7 @@ export const levelNo = (id) => `Level ${ORDER.indexOf(id) + 1}`;
 const DAY = { BID: AuctionDay, LIVE: PromiseDay, TRADE: TradingDay, RACE: RaceDay }; // these phases are played by a level module
 
 // What kind of thing a ticker entry reports (the host screen uses it for sounds and flying badges).
-export const TICKER_KINDS = ['clear', 'weather', 'assist-up', 'assist-down', 'reserve', 'list', 'trade', 'blackout', 'restore', 'burst', 'fuse', 'hems', 'flag', 'trick', 'tip', 'caught', 'host', 'info'];
+export const TICKER_KINDS = ['clear', 'weather', 'assist-up', 'assist-down', 'reserve', 'list', 'trade', 'blackout', 'restore', 'burst', 'overload', 'fuse', 'hems', 'flag', 'trick', 'tip', 'caught', 'host', 'info'];
 
 const ROLES = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
 const ROLE_WEIGHT = { HOUSEHOLD: 6, PRODUCER: 3, GUARDIAN: 1 }; // a class of 30 becomes 18 homes, 9 producers and 3 Guardians
@@ -58,7 +58,8 @@ export const DEFAULTS = {
   cards: true, // the secret cards: play fair, play dirty or bet on a blackout
   allHomes: false, // The Sunny Bargain: everybody runs a home, robots run the power plants
   levels: ORDER, // the levels of today, for a short lesson. The host chooses in the lobby
-  maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0,
+  robots: false, // start with fewer than MIN_PLAYERS people: robots take their chairs
+  maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0, // extra robots, on top of the ones that every small group gets
 };
 
 export class Game {
@@ -216,19 +217,9 @@ export class Game {
     humans.forEach((p) => (p.pending = false));
     const allHomes = level === 'market' && !!this.settings.allHomes;
     const of = (role) => (allHomes ? (role === 'HOUSEHOLD' ? humans : []) : humans.filter((p) => p.role === role));
-    const cpu = (key) => Math.max(0, int(this.settings[key], 0));
-
-    const hh = of('HOUSEHOLD').map((p, i) => this.seat('HOUSEHOLD', i, p));
-    const prod = of('PRODUCER').map((p, i) => this.seat('PRODUCER', i, p));
-    const robotHome = () => hh.push(this.seat('HOUSEHOLD', hh.length));
-    const robotProducer = () => prod.push(this.seat('PRODUCER', prod.length));
-    for (let k = 0; k < cpu('cpuHousehold'); k++) robotHome();
-    for (let k = 0; k < cpu('cpuProducer'); k++) robotProducer();
-    // robots keep the two groups in proportion: nobody has to carry a whole role alone, and a town always has enough homes for real prices
-    while (prod.length < minProducers(hh.length)) robotProducer();
-    while (hh.length < minHomes(prod.length)) robotHome();
-    const guards = of('GUARDIAN').map((p, i) => this.seat('GUARDIAN', i, p)); // several Guardians work in shifts
-    for (let k = 0; k < cpu('cpuGuardian') || !guards.length; k++) guards.push(this.seat('GUARDIAN', guards.length));
+    const seats = this.seatsFor({ HOUSEHOLD: of('HOUSEHOLD').length, PRODUCER: of('PRODUCER').length, GUARDIAN: of('GUARDIAN').length });
+    const table = (role) => [...of(role), ...Array(seats[role].robots).fill(null)].map((p, i) => this.seat(role, i, p));
+    const [hh, prod, guards] = [table('HOUSEHOLD'), table('PRODUCER'), table('GUARDIAN')]; // several Guardians work in shifts
 
     this.L = {
       hh, prod, guards, actors: new Map([...hh, ...prod, ...guards].map((a) => [a.id, a])),
@@ -245,6 +236,18 @@ export class Game {
     this.deadline = null;
     this.paused = false;
     this.log('🎬', 'Host', `${levelNo(level)}: ${name}`);
+  }
+
+  /**
+   * The table for this group: { role: { people, robots } }. Robots keep the groups in proportion: nobody has to carry a whole role alone, and a
+   * town always has enough homes for real prices. On top of that come the extra robots of the host.
+   */
+  seatsFor(people) {
+    const extra = (key) => Math.max(0, int(this.settings[key], 0));
+    const producers = Math.max(people.PRODUCER + extra('cpuProducer'), minProducers(people.HOUSEHOLD + extra('cpuHousehold')));
+    const homes = Math.max(people.HOUSEHOLD + extra('cpuHousehold'), minHomes(producers));
+    const guards = Math.max(1, people.GUARDIAN + extra('cpuGuardian'));
+    return Object.fromEntries([['HOUSEHOLD', homes], ['PRODUCER', producers], ['GUARDIAN', guards]].map(([role, n]) => [role, { people: people[role], robots: n - people[role] }]));
   }
 
   /** One chair at the table: a player, or a robot when `p` is missing. */
@@ -330,10 +333,9 @@ export class Game {
     return this.L ? [...this.L.actors.values()].filter((a) => a.human) : [];
   }
 
-  /** How many players are missing before the game can start. Robots that the host puts at the table count too. */
+  /** How many players are missing before the game can start. The host can also say: robots take the empty chairs. */
   get missing() {
-    const robots = sum(['cpuHousehold', 'cpuProducer', 'cpuGuardian'].map((k) => Math.max(0, int(this.settings[k], 0))));
-    return Math.max(0, MIN_PLAYERS - this.players.size - robots);
+    return this.settings.robots ? 0 : Math.max(0, MIN_PLAYERS - this.players.size);
   }
 
   start() {
@@ -991,6 +993,7 @@ export class Game {
       }),
       ticker: this.ticker.slice(0, 25),
     };
+    if (this.phase === 'LOBBY') v.seats = this.seatsFor(Object.fromEntries(ROLES.map((r) => [r, v.players.filter((p) => p.role === r).length])));
     if (!L) return v;
     v.counts = { hh: L.hh.length, prod: L.prod.length, bots: [...L.actors.values()].filter((a) => !a.human).length };
     v.actors = [...L.actors.values()].map((a) => ({ id: a.id, name: a.name, role: a.role, human: a.human, locked: a.locked, away: a.away }));

@@ -27,12 +27,12 @@
   // ───────────── 2. In real life ─────────────
   const REAL = {
     market: {
-      name: 'The day-ahead market',
-      sub: 'One auction for tomorrow, every day at 12:00',
+      name: 'Dynamic prices',
+      sub: 'Tomorrow’s prices are known today',
       text: [
-        'Almost all of Europe sells the power for tomorrow in one auction, with a price for every quarter of an hour <small>(EPEX SPOT, Nord Pool)</small>.',
-        'Cheap offers go first, and the last one that is needed sets the price for everybody <small>(merit order)</small>.',
-        'With a dynamic contract your home pays these prices. In August 2026, 8% of the Dutch households had one.',
+        'Around 13:00 everybody can see the prices of tomorrow, for every quarter of an hour. They come out of one big auction <small>(the day-ahead market)</small>.',
+        'With a dynamic contract your home pays these prices, plus tax and grid costs. In August 2026, 8% of the Dutch households had one.',
+        'When many people choose the same cheap hour, more power is needed there. That shows in the auction of the next days.',
       ],
       diff: 'At home you see tomorrow’s prices first, and plan after that. And only the price of the power itself moves: tax and grid costs stay the same.',
       who: [
@@ -40,6 +40,23 @@
         ['🤖', 'Your HEMS', 'It really exists: a Home Energy Management System plans the car, the heat pump and the battery.'],
         ['⚡', 'Producers', 'Owners of wind farms, solar parks and gas plants.'],
         ['🛡️', 'The Guardian', 'The government and the grid operators, who ask you to avoid 16:00 to 21:00.'],
+      ],
+    },
+    auction: {
+      name: 'The day-ahead auction',
+      sub: 'Secret bids for tomorrow, every day at 12:00',
+      text: [
+        'Before 12:00 the power companies of almost all of Europe send in their bids. Nobody sees the bids of the others.',
+        'A computer puts them in order <small>(merit order)</small> and finds one price for every quarter of an hour. Everybody who is in pays or gets that price, as on Tuesday and Wednesday.',
+        'It also uses the cables between the countries, until they are full.',
+        'The auction only knows the forecast. Less wind than you sold? Then you buy the missing power later.',
+      ],
+      diff: 'Your Monday, with another price for every pair, is not how this auction works. And a low bid never leaves you without dinner: your supplier has to deliver.',
+      who: [
+        ['🏠', 'Homes', 'Your supplier writes one bid for thousands of homes. Big factories write their own.'],
+        ['⚡', 'Producers', 'Owners of wind farms, solar parks and gas plants, or a trader who does it for them.'],
+        ['🛡️', 'The Guardian', 'TenneT. It works out how much power can safely cross the border. It does not trade.'],
+        ['💻', 'The computer', 'The exchange: EPEX SPOT or Nord Pool. The ACM watches if everybody plays fair.'],
       ],
     },
     balance: {
@@ -74,19 +91,19 @@
         ['🏪', 'The robot shop', 'A gas plant that can still start in time, for a high price.'],
       ],
     },
-    cable: {
-      name: 'Grid congestion and GOPACS',
-      sub: 'There is enough power, but it does not fit',
+    race: {
+      name: 'The full grid: congestion',
+      sub: 'Enough power in the country, but it does not fit through the cable',
       text: [
-        'More power than the cable can carry: that is grid congestion, in Dutch “netcongestie”.',
-        'Grid operators ask for help on the platform GOPACS: one company in the full area makes less power or uses more, and another one outside it does the opposite <small>(redispatch)</small>.',
-        'The grid operators pay for it. In the end it is on everybody’s bill.',
+        'On a sunny afternoon there is too much solar power for the cable. On a winter evening, from 16:00 to 21:00, everybody wants power at once. In Dutch: “netcongestie”.',
+        'The grid operator sees it coming, and pays for help. Most help is agreed in a contract long before. For a surprise there is an open call, on the platform GOPACS.',
+        'Somebody inside the full area uses less or makes more, and somebody outside it does the opposite <small>(redispatch)</small>. In the end it is on everybody’s bill.',
       ],
-      diff: 'In real life mostly companies help, not homes. And a thicker cable takes years: that is why new connections have to wait, and why you are asked to avoid 16:00 to 21:00.',
+      diff: 'There is no race: the operator takes the cheapest offers that really help this cable. But there is a long queue for a new connection, because a thicker cable takes years.',
       who: [
-        ['🛡️', 'The Guardian', 'TenneT. For the cables in your own region, Liander, Enexis, Stedin and others do the same.'],
-        ['⚡', 'Producers', 'Solar parks, wind farms and gas plants that can change their plan.'],
-        ['🏠', 'Homes', 'Mostly companies: greenhouses, factories, cold stores. Your home joins in through your supplier.'],
+        ['🛡️', 'The Guardian', 'The grid operator of your region: Liander, Enexis, Stedin and others. For high voltage: TenneT.'],
+        ['🏠', 'Homes', 'In a few full regions: your supplier steers the battery, the car or the heat pump, and you get paid.'],
+        ['⚡', 'Producers', 'Solar parks, wind farms and gas plants. But also greenhouses, cold stores and very big batteries.'],
         ['🏭', 'The factory', 'A company that signed a contract in advance to use less at busy moments.'],
       ],
     },
@@ -99,6 +116,11 @@
       text: ['Everybody wants the cheap hour. But when everybody goes there, it is not cheap any more, and the last ones move away again.', 'It stops when nobody can do better by moving alone. That is what every HEMS did. The end point is called a Nash equilibrium, after the mathematician John Nash.'],
       cheat: ['Tragedy of the commons', 'One cheat gets rich, and all others pay a little. So everybody feels like cheating. And when too many do it, the thing that you share breaks down.'],
     },
+    auction: {
+      name: 'Honest bidding',
+      text: ['On Monday it was clever to write less than your real number. But how much less? For that you had to guess what all the others write.', 'When everybody pays one price, your number only decides if you are in. For a home the best is then simple: write what a brick is really worth to you. William Vickrey studied auctions like this, and won the Nobel Prize in 1996.'],
+      cheat: ['The prisoner’s dilemma', 'Two producers agree to keep a plant at home, so the price goes up. But each of them earns even more by breaking that promise. So a secret deal is hard to keep, and that is good for all the others.'],
+    },
     balance: {
       name: 'The game of chicken',
       text: ['Two cars race towards each other. Who turns away first, loses. But when nobody turns, both crash.', 'Own gas or waiting was the same game: waiting is cheap, as long as the others do not wait too.'],
@@ -109,9 +131,9 @@
       text: ['In chess one player wins and the other one loses. Trading is different: a deal is only made when both are better off.', 'Both sides know that. So they do not fight about winning, but about who gets the biggest part of the profit.'],
       cheat: ['The inspection game', 'If nobody ever checks, everybody cheats. If everybody is checked, nobody cheats, and checking is a waste of time. So a good inspector checks now and then, and nobody knows whom.'],
     },
-    cable: {
-      name: 'Bidding in secret',
-      text: ['Ask exactly your own cost: you are chosen, but you earn nothing. Ask too much: somebody else is chosen.', 'The best price lies in between, and it depends on what you think the others ask. The fewer helpers there are, the more they can ask.'],
+    race: {
+      name: 'Who goes first?',
+      text: ['Everybody wants a safe cable, and everybody hopes that somebody else gives the brick. Then it can happen that nobody does it, or too late. That is called the volunteer’s dilemma.', 'And a brick can be used only once. What you give now for €60, you cannot give tonight for €120. What you miss later is a part of the price that you pay now <small>(opportunity cost)</small>.'],
       cheat: ['Your good name', 'If you meet only once, cheating is tempting. If you meet every day, your good name is worth more than one trick. That is why most people trade fairly.'],
     },
   };
@@ -125,6 +147,13 @@
       also: ['🪛', 'And at home? In one year the Dutch grid operators found 2,300 cannabis farms that ran on stolen power.', 'Netbeheer Nederland, in DutchNews, 9 March 2020'],
       ask: ['Who catches them?', 'In the Netherlands the ACM watches the power market. A European law, REMIT, forbids cheating on that market, and also trying it.'],
     },
+    auction: {
+      head: 'Two quiet days cost 13.8 million dollars',
+      text: 'In June 2000 an American power company offered less power than normal in the auction for tomorrow. It did that for two days. Some of its traders said why: to push the price up. The company had to pay 13.8 million dollars to the buyers of those two days.',
+      source: 'FERC, the American watchdog, 31 January 2003, about Reliant in California',
+      also: ['⚖️', 'In July 2026 an Italian power company got a fine of €5 million, for very high prices in the same kind of auction. It does not agree, and goes to court.', 'ARERA, the Italian watchdog, 30 July 2026, about A2A'],
+      ask: ['Is a high price forbidden?', 'No, not when you can explain it. Keeping a plant at home to push the price up is forbidden. And so is agreeing on a price together.'],
+    },
     balance: {
       head: 'A lie about four evenings costs £37 million',
       text: 'In the winter of 2016 a British power company said that its plants would not run in the evening peak. That was not true. The grid operator bought millions of pounds of extra help. The company earned £12.8 million, and had to pay £37.3 million.',
@@ -137,11 +166,12 @@
       source: 'Bundesnetzagentur, 5 October 2021, Energi Danmark and Optimax Energy (they could still go to court)',
       ask: ['Why did they do it?', 'The price on the market was higher than the penalty that they expected. So a penalty only works when it costs more than the trick brings in.'],
     },
-    cable: {
-      head: 'Get paid for a traffic jam that you made yourself',
-      text: 'Plan extra power for a cable that is already full, and you get paid to take it away again. Scientists call this the “increase-decrease game”. It makes the jam worse, everybody pays for it, and the Dutch rules leave room for it.',
-      source: 'Hirth and Schlecht, 2020, and a study of the Dutch market from 2025 (arXiv 2510.07102)',
-      ask: ['Is that forbidden?', 'It is very hard to prove what somebody really planned. So it is better to make rules that do not reward the trick. How would you do that?'],
+    race: {
+      head: 'Paid for a traffic jam that was never solved',
+      text: 'In 2000 traders of the American company Enron got money to take power away from a full cable. But they sent it round in a circle, only on paper. Its own lawyers wrote that Enron was paid “without actually moving any energy”. The traders called the trick “Death Star”. Its inventor pleaded guilty in 2004.',
+      source: 'Memo of the lawyers of Enron, in the news on 7 May 2002, and the US Department of Justice, 5 August 2004',
+      also: ['🌬️', 'In 2024 a Scottish wind farm paid £33 million. It had asked too much money for turning down when the cable was full.', 'Ofgem, the British watchdog, 28 May 2024, about Beatrice'],
+      ask: ['And in the Netherlands?', 'Plan extra power for a cable that is already full, and you get paid to take it away again: the “increase-decrease game”. The Dutch rules leave room for it <small>(Hirth and Schlecht, 2020; arXiv 2510.07102)</small>.'],
     },
   };
 
@@ -151,7 +181,8 @@
    *            auto, hand { n, bill } (homes on day 2 with a HEMS, and planned by hand) }
    *  balance { rows, repair { eur, bricks }, emergency, helps, own (bricks) }
    *  trade { early, late { eur, bricks }, missed (bricks that were too late), deals, price, broken, booked, needed }
-   *  cable { rounds, cost, fee, trips, pair (average price of a pair of players), contract } */
+   *  auction { rounds, homes, dinners, gap (for the trader), wind { sold, late } (bricks of wind sold, and how many of them never came) }
+   *  race { races, need, got, bill, fee (per person), dark, price (average per brick), factory (bricks), keep } */
   function numbers(pub) {
     const { level, day } = pub;
     if (level === 'market') {
@@ -170,9 +201,15 @@
       const l = { early: pub.repair.trade, late: pub.repair.balance || null };
       return { ...l, missed: sum(day.producers.flatMap((p) => p.missing)), deals: day.traded.n, price: day.traded.price, broken: sum(day.seen.map((x) => (x ? x.lost : 0))), booked: sum(day.seen.map((x) => (x ? x.booked : 0))), needed: sum(day.seen.map((x) => (x ? x.needed : 0))) };
     }
-    const r = day.rounds;
-    const players = sum(r.map((x) => x.bought - x.contract)); // the rest came from the factory with the contract
-    return { rounds: r, cost: sum(r.map((x) => x.cost)), fee: sum(r.map((x) => x.fee)), trips: day.trips, pair: players ? Math.round(sum(r.map((x) => x.cost - x.contract * day.contract)) / players) : null, contract: day.contract };
+    if (level === 'auction') {
+      const parks = {};
+      for (const x of day.lists.asks) if (x.what === 'wind' && x.in) parks[x.id] = (parks[x.id] || 0) + 1;
+      const sold = Object.values(parks);
+      return { rounds: day.rounds, homes: day.homes, dinners: sum(day.rounds.map((r) => r.dinners)), gap: day.rounds[0].gap, wind: { sold: sum(sold), late: sum(sold.map((n) => Math.max(0, n - day.rounds[2].wind))) } };
+    }
+    const r = day.results;
+    const got = sum(r.map((x) => x.got));
+    return { races: r, need: sum(r.map((x) => x.need)), got, bill: day.bill, fee: Math.round(day.bill / pub.actors.length), dark: day.limitHit, price: got ? Math.round(day.bill / got) : null, factory: sum(r.map((x) => x.factory)), keep: day.keep };
   }
   const per = (r) => (r && r.bricks ? Math.round(r.eur / r.bricks) : null);
 
@@ -209,9 +246,16 @@
         <p class="rv-lead">What did the producers pay on average for one missing brick?${x.missed ? ` ${many(x.missed, 'brick was', 'bricks were')} not repaired before the gate closed, and cost €200${GL.each(x.missed)}: that is in this average.` : ''}${both && early >= late ? ` Waiting in Level ${GL.levelNo('balance')} was a gamble, and this time it went well. With too few helpers a brick costs up to €200.` : ''}</p>${bars(list, Math.max(...list.map((l) => l[1])))}
         <div class="rv-tiles">${tile(many(x.deals, 'deal'), x.price === null ? 'on the board.' : `between players on the board, for ${eur(x.price)} on average.`)}${tile(`${x.booked} bought`, `by the Guardian for safety, and ${many(x.broken, 'brick')} broke down.${x.needed ? ` ${many(x.needed, 'brick')} had to come at the last minute, for €200${GL.each(x.needed)}.` : ''}`, x.needed ? 'is-bad' : 'is-good')}</div>`;
     }
-    return `<h2>${x.trips ? `The cable switched off ${times(x.trips)}` : 'The cable held, three times'}</h2>
-      <table class="rv-table"><thead><tr><th>Round</th><th>Too much</th><th>Pairs bought</th><th>Result</th><th>Cost</th><th>Per person</th></tr></thead><tbody>${x.rounds.map((r, i) => `<tr><th>${SLOT_ICON[r.slot]} Round ${i + 1}</th><td>${r.actual}${r.actual > r.need ? ' (one more than forecast)' : ''}</td><td>${r.bought}</td><td>${r.trip ? '<b class="is-bad">switched off</b>' : r.spare ? `${r.spare} to spare` : 'exactly enough'}</td><td>${eur(r.cost)}</td><td>${eur(r.fee)}</td></tr>`).join('')}</tbody></table>
-      <div class="rv-tiles">${tile(eur(x.cost), 'for help, because one cable is too thin.')}${tile(eur(x.fee), 'is what every one of you paid for that, with the grid fee.', 'is-bad')}${x.pair === null ? '' : tile(eur(x.pair), `for an average pair of two players. The factory asks ${eur(x.contract)}.`)}</div>`;
+    if (pub.level === 'auction') {
+      const [mon] = x.rounds;
+      const rule = ['every pair its own price', 'one price for everybody', 'one price, and wind'];
+      return `<h2>${mon.deals && mon.high > mon.low ? `On Monday the same brick cost ${eur(mon.low)} or ${eur(mon.high)}` : mon.deals ? `On Monday every brick cost ${eur(mon.low)}` : 'On Monday nobody sold anything'}</h2>
+        <table class="rv-table"><thead><tr><th>Evening</th><th>Rule</th><th>Sold</th><th>What homes paid</th><th>Homes with dinner</th></tr></thead><tbody>${x.rounds.map((r, i) => `<tr><th>${['Monday', 'Tuesday', 'Wednesday'][i]}</th><td>${rule[i]}</td><td>${many(r.deals, 'brick')}</td><td><b>${!r.deals ? '–' : r.high > r.low ? `${eur(r.low)} to ${eur(r.high)}` : eur(r.price)}</b></td><td>${r.dinners} of ${x.homes}</td></tr>`).join('')}</tbody></table>
+        <div class="rv-tiles">${tile(eur(x.gap), 'was between the numbers on Monday. That money went to a trader who does nothing.')}${tile(`${x.dinners} of ${3 * x.homes}`, 'dinners in three evenings.', 'is-good')}${x.wind.sold ? tile(many(x.wind.sold, 'brick'), x.wind.late ? `of wind sold in advance, and ${x.wind.late} of them never came. That cost €100${GL.each(x.wind.late)}.` : 'of wind sold in advance, and the wind brought them all.', x.wind.late ? 'is-bad' : 'is-good') : tile('Nobody', 'sold wind in advance.')}</div>`;
+    }
+    return `<h2>${x.dark ? `The cable got too hot, ${times(x.dark)}` : 'Your cable held, the whole day'}</h2>
+      <table class="rv-table is-dense"><thead><tr><th>Race</th><th>Problem</th><th>Needed</th><th>Came</th><th>Best price</th><th>Result</th></tr></thead><tbody>${x.races.map((r) => `<tr><th>${SLOT_ICON[r.slot]} ${SLOTS[r.slot]}</th><td>${r.kind === 'rush' ? 'too much demand' : 'too much sun'}</td><td>${r.need}</td><td>${r.got}</td><td>${r.got ? P.priceText(r.price) : '–'}</td><td>${r.dark ? '<b class="is-bad">lights out</b>' : r.missing ? `<b class="is-bad">${r.missing} missing</b>` : r.spare ? `${r.spare} too many` : 'exactly enough'}</td></tr>`).join('')}</tbody></table>
+      <div class="rv-tiles">${tile(eur(x.bill), `for all help together. Everybody paid ${eur(x.fee)} for that.`)}${x.price === null ? '' : tile(eur(x.price), `for an average brick. Who kept a brick until the end had ${eur(x.keep)}.`)}${x.factory ? tile(many(x.factory, 'brick'), 'from the factory, because nobody else came in time.', 'is-bad') : ''}</div>`;
   }
 
   // ───────────── what did the secret cards pay? ─────────────
@@ -247,9 +291,10 @@
     tip: ['Turn the pages with the big button, or with the arrow keys.', 'Read the left side aloud. On the right the class can find its own role.', 'Read the text aloud, or let a student do it.', 'Read the newspaper aloud, or let a student do it. After this page the next level starts.'],
     ask: {
       market: ['The town used just as much power as before. So why was it cheaper?', 'Who has a contract at home with another price for every hour? Would you want one?', 'When did you change your plan because of what the others did?', 'Would €150,000 stop a big power company? What would?'],
+      auction: ['Who paid the most on Monday, and who the least? For exactly the same brick!', 'Who writes the bid for your home? And what if your supplier writes too little?', 'What did you write on Tuesday: your real number, or less? Why?', 'How can a watchdog see that a company keeps a plant at home on purpose?'],
       balance: ['In which part of the day was help most expensive? What happened there?', 'Your supplier has promised how much power you use today. What if everybody comes home an hour earlier?', 'Own gas, or waiting: what did you choose, and what did you expect from the others?', 'The company had to pay three times what it earned. Is that enough?'],
       trade: ['Which bricks did you repair in time, and which ones not? What was the difference in euros?', 'Why does the owner of a wind farm still trade, one hour before the wind blows?', 'Who can tell us about one deal? Why were both of you happy with it?', 'They sold power that they did not have. Who got the problem?'],
-      cable: ['Was a spare pair worth its money?', 'Who knows a school, a house or a company that has to wait for a power connection?', 'How did you choose your price? And what did you do in the next round?', 'Which rule would make this trick useless?'],
+      race: ['Who gave a brick early, and who waited? Who got more for it?', 'Who knows a school, a house or a company that has to wait for a power connection?', 'When did you think: somebody else will do it? And what happened then?', 'Which rule would stop these tricks?'],
     },
   };
   /** The card of the game master for the page that is open, or null. */

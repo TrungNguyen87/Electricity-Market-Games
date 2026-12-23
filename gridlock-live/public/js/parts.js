@@ -1,16 +1,21 @@
-// Pieces that the phones AND the host screen draw: the 50 Hz dial, the tray with missing bricks, the help ladder, the East-West cable, the
-// four parts of the day, timer bars, "who does what" and "when does this happen". Styles: css/parts.css (all .pt-*). Every function
-// returns an HTML string.
+// Pieces that the phones AND the host screen draw: the 50 Hz dial, the tray with missing bricks, the help ladder, the two staircases of the
+// auction, the cable to our region, the four parts of the day, timer bars, "who does what" and "when does this happen". Styles: css/parts.css
+// (all .pt-*). Every function returns an HTML string.
 //
 //   GL.parts.hzDial(day, size)            Broken Promise: brass frequency dial (day = pub.day)
 //   GL.parts.tray(day, size, max)         Broken Promise: one place per brick that is missing (or too many); solved bricks are filled in
 //   GL.parts.ladder(day, { mine, alone, cls })   Broken Promise: the four prices, how many homes have each price tag and how many of them joined
-//   GL.parts.cable(day, { cls })          Full Cable: the cable between East and West with what is on it
+//   GL.parts.stairs(day, { me, names, cls })     Blind Auction: the open envelopes, bids from high to low and asks from low to high
+//   GL.parts.region(day, { cls })         Rush Hour: the cable between the country and our region, and how hot it is
+//   GL.parts.heat(day, cls)               Rush Hour: how many missing bricks the cable has to forget, and how many it can take
+//   GL.parts.rungs(day, cls)              Rush Hour: the six prices, and the chance that the peak comes there
+//   GL.parts.plan(day, cls)               Rush Hour: all races of the day
+//   GL.parts.fresh(pub, cls)              what is new in this round (texts: GL.fresh in js/content.js)
 //   GL.parts.days(fn, cls)                four sky tiles; fn(s) -> { cls, top, bottom, badge, act, disabled, aria }
 //   GL.parts.steps(labels, index, cls)    the steps of a round, with the current one lit
 //   GL.parts.bar(from, to, label, mark)   a bar that runs empty; to = null means "no clock, the host decides"; mark = a moment to point out
 //   GL.parts.who(level, cls)              responsible / can help / pays
-//   GL.parts.when(level, cls)             the four problems in the order of a real day, with this one lit
+//   GL.parts.when(level, cls)             the problems of all levels in the order of a real day, with this one lit
 //   GL.parts.weather(pub, extra)          day and weather of The Sunny Bargain
 (function () {
   const GL = window.GL;
@@ -19,30 +24,29 @@
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const bricks = (n) => `${n} ${n === 1 ? 'brick' : 'bricks'}`;
 
-  // ───────────── sprite: the East-West landscape, a flag, a crown, a lock and an envelope ─────────────
-  const win = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#pt-win)"/>`;
+  // ───────────── sprite: our region at the end of its cable, a flag and an envelope ─────────────
   const SPRITE = `<svg id="pt-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
-    <linearGradient id="pt-sky-e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb0f8"/><stop offset=".62" stop-color="#bfe6ff"/><stop offset="1" stop-color="#ffeaa0"/></linearGradient>
-    <linearGradient id="pt-sky-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4c8c"/><stop offset=".6" stop-color="#7fa8d8"/><stop offset="1" stop-color="#e8a878"/></linearGradient>
+    <linearGradient id="pt-sky-1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6fc0"/><stop offset=".55" stop-color="#f2b49a"/><stop offset="1" stop-color="#ffe2a8"/></linearGradient>
+    <linearGradient id="pt-sky-2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fa2f2"/><stop offset=".62" stop-color="#bfe6ff"/><stop offset="1" stop-color="#ffeaa0"/></linearGradient>
+    <linearGradient id="pt-sky-3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a44"/><stop offset=".6" stop-color="#3a3f86"/><stop offset="1" stop-color="#a0567e"/></linearGradient>
     <linearGradient id="pt-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f88c8"/><stop offset="1" stop-color="#1c4f86"/></linearGradient>
     <linearGradient id="pt-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".4" stop-color="#d9b45a"/><stop offset=".75" stop-color="#9a7424"/><stop offset="1" stop-color="#5e4410"/></linearGradient>
-    <pattern id="pt-win" width="6" height="7" patternUnits="userSpaceOnUse"><rect x="1.4" y="1.6" width="2.6" height="3" fill="#ffd36a" opacity=".92"/></pattern>
     <g id="pt-turb"><path d="M0 0V30" stroke="#f4f7fb" stroke-width="2.2" stroke-linecap="round"/><g fill="#fff" stroke="#9fb0c8" stroke-width=".5"><path d="M0 0L-1.8-19Q0-21.5 1.8-19Z"/><path d="M0 0L-1.8-19Q0-21.5 1.8-19Z" transform="rotate(120)"/><path d="M0 0L-1.8-19Q0-21.5 1.8-19Z" transform="rotate(240)"/></g><circle r="2.6" fill="#e8eef7" stroke="#8a9ab0" stroke-width=".6"/></g>
     <g id="pt-pv"><path d="M0 8L5-1L19-1L14 8Z" fill="#2a66c8" stroke="#cfe6ff" stroke-width=".8"/><path d="M7.5 3.5H12M10-1V8" stroke="#8fbaf0" stroke-width=".5" fill="none"/></g>
   </defs>
-  <symbol id="pt-scene" viewBox="0 0 320 110" preserveAspectRatio="xMidYMid slice">
-    <rect width="160" height="110" style="fill: var(--sky-w, url(#pt-sky-w))"/>
-    <path d="M0 62H64V110H0Z" fill="url(#pt-sea)"/><path d="M4 74q6-4 12 0t12 0M22 90q6-4 12 0t12 0" stroke="#bfe0ff" stroke-width="1.6" fill="none" opacity=".7"/>
-    <use href="#pt-turb" transform="translate(16 38) scale(.9)"/><use href="#pt-turb" transform="translate(40 44) scale(.75)"/><use href="#pt-turb" transform="translate(58 36) scale(.6)"/>
-    <g fill="#24386a"><rect x="66" y="62" width="17" height="48"/><rect x="85" y="42" width="15" height="68"/><rect x="102" y="70" width="17" height="40"/><rect x="121" y="30" width="16" height="80"/><rect x="139" y="58" width="21" height="52"/></g>
-    ${win(66, 62, 17, 48)}${win(85, 42, 15, 68)}${win(102, 70, 17, 40)}${win(121, 30, 16, 80)}${win(139, 58, 21, 52)}
-    <rect x="160" width="160" height="110" style="fill: var(--sky-e, url(#pt-sky-e))"/>
-    <g fill="#fff8d8" style="display: var(--moon, none)"><path d="M292 13a12 12 0 1 0 8 20a10 10 0 0 1-8-20Z"/><circle cx="176" cy="14" r="1.3"/><circle cx="204" cy="30" r="1.1"/><circle cx="238" cy="12" r="1.4"/><circle cx="262" cy="34" r="1.1"/><circle cx="92" cy="14" r="1.3"/><circle cx="150" cy="22" r="1.2"/><circle cx="28" cy="10" r="1.2"/></g>
-    <g style="display: var(--sun)"><circle cx="286" cy="24" r="11" fill="#ffe45a"/><path d="M286 5V9M286 39V43M267 24H271M301 24H305M272.5 10.500L275 13M297 35L299.5 37.500M299.5 10.500L297 13M275 35L272.5 37.5" stroke="#ffd43a" stroke-width="2.2" stroke-linecap="round"/></g>
-    <path d="M160 72C186 58 218 68 248 60S298 58 320 62V110H160Z" fill="#8bd45e"/><path d="M160 88C186 78 216 86 244 80S300 76 320 82V110H160Z" fill="#5db443"/>
-    <use href="#pt-pv" transform="translate(176 92)"/><use href="#pt-pv" transform="translate(200 90)"/><use href="#pt-pv" transform="translate(224 94)"/><use href="#pt-pv" transform="translate(248 91)"/><use href="#pt-pv" transform="translate(272 95)"/>
-    <path d="M196 74V60l12-9 12 9V74Z" fill="#d8644a" stroke="#5a2414" stroke-width="1.4"/><path d="M260 70V52H282V70M266 52V42H270V52" fill="#8a93a6" stroke="#3a4250" stroke-width="1.4"/>
-    <path d="M160 0V110" stroke="#fff" stroke-width="2" stroke-dasharray="5 5" opacity=".85"/>
+  <symbol id="pt-region" viewBox="0 0 320 110" preserveAspectRatio="xMidYMid slice">
+    <rect width="320" height="110" style="fill: var(--sky, url(#pt-sky-2))"/>
+    <g fill="#fff8d8" style="display: var(--moon, none)"><path d="M150 10a11 11 0 1 0 7.500 18.500a9 9 0 0 1-7.500-18.500Z"/><circle cx="36" cy="12" r="1.2"/><circle cx="88" cy="20" r="1.1"/><circle cx="120" cy="8" r="1.3"/><circle cx="196" cy="16" r="1.2"/><circle cx="238" cy="8" r="1.1"/><circle cx="292" cy="14" r="1.3"/></g>
+    <g style="display: var(--sun, none)"><circle cx="262" cy="19" r="10" fill="#ffe45a"/><path d="M262 2V6M262 32V36M245 19H249M275 19H279M250 7L253 10M271 28L274 31M274 7L271 10M253 28L250 31" stroke="#ffd43a" stroke-width="2.2" stroke-linecap="round"/></g>
+    <path d="M0 66H70V110H0Z" fill="url(#pt-sea)"/><path d="M6 78q5-4 10 0t10 0M28 94q5-4 10 0t10 0" stroke="#bfe0ff" stroke-width="1.6" fill="none" opacity=".7"/>
+    <use href="#pt-turb" transform="translate(15 42) scale(.85)"/><use href="#pt-turb" transform="translate(36 47) scale(.7)"/><use href="#pt-turb" transform="translate(54 40) scale(.6)"/>
+    <path d="M62 72C96 60 130 70 168 64S262 62 320 66V110H62Z" fill="#79c653"/><path d="M58 90C100 80 150 88 200 82S290 80 320 84V110H58Z" fill="#54a83e"/>
+    <path d="M66 74V60H72V52H78V60H88V74Z" fill="#8a93a6" stroke="#3a4250" stroke-width="1.3"/>
+    <g fill="none" stroke="#39445c" stroke-width="1.9" stroke-linejoin="round"><path d="M98 84L104 42L110 84M99.500 72H108.500M101 60H107M92 50H116M94 56H114"/><path d="M200 84L205 48L210 84M201.500 74H208.500M195 55H215M197 60.500H213"/></g>
+    <path d="M94 54Q150 78 197 58M114 54Q160 74 213 58" fill="none" stroke-linecap="round" style="stroke: var(--wire, #2f7fd0); stroke-width: var(--wire-w, 3)"/>
+    <g stroke="#3a2a22" stroke-width="1.2"><rect x="222" y="42" width="17" height="46" fill="#32477c"/><rect x="241" y="54" width="16" height="34" fill="#3d5590"/><path d="M258 88V68L271 57L284 68V88Z" fill="#d8644a"/><path d="M286 90V71L298 60L310 71V90Z" fill="#c98a3c"/></g>
+    <g style="fill: var(--lit, #ffd36a)"><rect x="225" y="46" width="4" height="5"/><rect x="232" y="46" width="4" height="5"/><rect x="225" y="55" width="4" height="5"/><rect x="232" y="55" width="4" height="5"/><rect x="225" y="64" width="4" height="5"/><rect x="232" y="64" width="4" height="5"/><rect x="225" y="73" width="4" height="5"/><rect x="232" y="73" width="4" height="5"/><rect x="244" y="58" width="4" height="5"/><rect x="250" y="58" width="4" height="5"/><rect x="244" y="67" width="4" height="5"/><rect x="250" y="67" width="4" height="5"/><rect x="244" y="76" width="4" height="5"/><rect x="250" y="76" width="4" height="5"/><rect x="263" y="72" width="6" height="7"/><rect x="273" y="72" width="6" height="7"/><rect x="291" y="75" width="5" height="7"/><rect x="300" y="75" width="5" height="7"/></g>
+    <use href="#pt-pv" transform="translate(259 95)"/><use href="#pt-pv" transform="translate(283 97)"/><use href="#pt-pv" transform="translate(228 97)"/>
   </symbol>
   <symbol id="pt-flag" viewBox="0 0 30 46"><path d="M5 4V44" stroke="#8a6a22" stroke-width="3.2" stroke-linecap="round"/><path d="M6.5 5L27 11.500L6.5 19Z" fill="#e0344a" stroke="#7a0c1c" stroke-width="1.2" stroke-linejoin="round"/><circle cx="5" cy="4" r="2.6" fill="url(#pt-brass)"/></symbol>
   <symbol id="pt-env" viewBox="0 0 48 34"><rect x="1.5" y="1.5" width="45" height="31" rx="4" fill="#f6e8c8" stroke="#7a5a1c" stroke-width="2"/><path d="M2 4L24 20L46 4" fill="none" stroke="#7a5a1c" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="20" r="6" fill="#d23a3a" stroke="#7a1010" stroke-width="1.4"/></symbol>
@@ -136,23 +140,88 @@
     }).join('')}</ol>`;
   }
 
-  // ───────────── The Full Cable: the cable ─────────────
-  function cable(day, o = {}) {
-    const out = day.outcome;
-    const bought = out ? out.bought : 0;
-    const over = out ? out.actual - out.bought : day.need;
-    const state = out ? (out.trip ? 'trip' : 'ok') : 'over';
-    const dir = day.from === 'E' ? 'from-e' : 'from-w';
-    const label = state === 'trip' ? '🌑 Too full: the cable switched off' : state === 'ok' ? '✓ The cable holds' : `▲ ${bricks(over)} too full`;
-    const load = Array.from({ length: Math.min(10, 3 + (out ? Math.max(0, over) : day.need)) }, (_, i) => `<i class="${i < 3 ? 'fits' : 'over'}"></i>`).join('');
-    const night = day.slot === 0 || day.slot === 3; // no sun in the Evening and the Night
-    return `<div class="pt-cable is-${state} ${dir}${night ? ' is-night' : ''} ${o.cls || ''}" role="img" aria-label="${esc(`Cable from ${day.from === 'E' ? 'East to West' : 'West to East'}: ${label}`)}">
-      ${sym('pt-scene', '0 0 320 110', 'pt-scene')}
-      <span class="pt-side w${day.from === 'W' ? ' is-full' : ''}"><b>WEST</b><small>${day.from === 'W' ? 'too much power' : 'needs power'}</small></span>
-      <span class="pt-side e${day.from === 'E' ? ' is-full' : ''}"><b>EAST</b><small>${day.from === 'E' ? 'too much power' : 'needs power'}</small></span>
-      <span class="pt-tube"><span class="pt-load">${load}</span><em aria-hidden="true">${day.from === 'E' ? '◀ ◀ ◀' : '▶ ▶ ▶'}</em></span>
-      <span class="pt-cable-l">${label}${bought && state === 'ok' ? ` with ${bought} ${bought === 1 ? 'pair' : 'pairs'}` : ''}</span>
-    </div>`;
+  // ───────────── The Blind Auction: the two staircases ─────────────
+  const WHAT = { dinner: '🍲', car: '🚗', gas: '🔥', wind: '💨', cable: '🔌' };
+  /**
+   * One column per brick: how much the buyer wrote (the column) and how much the seller asked (the line). Everything left of the crossing is a deal.
+   * On the first evening the part between the two is the money for the trader, after that one line shows the price for everybody.
+   * me = the own columns and lines light up; names = who is who, for the big screen.
+   */
+  function stairs(day, o = {}) {
+    const { bids, asks } = day.lists;
+    const { deals, price } = day.rounds[day.round];
+    const n = Math.min(44, Math.max(bids.length, asks.length)); // the last ones are far away from any deal
+    const top = Math.ceil(Math.max(100, ...bids.concat(asks).map((x) => x.price)) / 20) * 20;
+    const h = (p) => `${((p / top) * 100).toFixed(1)}%`;
+    const wide = n <= 16;
+    const col = (_, i) => {
+      const [b, s] = [bids[i], asks[i]];
+      const deal = i < deals;
+      return `<li class="${deal ? 'is-in' : 'is-out'}" data-key="st${i}">${b ? `<i class="pt-bid${b.id === o.me ? ' is-me' : ''}" style="--h:${h(b.price)}">${o.names ? `<b>${wide ? '€' : ''}${b.price}</b>${b.what === 'car' ? '<u>🚗</u>' : ''}` : ''}</i>` : ''}${deal && !day.round ? `<i class="pt-gap" style="--lo:${h(s.price)};--h:${h(b.price - s.price)}"></i>` : ''}${s ? `<i class="pt-ask k-${s.what}${s.id === o.me ? ' is-me' : ''}" style="--h:${h(s.price)}"></i>` : ''}</li>`;
+    };
+    // bricks of the same seller lie next to each other: one name for all of them
+    const groups = [];
+    for (const s of asks.slice(0, n)) {
+      const g = groups[groups.length - 1];
+      if (g && g.id === s.id && g.what === s.what && g.in === s.in) g.n++;
+      else groups.push({ ...s, n: 1 });
+    }
+    const names = !o.names ? '' : `<ol class="pt-stairs-n${n > 10 ? ' is-up' : ''}" aria-label="Who wants to buy">${bids.slice(0, n).map((b) => `<li class="${b.in ? 'is-in' : 'is-out'}"><span>${esc(b.name)}</span></li>`).join('')}</ol>
+      <ol class="pt-stairs-s" aria-label="Who wants to sell">${groups.map((g) => `<li class="k-${g.what} ${g.in ? 'is-in' : 'is-out'}" style="--n:${g.n}"><span>${WHAT[g.what]} ${esc(g.name)}</span><b>€${g.price}</b></li>`).join('')}</ol>`;
+    const mark = price === null || !day.round ? '' : `<p class="pt-one${price > top * 0.86 ? ' is-top' : ''}" style="--h:${h(price)}"><b>€${price}</b></p>`;
+    return `<div class="pt-stairs ${o.cls || ''}" style="--cols:${n}" role="img" aria-label="${esc(`${bricks(bids.length)} asked for, ${bricks(asks.length)} offered, ${deals} sold`)}"><div class="pt-stairs-c"><ol>${Array.from({ length: n }, col).join('')}</ol>${mark}</div>${names}</div>`;
+  }
+
+  // ───────────── Rush Hour: the cable to our region ─────────────
+  const share = (day) => day.heat / day.limit;
+  function region(day, o = {}) {
+    const r = day.result;
+    const dark = !!(r && r.dark);
+    const rush = day.call.kind === 'rush';
+    const hot = dark ? 'is-dark' : !day.counts || share(day) < 0.34 ? 'is-cool' : share(day) < 0.75 ? 'is-warm' : 'is-hot';
+    const text = dark ? '🌑 Too hot: the cable switched itself off' : !day.counts ? 'This round the cable stays cool' : day.heat ? `🌡️ The cable is ${share(day) < 0.34 ? 'a little warm' : share(day) < 0.75 ? 'warm' : 'very hot'}` : '❄️ The cable is cool';
+    return `<div class="pt-region ${hot} s${day.slot} ${o.cls || ''}" role="img" aria-label="${esc(`Our region ${rush ? 'needs too much power' : 'has too much sun'}. ${text}`)}">${sym('pt-region', '0 0 320 110', 'pt-region-a')}
+      <span class="pt-side w"><b>THE COUNTRY</b><small>enough power ✓</small></span><span class="pt-side e is-full"><b>OUR REGION</b><small>${dark ? 'no power' : rush ? 'uses too much' : 'too much sun'}</small></span>
+      <span class="pt-region-l">${text}</span></div>`;
+  }
+
+  /** One place for every missing brick that the cable can take. After the last one the lights go out. */
+  function heat(day, cls = '') {
+    const now = day.result && day.result.dark ? day.result.heat : day.heat; // after a blackout the cable starts cool again
+    const n = Math.min(now, day.limit + 1);
+    const left = day.limit - now;
+    const text = !day.counts ? `From the next round on: ${day.limit} missing bricks at most` : left < 0 ? 'Too hot: lights out' : left ? `${bricks(left)} more can be missing` : 'Not one brick may be missing now!';
+    return `<p class="pt-heat ${left < 1 && day.counts ? 'is-full' : ''} ${cls}" role="img" aria-label="${esc(`Heat of the cable: ${now} of ${day.limit}. ${text}`)}"><b>🌡️ Heat</b><span>${Array.from({ length: day.limit }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<i class="end${n > day.limit ? ' on' : ''}">🌑</i></span><small>${text}</small></p>`;
+  }
+
+  /** What you get at every step: below zero you have to pay. */
+  const priceText = (p) => (p < 0 ? `−€${-p}` : p ? `€${p}` : 'free');
+  function rungs(day, cls = '') {
+    return `<ol class="pt-rungs is-${day.call.kind} ${cls}" aria-label="The price goes up step by step">${day.prices.map((p, i) => {
+      const at = day.step === null ? -1 : day.step;
+      const end = day.risk[i];
+      return `<li class="${i === at ? 'is-now' : i < at ? 'is-past' : ''}" data-key="ru${i}"><b>${priceText(p)}</b><small class="${end >= 1 ? 'is-end' : end ? 'is-risk' : ''}">${end >= 1 ? 'the end' : end ? `${Math.round(end * 100)}% end` : 'safe'}</small></li>`;
+    }).join('')}</ol>`;
+  }
+
+  /** All races of the day: what kind, about how many bricks, and how it went. */
+  function plan(day, cls = '') {
+    const done = new Map(day.results.map((r) => [r.at, r]));
+    const over = (x, i) => i < day.at && !done.has(i); // the lights went out before this race
+    return `<ol class="pt-plan ${cls}" aria-label="The races of this day">${[...new Set(day.plan.map((x) => x.round))].map((round) => {
+      const list = day.plan.map((x, i) => ({ ...x, i })).filter((x) => x.round === round);
+      return `<li class="sk-${list[0].slot}${round === day.round ? ' is-now' : ''}" data-key="pl${round}" style="--n:${list.length}">${skyArt(list[0].slot)}<b>${SLOTS[list[0].slot]}</b><span>${list.map((x) => {
+        const r = done.get(x.i);
+        const now = x.i === day.at;
+        return `<em class="${r ? (r.dark ? 'is-dark' : r.missing ? 'is-bad' : 'is-ok') : now ? 'is-now' : over(x, x.i) ? 'is-off' : ''}" aria-label="${x.kind === 'rush' ? 'too much demand' : 'too much sun'}, ${r ? (r.missing ? `${r.missing} missing` : 'enough help') : `about ${bricks(x.size)}`}">${x.kind === 'rush' ? '🔌' : '☀️'}<u>${r ? (r.dark ? '🌑' : r.missing ? `−${r.missing}` : '✓') : over(x, x.i) ? '–' : x.size}</u></em>`;
+      }).join('')}</span></li>`;
+    }).join('')}</ol>`;
+  }
+
+  /** What is new in this round. Nothing new: nothing on the screen. */
+  function fresh(pub, cls = '') {
+    const text = GL.fresh(pub);
+    return text ? `<p class="pt-fresh ${cls}"><b>NEW</b><span>${esc(text)}</span></p>` : '';
   }
 
   // ───────────── who does what ─────────────
@@ -171,5 +240,5 @@
     return `<div class="pt-weather"><b>Day ${pub.dayNo + 1} of 2</b><span>${pub.weather.icon} ${esc(pub.weather.name)}</span>${extra}</div>`;
   }
 
-  GL.parts = { days, steps, bar, tickBars, hzDial, tray, ladder, cable, who, when, weather, skyArt, bricks, sym };
+  GL.parts = { days, steps, bar, tickBars, hzDial, tray, ladder, stairs, region, heat, rungs, plan, fresh, priceText, who, when, weather, skyArt, bricks, sym };
 })();
