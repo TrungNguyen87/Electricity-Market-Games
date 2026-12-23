@@ -624,7 +624,7 @@
       const bricks = g > 0 ? A().bricks(tier(m.price[s]).k, g, { size: 's', decorative: true }) : A().brick('ghost', { size: 's', decorative: true });
       return `<div class="hc-row" data-key="r${s}">
         <span class="hc-sky sk-${s}" role="img" aria-label="${SLOTS[s]}"><svg viewBox="194 0 66 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gl-sky-${s}" width="300" height="60"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#gl-ic-${sk.ic}"/></svg><b>${SLOTS[s]}</b></span>
-        <span class="hc-calc" aria-label="${g} ${plural(g, 'brick', 'bricks')} times ${eur(each)}"><span class="hc-bricks">${bricks}</span><i aria-hidden="true">×</i>${ui.priceChip(m.price[s])}${pub.flag === s && g ? `<span class="hc-fee">🚩 +€${pub.fee}</span>` : ''}</span>
+        <span class="hc-calc" aria-label="${g} ${plural(g, 'brick', 'bricks')} times ${eur(each)}"><span class="hc-bricks">${bricks}</span><i aria-hidden="true">×</i>${ui.priceChip(g ? each : m.price[s])}${pub.flag === s && g ? `<span class="hc-fee">${eur(m.price[s])} + 🚩 €${pub.fee}</span>` : ''}</span>
         <span class="hc-sum"><i aria-hidden="true">=</i>${A().coin(String(g * each), { size: 'm' })}</span>
       </div>`;
     }).join('');

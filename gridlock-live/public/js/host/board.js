@@ -11,7 +11,7 @@
   const A = GL.art;
   const P = GL.parts;
   const { esc, eur, SLOTS, SLOT_ICON, ROLE } = GL;
-  const { townBill, dayMoney } = GL.host;
+  const { townBill, dayBills, dayMoney } = GL.host;
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   const S4 = [0, 1, 2, 3];
@@ -129,7 +129,7 @@
     if (!clearing) B.popped[`${B.run}:${s}`] = 1;
     const line = Math.round((Math.ceil(used / G.cols) * G.bs) / 2 + G.bs * 0.16);
     const mg = marginal(st);
-    const peak = clearing && landed && p === Math.max(...price) && p > Math.min(...price);
+    const peak = clearing && landed && p === Math.max(...price) && p >= PRICE.gas && p > Math.min(...price); // €10 is not expensive, also when all the rest is free
     const short = st.import || gasNeed[s];
     const fee = pub.flag === s ? pub.fee : 0; // what everybody pays here on top of the price
     // while people plan: how many cheap places are left? The phones use the same words
@@ -156,11 +156,11 @@
   }
 
   // ───────────── the right-hand side: how is the town doing? ─────────────
-  /** Two bars per line: what the old habit would cost, and what the town pays. */
+  /** For every day: what the old habit would cost, and below it what the town pays (`bars`: one or more). */
   function bars(rows) {
-    const max = Math.max(1, ...rows.flatMap((r) => [r.old, r.now]));
+    const max = Math.max(1, ...rows.flatMap((r) => [r.old, ...r.bars.map((x) => x.now)]));
     const bar = (cls, n, label) => `<span class="hb-bar ${cls}"><i style="width:${Math.max(3, (n / max) * 100).toFixed(1)}%"></i><b>€${n}</b><small>${label}</small></span>`;
-    return `<div class="hb-bars">${rows.map((r, i) => `<div data-key="bars${i}"><p><span>${r.title}</span><strong class="${r.saved > 0 ? 'is-good' : 'is-bad'}">${r.saved > 0 ? `${r.saved}% cheaper` : r.saved < 0 ? `${-r.saved}% more expensive` : 'the same'}</strong></p>${bar('is-old', r.old, 'old evening habit')}${bar(r.now > r.old ? 'is-now is-over' : 'is-now', r.now, r.label)}</div>`).join('')}</div>`;
+    return `<div class="hb-bars">${rows.map((r, i) => `<div data-key="bars${i}"><p><span>${r.title}</span><strong class="${r.saved > 0 ? 'is-good' : 'is-bad'}">${r.mixed && r.saved ? '<small>on average</small> ' : ''}${r.saved > 0 ? `${r.saved}% cheaper` : r.saved < 0 ? `${-r.saved}% more expensive` : 'the same'}</strong></p>${bar('is-old', r.old, 'old evening habit')}${r.bars.map((x) => bar(x.plan ? 'is-old' : x.now > r.old ? 'is-now is-over' : 'is-now', x.now, x.label)).join('')}</div>`).join('')}</div>`;
   }
 
   function town(pub) {
@@ -175,7 +175,7 @@
     const fact = (icon, text) => `<li><i aria-hidden="true">${icon}</i><span>${text}</span></li>`;
     return `<section class="hb-town gl-panel parch" data-key="town">
       ${P.bar(pub.phaseStarted, pub.deadline, pub.quiet ? 'Now it can only get cheaper' : 'Plan your day', pub.deadline && pub.deadline - 12000)}
-      ${bars([{ ...t, title: 'An average home pays', label: 'your plans now' }])}
+      ${bars([{ ...t, title: 'An average home pays', bars: [{ now: t.now, label: 'your plans now' }] }])}
       <ul class="hb-facts">
         ${fact('📈', `Busiest: <b>${SLOTS[top]}</b>, ${(m.demand[top] / n).toFixed(1)} bricks per home`)}
         ${fact('🚩', pub.flag === null ? 'The Guardian has not planted the flag yet' : `Flag on the <b>${SLOTS[pub.flag]}</b>: €${pub.fee} extra per brick`)}
@@ -187,14 +187,13 @@
   }
 
   function bill(pub) {
-    const n = pub.hems.total;
-    const day = pub.dayNo;
-    const all = pub.days.slice(0, day + 1).map((d, i) => ({ ...townBill(d, n, pub.fee), title: `Day ${i + 1} ${d.weather.icon}`, label: i ? 'with HEMS' : 'planned by hand' }));
     const { hh, prod } = dayMoney(pub);
+    const [today, yesterday] = dayBills(pub).reverse();
+    const first = yesterday && (yesterday.saved > 0 ? `${yesterday.saved}% cheaper than the old habit` : yesterday.saved < 0 ? `${-yesterday.saved}% more expensive than the old habit` : 'just like the old habit');
     const best = (title, list, text) => `<div class="hb-best"><h4>${title}</h4><ol>${list.sort((a, b) => b.eur - a.eur).slice(0, 3).map((x) => `<li data-key="be-${esc(x.id)}">${A.meeple(roleColor(x.role), { size: 's', shadow: true })}<b>${esc(x.name)}</b><span>${text(x)}</span></li>`).join('')}</ol></div>`;
     return `<section class="hb-town gl-panel parch" data-key="bill">
-      <h3>What did an average home pay?</h3>${bars(all)}${day ? '<p class="hb-note">Other weather, so you cannot simply compare the two days.</p>' : ''}
-      <div class="hb-bests">${best('Cheapest homes', hh, (x) => (x.eur ? `€${-x.eur}` : '€0'))}${best('Earned most today', prod, (x) => (x.eur ? GL.signed(x.eur) : '€0'))}</div>
+      <h3>What did an average home pay?</h3>${bars([today])}${yesterday ? `<p class="hb-note">Day 1 was ${first}, but with other weather. So you cannot simply compare the two days.</p>` : ''}
+      <div class="hb-bests">${best('Cheapest homes', hh, (x) => (x.eur ? `€${-x.eur}` : '€0'))}${best(prod.some((x) => x.eur > 0) ? 'Earned most today' : 'Producers today', prod, (x) => (x.eur ? GL.signed(x.eur) : '€0'))}</div>
     </section>`;
   }
 

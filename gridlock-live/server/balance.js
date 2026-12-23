@@ -70,23 +70,6 @@ export const unitOf = (dir) => (dir < 0 ? BALANCE.gas : BALANCE.off);
 const settleFor = (pos, dir, price, pay) => -dir * pos * (pos * dir > 0 ? pay : price) || 0;
 
 /**
- * Was it a good choice? Every possible choice at the final prices, so the bill can show them all.
- *   n        bricks started (short) or switched off (too much), 0..max; null = did not choose
- *   price    the help price: for helpers, and for producers whose surprise happens to help
- *   pay      what producers on the wrong side pay (higher than `price` when emergency power was needed)
- *   options  the result in euros of every choice 0..max        got / most   share of the difference between the worst and the best choice
- */
-export function judge({ delta, dir, n, price, pay, max }) {
-  const options = Array.from({ length: max + 1 }, (_, i) => {
-    const pos = delta - dir * i;
-    return settleFor(pos, dir, price, pay) - i * unitOf(dir) || 0;
-  });
-  const worst = Math.min(...options);
-  const best = Math.max(...options);
-  return { options, best, got: n === null ? 0 : options[n] - worst, most: best - worst };
-}
-
-/**
  * How well did the Guardian do? Euros per brick of help above the cheapest possible help, average over the parts of the day where help was
  * needed (null = never). Cheapest possible: every home joins at its own price tag. Emergency power counts for what it costs.
  */
@@ -237,23 +220,38 @@ export class PromiseDay {
     }
   }
 
+  /** The homes in a queue, as prices: first who helped, then who would come next, at the own price tag (the price never goes back). Was the
+   *  help not enough? Then there is no next home: everybody who wanted to help is in. */
+  queue() {
+    const came = this.helps.map((h) => h.price);
+    if (this.emergency + this.dark) return came;
+    const last = came.length ? came[came.length - 1] : 0;
+    return [...came, ...this.homes.filter((a) => !this.helps.some((h) => h.id === a.id)).map((a) => Math.max(this.tagOf(a), last)).sort((x, y) => x - y)];
+  }
+
   /**
-   * The two prices of this part of the day.
-   *   price  what the last helper got; nobody had to help = the first price of the ladder
-   *   pay    what the producers on the wrong side pay per brick. The same number, unless emergency power was needed: then it is the average
-   *          of all bricks that solved the problem (help, luck of others, and emergency power)
+   * The bill of one part of the day when producer `a` starts (or switches off) `i` bricks and everybody else does what they did. Without `a` it
+   * is what really happened.
+   *   price  what the last helper gets; nobody has to help = the first price of the ladder
+   *   pay    what the producers on the wrong side pay per brick. The same number, unless emergency power is needed: then it is the average
+   *          of all bricks that solve the problem (help, luck of others, and emergency power)
+   * So the choice of one producer changes the price for everybody: with one brick more the last helper, or a brick of emergency power, is not
+   * needed. With one brick less the next home in the queue has to help too.
    */
-  finalPrices() {
-    const price = this.helps.length ? this.helps[this.helps.length - 1].price : this.left ? this.price : this.prices[0];
-    const wrong = sum([...this.pos.values()].map((x) => Math.max(0, x * this.dir)));
-    const forced = this.emergency + this.dark;
-    const pay = wrong && forced ? Math.round(price + (forced * (EMERGENCY_PRICE - price)) / wrong) : price;
-    return { price, pay };
+  outcome(a = null, i = 0) {
+    const { dir } = this;
+    const pos = a && this.pr.get(a.id).delta[this.slot] - dir * i;
+    const left = Math.max(0, this.need - (this.started || 0) + (a ? (this.choice.get(a.id) || 0) - i : 0));
+    const line = this.queue().slice(0, left);
+    const price = line.length ? line[line.length - 1] : left ? this.price : this.prices[0];
+    const wrong = sum(this.producers.map((p) => Math.max(0, (p === a ? pos : this.pos.get(p.id)) * dir)));
+    const pay = wrong ? Math.round(price + ((left - line.length) * (EMERGENCY_PRICE - price)) / wrong) : price;
+    return { price, pay, ...(a ? { each: pos * dir > 0 ? pay : price, eur: settleFor(pos, dir, price, pay) - i * unitOf(dir) || 0 } : {}) };
   }
 
   settle(now) {
     const { dir, slot } = this;
-    const { price, pay } = this.finalPrices();
+    const { price, pay } = this.outcome();
     const producers = this.producers.map((a) => {
       const st = this.pr.get(a.id);
       const n = this.choice.has(a.id) ? this.choice.get(a.id) : null;
@@ -261,18 +259,20 @@ export class PromiseDay {
       const each = pos * dir > 0 ? pay : price;
       const b = { id: a.id, name: a.name, delta: st.delta[slot], n, pos, each, own: -(n || 0) * unitOf(dir) || 0, settle: settleFor(pos, dir, price, pay) };
       b.total = b.own + b.settle;
-      Object.assign(b, dir ? judge({ delta: b.delta, dir, n, price, pay, max: this.max }) : { options: null, best: b.total, got: 0, most: 0 });
+      const all = dir ? Array.from({ length: this.max + 1 }, (_, i) => this.outcome(a, i)) : null;
+      Object.assign(b, { options: all && all.map((x) => x.eur), prices: all && all.map((x) => x.each), best: all ? Math.max(...all.map((x) => x.eur)) : b.total }); // every other choice, for "What if?"
       a.ledger.fuel += b.own;
       a.ledger.promise += b.settle;
       st.bills.push(b);
       return b;
     });
+    const tight = dir < 0 && this.left > 0 && !this.emergencyLeft; // no emergency power left: every brick of help kept the lights on, whatever it cost
     for (const a of this.homes) {
       const st = this.hm.get(a.id);
       const tag = dir ? this.prices[st.tags[slot]] : null;
       const helped = this.helps.some((h) => h.id === a.id);
       const profit = dir ? price - tag : 0; // what one brick of help brought at the final price, own cost taken off
-      st.bills.push({ tag, helped, price, total: helped ? profit : 0, could: this.left ? Math.max(0, profit) : 0 });
+      st.bills.push({ tag, helped, price, total: helped ? profit : 0, could: this.left ? Math.max(0, profit) : 0, dark: this.dark > 0, tight });
       if (!helped) continue;
       a.ledger.help += price;
       a.ledger.work -= tag;

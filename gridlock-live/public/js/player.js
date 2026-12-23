@@ -25,7 +25,7 @@
   const IS_SIM = GL.params.get('sim') === '1';
 
   // What belongs to one player at one table. A new table, or another player on this screen, starts with a clean page.
-  const CLEAN = () => ({ ui: {}, coachOff: null, lastHtml: '', prevNet: null, prevBank: null, prevSlot: null, lastNews: null });
+  const CLEAN = () => ({ ui: {}, coachOff: null, lastHtml: '', prevNet: null, prevSlot: null, lastNews: null });
   const S = { pub: null, me: null, id: null, code: null, name: '', error: null, joined: false, asked: false, ...CLEAN() };
   let api;
 
@@ -181,8 +181,8 @@
     if (GL.fx && GL.fx.haptic) GL.fx.haptic('alarm');
   }
 
-  // money floats up when it changes during play: a deal in the Fix-It Shop (the bills of the other levels say it in words), and what the secret cards
-  // did to your bank. And the phone buzzes when a new problem starts
+  // money floats up when it changes during play: a deal in the Fix-It Shop (the bills of the other levels say it in words). And the phone buzzes when
+  // a new problem starts
   const PLAY = ['BID', 'LIVE', 'TRADE', 'RACE'];
   // where a level is now: a new round (the phone buzzes), and a new step of a round (the page starts at the top again)
   const roundOf = (d) => ({ auction: d.round, balance: d.slot, trade: d.open, race: d.at })[d.kind];
@@ -195,11 +195,6 @@
       const d = me.net - S.prevNet;
       if (S.prevNet != null && pub.phase === 'TRADE' && Math.abs(d) >= 1) GL.floatText(signed(d), d > 0);
       S.prevNet = me.net;
-    }
-    if (me.bank != null) {
-      const d = me.bank - S.prevBank;
-      if (S.prevBank != null && playing && Math.abs(d) >= 1) setTimeout(() => GL.floatText(`🏦 ${signed(d)}`, d > 0, '.cm-wallet'), 900);
-      S.prevBank = me.bank;
     }
     const at = playing && pub.day ? `${pub.phase}:${roundOf(pub.day)}` : null;
     if (at && S.prevSlot && at !== S.prevSlot && GL.fx && GL.fx.haptic) GL.fx.haptic('alarm');

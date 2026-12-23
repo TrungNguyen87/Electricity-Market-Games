@@ -178,24 +178,24 @@
   // ───────────── 1. Your numbers ─────────────
   /** What the class did, computed from the public state:
    *  market { saved %, bills [{ now, old }] per day, gas, gasHabit (bricks of gas and import, now and with the old habit), hems,
-   *            auto, hand { n, bill } (homes on day 2 with a HEMS, and planned by hand) }
-   *  balance { rows, repair { eur, bricks }, emergency, helps, own (bricks) }
+   *            auto, hand { n, bill } (homes on day 2 with a HEMS, and planned by hand), again (the bill with yesterday's plan) }
+   *  balance { rows, repair { eur, bricks }, emergency, dark (bricks that never came), helps, own (bricks) }
    *  trade { early, late { eur, bricks }, missed (bricks that were too late), deals, price, broken, booked, needed }
    *  auction { rounds, homes, dinners, gap (for the trader), wind { sold, late } (bricks of wind sold, and how many of them never came) }
    *  race { races, need, got, bill, fee (per person), dark, price (average per brick), factory (bricks), keep } */
   function numbers(pub) {
     const { level, day } = pub;
     if (level === 'market') {
-      const bills = pub.days.map((d) => GL.host.townBill(d, pub.hems.total, pub.fee));
+      const bills = GL.host.dayBills(pub);
       const used = pub.days.map((d) => sum(d.stacks.map((x) => x.gas.acc + x.import)));
       const { hems: auto, hand } = pub.days[pub.days.length - 1]; // the only fair comparison: the same day, the same weather
       const habit = pub.days.map((d) => sum(d.habit.demand.map((n, s) => Math.max(0, n - d.stacks[s].solar.off - d.stacks[s].wind.off))));
       const saved = Math.round((1 - sum(bills.map((b) => b.now)) / sum(bills.map((b) => b.old))) * 100);
-      return { saved, bills, gas: sum(used), gasHabit: sum(habit), hems: pub.hems, auto, hand };
+      return { saved, bills, gas: sum(used), gasHabit: sum(habit), hems: pub.hems, auto, hand, again: bills[bills.length - 1].again };
     }
     if (level === 'balance') {
       const played = day.days.filter((d) => d.dir);
-      return { rows: day.days, repair: pub.repair.balance, emergency: sum(played.map((d) => d.emergency + (d.dark || 0))), helps: sum(played.map((d) => d.helps)), own: sum(played.map((d) => d.started)) };
+      return { rows: day.days, repair: pub.repair.balance, emergency: sum(played.map((d) => d.emergency)), dark: sum(played.map((d) => d.dark)), helps: sum(played.map((d) => d.helps)), own: sum(played.map((d) => d.started)) };
     }
     if (level === 'trade') {
       const l = { early: pub.repair.trade, late: pub.repair.balance || null };
@@ -222,16 +222,17 @@
     if (pub.level === 'market') {
       const less = x.gasHabit - x.gas;
       return `<h2>${x.saved > 0 ? `Your power became ${x.saved}% cheaper` : 'The old habit was just as good'}</h2>
-        ${GL.host.market.bars(x.bills.map((b, i) => ({ ...b, title: `Day ${i + 1} ${pub.days[i].weather.icon}: an average home paid`, label: i ? 'with HEMS' : 'planned by hand' })))}
+        ${GL.host.market.bars(x.bills.map((b) => ({ ...b, title: `${b.title}: an average home paid` })))}
         <div class="rv-tiles">${tile(`${x.gas} instead of ${x.gasHabit}`, less > 0 ? `gas bricks for the town. ${many(less, 'brick')} less, only because you used power at another moment.` : 'gas bricks for the town.', less > 0 ? 'is-good' : '')}
-          ${x.auto.n && x.hand.n ? tile(`${eur(x.auto.bill)} or ${eur(x.hand.bill)}`, `on day 2 a home with HEMS paid ${eur(x.auto.bill)}, and a home by hand ${eur(x.hand.bill)}. The same day, so this you can compare.`) : tile(`${x.hems.on} of ${x.hems.total}`, 'homes let the HEMS plan day 2. The weather was different, so you cannot simply compare the two days.')}</div>`;
+          ${x.auto.n && x.hand.n ? tile(`${eur(x.auto.bill)} or ${eur(x.hand.bill)}`, `on day 2 a home with HEMS paid ${eur(x.auto.bill)}, and a home by hand ${eur(x.hand.bill)}. The same day, so this you can compare.`) : x.auto.n ? tile(`${eur(x.again)} or ${eur(x.auto.bill)}`, `on day 2 the plan of yesterday would have cost ${eur(x.again)}. The HEMS looked at the new weather and made a new plan: ${eur(x.auto.bill)}.`)
+            : tile(`${eur(x.again)} or ${eur(x.hand.bill)}`, `on day 2 the plan of yesterday would have cost ${eur(x.again)}. You all made a new plan by hand: ${eur(x.hand.bill)}. A HEMS does that by itself.`)}</div>`;
     }
     if (pub.level === 'balance') {
       const own = 90;
       const cost = per(x.repair);
       return `<h2>${cost === null ? 'Nothing was missing today' : `A missing brick cost ${eur(cost)} at the last minute`}</h2>
-        <table class="rv-table"><thead><tr><th>Part of the day</th><th>Problem</th><th>Producers</th><th>Homes</th><th>Emergency</th><th>Price of help</th></tr></thead><tbody>${x.rows.map((d) => `<tr><th>${SLOT_ICON[d.slot]} ${SLOTS[d.slot]}</th><td>${d.dir ? `${d.need} ${d.dir < 0 ? 'missing' : 'too many'}` : 'nothing'}</td><td>${d.started || '–'}</td><td>${d.helps || '–'}</td><td>${d.emergency || d.dark ? `<b class="is-bad">${d.emergency + (d.dark || 0)}</b>` : '–'}</td><td><b class="${d.pay > own ? 'is-bad' : ''}">${d.pay ? eur(d.pay) : '–'}</b></td></tr>`).join('')}</tbody></table>
-        <div class="rv-tiles">${tile(many(x.own, 'brick'), 'repaired by the producers themselves. The fewer do that, the more expensive the help.')}${tile(many(x.helps, 'brick'), 'of help from homes. They were paid by who broke the promise.', 'is-good')}${x.emergency ? tile(many(x.emergency, 'brick'), `too late for normal help, for €200${GL.each(x.emergency)}.`, 'is-bad') : ''}</div>`;
+        <table class="rv-table"><thead><tr><th>Part of the day</th><th>Problem</th><th>Producers</th><th>Homes</th><th>Emergency</th><th>Helpers got</th><th>Who waited paid</th></tr></thead><tbody>${x.rows.map((d) => `<tr><th>${SLOT_ICON[d.slot]} ${SLOTS[d.slot]}</th><td>${d.dir ? `${d.need} ${d.dir < 0 ? 'missing' : 'too many'}` : 'nothing'}</td><td>${d.started || '–'}</td><td>${d.helps || '–'}</td><td>${d.emergency || d.dark ? `<b class="is-bad">${[d.emergency || '', d.dark ? `🌑 ${d.dark} never came` : ''].filter(Boolean).join(' + ')}</b>` : '–'}</td><td>${d.helps ? eur(d.price) : '–'}</td><td><b class="${d.pay > own ? 'is-bad' : ''}">${d.pay ? eur(d.pay) : '–'}</b></td></tr>`).join('')}</tbody></table>
+        <div class="rv-tiles">${tile(many(x.own, 'brick'), 'repaired by the producers themselves. The fewer do that, the more expensive the help.')}${tile(many(x.helps, 'brick'), 'of help from homes. They were paid by who broke the promise.', 'is-good')}${x.dark ? tile(`🌑 ${many(x.dark, 'brick')}`, `never came. The lights went out, and that cost everybody €100.${x.emergency ? ` ${many(x.emergency, 'more brick')} cost €200${GL.each(x.emergency)}: too late for normal help.` : ''}`, 'is-bad') : x.emergency ? tile(many(x.emergency, 'brick'), `too late for normal help, for €200${GL.each(x.emergency)}.`, 'is-bad') : ''}</div>`;
     }
     if (pub.level === 'trade') {
       const early = per(x.early);

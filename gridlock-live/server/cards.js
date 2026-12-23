@@ -305,8 +305,8 @@ export class SecretCards {
     return p && this.points.get(id) === p.id ? Math.round(CARDS.wrong / this.votesFor(p.id)) : 0;
   }
 
-  /** Everything that the cards did to the money of one player, line by line: { k, icon, text, eur }. `over` = the level is over. */
-  lines(a, over = true) {
+  /** At the end of the level: everything that the cards did to the money of one player, line by line: { k, icon, text, eur }. */
+  lines(a) {
     const { id } = a;
     const card = this.card.get(id);
     const own = this.tricksOf(id);
@@ -342,7 +342,7 @@ export class SecretCards {
     if (this.points.has(id) && this.caught(this.points.get(id))) add('finder', '👉', 'You pointed at a cheat', CARDS.finder);
     add('accused', '👉', 'You pointed at an innocent player', -this.accusedBy(id));
     if (card === 'fair') add('share', '⚖️', 'Your share of the fines', this.share);
-    if (over && this.on && this.rounds.length && !this.trickCount) add('clean', '🕊️', 'Nobody played dirty', CARDS.clean);
+    if (this.on && this.rounds.length && !this.trickCount) add('clean', '🕊️', 'Nobody played dirty', CARDS.clean);
     return out;
   }
 
@@ -367,7 +367,7 @@ export class SecretCards {
   viewFor(a) {
     const mine = this.picks.filter((p) => p.id === a.id);
     return {
-      card: this.card.get(a.id), chosen: this.chosen.has(a.id), armed: this.armed.has(a.id), tricks: this.tricksOf(a.id), runs: this.runsOf(a.id), cost: this.costOf(a.id),
+      card: this.card.get(a.id), chosen: this.chosen.has(a.id), armed: this.armed.has(a.id), tricks: this.tricksOf(a.id), runs: this.runsOf(a.id), cost: this.costOf(a.id), share: this.card.get(a.id) === 'fair' ? this.share : 0,
       pointed: this.points.get(a.id) || null, accused: this.accusedBy(a.id), left: this.isGuard(a) ? this.picksLeft(a) : 0,
       inspected: mine.some((p) => p.caught) ? 'caught' : mine.some((p) => p.hush) ? 'hush' : mine.length ? 'innocent' : null, visits: mine.length,
       picks: this.picks.filter((p) => p.by === a.id).map((p) => ({ id: p.id, name: this.actor(p.id).name, result: p.caught ? 'caught' : p.hush ? 'hush' : p.news ? 'exposed' : 'innocent', news: p.news })),

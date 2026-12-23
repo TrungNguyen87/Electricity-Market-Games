@@ -151,7 +151,8 @@
     if (m.pointed && caught(pub, m.pointed)) out.push(['good', '👉', `You pointed at a cheat, and you get €${E.finder}.`]);
     if (m.accused) out.push(['bad', '👉', `You pointed at an innocent player, and you pay €${m.accused}.`]);
     if (over && m.tricks.length && !m.inspected) out.push(sum(m.tricks) ? ['good', '😈', `You got away with it: ${euro(sum(m.tricks))}.`] : ['', '😈', 'Nobody caught you, but the lights went out, so your trick earned nothing.']);
-    if (over && !out.length) out.push(['', '🏦', m.card === 'fair' ? 'You played fair, and you share the fines.' : 'Nobody looked at you.']);
+    if (over && m.share) out.push(['good', '⚖️', `You played fair. Your share of the fines: €${m.share}.`]);
+    if (over && !out.length) out.push(['', '🏦', m.card === 'fair' ? 'You played fair. Nobody paid a fine, so there is nothing to share.' : 'Nobody looked at you.']);
     return out.map(([tone, icon, text]) => `<p class="cd-say${tone ? ` is-${tone}` : ''}"><i aria-hidden="true">${icon}</i><span>${GL.withEuros(text)}</span></p>`).join('');
   }
 

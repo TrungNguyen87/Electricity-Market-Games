@@ -99,10 +99,11 @@ function recount(how, points) {
     assert.equal(m[3] === undefined ? null : n(m[3]), left < 0 ? 0 : null, how);
     return 'minus';
   }
-  m = how.match(/^Points: \((\d+) sold − (\d+) not used \+ 1\) ÷ \(an equal share of ([\d.]+) \+ 1\) = (\d+)%$/);
+  m = how.match(/^Points: \((\d+) sold − (\d+) not used \+ 1\) ÷ \(an equal share of ([\d.]+) \+ 1\) = (.*)\. Everybody gets the \+ 1$/);
   if (m) {
-    assert.equal(points, Math.min(100, Math.max(0, Math.round((100 * (n(m[1]) - n(m[2]) + 1)) / (n(m[3]) + 1)))), how);
-    assert.equal(n(m[4]), points);
+    const part = Math.round((100 * (n(m[1]) - n(m[2]) + 1)) / (n(m[3]) + 1));
+    assert.equal(points, Math.min(100, Math.max(0, part)), how);
+    assert.equal(m[4], part < 0 ? 'less than 0, so 0' : part > 100 ? `${part}%, so 100` : `${part}%`, how);
     return 'share';
   }
   m = how.match(/^Points: (\d+) right decisions of (\d+) = (\d+)\./);

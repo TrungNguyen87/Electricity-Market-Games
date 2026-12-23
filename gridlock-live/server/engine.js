@@ -1103,11 +1103,12 @@ export class Game {
     const p = this.players.get(playerId);
     if (!p) return null;
     const a = this.actorOf(playerId);
+    // The bank stands still until the level is over. It is in big letters at the top of the phone: a coin that already counts the money of the secret
+    // card would tell everybody at the table who has which card. The card itself shows what it did so far.
     const me = { id: p.id, name: p.name, role: a ? a.role : p.role, nextRole: p.role, bank: this.bankOf(p), points: this.pointsOf(p), stars: this.starsOf(p), pending: p.pending, scores: p.scores };
     if (!a) return me;
     Object.assign(me, { locked: a.locked, ledger: a.ledger, net: netOf(a) });
     if (L.cards.on) me.cards = { ...L.cards.viewFor(a), open: this.cardsOpen(), canUse: this.trickRound() !== null, worth: this.trickWorth() };
-    if (!L.results) me.bank += sum(L.cards.lines(a, false).map((l) => l.eur)); // what the cards did so far; the pay for good work comes at the end
     if (this.level !== 'market') {
       if (L.day) me.day = L.day.viewFor(a, now);
       return me;

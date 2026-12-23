@@ -233,6 +233,13 @@
     }).join('')}</ol>`;
   }
 
+  /** The Broken Promise: who waited pays more than the help price when not enough homes helped. All bricks on the wrong side share that: the sum. */
+  function shared({ pay, price, emergency, dark, dir, producers }, { emergencyPrice }) {
+    const forced = emergency + dark;
+    const rest = producers.reduce((n, p) => n + Math.max(0, p.pos * dir), 0) - forced;
+    return `${rest > 0 ? `${rest} × €${price} and ${forced} × €${emergencyPrice}, shared` : `${forced} × €${emergencyPrice}`}: <b>€${pay} per brick</b>.`;
+  }
+
   /** What is new in this round. Nothing new: nothing on the screen. */
   function fresh(pub, cls = '') {
     const text = GL.fresh(pub);
@@ -255,5 +262,5 @@
     return `<div class="pt-weather"><b>Day ${pub.dayNo + 1} of 2</b><span>${pub.weather.icon} ${esc(pub.weather.name)}</span>${extra}</div>`;
   }
 
-  GL.parts = { days, steps, bar, tickBars, hzDial, tray, ladder, stairs, region, heat, rungs, plan, fresh, priceText, who, when, weather, skyArt, bricks, sym };
+  GL.parts = { days, steps, bar, tickBars, hzDial, tray, ladder, stairs, region, heat, rungs, plan, shared, fresh, priceText, who, when, weather, skyArt, bricks, sym };
 })();

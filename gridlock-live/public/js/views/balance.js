@@ -166,7 +166,8 @@
       wrong > 0 ? row('⚠️', `${short ? 'Still missing' : 'Still too many'}: ${n} × €${b.each}`, signed(b.settle), 'bad') : wrong < 0 ? row('🍀', `${short ? 'Extra bricks' : 'Bricks less'} that helped: ${n} × €${b.each}`, signed(b.settle), 'good') : row('✅', 'Promise kept, nothing left to pay', '€0'),
     ].join('');
     const to = wrong > 0 ? (bill.helps.length ? `Your money goes to the ${bill.helps.length === 1 ? 'home' : 'homes'} and producers that helped.` : 'Your money goes to who solved it for you.') : '';
-    const more = bill.pay > bill.price && wrong > 0 ? say('🚨', `Not enough homes helped, so ${bricks(bill.emergency + bill.dark)} cost €${day.emergencyPrice}${GL.each(bill.emergency + bill.dark)} (${short ? 'emergency power' : 'switched off by force'}). That made it €${bill.pay} instead of €${bill.price}.`, 'bad') : '';
+    const why = [bill.emergency ? `${bricks(bill.emergency)} ${short ? 'of emergency power' : `${bill.emergency === 1 ? 'was' : 'were'} switched off by force`}` : '', bill.dark ? `${bricks(bill.dark)} never came` : ''].filter(Boolean).join(', and ');
+    const more = bill.pay > bill.price && wrong > 0 ? say(bill.dark ? '🌑' : '🚨', `Not enough homes helped: ${why}. ${P.shared(bill, day)}`, 'bad') : '';
     const chosen = b.n === null ? 0 : b.n;
     const all = b.options.map((v) => sold + v);
     const lo = Math.min(...all, 0);
@@ -174,7 +175,9 @@
     const span = Math.max(1, hi - lo);
     const what = all.map((v, i) => `<li class="${i === chosen ? 'is-you' : ''}${b.options[i] === b.best ? ' is-best' : ''}" data-key="w${i}"><b>${verb} ${i}</b><span class="lv-what-bar"><i class="${v < 0 ? 'neg' : 'pos'}" style="left:${(((Math.min(v, 0) - lo) / span) * 100).toFixed(1)}%;width:${((Math.abs(v) / span) * 100).toFixed(1)}%"></i></span><em>${signed(v)}</em><small>${b.options[i] === b.best ? '⭐' : ''}${i === chosen ? ' you' : ''}</small></li>`).join('');
     const gain = b.best - b.options[chosen];
-    const verdict = b.most === 0 ? 'Every choice would have cost the same.' : gain === 0 ? '🎯 You made the best choice!' : `${verb} ${b.options.indexOf(b.best)} would have been ${eur(gain)} better.`;
+    const star = b.options.indexOf(b.best);
+    const other = gain && b.pos && b.prices[star] !== b.each ? ` Your own choice changes the price too: €${b.prices[star]}, and not €${b.each}.` : ''; // one brick more or less, and another helper (or emergency power) makes the price
+    const verdict = b.options.every((x) => x === b.best) ? 'Every choice would have cost the same.' : gain === 0 ? '🎯 You made the best choice!' : `${verb} ${star} would have been ${eur(gain)} better.${other}`;
     return card(`Bill for the ${SLOTS[bill.slot]}`, `<ul class="lv-rows">${rows}<li class="is-total"><i></i><span>Together</span><b>${money(sold + b.total)}</b></li></ul>
         ${b.n === null ? say('⏰', 'You did not choose, so nothing was done for you.', 'bad') : ''}${more}${to ? `<p class="lv-mute">${to}</p>` : ''}${K.moneyNote()}`)
       + card('What if?', `<ul class="lv-what">${what}</ul><p class="lv-verdict ${gain === 0 ? 'is-good' : ''}">${verdict}</p>`);
@@ -200,11 +203,12 @@
     }
     const profit = day.price - me.tag;
     const left = bricks(day.gap);
+    const danger = short && day.gap > day.emergencyLeft ? ` <b>${day.emergencyLeft ? 'There is not enough emergency power for this' : 'There is no emergency power any more'}: too little help, and the lights go out. That costs everybody €100.</b>` : '';
     const mine = me.bet.bet === null ? '' : `<p class="lv-mute">🎯 Your bet: ${place(me.bet.bet)}.</p>`;
     const act = me.helped
       ? `<div class="lv-joined">${say('✅', `<b>You help!</b> You get <b>€${day.price}</b>, and more if the price still goes up.`, 'good')}</div>`
       : `<button type="button" class="lv-go ${profit < 0 ? 'is-bad' : ''}" data-act="balance:help" data-key="help"><b>${short ? 'Give 1 brick' : 'Take 1 brick'}</b><span>${profit < 0 ? `you get €${day.price}, it costs you €${me.tag}: <em>${signed(profit)}</em>` : `you get €${day.price} <em>or more</em>, it costs you €${me.tag}`}</span></button>
-         <p class="lv-mute">${profit < 0 ? `Below your price tag. Wait until the price is at least €${me.tag}.` : `Everybody gets the last price, so joining early costs you nothing. ${left} ${short ? 'still missing' : 'still too many'}: too slow, and somebody else gets the job.`}</p>`;
+         <p class="lv-mute">${profit < 0 ? `Below your price tag. Wait until the price is at least €${me.tag}.${danger}` : `Everybody gets the last price, so joining early costs you nothing. ${left} ${short ? 'still missing' : 'still too many'}: too slow, and somebody else gets the job.`}</p>`;
     return page(ctx, card(short ? 'Who has a brick?' : 'Who can use a brick?', `<div class="lv-price is-call"><span>${short ? 'You get' : 'You take a brick <b>and</b> get'}</span><b data-key="p${day.price}">€${day.price}</b></div>${act}${tag}`)
       + card('Who helps?', `${P.ladder(day, { mine: me.tag })}${mine}`));
   }
@@ -217,11 +221,13 @@
     let inner;
     if (b.helped) {
       inner = `<ul class="lv-rows">${row('🤝', `You ${verb} a brick for the last price`, `+${eur(b.price)}`, 'good')}${row(me.icon, 'What it cost you', `−${eur(b.tag)}`)}<li class="is-total"><i></i><span>Your gain</span><b>${money(b.total)}</b></li></ul>
-        <p class="lv-verdict ${b.total >= 0 ? 'is-good' : ''}">${b.total > 0 ? '👏 Well done: the country is helped, and so are you.' : b.total === 0 ? '👍 You helped, and it cost you nothing.' : 'The price stayed below your price tag. Next time, wait a bit longer.'}</p>`;
+        <p class="lv-verdict ${b.total >= 0 || b.tight ? 'is-good' : ''}">${b.dark ? `You helped, but ${bricks(bill.dark)} more ${bill.dark === 1 ? 'was' : 'were'} needed: the lights went out.` : b.total < 0 && b.tight ? '💡 There was no emergency power left. Without your brick the lights would have gone out!' : b.total > 0 ? '👏 Well done: the country is helped, and so are you.' : b.total === 0 ? '👍 You helped, and it cost you nothing.' : 'The price stayed below your price tag. Next time, wait a bit longer.'}</p>`;
+    } else if (b.dark) {
+      inner = `<p class="lv-big-t">🌑 You waited, and the lights went out</p><p class="lv-mute">${bricks(bill.dark)} more, and they would have stayed on. Your brick would have ${b.could ? `<b>brought</b> you ${eur(b.could)}` : b.tag > b.price ? `cost you ${eur(b.tag - b.price)}` : 'cost you nothing'}. The dark costs you <b>€100</b>, and all the others too.</p>`;
     } else if (!bill.left) inner = `<p class="lv-big-t">🔥 No help needed</p><p class="lv-mute">The producers repaired everything themselves this time.</p>`;
     else if (b.could) inner = `<p class="lv-big-t">You missed ${money(b.could)}</p><p class="lv-mute">The help price ended at €${b.price}, your price tag was €${b.tag}.</p>`;
     else inner = `<p class="lv-big-t">✅ Good that you waited</p><p class="lv-mute">The help price ended at €${b.price}. Your price tag was €${b.tag}, so helping would not have paid.</p>`;
-    const paid = bill.left ? `<p class="lv-mute">${bill.helps.length ? `${bricks(bill.helps.length)} from homes` : 'No home helped'}${bill.emergency ? `, ${force(day, bill.emergency)}` : ''}. The producers who broke their promise pay for it.</p>` : '';
+    const paid = bill.left ? `<p class="lv-mute">${bill.helps.length ? `${bricks(bill.helps.length)} from homes` : 'No home helped'}${bill.emergency ? `, ${force(day, bill.emergency)}` : ''}${bill.dark ? `, and ${bricks(bill.dark)} never came` : ''}. The producers who broke their promise pay for it.</p>` : '';
     return card(`After the ${SLOTS[bill.slot]}`, inner + betDone(day, me.bet) + paid + K.moneyNote());
   }
 

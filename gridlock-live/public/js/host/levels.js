@@ -147,7 +147,8 @@
     const b = d.bill;
     if (b.dark) return `<b>Lights out.</b> ${bricks(b.dark)} still missing: too few homes helped, and the emergency power was used up.`;
     if (!b.left) return '<b>Back at 50 Hz.</b> The producers solved everything themselves, so no home had to help.';
-    return `<b>Back at 50 Hz.</b> Who helped gets €${b.price}. Who waited pays €${b.pay} for every brick.`;
+    if (b.pay === b.price) return `<b>Back at 50 Hz.</b> Who helped gets €${b.price}, and who waited pays €${b.pay} for every brick.`;
+    return `<b>Back at 50 Hz</b>, but too few homes helped.${b.helps.length ? ` Who helped gets €${b.price}.` : ''} Who waited pays ${P.shared(b, d)}`;
   }
 
   function ownStep(d) {
@@ -200,7 +201,7 @@
       foot: P.days((s) => {
         const x = d.days[s];
         if (!x) return { cls: s === d.slot ? 'is-now' : 'is-later', top: s === d.slot ? 'now' : 'later' };
-        return { cls: s === d.slot ? 'is-now' : 'is-done', top: x.dir ? `${x.need} ${x.dir < 0 ? 'missing' : 'too many'}` : 'in balance', bottom: x.dark ? '<span class="t-bad">lights out</span>' : x.left ? `help: €${x.pay}` : '<span class="t-good">no help needed</span>', badge: x.dark ? '🌑' : '' };
+        return { cls: s === d.slot ? 'is-now' : 'is-done', top: x.dir ? `${x.need} ${x.dir < 0 ? 'missing' : 'too many'}` : 'in balance', bottom: x.dark ? '<span class="t-bad">lights out</span>' : x.left ? `waited: €${x.pay}` : '<span class="t-good">no help needed</span>', badge: x.dark ? '🌑' : '' };
       }, 'is-big'),
     });
   }

@@ -255,7 +255,7 @@
   const FRESH = {
     market: (pub) => (pub.dayNo ? 'Other weather. And today your HEMS can plan for you.' : ''),
     auction: (pub, d) => ['', 'One price for everybody. And now there is a clock.', 'Nobody knows how hard the wind will blow. And homes also want a brick for the car.'][d.round],
-    balance: (pub, d) => [d.slot === 1 && 'You can bet on the help price.', d.slot && d.dir && first(d, d.dir) && (d.dir > 0 ? 'Now there is too much power.' : 'Now there is too little power.'), d.slot === 3 && !first(d, d.dir) && `Bad weather, and only ${bricksOf(d.emergencyLeft)} of emergency power left.`].filter(Boolean).slice(0, 2).join(' '),
+    balance: (pub, d) => [d.slot === 1 && 'You can bet on the help price.', d.slot && d.dir && first(d, d.dir) && (d.dir > 0 ? 'Now there is too much power.' : 'Now there is too little power.'), d.slot === 3 && !first(d, d.dir) && `Bad weather, and ${d.emergencyLeft ? `only ${bricksOf(d.emergencyLeft)} of` : 'no'} emergency power left.`].filter(Boolean).slice(0, 2).join(' '),
     trade: (pub, d) => (d.open === 1 ? 'Two parts of the day are open now. And the forecast for the later one can still change.' : ''),
     race: (pub, d) => ['', 'The other way round: too much sun. And every missing brick makes the cable hotter.', 'A calm or a cold evening? Nobody knows. And there are four races.'][d.round],
   };
@@ -269,10 +269,10 @@
   };
 
   // ── "Before this": what the level before leaves behind for this one. The host can skip a level, so the text looks at what was really played ──
-  const sold = (pub) => (pub.promise ? `${bricksOf(pub.promise.perSlot)} for every part of today, for €${pub.promise.price} each` : 'power for every part of today');
+  const sold = (pub) => (pub.promise ? `${bricksOf(pub.promise.perSlot)} for every part of today, for about €${pub.promise.price} each` : 'power for every part of today');
   const BEFORE = {
     auction: (was) => (was === 'market' ? 'You could see every price while it was made. In a real auction nobody sees the bids of the others.' : ''),
-    balance: (was, pub) => (was === 'auction' ? `The auction is closed. By now every producer has sold ${sold(pub)}.` : `Yesterday every producer sold ${sold(pub)}.`),
+    balance: (was, pub) => (was === 'auction' ? `You played only the evening. But there was an auction for the whole day: every producer has sold ${sold(pub)}.` : `Yesterday every producer sold ${sold(pub)}.`),
     trade: (was, pub) => {
       const r = pub.repair && pub.repair.balance;
       return was === 'balance' && r && r.bricks ? `Repairing a promise at the last minute cost €${Math.round(r.eur / r.bricks)} per brick. Can you do better now?` : `Yesterday every producer sold ${sold(pub)}.`;

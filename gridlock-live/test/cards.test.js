@@ -4,6 +4,7 @@ import { check, assert, total, range, Table, ORDER, LEVELS } from './kit.js';
 import { SecretCards, limitFor, worthOf } from '../server/cards.js';
 import { CARDS, LIGHTS_OUT } from '../server/rules.js';
 import { makeRng } from '../server/random.js';
+import { Phone } from './screens.js';
 
 /** A table with only cards: n homes and producers, and some Guardians. */
 function group(n, guards = 1, { seed = 1, human = true } = {}) {
@@ -13,7 +14,7 @@ function group(n, guards = 1, { seed = 1, human = true } = {}) {
   const c = new SecretCards({ players, guards: gs, rng: makeRng(seed), log: (...a) => log.push(a) });
   return { c, players, gs, log, all: [...players, ...gs] };
 }
-const eur = (c, a, over = true) => total(c.lines(a, over).map((l) => l.eur));
+const eur = (c, a) => total(c.lines(a).map((l) => l.eur));
 const line = (c, a, k) => (c.lines(a).find((l) => l.k === k) || { eur: 0 }).eur;
 /** The first `n` players play dirty in one round (after the clean round). */
 function cheat({ c, players }, n, price = 100, more = {}) {
@@ -45,7 +46,7 @@ await check('the first round of a level is always clean', () => {
   g.c.use(g.players[0], true);
   const r = g.c.endRound({ round: 0, price: 100 });
   assert.equal(r.count, 0);
-  assert.equal(eur(g.c, g.players[0], false), 0);
+  assert.equal(line(g.c, g.players[0], 'tricks'), 0);
   assert.equal(g.c.armed.size, 0, 'and it does not wait for the next round');
 });
 
@@ -116,7 +117,6 @@ await check('nobody played dirty: €50 for everybody', () => {
   const g = group(8);
   range(4).forEach((round) => g.c.endRound({ round, price: 100 }));
   assert.ok(g.all.every((a) => eur(g.c, a) === CARDS.clean));
-  assert.ok(g.all.every((a) => eur(g.c, a, false) === 0), 'but only when the level is over');
 });
 
 console.log('cards: tips');
@@ -467,11 +467,12 @@ await check('when you can choose: in The Sunny Bargain after the first day, in a
     assert.equal(t.say(p, { t: 'use' }), null, `Level ${level}, second round`);
   }
 });
-await check('the phone shows what a trick brings, and during the level the bank already counts the cards', () => {
+await check('the card shows what a trick brings. The coin at the top of every phone stands still until the level is over: a neighbour must not see who has which card', () => {
   for (const [level, phase] of MODULES) {
     const t = new Table({ homes: 6, producers: 4, seed: 5 }).start(level).to(phase);
-    const p = t.homes[0];
+    const [p, rent] = t.homes;
     t.say(p, { t: 'card', card: 'dirty' });
+    t.say(rent, { t: 'card', card: 'generator' });
     while (!t.cards.rounds.length) t.next();
     while (t.g.trickRound() === null) t.next();
     t.say(p, { t: 'use' });
@@ -479,7 +480,12 @@ await check('the phone shows what a trick brings, and during the level the bank 
     const [trick] = t.me(p).cards.tricks;
     const r = t.cards.rounds[1];
     assert.equal(trick, r.worth);
-    assert.equal(t.me(p).bank, 1000 + trick - t.me(p).cards.cost - 100 * t.cards.darkCount, `Level ${level}: ${JSON.stringify(r)}`);
+    const coin = (x) => /cm-wallet.*?data-v="(-?\d+)"/s.exec(new Phone().show(t.pub(), t.me(x)))[1];
+    while (t.g.phase !== 'RESULTS') {
+      for (const x of t.g.players.values()) assert.equal(coin(x), '1000', `Level ${level}, ${t.g.phase}: ${x.name}`);
+      t.next();
+    }
+    assert.ok([p, rent].every((x) => t.me(x).bank !== 1000), 'then the money comes');
   }
 });
 /** A hunt in the Fix-It Shop for one dirty trick of the first home. */

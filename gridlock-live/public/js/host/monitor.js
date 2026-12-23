@@ -5,7 +5,7 @@
 //   GL.host.ask(pub, me)     -> [{ id, name, role, text }]      a few people with something to tell. Never robots, and never who plays dirty
 //   GL.host.look(pub, me)    -> [{ id, name, role, text, own, ready }]     what is in the envelopes, for one look: the best numbers first
 //   GL.host.minutesLeft(pub) -> about how long this game still takes
-//   GL.host.townBill(day, homes, fee), GL.host.dayMoney(pub)     The Sunny Bargain in euros
+//   GL.host.townBill(day, homes, fee), GL.host.dayBills(pub), GL.host.dayMoney(pub)     The Sunny Bargain in euros
 (function () {
   const GL = window.GL;
   const P = GL.parts;
@@ -21,6 +21,22 @@
   function townBill({ demand, price, flag, habit }, n, fee) {
     const bill = sum(demand.map((d, s) => d * price[s])) + (flag === null || flag === undefined ? 0 : fee * demand[flag]);
     return { now: Math.round(bill / n), old: habit.bill, saved: Math.round((1 - bill / (habit.bill * n)) * 100) };
+  }
+  /**
+   * The bill of every day so far, for the bars: { title, old, saved, bars: [{ now, label, plan }] }. On day 2 the homes with a HEMS and the homes that
+   * planned by hand stand apart, next to what yesterday's plan would have cost in the weather of today (sun, wind, and gas for the rest). All of
+   * that is the same day, so these numbers can be compared.
+   */
+  function dayBills(pub) {
+    const n = pub.hems.total;
+    const count = (x) => (pub.hems.total > x.n ? ` (${many(x.n, 'home')})` : '');
+    return pub.days.slice(0, pub.dayNo + 1).map((d, i) => {
+      const { hems, hand, stacks } = d;
+      const again = Math.round(sum(d.before.map((x, s) => x * (x <= stacks[s].solar.off ? 0 : x <= stacks[s].solar.off + stacks[s].wind.off ? GL.COST.wind : GL.COST.gas))) / n);
+      const t = townBill(d, n, pub.fee);
+      const now = !i ? [{ now: t.now, label: 'planned by hand' }] : [hems.n && { now: hems.bill, label: `with HEMS${count(hems)}` }, hand.n && { now: hand.bill, label: `planned by hand${count(hand)}` }].filter(Boolean);
+      return { ...t, title: `Day ${i + 1} ${d.weather.icon}`, again, bars: [...(i ? [{ now: again, label: 'with yesterday’s plan', plan: true }] : []), ...now], mixed: now.length > 1 };
+    });
   }
   /** Every home and every producer with the money of today: `eur`. */
   function dayMoney(pub) {
@@ -234,5 +250,5 @@
     return pub.phase === 'FINAL' ? 0 : Math.max(5, 5 * Math.round((3 + (now + sum(next.map((l) => GL.LEVELS[l].minutes))) * speed) / 5));
   }
 
-  Object.assign(GL.host, { monitor, ask, look, minutesLeft, townBill, dayMoney });
+  Object.assign(GL.host, { monitor, ask, look, minutesLeft, townBill, dayBills, dayMoney });
 })();

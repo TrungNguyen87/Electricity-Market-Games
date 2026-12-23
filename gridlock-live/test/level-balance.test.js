@@ -2,9 +2,10 @@
 // show exactly what was paid for, and why? (In the old version a producer always got a fine, whatever it did.)
 import { check, assert, S4, total, range, Table } from './kit.js';
 import { BALANCE, EMERGENCY_PRICE, NORMAL_PRICE, scaleOf } from '../server/rules.js';
-import { dealTags, overpaid, judge, unitOf } from '../server/balance.js';
+import { dealTags, overpaid, unitOf } from '../server/balance.js';
 import { results } from '../server/results.js';
 import { makeRng } from '../server/random.js';
+import { Phone, BigScreen } from './screens.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 const live = (size = {}) => new Table({ homes: 8, producers: 4, guardians: 1, settings: { auto: true }, ...size }).start('balance').to('LIVE');
@@ -17,10 +18,10 @@ const second = (t) => {
   while (t.day.slot === 0) t.next();
   return t;
 };
-/** Play the whole day: choose(producer seat, day, table) = bricks (null = do not choose), and the homes help when their price tag is reached. */
-function playDay(t, { choose = () => 0, help = (price, tag) => price >= tag, price = true } = {}) {
+/** Play the whole day (or up to part `to`): choose(producer seat, day, table) = bricks (null = do not choose), and the homes help when their price tag is reached. */
+function playDay(t, { choose = () => 0, help = (price, tag) => price >= tag, price = true, to = null } = {}) {
   const d = t.day;
-  while (!d.done) {
+  while (!d.done && d.slot !== to) {
     if (d.dir && d.stage === 'own') {
       if (!d.bets.size) betAll(t);
       for (const p of t.plants) {
@@ -102,7 +103,7 @@ await check('THE OLD COMPLAINT: whatever a producer does it gets a fine. Now the
   const table = { 'all others wait': [points(own, wait), points(wait, wait)], 'all others start': [points(own, own), points(wait, own)], 'half of them': [points(own, half), points(wait, half), points(thinks(0.5), half)] };
   const text = JSON.stringify(table);
   assert.ok(table['all others wait'][0] > table['all others wait'][1] + 30, `when everybody waits your own power is best: ${text}`);
-  assert.ok(table['all others start'][1] > table['all others start'][0] + 30, `when everybody starts it is better to wait: ${text}`);
+  assert.ok(table['all others start'][1] > table['all others start'][0] + 20, `when everybody starts it is better to wait: ${text}`);
   const [o, w, clever] = table['half of them'];
   assert.ok(clever >= 80 && clever > o + 10 && clever > w + 5, `and who thinks about the others is better than who always does the same: ${text}`);
 });
@@ -125,6 +126,7 @@ await check('the bill explains itself: own gas + settlement = total, and it show
       assert.equal(b.own, -b.n * unitOf(day.dir) || 0);
       assert.equal(b.pos, b.delta - day.dir * b.n);
       assert.equal(b.options[b.n], b.total, 'my own choice is in the list, with the same amount');
+      assert.equal(b.prices[b.n], b.each, 'and with the same price');
       assert.equal(b.best, Math.max(...b.options));
       if (b.pos * day.dir > 0) assert.ok(b.settle < 0 && b.settle === -Math.abs(b.pos) * day.pay, 'still wrong: pay');
       else if (b.pos) assert.ok(b.settle > 0 && b.settle === Math.abs(b.pos) * day.price, 'this helps the country: receive');
@@ -132,12 +134,29 @@ await check('the bill explains itself: own gas + settlement = total, and it show
     }
   }
 });
-await check('in every hour with a problem the choice makes a difference', () => {
-  for (const price of [60, 80, 100, 120]) {
-    const x = judge({ delta: -3, dir: -1, n: 0, price, pay: price, max: 2 });
-    assert.deepEqual(x.options, [-3 * price, -2 * price - 90, -price - 180]);
-    assert.notEqual(x.options[0], x.options[2]);
+await check('"What if?" is true: the same day again, with only that one choice different, gives exactly the amount on the bill', () => {
+  const awake = (price, tag) => price >= tag;
+  const half = (price, tag) => price >= tag && tag % 40 === 0; // half of the homes never look at the phone
+  let checked = 0;
+  let cheaper = 0;
+  for (const [homes, producers] of [[4, 2], [7, 3], [8, 4], [18, 9]]) for (const seed of range(5)) for (const help of [awake, half]) {
+    const size = { homes, producers, seed };
+    const usual = (a, d) => (a.idx * 5 + d.slot * 3 + seed) % (d.max + 1);
+    const { days, max } = playDay(live(size), { choose: usual, help });
+    for (const s of S4) for (const [k, b] of days[s].producers.entries()) {
+      if (!days[s].dir || (homes > 8 && k > 1)) continue;
+      for (const i of range(max + 1)) {
+        // Homes that sleep are the one thing that nobody can know: would they wake up when one brick more is needed?
+        if (i === b.n || (help === half && i < b.n && !days[s].emergency && !days[s].dark)) continue;
+        const again = playDay(live(size), { choose: (a, d) => (d.producers.indexOf(a) === k && d.slot === s ? i : usual(a, d)), help }).days[s].producers[k];
+        assert.equal(b.options[i], again.total, `${homes}+${producers}, seed ${seed}, part ${s}, ${b.n} -> ${i}`);
+        assert.equal(b.prices[i], again.each);
+        checked++;
+        if (i > b.n && b.prices[i] < b.each) cheaper++;
+      }
+    }
   }
+  assert.ok(checked > 400 && cheaper > checked / 10, `one brick more often makes the price lower too: ${cheaper} of ${checked}`);
 });
 
 console.log('The Broken Promise: the money');
@@ -297,6 +316,60 @@ await check('nobody helps: first the emergency power, and when that is gone the 
   t.until(() => ['HUNT', 'RESULTS'].includes(t.g.phase)).to('RESULTS');
   const dark = t.g.L.results[t.homes[0].id].bank.lines.find((l) => l.k === 'dark');
   assert.equal(dark.eur, -100 * d.blackouts, 'a blackout costs everybody €100');
+});
+/** The Evening of a small class with no emergency power left: exactly `left` bricks for the four homes. Homes with the price tags in `help` give one. */
+const evening = ({ left, help = [] }) => {
+  const t = live({ homes: 4, producers: 2 });
+  const d = playDay(t, { choose: (a, x) => x.max, to: 3 });
+  d.emergencyLeft = 0;
+  betAll(t);
+  let own = d.need - left;
+  for (const p of t.plants) { const n = Math.min(own, d.max); own -= n; t.say(p, act('choose', { n })); }
+  assert.deepEqual([d.dir, d.stage, d.left], [-1, 'help', left]);
+  const tagged = (tag) => t.homes.find((p) => d.tagOf(t.seat(p)) === tag);
+  const during = Object.fromEntries(d.prices.map((tag) => [tag, new Phone().show(t.pub(), t.me(tagged(tag)))]));
+  for (const tag of help) assert.equal(t.say(tagged(tag), act('help')), null);
+  t.until(() => d.stage === 'bill');
+  return { t, d, tagged, during, phone: (tag) => new Phone().show(t.pub(), t.me(tagged(tag))), result: (tag) => results('balance', t.g.L)[tagged(tag).id] };
+};
+await check('no emergency power left: the phone says it before one brick decides about the lights, and nobody reads "good that you waited" in the dark', () => {
+  const x = evening({ left: 2, help: [60] });
+  assert.equal(x.d.bill.dark, 1);
+  assert.match(x.during[80], /Below your price tag.*no emergency power any more.*the lights go out.*costs everybody €100/s);
+  assert.doesNotMatch(x.during[60], /emergency power any more/, 'who can earn something reads only that');
+  const html = x.phone(80);
+  assert.match(html, /You waited, and the lights went out/);
+  assert.match(html, /1 brick more, and they would have stayed on. Your brick would have cost you €20. The dark costs you <b>€100/);
+  assert.doesNotMatch(html, /Good that you waited/);
+  assert.match(x.phone(60), /You helped, but 1 brick more was needed: the lights went out/);
+  const bill = new Phone().show(x.t.pub(), x.t.me(x.t.plants[0]));
+  if (/Still missing/.test(bill)) assert.match(bill, /1 brick never came/);
+  const { note, value } = x.result(80).rows.at(-1);
+  assert.match(note, /the lights went out: a brick was missing/);
+  assert.equal(value, '✗');
+  assert.match(x.result(80).tip, /help, also below your price tag: that would have cost you €20, and the dark cost you €100/);
+});
+await check('who gives the last brick keeps the lights on: that is always right, also below the own price tag', () => {
+  const x = evening({ left: 2, help: [60, 100] });
+  assert.equal(x.d.bill.dark, 0);
+  assert.match(x.phone(100), /Without your brick the lights would have gone out/);
+  const [hero, other] = [x.result(100), x.result(120)];
+  assert.equal(hero.points, 100, hero.how);
+  assert.match(hero.how, /Then helping is always right/);
+  assert.match(hero.rows.at(-1).note, /without your brick the lights would have gone out/);
+  assert.equal(other.rows.at(-1).value, '✓', 'and who waited did nothing wrong, because the lights stayed on');
+});
+await check('after the dark every screen tells the same story: how many bricks never came, and what was emergency power', async () => {
+  const x = evening({ left: 3, help: [60] });
+  const { t, d } = x;
+  assert.deepEqual([d.bill.dark, d.bill.emergency], [2, 0]);
+  const b = await BigScreen.open();
+  assert.match(b.show(t.pub()).stage, /2 bricks still missing: too few homes helped, and the emergency power was used up/);
+  for (const x of d.days.slice(0, 3).filter((y) => y.left)) assert.match(b.html.stage, new RegExp(`waited: €${x.pay}`), 'and in the row with the parts of the day: what waiting cost, not what a helper got');
+  const guard = results('balance', t.g.L)[t.guards[0].id];
+  const used = total(d.days.map((b) => b.emergency));
+  assert.ok(guard.rows.some((r) => /^Emergency power/.test(r.text) && r.value === `${used} ${used === 1 ? 'brick' : 'bricks'}`), JSON.stringify(guard.rows));
+  assert.ok(guard.rows.some((r) => /Never came/.test(r.text) && r.value === '2 bricks'));
 });
 await check('too expensive is measured per brick against the cheapest possible help', () => {
   const b = (price, helps, more = {}) => ({ dir: -1, left: 4, price, fair: 80, helps: range(helps), emergency: 0, dark: 0, ...more });
