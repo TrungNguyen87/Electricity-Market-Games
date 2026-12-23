@@ -164,9 +164,11 @@
 
   function helpStep(d) {
     const short = d.dir < 0;
+    const last = d.helps.slice().reverse(); // the newest helper first
+    const room = last.slice(0, 10).reduce((n, h) => n + h.name.length, 0) > 100 ? 6 : 10; // long names: only two next to each other
     return `<h3>${d.gap ? `${bricks(d.gap)} to go, at €${d.price} per brick` : 'Everything is solved!'}</h3>
       ${P.ladder(d, { cls: 'is-big' })}
-      <ul class="hl-list is-pop">${cut(d.helps.slice().reverse(), 10, (h) => `<li class="hl-tag is-ok" data-key="hp-${esc(h.id)}">${meeple('HOUSEHOLD')}<b>${esc(h.name)}</b></li>`) || `<li class="hl-more">${short ? 'Homes with a brick to spare: look at your phone!' : 'Homes that can use a brick now: look at your phone!'}</li>`}</ul>
+      <ul class="hl-list is-pop">${cut(last, room, (h) => `<li class="hl-tag is-ok" data-key="hp-${esc(h.id)}">${meeple('HOUSEHOLD')}<b>${esc(h.name)}</b></li>`) || `<li class="hl-more">${short ? 'Homes with a brick to spare: look at your phone!' : 'Homes that can use a brick now: look at your phone!'}</li>`}</ul>
       <p class="hl-note">Everybody who helps gets the last price. ${short ? `🚨 Emergency power: <b>${d.emergencyLeft} of ${d.emergencyMax}</b> bricks left, €${d.emergencyPrice} each.` : `✂️ Still too much at the end? Then it is switched off by force, for €${d.emergencyPrice} per brick.`}</p>`;
   }
 
