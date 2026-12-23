@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // A complete game in real browsers: one big screen and six phones on a real server. The phones join with the form, and every action is a
 // real tap on a real button that has to be visible, enabled and not covered. The host really presses the big button.
+// First it tries the page for one person: /demo, on a laptop.
 //
 //   npm run play                     the whole game (about two minutes), pictures of every phase in test/visual/out/play
 //   npm run play -- --level 3        only Level 3 (less than a minute)      --pictures no     without pictures      --out DIR
@@ -116,6 +117,29 @@ const moved = (p) => p.page.evaluate(() => {
   return Math.abs(px) > 8 && room > Math.abs(px) ? `${t.act}: the button moved ${px} px away from under the finger` : null;
 }).catch(() => null);
 
+/** The page to try the game alone: on a small laptop, both phones join, and the big button has to be in sight. */
+async function tryAlone(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  page.on('pageerror', (e) => issues.push(`/demo: ${e.message}`));
+  try {
+    await page.goto(`${url}/demo`);
+    for (const [i, name] of ['Sanne', 'Bram'].entries()) {
+      await page.click(`.demo-tabs button:has-text("${name}")`, { timeout: 4000 });
+      await page.frameLocator(`#f-p${i + 1}`).locator('button:has-text("Join game")').click({ timeout: 4000 });
+    }
+    const go = page.frameLocator('#f-host').locator('.hb-go');
+    for (const phase of ['LOBBY', 'BRIEF', 'PLAN']) {
+      await page.frameLocator('#f-p2').locator('body').evaluate((_, x) => new Promise((yes, no) => { const t = setInterval(() => GL.player.S.pub && GL.player.S.pub.phase === x && (clearInterval(t), yes()), 50); setTimeout(() => no(new Error(`the phone does not come to ${x}`)), 5000); }), phase);
+      await sleep(700); // the big button rests a moment after a new step
+      if (!(await go.evaluate((b) => b.getBoundingClientRect().top >= 0 && b.getBoundingClientRect().bottom <= innerHeight))) issues.push(`/demo: the big button is out of sight (${phase})`);
+      if (phase !== 'PLAN') await go.click({ timeout: 4000 });
+    }
+  } catch (e) {
+    issues.push(`/demo: ${e.message.split('\n')[0]}`);
+  }
+  await page.close();
+}
+
 const server = await startServer({ PUBLIC_URL: 'http://192.168.1.20:3000' });
 const url = `http://127.0.0.1:${server.port}`;
 const browser = await launchBrowser();
@@ -123,6 +147,7 @@ const started = Date.now();
 const time = () => `${((Date.now() - started) / 1000).toFixed(0)}s`;
 let stop = false;
 try {
+  await tryAlone(browser, url);
   const host = await openHost(browser, url, { theme: 'light' });
   const code = await getRoomCode(host);
   const phones = [];

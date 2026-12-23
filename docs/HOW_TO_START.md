@@ -57,8 +57,8 @@ You should see this:
 - `Players (LAN)` is the address for the phones. Your number is different. You can see more than one line when your laptop has more than one network.
 - Is port 3000 in use? Take another one: `PORT=3100 npm start`. In Windows PowerShell: `$env:PORT=3100; npm start`.
 
-> **Only want to try it, alone?** Open **http://localhost:3000/demo**. You see the big screen and two phones in one browser window. Tap *Join game* on both
-> phones, press *Start the game*, and robots take the other seats.
+> **Only want to try it, alone?** Open **http://localhost:3000/demo**. You see the big screen and two phones in one browser window (on a laptop one phone at a
+> time: switch with the buttons above it). Tap *Join game* on both phones, press *Start the game*, and robots take the other seats.
 
 ## Step 3: put the laptop and the phones on one network
 

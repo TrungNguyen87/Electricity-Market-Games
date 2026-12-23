@@ -43,6 +43,7 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
 - *Go on by itself* can be switched on and off at any moment.
 - At the end everybody sees which cards the others played. A click on a name in the results shows what that player did.
 - `🎭 Show a phone` runs the real phone with the real rules.
+- `/demo`, to try the game alone, also works on a laptop: one phone at a time next to the complete big screen. Before, the big button was out of sight.
 
 **Documents**
 

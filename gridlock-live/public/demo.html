@@ -11,12 +11,23 @@
   .demo-shell { display: grid; grid-template-rows: auto 1fr; height: 100dvh; }
   .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
   .demo-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px; min-height: 0; height: 100%; }
-  .demo-phones { display: grid; grid-template-columns: repeat(2, clamp(320px, 21vw, 392px)); gap: 10px; min-height: 0; }
+  .demo-phones { position: relative; display: grid; grid-template-columns: repeat(2, clamp(320px, 21vw, 392px)); gap: 10px; min-height: 0; }
+  .demo-tabs { display: none; }
   .demo-host { display: flex; flex-direction: column; gap: 10px; min-height: 0; } .demo-host .demo-frame { flex: none; } #f-host { aspect-ratio: 16 / 9; flex: none; height: auto; }
   .demo-todo { margin: 0; padding: 14px 18px 14px 40px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); line-height: 1.5; overflow: auto; } .demo-todo li { margin: 4px 0; }
   .demo-frame { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg); }
   .demo-frame-hd { padding: 6px 12px; font-size: .85rem; font-weight: 700; background: var(--panel2); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
   .demo-frame iframe { border: 0; width: 100%; height: 100%; flex: 1; background: var(--bg); }
+  @media (min-width: 1241px) and (max-width: 1620px) { /* a laptop: one phone at a time, so the complete big screen fits next to it */
+    .demo-phones { grid-template-columns: clamp(336px, 26vw, 392px); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+    .demo-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .demo-tabs button { min-height: 44px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+    .demo-tabs button[aria-selected="true"] { border-color: var(--blue); background: var(--blue); color: #071326; }
+    .demo-phones .demo-frame { grid-area: 2 / 1; }
+    .demo-phones .demo-frame.is-off { visibility: hidden; } /* it keeps playing behind the other one */
+    .demo-phones .demo-frame-hd { display: none; }
+    .demo-todo { columns: 2; column-gap: 34px; padding: 8px 14px 8px 32px; font-size: .9rem; line-height: 1.35; } .demo-todo li { margin: 0 0 5px; break-inside: avoid; }
+  }
   @media (max-width: 1240px) { /* the big screen above, the phones below it */
     html, body { height: auto; overflow: auto; }
     .demo-shell { height: auto; }
@@ -42,18 +53,22 @@
         <iframe id="f-host" src="/host?embed=1" title="The big screen"></iframe>
       </div>
       <ol class="demo-todo">
-        <li>Tap <b>Join game</b> on both phones and pick two different roles.</li>
-        <li>Press <b>Start the game</b> on the big screen. Robots fill the other seats.</li>
-        <li>Play on the phones. After every step you press the big yellow button on the big screen.</li>
-        <li>Pick a secret card on one of the phones, play dirty, and see if you get caught.</li>
+        <li>Tap <b>Join game</b> on both phones. Pick two different roles.</li>
+        <li>Press <b>Start the game</b>. Robots fill the other seats.</li>
+        <li>Play on the phones. The big yellow button is the next step.</li>
+        <li>Pick a secret card, play dirty, and see if you get caught.</li>
       </ol>
     </div>
     <div class="demo-phones">
+      <div class="demo-tabs" role="tablist" aria-label="Which phone do you want to see?">
+        <button type="button" role="tab" aria-selected="true">📱 Sanne</button>
+        <button type="button" role="tab" aria-selected="false">📱 Bram</button>
+      </div>
       <div class="demo-frame">
         <div class="demo-frame-hd"><span>📱 Phone of Sanne</span></div>
         <iframe id="f-p1" src="/join?slot=p1&name=Sanne&embed=1" title="Phone of Sanne"></iframe>
       </div>
-      <div class="demo-frame">
+      <div class="demo-frame is-off">
         <div class="demo-frame-hd"><span>📱 Phone of Bram</span></div>
         <iframe id="f-p2" src="/join?slot=p2&name=Bram&embed=1" title="Phone of Bram"></iframe>
       </div>
@@ -80,6 +95,11 @@
       pill.style.display = 'inline-flex';
       broadcastCode(activeCode);
     });
+    const tabs = [...document.querySelectorAll('.demo-tabs button')];
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => {
+      tabs.forEach((t, j) => t.setAttribute('aria-selected', String(j === i)));
+      [p1, p2].forEach((f, j) => f.parentElement.classList.toggle('is-off', j !== i));
+    }));
     [p1, p2].forEach((f) => {
       if (f) f.addEventListener('load', () => { if (activeCode) broadcastCode(activeCode); });
     });
