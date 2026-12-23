@@ -1,6 +1,6 @@
 // Who wins? The richest player. The same order on the big screen and on every phone, and equal money is a shared place.
 import { check, assert, Table } from './kit.js';
-import { Phone, BigScreen } from './screens.js';
+import { Phone, BigScreen, ControlScreen } from './screens.js';
 
 const phone = new Phone();
 const big = await BigScreen.open();
@@ -39,4 +39,29 @@ await check('the podium on the big screen and on every phone: the same three peo
   });
   const jumps = order.map((p, i) => ({ p, from: 9 - pub.players.indexOf(p), to: i + 1 })).sort((a, b) => b.from - b.to - (a.from - a.to));
   assert.match(html, new RegExp(`Biggest surprise</small><b>${jumps[0].p.name}</b><span>from place ${jumps[0].from} to place ${jumps[0].to}`));
+});
+await check('the control screen gives the same places as the podium: shared ones too, and also when the winner is not there any more', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1, seed: 4 }).start();
+  while (t.g.phase !== 'FINAL') t.next().wait(2000);
+  const desk = new ControlScreen();
+  const asked = (banks, off = -1) => {
+    const pub = t.pub();
+    pub.players.forEach((p, i) => { p.bank = banks[i]; p.connected = i !== off; });
+    const names = Object.fromEntries(pub.players.map((p) => [p.name, p.bank]));
+    const list = [...desk.show(pub, t.desk()).stage.matchAll(/<li data-key="n-[^"]*">(.*?)<\/li>/gs)].map((m) => m[1].replace(/<[^>]*>/g, '').trim());
+    return list.map((x) => { const who = Object.keys(names).find((n) => x.includes(n)); return x.slice(x.indexOf(who) + who.length).trim().replace(/^[,:]\s*/, ''); });
+  };
+  assert.deepEqual(asked([1500, 1400, 1400, 1300, 1200, 1100]), ['won, with €1,500', 'second, with €1,400', 'second, with €1,400']);
+  assert.deepEqual(asked([1500, 1500, 1400, 1300, 1200, 1100]), ['won, with €1,500', 'won, with €1,500', 'third, with €1,400']);
+  assert.deepEqual(asked([1500, 1400, 1300, 1200, 1100, 1000], 0), ['second, with €1,400', 'third, with €1,300', 'place 4, with €1,200']);
+});
+await check('nobody gets a prize for 0 points', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1, seed: 4 }).start();
+  while (t.g.phase !== 'FINAL') t.next().wait(2000);
+  const pub = t.pub();
+  const prizes = () => [...big.show(pub).stage.matchAll(/<small>(Best [^<]*)<\/small><b>[^<]*<\/b><span>(\d+) points/g)].map((m) => [m[1], Number(m[2])]);
+  pub.players.forEach((p) => Object.values(p.byLevel).forEach((x) => { x.points = 50; }));
+  assert.deepEqual(prizes(), [['Best Smart Household', 50], ['Best Power Producer', 50], ['Best Grid Guardian', 50]]);
+  pub.players.filter((p) => p.role === 'GUARDIAN').forEach((p) => Object.values(p.byLevel).forEach((x) => { x.points = 0; }));
+  assert.deepEqual(prizes(), [['Best Smart Household', 50], ['Best Power Producer', 50]]);
 });

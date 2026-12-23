@@ -375,7 +375,7 @@ export const CHAPTERS = [
       await f.see('laptop');
       await f.say('Above it you can read what to **say** to the class.', () => f.ring('laptop', '.is-say'));
       await f.card({ title: 'During a level' }, async () => {
-        await f.skip('the first evening of the second level', () => f.g.phase === 'BID', 8);
+        await f.skip('the first evening of the second level', () => f.g.phase === 'BID', 11); // time enough for everybody to earn something: the podium comes at the end
         await f.until('some people are ready', () => f.day.env.size >= 4);
         f.playing = false;
         await f.see('laptop');

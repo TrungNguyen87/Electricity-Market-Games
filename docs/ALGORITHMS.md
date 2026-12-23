@@ -1211,7 +1211,7 @@ cd gridlock-live && npm install && npm test
 | `content.test.js`, `jargon.test.js` | The texts match the rules, every new round says what is new, the name HEMS is used everywhere, and no market jargon appears before the explanation |
 | `video.test.js` | The instruction video: every level has its chapter, and the whole story can really be played with the rules of today |
 
-Four more checks use real browsers:
+Five more checks use real browsers:
 
 ```bash
 cd gridlock-live && npm run play     # a complete game: a big screen, a control screen and six phones, played by a script
@@ -1219,6 +1219,10 @@ cd gridlock-live && npm run play     # a complete game: a big screen, a control 
 
 ```bash
 cd gridlock-live && npm run wifi     # ten phones on a Wi-Fi that stands still again and again: everybody keeps one seat, and gets the newest state
+```
+
+```bash
+cd gridlock-live && npm run windows  # the big screen and the control screen on one computer with two displays, in nine situations
 ```
 
 ```bash

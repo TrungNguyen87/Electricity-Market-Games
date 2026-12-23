@@ -319,7 +319,8 @@
     },
     FINAL(pub) {
       const all = by(pub.players.filter((p) => !p.pending), (p) => p.bank);
-      return [[all, (p) => `won, with ${eur(p.bank)}`], [all.slice(1), (p) => `second, with ${eur(p.bank)}`], [all.slice(2), (p) => `third, with ${eur(p.bank)}`]];
+      const place = (p) => { const n = GL.rankOf(all, p.id); return ['won', 'second', 'third'][n - 1] || `place ${n}`; }; // two people can share a place, and the winner can have the phone off
+      return [0, 1, 2].map((i) => [all.slice(i), (p) => `${place(p)}, with ${eur(p.bank)}`]);
     },
   };
 

@@ -87,6 +87,7 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - In a big class the prices in the staircases of the auction touched each other, and in a small class the line of an expensive gas plant ran through the legend.
 - On a small laptop the right side of the big screen was narrower than on a projector, and three buttons were cut off. Now it is the same picture on every screen.
 - A button of the secret card moved 20 pixels when the text above it changed.
+- The podium: two players with the same money share a place on both screens (the control screen called one of them "third"), and nobody gets a prize for 0 points.
 - The Fix-It Shop started with "same promises, same problem", also for a class that did not play The Broken Promise. It now has a first sentence for them.
 - A third Guardian in The Sunny Bargain read "tomorrow it is your turn", but there is no third day.
 - The card after a race told a rule that was often not true ("every empty place is a missing brick"). Now it says: what was needed, minus what came.

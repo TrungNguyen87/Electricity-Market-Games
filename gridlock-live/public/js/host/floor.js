@@ -195,7 +195,7 @@
     const award = (icon, title, p, text) => (p ? `<article class="hf-award" style="--rc:${color(p.role)}"><i aria-hidden="true">${icon}</i><p><small>${title}</small><b>${esc(p.name)}</b><span>${text}</span></p></article>` : '');
     const ofRole = ROLES.map((k) => {
       const x = best(played.filter((y) => y.role === k), (y) => y.points);
-      return x ? award(ROLE[k].icon, `Best ${ROLE[k].name}`, x.p, `${x.points} points in Level ${x.no}`) : '';
+      return x && x.points ? award(ROLE[k].icon, `Best ${ROLE[k].name}`, x.p, `${x.points} points in Level ${x.no}`) : ''; // nobody gets a prize for nothing
     });
     const honest = all.filter((p) => cards.some((x) => x.p === p) && cards.filter((x) => x.p === p).every((x) => x.card.id === 'fair'))[0];
     const free = all.map((p) => ({ p, n: sum(cards.filter((x) => x.p === p && !x.card.caught).map((x) => x.card.tricks)) }));
