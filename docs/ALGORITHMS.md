@@ -898,10 +898,14 @@ cd gridlock-live && npm install && npm test
 | `wire.test.js`, `simulate.js` | A real server with real connections: a complete game with a host and 7 phones, a lost connection, a page that is reloaded, a double click, two taps on *Join*, a *Join* that comes in too late, cheating attempts, a flood of messages |
 | `content.test.js`, `jargon.test.js` | The texts match the rules, the name HEMS is used everywhere, and no market jargon appears before the explanation |
 
-Two more checks use real browsers:
+Three more checks use real browsers:
 
 ```bash
 cd gridlock-live && npm run play     # a complete game: one big screen and six phones, played by a script
+```
+
+```bash
+cd gridlock-live && npm run wifi     # ten phones on a Wi-Fi that stands still again and again: everybody keeps one seat, and gets the newest state
 ```
 
 ```bash

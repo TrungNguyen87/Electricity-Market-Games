@@ -63,8 +63,8 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
 **Under the hood**
 
 - The rules are split into one file per level, and every number is in `server/rules.js`.
-- 21 test files, a script that plays a complete game in real browsers (`npm run play`), one that checks every screen (`npm run shoot`) and one that makes the
-  pictures of the guides (`npm run guide`).
+- 21 test files, a script that plays a complete game in real browsers (`npm run play`), one that puts ten phones on a very bad Wi-Fi (`npm run wifi`), one
+  that checks every screen (`npm run shoot`) and one that makes the pictures of the guides (`npm run guide`).
 
 ### Before the redesign
 

@@ -133,6 +133,16 @@ try {
     await until(() => !seats()[0][1], 'the empty seat');
     const thief = await server.client('Kim').join(room.code);
     assert.notEqual(thief.id, phone.id, 'a seat that a phone has shown belongs to that phone');
+    // removed by the host, and then again on the same line: this phone has answered before, but it never showed the new seat
+    const lou = await server.client('Lou').join(room.code);
+    lou.send('1');
+    const seen = lou.id;
+    room.send({ t: 'h:kick', id: seen });
+    await until(() => lou.errors.some((e) => e.gone), 'the kick');
+    lou.send({ t: 'join', code: room.code, name: 'Lou' });
+    await until(() => lou.id !== seen && seats().some(([name]) => name === 'Lou'), 'the new seat');
+    lou.ws.close();
+    await until(() => !seats().some(([name]) => name === 'Lou'), 'the seat to go away');
   });
   await check('a phone that opens its own room leaves this one, and hears nothing more from it', async () => {
     const X = await sit('Xavi', 'HOUSEHOLD');

@@ -70,11 +70,12 @@ All guides, for the host and for the players of every level: **[docs/tutorials/R
 | `npm run dev` | the same as `npm start`, and starts again when a file changes |
 | `npm test` | all tests, 21 files, about half a minute. `npm test -- level2` runs only the files with this in their name |
 | `npm run play` | plays a complete game in real browsers: a big screen and six phones, every action is a real tap (2 minutes) |
+| `npm run wifi` | ten phones on a Wi-Fi that stands still again and again: does everybody keep one seat, and the newest state? (more than a minute) |
 | `npm run shoot` | a picture of every screen, and a list of what does not fit |
 | `npm run guide` | makes the pictures of the guides and of this page again |
 | open `/lab.html` | the style guide: every brick, coin, dial and switch, in both themes |
 
-More about the last three: [`test/visual/README.md`](test/visual/README.md).
+More about `play`, `wifi`, `shoot` and `guide`: [`test/visual/README.md`](test/visual/README.md).
 
 ## Settings
 

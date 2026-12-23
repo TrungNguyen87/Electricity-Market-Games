@@ -1,11 +1,12 @@
 # Look at the game, and play it in a real browser
 
-Three tools. They start their own server on a free port and stop it at the end. They need Playwright with Chromium; the game itself does not.
+Four tools. They start their own server on a free port and stop it at the end. They need Playwright with Chromium; the game itself does not.
 
 | You want to | Command | Time |
 |---|---|---|
 | play a complete game with real taps, and see whether it works | `npm run play` | about 2 minutes |
 | the same, one level | `npm run play -- --level 3` | under a minute |
+| ten phones on a Wi-Fi that stands still again and again | `npm run wifi` | more than a minute |
 | a picture of every screen, and a list of what does not fit | `npm run shoot` | about half a minute |
 | the phone screens of one role in one level | `npm run shoot -- phones --only "L3.*home"` | seconds |
 | the big screen with a class of 30 | `npm run shoot -- screen --class 18+9+3` | seconds |
@@ -22,6 +23,15 @@ the finger (measured without the help that Chrome gives and Safari does not), or
 At the end it shows how often every button was used, and how much money everybody has.
 
 Options: `--level N` (only this level), `--pictures no`, `--out DIR`.
+
+## `npm run wifi`: does everybody stay in the game?
+
+`wifi.mjs` lets ten real phone pages play on a bad Wi-Fi. The network stands still at random, most of all when somebody taps on *Join*. The
+students load the page again, lock and unlock their phone and tap on what they see. The host starts levels and removes players. In every round
+the Wi-Fi becomes good again. Then every phone must be up to date by itself, with exactly one seat, and it must hear the answer to a tap.
+
+Run it after every change in how phones and server talk to each other. Options: `--rounds N`, `--seconds N` (of trouble per round), `--phones N`,
+`--seed N` (the same luck again: the number is in the result).
 
 ## `npm run shoot`: how does it look?
 

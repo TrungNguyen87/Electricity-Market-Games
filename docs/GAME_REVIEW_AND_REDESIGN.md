@@ -334,6 +334,11 @@ Two were important, and both of them came from the repairs. All 5 are repaired:
 | On a very slow line (about a second each way) in a busy class, the second change in a home could put the first one back | The phone knows exactly which of its taps the server has. Tried with 1.6 seconds each way: nothing gets lost |
 | Loading the page again while *Join* was hanging gave a second seat, or *This room is full* | A seat that no phone has shown disappears by itself |
 
+How bad was that? A script (`npm run wifi`) now lets ten real phone pages play on a Wi-Fi that stands still at random, most of all when everybody joins. The
+students load the page again, and the host starts levels and removes players. With the version from before these repairs, up to 5 of the 10 phones heard
+nothing any more, and there were up to 6 seats too many. The script also found one more empty seat, after the host had removed somebody. That is repaired
+too. In ten runs with the new version, every phone had one seat and the newest state within about 4 seconds after the Wi-Fi was good again.
+
 Installing a fresh copy of the game, as a teacher does, showed three more. They were all there before the redesign, and a test watches over them now:
 
 | What was found | Now |

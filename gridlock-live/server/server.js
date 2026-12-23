@@ -209,6 +209,7 @@ wss.on('connection', (ws, req) => {
 function enter(ws, r, ctx) {
   ws.ctx = ctx;
   ws.version = null;
+  ws.first = ws.sent + 1; // the number of the first state that it gets here
   r.sockets.add(ws);
 }
 
@@ -223,7 +224,7 @@ function leave(ws) {
   const g = r.game;
   const p = g.players.get(c.id);
   if (!p) return;
-  if (ws.got) p.seen = true; // a phone really showed this seat
+  if (ws.got >= ws.first) p.seen = true; // a phone really showed this seat
   if ([...r.sockets].some((s) => s.ctx && s.ctx.kind === 'player' && s.ctx.id === c.id)) return;
   p.connected = false;
   if (!p.seen && (p.pending || g.phase === 'LOBBY')) g.kick(p.id); // the answer to "Join" never arrived, so nobody knows that this seat exists
