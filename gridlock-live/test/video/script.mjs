@@ -133,7 +133,7 @@ export const CHAPTERS = [
     await f.say('Now there is **one price for everybody**. Your number only decides if you are in.', () => f.ring('screen', '.pt-stairs'));
     const { price } = f.day.results[1];
     await f.say(`Sanne wrote **${euro(worth())}**. But she pays only **${euro(price)}**, like all the others.`, () => f.ring('sanne', '.lv-rows'));
-    await f.card({ title: 'The third evening', text: 'The wind of tomorrow' }, async () => {
+    await f.card({ title: 'The third evening', text: 'Wind that nobody knows yet' }, async () => {
       f.hold('bram');
       f.free('sanne');
       await f.skip('the third evening', () => f.day.round === 2);

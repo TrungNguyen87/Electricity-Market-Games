@@ -20,6 +20,20 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - **Choose the levels of today** in the lobby. The screen counts the minutes: 45 minutes is enough for levels 1, 2 and 5.
 - New tricks for the secret cards (a look in the envelopes, a secret deal), and new true cases with their sources (Reliant, A2A, Enron, Beatrice).
 
+**Every number tells where it comes from**
+
+- **The Sunny Bargain:** the bill of day 2 puts three things next to each other: yesterday's plan in the weather of today, the homes with a HEMS, and the homes that
+  planned by hand.
+- **The Blind Auction:** the big screen says who made the one price. The phone says when no other number was better, and why a number that is exactly the price
+  can still get nothing.
+- **The Broken Promise:** *What if?* counts every other choice with the help price that *it* would have made. The bill says how two prices become one (3 × €60 and
+  1 × €200, shared: €95 per brick). When the emergency power is used up, helping is always the right choice.
+- **The Fix-It Shop:** in the Evening the big button says if a brick costs more or less than the €40 that it is worth at the end of the day.
+- **Rush Hour:** under every price stands the chance that it comes. The first race of every part of the day waits for the host. One of the evening races is too much
+  *wind*: who takes a brick then, can sell it again in the last race.
+- **The secret stays a secret:** the coin on the phone stands still during a level. Before, your neighbour could see it when a trick paid.
+- **The podium** shows for the first three how much came from the levels, and how much from the cards.
+
 **For the game master**
 
 - **A control screen.** Lead the game from your own screen: the big button, what to say, who is still busy, whom to ask something, the players and all settings. In

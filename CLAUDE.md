@@ -36,7 +36,7 @@ the start file for Google AI Studio).
 | 2 The Blind Auction | `auction` | day-ahead: closed envelopes, a dark big screen | Monday own price, Tuesday one price, Wednesday wind |
 | 3 The Broken Promise | `balance` | imbalance: help right now | 4 parts of the day |
 | 4 The Fix-It Shop | `trade` | intraday: trade before the gate closes | 4 gates |
-| 5 Rush Hour | `race` | congestion: few places, a price that goes up, every brick only once | 1, 2 and 4 races |
+| 5 Rush Hour | `race` | congestion: few places, a price that goes up, every brick only once | 1, 2 and 4 races (the third of the evening is wind) |
 
 45 minutes = levels 1, 2, 5. 60 minutes = 1, 2, 4, 5. The order is the order of learning, not of the clock. Why: `docs/GAME_REVIEW_AND_REDESIGN.md`, part 5.
 
@@ -56,7 +56,8 @@ the start file for Google AI Studio).
 ## Rules for screens
 
 - Phone: text at least 14 px, buttons at least 44 px. Big screen: text at least 18 px at 1920 × 1080.
-- The first round of a level has no clock that ends it. Results wait for the game master.
+- The first round of a level has no clock that ends it, and in Rush Hour the first race of every part of the day waits too. Results wait for the game master.
+- The coin on the phone stands still during a level: a neighbour must not see that a trick paid.
 - One press is one step. A double tap never does two things.
 - The real name of a market is a surprise: it comes after the level (tests watch over that).
 - Never more than two new things per round, and the screen says **NEW**.
