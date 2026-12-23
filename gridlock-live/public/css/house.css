@@ -102,7 +102,6 @@
 .house-svg .hs-wire .glo { fill: none; stroke: var(--wire, #ffd23a); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .35s; }
 .house-svg .hs-wire .dots { stroke: var(--wire, #ffd23a); stroke-width: 5.5; opacity: 0; transition: opacity .35s; }
 .house-svg .hs-wire.on .glo { opacity: .26; } .house-svg .hs-wire.on .dots { opacity: 1; }
-.house-svg .hs-wire .dots { animation-play-state: paused; } /* js/views/household.js winds it on */
 .house-svg .hs-wire.dis .glo, .house-svg .hs-wire.dis .dots { stroke: #c58bff; } .house-svg .hs-wire.dis .dots { animation-direction: reverse; }
 .house-svg .hs-wire.solar .glo { stroke: #ffd23a; } .house-svg .hs-wire.solar .dots { stroke: #fff2a0; stroke-width: 5; }
 .house-svg .hs-wire.w-evf .glo, .house-svg .hs-wire.w-evc .glo { stroke: #7dffb0; } .house-svg .hs-wire.w-evf .dots, .house-svg .hs-wire.w-evc .dots { stroke: #b8ffd4; }
@@ -187,7 +186,7 @@
 .house .hm-cable .gl-plaque { font-size: .875rem; letter-spacing: .05em; }
 .house .hm-flow { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; flex-wrap: wrap; }
 .house .hm-wire { width: 56px; height: 10px; flex: none; }
-.house .hm-wire path { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 11; animation: gl-flow calc(1.1s / var(--spd, 1)) linear infinite; }
+.house .hm-wire path { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 11; animation: gl-flow calc(1.1s / var(--spd, 1)) linear infinite paused; } /* js/fx.js winds it on */
 .house .hm-bricks { display: inline-flex; align-items: center; gap: 4px; color: #fff; font-size: .95rem; font-weight: 800; flex-wrap: wrap; justify-content: center; }
 .house .house-meter.is-tripped { --brass-frame: linear-gradient(145deg, #ffb0a0 0%, #e0344a 30%, #8c1428 55%, #ff7a6a 78%, #6a0c18 100%); }
 .house .house-meter.is-tripped .gl-dial-cap { background: linear-gradient(180deg, #5a1218, #2a0509); box-shadow: inset 0 0 0 2px #ff6a6a; }

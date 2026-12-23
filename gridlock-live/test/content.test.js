@@ -140,6 +140,22 @@ await check('"Show a phone" gets every module that the engine needs, and nothing
   assert.deepEqual([...need].sort(), [...ENGINE].sort());
   for (const f of need) assert.ok(!/from 'node:|process\.|require\(/.test(fs.readFileSync(path.join(ROOT, 'server', f), 'utf8')), `${f} has to run in a browser too`);
 });
+await check('an endless animation only moves, turns, grows or fades. Anything else keeps a slow phone busy: it goes through the whole page 60 times per second', () => {
+  const css = [...new Set(Object.values(BUNDLES).flat())].filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(ROOT, 'public', f), 'utf8')).join('\n').replace(/\/\*[^]*?\*\//g, '');
+  const changes = new Map([...css.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].map(([, name, steps]) => [name, [...steps.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1])]));
+  const cheap = ['transform', 'translate', 'rotate', 'scale', 'opacity'];
+  let seen = 0;
+  for (const [, where, value] of css.matchAll(/([^{};]*)\{[^{}]*?animation:([^;}]*)/g)) {
+    const list = value.replace(/\([^()]*\)/g, '').replace(/\([^()]*\)/g, '').split(',').filter((x) => /infinite/.test(x) && !/paused/.test(x)); // paused: js/fx.js winds it on
+    for (const x of list) {
+      const name = x.trim().split(/\s+/).find((w) => changes.has(w));
+      assert.ok(name, `unknown animation: ${x}`);
+      seen++;
+      assert.deepEqual(changes.get(name).filter((p) => !cheap.includes(p)), [], `${where.trim()}: ${name}`);
+    }
+  }
+  assert.ok(seen > 30, `${seen} endless animations`);
+});
 await check('every picture that the client asks for exists', () => {
   const src = Object.values(BUNDLES).flat().map((f) => [f, fs.readFileSync(path.join(ROOT, 'public', f), 'utf8')]);
   for (const [f, text] of src) for (const [, url] of text.matchAll(/(\/assets\/[\w./-]+\.(?:svg|png|jpe?g|webp|woff2?|mp3))/g)) assert.ok(fs.existsSync(path.join(ROOT, 'public', url)), `${f}: ${url}`);

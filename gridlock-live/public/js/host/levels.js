@@ -151,7 +151,7 @@
     };
     const avg = average(d.prices[s]);
     const seen = d.seen[s];
-    const pile = (kind, n) => `<span class="hl-pile">${A.bricks(kind, Math.min(n, 10), { size: 's', decorative: true, cls: 'calm' })}</span>`;
+    const pile = (kind, n) => `<span class="hl-pile">${A.bricks(kind, Math.min(n, 10), { size: 's', decorative: true })}</span>`;
     const sealed = seen ? `${P.sym('pt-envopen', '0 0 48 34')}<span>${seen.lost ? `${bricks(seen.lost)} broke down, ${seen.booked} bought in advance` : 'Nothing broke down'}</span>` : `${P.sym('pt-env', '0 0 48 34')}<span>What will break down?</span>`;
     const body = shut ? `<p class="hl-shut ${missing ? 't-bad' : 't-good'}">${missing ? `${missing} × €${d.fee} for promises that were not kept` : 'All promises were kept'}</p>`
       : later ? `<p class="hl-later">🔒 Trading starts when the ${SLOTS[Math.max(0, s - 2)]} is closed</p>` // two parts are open at the same time, only the Night is alone

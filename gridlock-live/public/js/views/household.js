@@ -234,12 +234,6 @@
   const wire = (key, on, cls) =>
     `<g class="hs-wire w-${key}${on ? ' on' : ''}${cls ? ' ' + cls : ''}"><path class="cas" d="${WIRES[key]}"/><path class="glo" d="${WIRES[key]}"/><path class="gl-flow dots" d="${WIRES[key]}"/></g>`;
 
-  // The dots on the wires get eight small steps per second. When the browser moves them, it goes through the whole page 60 times per second: that keeps a
-  // slow phone busy with nothing else, and empties its battery.
-  setInterval(() => {
-    for (const a of document.getAnimations ? document.getAnimations() : []) if (a.animationName === 'gl-flow' && a.playState === 'paused') a.currentTime = performance.now();
-  }, 125);
-
   function carHtml(m) {
     const s = m.slot;
     const here = evHere(m, s);

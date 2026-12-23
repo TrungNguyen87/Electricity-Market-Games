@@ -260,7 +260,7 @@
     const full = Math.min(t.need, t.offered);
     const f = total > cap ? cap / total : 1;
     const n = [full, t.missing, t.extra].map((x) => (x ? Math.max(1, Math.round(x * f)) : 0));
-    return `<span class="yd-town" role="img" aria-label="${esc(`The town needs ${t.need} gas bricks, ${t.offered} are offered`)}">${A().bricks('gas', n[0], { size: 'xs', decorative: true })}${A().bricks('cracked', n[1], { size: 'xs', decorative: true, cls: 'calm' })}${n[2] ? `<span class="yd-extra">${A().bricks('gas', n[2], { size: 'xs', decorative: true })}</span>` : ''}</span>`;
+    return `<span class="yd-town" role="img" aria-label="${esc(`The town needs ${t.need} gas bricks, ${t.offered} are offered`)}">${A().bricks('gas', n[0], { size: 'xs', decorative: true })}${A().bricks('cracked', n[1], { size: 'xs', decorative: true })}${n[2] ? `<span class="yd-extra">${A().bricks('gas', n[2], { size: 'xs', decorative: true })}</span>` : ''}</span>`;
   }
 
   function statusPlate(ctx, M, t) {

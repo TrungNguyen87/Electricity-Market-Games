@@ -119,7 +119,7 @@
     for (let i = 0; i < Math.min(day.need, max); i++) {
       const f = fill[i];
       places.push(f ? `<span class="pt-place is-full by-${f.by}" data-key="f${i}" title="${esc(f.who)}">${A.brick(short ? f.kind : 'ghost', { size, decorative: true })}<em aria-hidden="true">${f.by === 'p' ? '⚡' : f.by === 'h' ? '🏠' : '🚨'}</em></span>`
-        : `<span class="pt-place is-open" data-key="o${i}">${A.brick(short ? 'cracked' : 'solar', { size, decorative: true, glow: !short, cls: 'calm' })}</span>`);
+        : `<span class="pt-place is-open" data-key="o${i}">${A.brick(short ? 'cracked' : 'solar', { size, decorative: true, glow: !short })}</span>`);
     }
     const done = Math.min(day.need, fill.length);
     return `<div class="pt-tray ${short ? 'is-short' : 'is-long'}" role="img" aria-label="${done} of ${day.need} bricks solved">${places.join('')}${day.need > max ? `<span class="pt-more">+${day.need - max}</span>` : ''}</div>`;

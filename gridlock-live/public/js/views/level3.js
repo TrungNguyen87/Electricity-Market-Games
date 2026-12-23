@@ -123,7 +123,7 @@
     const made = day.promise + t.delta;
     const cube = (kind, n, o) => (n > 0 ? A.bricks(kind, n, { size: 's', decorative: true, ...o }) : '');
     const full = Math.max(0, Math.min(day.promise, made - t.sold)); // sold bricks have left the yard
-    const picture = `<div class="lv-bricks" role="img" aria-label="Promised ${day.promise}, you have ${day.promise + t.pos}">${cube('wind', full)}${cube('battery', t.bought)}${cube('gas', t.gas)}${cube('cracked', Math.max(0, -t.pos), { cls: 'calm' })}${t.pos > 0 ? `<span class="lv-extra">${cube('solar', t.pos, { glow: true })}</span>` : ''}</div>`;
+    const picture = `<div class="lv-bricks" role="img" aria-label="Promised ${day.promise}, you have ${day.promise + t.pos}">${cube('wind', full)}${cube('battery', t.bought)}${cube('gas', t.gas)}${cube('cracked', Math.max(0, -t.pos))}${t.pos > 0 ? `<span class="lv-extra">${cube('solar', t.pos, { glow: true })}</span>` : ''}</div>`;
     const title = t.pos < 0 ? `<b class="t-bad">${bricks(-t.pos)} missing</b>` : t.pos > 0 ? `<b class="t-warn">${bricks(t.pos)} spare</b>` : '<b class="t-good">Promise kept ✓</b>';
     const past = [t.bought ? `${t.bought} bought (−${eur(t.buyEur)})` : '', t.sold ? `${t.sold} sold (+${eur(t.sellEur)})` : '', t.gas ? `${t.gas} own gas (−${eur(t.gas * day.gas)})` : ''].filter(Boolean).join(', ');
     const status = `<div class="lv-promise"><p><span>${title}</span><span>Promised <b>${day.promise}</b></span></p>${picture}<p class="lv-mute">So far: ${past || 'nothing bought or sold'}.</p></div>`;

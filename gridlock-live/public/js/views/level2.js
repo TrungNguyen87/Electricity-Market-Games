@@ -94,7 +94,7 @@
     const made = p + d;
     const cubes = (kind, n, o) => (n > 0 ? A.bricks(kind, n, { size: 's', decorative: true, ...o }) : '');
     return `<div class="lv-promise"><p><span>Promised <b>${p}</b> <small>for €${price} each</small></span><span>You make <b class="${d ? (d < 0 ? 't-bad' : 't-warn') : 't-good'}">${made}</b></span></p>
-      <div class="lv-bricks" role="img" aria-label="${made} of ${p} bricks">${cubes('wind', Math.min(p, made))}${cubes('cracked', Math.max(0, -d), { cls: 'calm' })}${d > 0 ? `<span class="lv-extra">${cubes('solar', d, { glow: true })}</span>` : ''}</div>${what}</div>`;
+      <div class="lv-bricks" role="img" aria-label="${made} of ${p} bricks">${cubes('wind', Math.min(p, made))}${cubes('cracked', Math.max(0, -d))}${d > 0 ? `<span class="lv-extra">${cubes('solar', d, { glow: true })}</span>` : ''}</div>${what}</div>`;
   }
 
   /** What does it mean for me that I am `d` bricks away from my promise? */

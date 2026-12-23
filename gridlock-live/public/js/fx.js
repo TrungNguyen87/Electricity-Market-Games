@@ -185,6 +185,15 @@
     }
   };
 
+  // Dots that flow along a wire (.gl-flow in art.css, .yd-cab-f in yard.css): these animations are paused, and get eight small steps per second here. When
+  // the browser moves such dots itself, it goes through the whole page 60 times per second, because the graphics chip can not do it. That keeps a slow
+  // phone busy with nothing else, and empties its battery.
+  setInterval(() => {
+    for (const a of document.getAnimations ? document.getAnimations() : []) {
+      if (a.playState === 'paused' && /-flow$/.test(a.animationName)) a.currentTime = performance.now();
+    }
+  }, 125);
+
   fx.clear = function () {
     if (layer) layer.textContent = '';
   };
