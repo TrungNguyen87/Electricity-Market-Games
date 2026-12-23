@@ -11,7 +11,7 @@
   const GL = window.GL;
   const { esc, ROLE } = GL;
   const ROLES = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
-  const D = { box: null, frame: null, ready: false, Game: null, game: null, id: null, role: 'HOUSEHOLD', level: 1, sent: -1, timer: null, resume: null, html: '' };
+  const D = { box: null, frame: null, ready: false, Game: null, game: null, id: null, role: 'HOUSEHOLD', level: GL.ORDER[0], sent: -1, timer: null, resume: null, html: '' };
 
   // ───────────── the practice game ─────────────
   function fresh() {
@@ -67,12 +67,12 @@
   function text(pub) {
     const L = GL.LEVELS[D.level];
     const job = L[D.role];
-    const last = pub.phase === 'RESULTS' && D.level === 4;
+    const last = pub.phase === 'RESULTS' && D.level === GL.ORDER[GL.ORDER.length - 1];
     const phase = (p, i) => `<li class="${i === pub.step ? 'is-on' : i < pub.step ? 'is-past' : ''}"${i === pub.step ? ' aria-current="step"' : ''}>${esc(GL.PHASE[p])}</li>`;
     const html = `<header><h2>🎭 The phone of a ${esc(ROLE[D.role].name)}</h2><button type="button" class="btn small hb-btn" data-dm="close">✕ Close</button></header>
       <p>A practice game with robots. Click on the phone, just like you will do on your own.</p>
       <div class="dm-tabs" role="group" aria-label="Role">${ROLES.map((r) => `<button type="button" data-dm="role" data-v="${r}" aria-pressed="${r === D.role}" style="--rc:${ROLE[r].color}"><i aria-hidden="true">${ROLE[r].icon}</i>${esc(ROLE[r].name)}</button>`).join('')}</div>
-      <div class="dm-tabs is-levels" role="group" aria-label="Level">${[1, 2, 3, 4].map((l) => `<button type="button" data-dm="level" data-v="${l}" aria-pressed="${l === D.level}"><i>${l}</i>${esc(GL.LEVELS[l].name)}</button>`).join('')}</div>
+      <div class="dm-tabs is-levels" role="group" aria-label="Level">${GL.ORDER.map((l) => `<button type="button" data-dm="level" data-v="${l}" aria-pressed="${l === D.level}"><i>${GL.levelNo(l)}</i>${esc(GL.LEVELS[l].name)}</button>`).join('')}</div>
       <section class="dm-job"><h3>${esc(job.goal)}</h3><ol>${job.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(job.points)}</p></section>
       <ol class="dm-steps" aria-label="Steps of this level">${pub.phases.map(phase).join('')}</ol>
       <footer><button type="button" class="btn primary hb-btn" data-dm="next" data-step="1"${last ? ' disabled' : ''}>Next step ▶</button><button type="button" class="btn small hb-btn" data-dm="again">↺ Start this level again</button></footer>`;
@@ -91,7 +91,7 @@
     if (dm === 'next') D.game.advance();
     else {
       if (dm === 'role') D.role = v;
-      if (dm === 'level') D.level = Number(v);
+      if (dm === 'level') D.level = v;
       const { step } = D.game;
       const same = dm === 'role' && step > 0; // another role in the same level: go on where we were
       fresh();
@@ -101,10 +101,10 @@
     return undefined;
   }
 
-  async function open(H, role = D.role, level = 0) {
+  async function open(H, role = D.role, level = null) {
     if (D.box) return;
     const { pub } = H;
-    Object.assign(D, { role, level: level || pub.level || 1, ready: false, html: '', opener: document.activeElement });
+    Object.assign(D, { role, level: level || pub.level || GL.ORDER[0], ready: false, html: '', opener: document.activeElement });
     if (pub.deadline && !pub.paused) {
       H.send({ t: 'h:pause', v: true });
       D.resume = () => H.send({ t: 'h:pause', v: false });

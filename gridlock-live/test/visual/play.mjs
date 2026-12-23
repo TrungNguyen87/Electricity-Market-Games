@@ -4,21 +4,25 @@
 // First it tries the page for one person: /demo, on a laptop.
 //
 //   npm run play                     the whole game (about two minutes), pictures of every phase in test/visual/out/play
-//   npm run play -- --level 3        only Level 3 (less than a minute)      --pictures no     without pictures      --out DIR
+//   npm run play -- --level trade    only this level (less than a minute); its number is good too
+//   npm run play -- --pictures no    without pictures      --out DIR
 //
 // It fails on: a page error, a console error, a button that cannot be tapped, a button that moves away from under the finger, a phase that never
 // comes, a server error.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ORDER } from '../../server/engine.js';
 import { startServer, sleep } from '../net.js';
-import { launchBrowser, openHost, joinPhone, getRoomCode, classify } from './lib.mjs';
+import { launchBrowser, openHost, joinPhone, getRoomCode } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, standard) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : standard);
 const out = path.resolve(option('out', path.join(path.dirname(fileURLToPath(import.meta.url)), 'out', 'play')));
 const pictures = option('pictures', 'yes') !== 'no';
-const only = Number(option('level', 0)); // 0 = the whole game
+const wanted = option('level', null); // null = the whole game
+const only = wanted && (ORDER.includes(wanted) ? wanted : ORDER[wanted - 1]);
+if (wanted && !only) throw new Error(`there is no level ${wanted}: ${ORDER.join(', ')}`);
 fs.mkdirSync(out, { recursive: true });
 
 const PEOPLE = [
@@ -72,24 +76,24 @@ function choose(p, { pub, me, ui }) {
   const now = pub.day;
   if (!now || !day) return null;
   if (pub.phase === 'LIVE' && now.dir) {
-    if (now.stage === 'own' && me.role === 'PRODUCER' && day.n === null) return on('l2:choose', { n: p.name === 'Bram' ? 0 : 1 });
-    if (now.stage === 'own' && day.bet && day.bet.can && day.bet.bet === null) return on('l2:bet', { price: p.name === 'Sanne' ? 0 : now.prices[1] });
-    if (now.stage === 'help' && me.role === 'HOUSEHOLD' && !day.helped && now.price >= day.tag) return on('l2:help');
-    if (now.stage === 'help' && day.onDuty && now.left > now.helps.length && !now.atLimit && ui.now - now.priceAt > 2600) return on('l2:price');
+    if (now.stage === 'own' && me.role === 'PRODUCER' && day.n === null) return on('balance:choose', { n: p.name === 'Bram' ? 0 : 1 });
+    if (now.stage === 'own' && day.bet && day.bet.can && day.bet.bet === null) return on('balance:bet', { price: p.name === 'Sanne' ? 0 : now.prices[1] });
+    if (now.stage === 'help' && me.role === 'HOUSEHOLD' && !day.helped && now.price >= day.tag) return on('balance:help');
+    if (now.stage === 'help' && day.onDuty && now.left > now.helps.length && !now.atLimit && ui.now - now.priceAt > 2600) return on('balance:price');
   }
   if (pub.phase === 'TRADE' && now.open < 4) {
     const s = now.open;
     const x = day.slots[s];
-    if (ui.level3 && ui.level3.sel !== undefined && ui.level3.sel !== s) return on('l3:slot', { slot: s });
-    if (me.role === 'PRODUCER' && x.pos < 0) return x.gasLeft && !now.gasShut ? on('l3:gas', { slot: s }) : on('l3:take', { slot: s, side: 'buy' });
-    if (me.role === 'PRODUCER' && x.pos > 0 && !x.whyOffer) return on('l3:offer', { slot: s, side: 'sell', price: 40 });
-    if (me.role === 'HOUSEHOLD' && !x.whyBuy && s < 3 && now.orders.some((o) => o.slot === s && o.side === 'sell' && o.price <= 40 && o.pid !== me.id)) return on('l3:take', { slot: s, side: 'buy' });
-    if (me.role === 'HOUSEHOLD' && !x.whyOffer && !day.mine.length) return on('l3:offer', { slot: s, side: 'sell', price: 80 });
-    if (me.role === 'GUARDIAN' && !x.whyBuy && x.chance * 200 > 60 && now.orders.some((o) => o.slot === s && o.side === 'sell' && o.price <= 60)) return on('l3:take', { slot: s, side: 'buy' });
+    if (ui.trade && ui.trade.sel !== undefined && ui.trade.sel !== s) return on('trade:slot', { slot: s });
+    if (me.role === 'PRODUCER' && x.pos < 0) return x.gasLeft && !now.gasShut ? on('trade:gas', { slot: s }) : on('trade:take', { slot: s, side: 'buy' });
+    if (me.role === 'PRODUCER' && x.pos > 0 && !x.whyOffer) return on('trade:offer', { slot: s, side: 'sell', price: 40 });
+    if (me.role === 'HOUSEHOLD' && !x.whyBuy && s < 3 && now.orders.some((o) => o.slot === s && o.side === 'sell' && o.price <= 40 && o.pid !== me.id)) return on('trade:take', { slot: s, side: 'buy' });
+    if (me.role === 'HOUSEHOLD' && !x.whyOffer && !day.mine.length) return on('trade:offer', { slot: s, side: 'sell', price: 80 });
+    if (me.role === 'GUARDIAN' && !x.whyBuy && x.chance * 200 > 60 && now.orders.some((o) => o.slot === s && o.side === 'sell' && o.price <= 60)) return on('trade:take', { slot: s, side: 'buy' });
   }
   if (pub.phase === 'CABLE') {
-    if (now.stage === 'offer' && day.job && !day.offer) return (p.up = (p.up || 0) + 1) % 5 ? on('l4:price', { step: 5 }) : on('l4:offer');
-    if (now.stage === 'buy' && day.onDuty) return now.wish > now.need ? on('l4:buy') : on('l4:wish', { step: 1 });
+    if (now.stage === 'offer' && day.job && !day.offer) return (p.up = (p.up || 0) + 1) % 5 ? on('cable:price', { step: 5 }) : on('cable:offer');
+    if (now.stage === 'buy' && day.onDuty) return now.wish > now.need ? on('cable:buy') : on('cable:wish', { step: 1 });
   }
   return null;
 }
@@ -148,10 +152,10 @@ const time = () => `${((Date.now() - started) / 1000).toFixed(0)}s`;
 let stop = false;
 try {
   await tryAlone(browser, url);
-  const host = await openHost(browser, url, { theme: 'light' });
+  const host = await openHost(browser, url);
   const code = await getRoomCode(host);
   const phones = [];
-  for (const who of PEOPLE) phones.push({ ...who, page: await joinPhone(browser, url, code, { ...who, theme: 'light' }), idle: 0 });
+  for (const who of PEOPLE) phones.push({ ...who, page: await joinPhone(browser, url, code, who), idle: 0 });
   for (const p of phones) await watchTaps(p.page);
   const state = () => host.evaluate(() => { const { phase, level, step, dayNo, day, cards } = GL.hostApp.H.pub; return { phase, level, step, dayNo, stage: day && [day.slot, day.stage, day.round, day.open].join(), hunt: cards && cards.hunt && cards.hunt.stage, page: phase === 'RESULTS' ? GL.host.reveal.state.page : null }; });
   const picture = async (name) => {
@@ -176,21 +180,21 @@ try {
         taps.set(key, (taps.get(key) || 0) + 1);
       } catch (e) {
         const still = await look(p).catch(() => null);
-        if (!stop && still && choose(p, still) === target) issues.push(`${p.name} (${s.pub.phase}, level ${s.pub.level}): cannot tap ${target}: ${e.message.split('\n').slice(0, 1).join()} ${(/<[^>]+>.*intercepts pointer events/.exec(e.message) || [''])[0].slice(0, 160)}`);
+        if (!stop && still && choose(p, still) === target) issues.push(`${p.name} (${s.pub.level} ${s.pub.phase}): cannot tap ${target}: ${e.message.split('\n').slice(0, 1).join()} ${(/<[^>]+>.*intercepts pointer events/.exec(e.message) || [''])[0].slice(0, 160)}`);
       }
       await sleep(260);
       const jump = await moved(p);
-      if (jump) issues.push(`${p.name} (${s.pub.phase}, level ${s.pub.level}): ${jump}`);
+      if (jump) issues.push(`${p.name} (${s.pub.level} ${s.pub.phase}): ${jump}`);
     }
   };
   const fingers = phones.map(finger);
 
-  await picture('L0-lobby');
+  await picture('lobby');
   const press = async (selector = '.hb-go') => { // the big button of the host
     if (await host.$('.hl-dark')) await host.click('.hl-dark'); // "lights out" fills the screen for a few seconds, a click closes it
     await host.click(selector, { timeout: 4000 });
   };
-  if (only > 1) {
+  if (only && only !== ORDER[0]) {
     await press();
     await press('summary:has-text("More controls")');
     await press(`[data-act="level"][data-level="${only}"]`);
@@ -210,7 +214,7 @@ try {
     }
     // wait until nobody has anything left to do, then make a picture and press the button
     if (phones.every((p) => p.idle > 3) || Date.now() - since > 25000) {
-      const name = `L${s.level}-${s.phase.toLowerCase()}${s.phase === 'PLAN' || s.phase === 'CLEARING' ? s.dayNo + 1 : ''}${s.stage && ['LIVE', 'TRADE', 'CABLE'].includes(s.phase) ? `-${s.stage.replace(/[^\w]+/g, '')}` : ''}${s.hunt ? `-${s.hunt}` : ''}${s.page === null ? '' : `-page${s.page + 1}`}`;
+      const name = `${s.level || 'lobby'}-${s.phase.toLowerCase()}${s.phase === 'PLAN' || s.phase === 'CLEARING' ? s.dayNo + 1 : ''}${s.stage && ['LIVE', 'TRADE', 'CABLE'].includes(s.phase) ? `-${s.stage.replace(/[^\w]+/g, '')}` : ''}${s.hunt ? `-${s.hunt}` : ''}${s.page === null ? '' : `-page${s.page + 1}`}`;
       if (Date.now() - since > 25000) issues.push(`${name}: still busy after 25 seconds`);
       if (JSON.stringify(await state()) !== key) continue;
       await picture(name);
@@ -219,14 +223,15 @@ try {
     } else await sleep(120);
   }
   const end = await state();
-  if (!over(end)) issues.push(`the game stopped at level ${end.level}, ${end.phase}`);
+  if (!over(end)) issues.push(`the game stopped at ${end.level} ${end.phase}`);
   await sleep(1500);
-  await picture(only ? `L${only}-results` : 'L5-final');
+  await picture(only ? `${only}-results` : 'final');
   stop = true;
   await Promise.all(fingers);
   const banks = await host.evaluate(() => GL.hostApp.H.pub.players.map((p) => `${p.name} ${GL.eur(p.bank)}`));
   console.log(`after ${time()}: ${banks.join(', ')}`);
-  for (const [name, page] of [['the big screen', host], ...phones.map((p) => [p.name, p.page])]) for (const e of page.glLog) if (classify(e) === 'fail') issues.push(`${name}: ${e.type} ${e.text.slice(0, 200)}`);
+  if (only) console.log(await host.evaluate(() => { const { players, results } = GL.hostApp.H.pub; return players.map((p) => `  ${p.name}: ${results[p.id].points} points. ${results[p.id].how}`).join('\n'); }));
+  for (const [name, page] of [['the big screen', host], ...phones.map((p) => [p.name, p.page])]) for (const e of page.wrong) issues.push(`${name}: ${e}`);
 } catch (e) {
   issues.push(`the script stopped: ${e.stack.split('\n').slice(0, 4).join(' ')}`);
 } finally {
@@ -237,5 +242,5 @@ try {
 if (server.errors) issues.push(`server: ${server.errors.slice(0, 400)}`);
 console.log(`tapped: ${[...taps].map(([k, n]) => `${k} ${n}×`).join(', ')}`);
 for (const i of [...new Set(issues)]) console.log(`  ✗ ${i}`);
-console.log(issues.length ? `\n${issues.length} problems` : `\n${only ? `Level ${only}` : 'The whole game'} works in real browsers (${time()})`);
+console.log(issues.length ? `\n${issues.length} problems` : `\n${only ? `"${only}"` : 'The whole game'} works in real browsers (${time()})`);
 process.exit(issues.length ? 1 : 0);

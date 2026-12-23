@@ -1,4 +1,4 @@
-// A complete game over the wire: a real server, one host and seven phones on real connections, all four levels, cards and the hunt.
+// A complete game over the wire: a real server, one host and seven phones on real connections, all levels, cards and the hunt.
 // The phones only know what the server tells them, just like in class. On the way one phone loses its connection, somebody comes in late,
 // and the host reloads the page.
 import { check, assert, total } from './kit.js';
@@ -103,16 +103,16 @@ try {
   await until(() => host.pub.settings.pace === 0.5, 'the pace');
   press();
 
-  await check('Level 1: two days, the HEMS on day 2, and everybody saves money', async () => {
-    await on(1, 'RESULTS');
+  await check('The Sunny Bargain: two days, the HEMS on day 2, and everybody saves money', async () => {
+    await on('market', 'RESULTS');
     const homes = phones.filter((c) => c.me.role === 'HOUSEHOLD');
     assert.equal(homes.length, 3);
-    for (const c of homes) assert.ok(c.me.scores[1].points > 20, `${c.name}: ${c.me.scores[1].points} points`);
+    for (const c of homes) assert.ok(c.me.scores.market.points > 20, `${c.name}: ${c.me.scores.market.points} points`);
     assert.ok(host.pub.days.length === 2 && host.pub.days.every((d) => d.price.every((p) => [0, 10, 90, 100].includes(p))));
     assert.ok(homes.every((c) => c.me.hems.on), 'every home let the HEMS plan day 2');
   });
-  await check('Level 2: a phone loses its connection, and comes back in the same seat', async () => {
-    await on(2, 'LIVE');
+  await check('The Broken Promise: a phone loses its connection, and comes back in the same seat', async () => {
+    await on('balance', 'LIVE');
     const lost = phones[1];
     lost.ws.terminate();
     await until(() => host.pub.players.find((p) => p.id === lost.id).connected === false, 'the empty seat');
@@ -121,22 +121,22 @@ try {
     assert.equal(back.me.role, 'HOUSEHOLD', 'the seat keeps its role');
     phones[1] = back;
     wake(back);
-    await on(2, 'RESULTS');
+    await on('balance', 'RESULTS');
     const { day } = host.pub;
     assert.equal(day.days.length, 4);
     for (const d of day.days.filter((x) => x.dir)) assert.equal(d.started + d.helps + d.emergency + d.dark, d.need, 'every problem got solved, or the lights went out');
     assert.ok(day.days.some((d) => d.helps > 0) && day.days.some((d) => d.started > 0));
   });
   let late;
-  await check('Level 3: people trade, and somebody who comes in late waits for the next level', async () => {
-    await on(3, 'TRADE');
+  await check('The Fix-It Shop: people trade, and somebody who comes in late waits for the next level', async () => {
+    await on('trade', 'TRADE');
     late = await server.client('Late').join(code, 'PRODUCER');
     assert.equal(late.me.pending, true);
     wake(late);
-    await on(3, 'RESULTS');
+    await on('trade', 'RESULTS');
     assert.ok(host.pub.day.traded.n > 3, `${host.pub.day.traded.n} deals`);
     assert.ok(host.pub.day.seen.every(Boolean), 'all four envelopes were opened');
-    assert.ok(host.pub.repair[3].eur / host.pub.repair[3].bricks < 200);
+    assert.ok(host.pub.repair.trade.eur / host.pub.repair.trade.bricks < 200);
   });
   await check('the host reloads the page, and is back in the same room', async () => {
     const again = await server.client('host').open();
@@ -146,16 +146,16 @@ try {
     again.hostToken = host.hostToken;
     host = again;
   });
-  await check('Level 4: three rounds, everybody pays the grid fee, and the late player plays along', async () => {
-    await on(4, 'RESULTS');
+  await check('The Full Cable: three rounds, everybody pays the grid fee, and the late player plays along', async () => {
+    await on('cable', 'RESULTS');
     assert.equal(late.me.pending, false);
     const { rounds } = host.pub.day;
     assert.equal(rounds.length, 3);
     assert.ok(rounds.every((r) => r.bought >= r.need && !r.trip), `one spare pair is always enough: ${JSON.stringify(rounds)}`);
-    for (const c of phones) assert.equal(total(c.me.scores[4].bank.lines.filter((l) => l.k === 'fee').map((l) => l.eur)), -total(rounds.map((r) => r.fee)), c.name);
+    for (const c of phones) assert.equal(total(c.me.scores.cable.bank.lines.filter((l) => l.k === 'fee').map((l) => l.eur)), -total(rounds.map((r) => r.fee)), c.name);
   });
   await check('the winner is the richest player, and every bank statement adds up', async () => {
-    await on(4, 'FINAL');
+    await on('cable', 'FINAL');
     await until(() => phones.every((c) => c.pub.phase === 'FINAL'), 'the podium on every phone');
     for (const c of phones) {
       assert.equal(c.me.bank, 1000 + total(Object.values(c.me.scores).flatMap((s) => s.bank.lines.map((l) => l.eur))), c.name);

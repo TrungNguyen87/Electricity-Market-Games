@@ -1,4 +1,4 @@
-// The HEMS (Home Energy Management System) of Level 1. The old one jumped to the hour that looked cheap, with all homes at once, and made it
+// The HEMS (Home Energy Management System) of The Sunny Bargain. The old one jumped to the hour that looked cheap, with all homes at once, and made it
 // expensive. These tests check the new one against brute force, and check that a whole town comes to rest.
 import { check, assert, S4, total, range, Table } from './kit.js';
 import { bestDay, requiredGain, describeMove } from '../server/hems.js';

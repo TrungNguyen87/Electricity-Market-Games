@@ -1,5 +1,5 @@
-// Home, Level 1: planning the day (PLAN) and the bill (CLEARING). The "Cutaway Dutch Home": tap the car, the washing machine and the battery.
-// The screens of Levels 2, 3 and 4 are in level2.js, level3.js and level4.js.
+// Home, The Sunny Bargain: planning the day (PLAN) and the bill (CLEARING). The "Cutaway Dutch Home": tap the car, the washing machine and the battery.
+// The screens of the other levels are in the file with the name of the level.
 //
 //   GL.views.household = { plan, clearing }
 //   GL.actions['house:*']      tap handlers (parts of the day, appliances, battery switch, HEMS, main switch)
@@ -407,7 +407,7 @@
   }
 
   function hintHtml(m) {
-    const show = m.pub.level === 1 && !m.u.moved && !m.u.bubble && !m.paused && !m.locked;
+    const show = !m.u.moved && !m.u.bubble && !m.paused && !m.locked;
     return show ? `<div class="house-finger" style="${at(318, 430)}" aria-hidden="true">👆</div>` : '';
   }
 

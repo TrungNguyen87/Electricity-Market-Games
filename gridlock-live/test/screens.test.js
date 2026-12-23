@@ -1,6 +1,6 @@
 // Every screen of the game, drawn by the real client code (see screens.js). Random fingers tap on everything during complete games:
 // no screen may show "undefined", no button may do nothing, and no phone may send a message that the server does not understand.
-import { check, assert, Table } from './kit.js';
+import { check, assert, Table, ORDER } from './kit.js';
 import { Phone, BigScreen, problems } from './screens.js';
 import { makeRng } from '../server/random.js';
 
@@ -26,7 +26,7 @@ async function monkeys({ homes, producers, guardians, seed }) {
   const phones = new Map(all.map((p) => [p, new Phone()]));
   const big = await BigScreen.open();
   acts = acts || phones.get(all[0]).acts;
-  t.start(1);
+  t.start('market');
   for (let n = 0; t.g.phase !== 'FINAL'; n++) {
     assert.ok(n < 4000, `stuck in ${t.g.phase}`);
     if ((['BRIEF', 'RESULTS'].includes(t.g.phase) && rng() < 0.15) || (t.g.L.day && t.g.L.day.noClock && rng() < 0.1)) t.next();
@@ -83,7 +83,7 @@ await check('a button never asks for something that is not possible: only the ru
   assert.deepEqual([...refused].filter(([no]) => !rules.test(no)), []);
 });
 await check('every action of the phone has a button somewhere', () => {
-  const rare = new Set(['join', 'house:swipe', 'tut:move', 'tut:gas', 'tut:stage', 'tut:flag', 'l4:shout', 'l2:price', 'coachoff', 'unlock']); // too rare for random fingers (the toys of the guide: see below)
+  const rare = new Set(['join', 'house:swipe', 'tut:move', 'tut:gas', 'tut:stage', 'tut:flag', 'cable:shout', 'balance:price', 'coachoff', 'unlock']); // too rare for random fingers (the toys of the guide: see below)
   assert.deepEqual([...acts].filter((a) => !tapped.has(a) && !rare.has(a)), []);
 });
 
@@ -91,7 +91,7 @@ console.log('screens that random fingers do not reach');
 await check('the HEMS tells what it did, and the last amount in its story is the bill at the top of the phone', () => {
   const seen = { chose: 0, changed: 0, kept: 0 };
   for (const seed of [1, 2, 3, 4]) {
-    const t = new Table({ homes: 6, producers: 2, guardians: 1, seed }).start(1);
+    const t = new Table({ homes: 6, producers: 2, guardians: 1, seed }).start('market');
     while (!(t.g.phase === 'PLAN' && t.g.L.dayNo === 1)) t.next().wait(400);
     const phones = new Map(t.homes.map((p) => [p, new Phone()]));
     for (const p of [...t.homes, t.guards[0]]) {
@@ -112,9 +112,9 @@ await check('the HEMS tells what it did, and the last amount in its story is the
   assert.ok(seen.chose > 5 && seen.changed > 5, JSON.stringify(seen));
 });
 const big = await BigScreen.open();
-for (const level of [1, 2, 3, 4]) {
-  await check(`the debrief of Level ${level}: four pages, and the card of every player`, () => {
-    const t = new Table({ homes: 3, producers: 2, guardians: 1, seed: 20 + level }).start(level);
+for (const [i, level] of ORDER.entries()) {
+  await check(`the debrief of "${level}": four pages, and the card of every player`, () => {
+    const t = new Table({ homes: 3, producers: 2, guardians: 1, seed: 21 + i }).start(level);
     while (t.g.phase !== 'RESULTS') t.next().wait(3000);
     big.show(t.pub());
     const html = () => big.html.stage;
@@ -142,11 +142,11 @@ for (const level of [1, 2, 3, 4]) {
 }
 await check('the big button tells who goes on, the clock or the host, and names the hunt before it starts', () => {
   for (const [auto, cheat] of [[false, true], [false, false], [true, true]]) {
-    const t = new Table({ homes: 5, producers: 3, guardians: 1, seed: 9, settings: { auto } }).start(1);
+    const t = new Table({ homes: 5, producers: 3, guardians: 1, seed: 9, settings: { auto } }).start('market');
     const says = new Set();
     for (let n = 0; t.g.phase !== 'FINAL'; n++) {
       assert.ok(n < 400, 'stuck');
-      if (cheat && t.g.level !== 3) for (const p of t.homes) if (t.me(p).cards.open) t.say(p, { t: 'card', card: p === t.homes[0] ? 'dirty' : 'fair' });
+      if (cheat && t.g.level !== 'trade') for (const p of t.homes) if (t.me(p).cards.open) t.say(p, { t: 'card', card: p === t.homes[0] ? 'dirty' : 'fair' });
       if (cheat && t.me(t.homes[0]).cards.canUse) t.say(t.homes[0], { t: 'use' });
       const pub = t.pub();
       const { side } = big.show(pub);
@@ -173,7 +173,8 @@ await check('the big button tells who goes on, the clock or the host, and names 
         }
         assert.equal(new Set(texts).size, 4, 'every page has its own question');
         const go = big.buttons().find((x) => /hb-go/.test(x.cls));
-        assert.match(go.text, pub.level < 4 ? new RegExp(`^Level ${pub.level + 1}`) : /^The podium/);
+        const nr = ORDER.indexOf(pub.level) + 1;
+        assert.match(go.text, nr < ORDER.length ? new RegExp(`^Level ${nr + 1}`) : /^The podium/);
         assert.deepEqual(big.tap(go).map((m) => [m.t, m.seen]), [['h:next', pub.stepKey]], 'with the step that the host was looking at');
       }
       t.next();
@@ -186,7 +187,7 @@ await check('the big button tells who goes on, the clock or the host, and names 
   }
 });
 await check('a double click is one press, and a press just after a new step does nothing: nobody misses a page or a bill', () => {
-  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(2).to('LIVE');
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('balance').to('LIVE');
   const go = () => big.buttons().find((x) => /hb-go/.test(x.cls));
   big.show(t.pub());
   assert.equal(big.tap(go()).length, 1);
@@ -204,14 +205,15 @@ await check('a double click is one press, and a press just after a new step does
 });
 await check('after a replay the big button and the phones name the level that really comes next', () => {
   const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start();
-  for (const level of [1, 2, 3]) t.to('RESULTS', level).to('BRIEF', level + 1);
-  t.g.jumpToLevel(1);
+  for (const [i, level] of ORDER.slice(0, -1).entries()) t.to('RESULTS', level).to('BRIEF', ORDER[i + 1]);
+  const last = `Level ${ORDER.length}`;
+  t.g.jumpToLevel('market');
   t.to('RESULTS');
   const phone = new Phone();
-  assert.match(big.show(t.pub()).side, /and then Level 4[^]*Skip to Level 4/);
-  assert.match(phone.show(t.pub(), t.me(t.homes[0])), /Your role in Level 4/);
+  assert.match(big.show(t.pub()).side, new RegExp(`and then ${last}[^]*Skip to ${last}`));
+  assert.match(phone.show(t.pub(), t.me(t.homes[0])), new RegExp(`Your role in ${last}`));
   t.next().to('RESULTS');
-  t.g.jumpToLevel(3);
+  t.g.jumpToLevel('trade');
   t.to('RESULTS');
   assert.match(big.show(t.pub()).side, /and then the podium[^]*Skip to the podium/);
   const html = phone.show(t.pub(), t.me(t.homes[0]));
@@ -219,7 +221,7 @@ await check('after a replay the big button and the phones name the level that re
   assert.match(html, /show the podium/);
 });
 await check('the money of the cards is a secret between you and your phone, until the podium', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start(2).to('LIVE');
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start('balance').to('LIVE');
   const cheater = t.homes[0];
   t.say(cheater, { t: 'card', card: 'dirty' });
   while (t.g.phase !== 'RESULTS') {
@@ -235,14 +237,14 @@ await check('the money of the cards is a secret between you and your phone, unti
   const { side } = big.show(t.pub());
   assert.match(side, /Without the money of the secret cards/);
   assert.ok(side.includes(big.GL.eur(open)));
-  t.g.jumpToLevel(4);
+  t.g.jumpToLevel('cable');
   t.to('RESULTS').next();
   const { side: end, stage } = big.show(t.pub());
   assert.doesNotMatch(end, /Without the money/);
   assert.match(stage, /from cards</);
 });
 await check('the call for help: while bricks are missing the big button is not golden, and tells what stopping costs', () => {
-  const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start(2).to('LIVE');
+  const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start('balance').to('LIVE');
   t.until(() => t.day.stage === 'own' && t.day.dir < 0, 400000);
   t.next();
   assert.equal(t.day.stage, 'help');
@@ -255,7 +257,7 @@ await check('the call for help: while bricks are missing the big button is not g
 });
 await check('the call for help without a clock: at the highest price the big screen tells the host to end it, so a class never waits for nothing', () => {
   const t = new Table({ homes: 4, producers: 2, guardians: 1, seed: 2 });
-  t.start(2).next(); // the Night of a class that plays by hand
+  t.start('balance').next(); // the Night of a class that plays by hand
   const d = () => t.g.L.day;
   assert.ok(d().noClock && d().dir, 'the Night has something to repair');
   for (const p of t.plants) assert.equal(t.say(p, { t: 'act', kind: 'choose', n: 0 }), null);
@@ -278,7 +280,7 @@ await check('the call for help without a clock: at the highest price the big scr
 });
 
 await check('the trading board: the big screen calls a part of the day open only when you can trade there', () => {
-  const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start(3).to('TRADE');
+  const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start('trade').to('TRADE');
   for (let gate = 0; gate < 4; gate++) {
     const { stage } = big.show(t.pub());
     const words = [...stage.matchAll(/<header class="sk-\d">.*?<small>(.*?)<\/small>/gs)].map((x) => x[1]);
@@ -298,7 +300,7 @@ await check('the lobby, a late player, and a pause', () => {
     assert.deepEqual(big.errors, []);
   };
   both(t.homes[0]);
-  t.start(1).to('PLAN');
+  t.start('market').to('PLAN');
   const late = t.g.addPlayer('Late', 'PRODUCER');
   assert.equal(t.me(late).pending, true);
   both(late);
@@ -307,7 +309,7 @@ await check('the lobby, a late player, and a pause', () => {
   assert.match(phone.html, /[Pp]aused/);
 });
 await check('the guide on the phone: every tab, and the toy of every role can be solved', () => {
-  const t = new Table({ homes: 1, producers: 1, guardians: 1, seed: 4 }).start(1).to('PLAN');
+  const t = new Table({ homes: 1, producers: 1, guardians: 1, seed: 4 }).start('market').to('PLAN');
   const play = {
     HOUSEHOLD: [['tut:move', { i: 0 }], ['tut:move', { i: 0 }], ['tut:move', { i: 1 }], ['tut:move', { i: 1 }], ['tut:move', { i: 1 }], ['tut:move', { i: 2 }]], // both car bricks to the Afternoon, the laundry to the Night
     PRODUCER: [...Array(3).fill(['tut:gas', { step: 1 }]), ['tut:stage', {}], ['tut:gas', { step: -1 }]],

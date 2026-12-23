@@ -26,7 +26,7 @@
 
   // ───────────── 2. In real life ─────────────
   const REAL = {
-    1: {
+    market: {
       name: 'The day-ahead market',
       sub: 'One auction for tomorrow, every day at 12:00',
       text: [
@@ -42,7 +42,7 @@
         ['🛡️', 'The Guardian', 'The government and the grid operators, who ask you to avoid 16:00 to 21:00.'],
       ],
     },
-    2: {
+    balance: {
       name: 'Balancing and the imbalance price',
       sub: 'Right now: who helps, and who pays?',
       text: [
@@ -58,7 +58,7 @@
         ['🚨', 'Emergency power', 'Reserve that TenneT books in advance, for when all other help is used up.'],
       ],
     },
-    3: {
+    trade: {
       name: 'The intraday market',
       sub: 'Repair your plan before it is urgent',
       text: [
@@ -74,7 +74,7 @@
         ['🏪', 'The robot shop', 'A gas plant that can still start in time, for a high price.'],
       ],
     },
-    4: {
+    cable: {
       name: 'Grid congestion and GOPACS',
       sub: 'There is enough power, but it does not fit',
       text: [
@@ -94,22 +94,22 @@
 
   // ───────────── 3. The game behind it: one idea about the level, and one about cheating ─────────────
   const THEORY = {
-    1: {
+    market: {
       name: 'Nash equilibrium',
       text: ['Everybody wants the cheap hour. But when everybody goes there, it is not cheap any more, and the last ones move away again.', 'It stops when nobody can do better by moving alone. That is what every HEMS did. The end point is called a Nash equilibrium, after the mathematician John Nash.'],
       cheat: ['Tragedy of the commons', 'One cheat gets rich, and all others pay a little. So everybody feels like cheating. And when too many do it, the thing that you share breaks down.'],
     },
-    2: {
+    balance: {
       name: 'The game of chicken',
       text: ['Two cars race towards each other. Who turns away first, loses. But when nobody turns, both crash.', 'Own gas or waiting was the same game: waiting is cheap, as long as the others do not wait too.'],
       cheat: ['Free riding', 'Ghost help only works because other people really help. Who takes the money without doing the work needs honest people around.'],
     },
-    3: {
+    trade: {
       name: 'Win-win',
       text: ['In chess one player wins and the other one loses. Trading is different: a deal is only made when both are better off.', 'Both sides know that. So they do not fight about winning, but about who gets the biggest part of the profit.'],
       cheat: ['The inspection game', 'If nobody ever checks, everybody cheats. If everybody is checked, nobody cheats, and checking is a waste of time. So a good inspector checks now and then, and nobody knows whom.'],
     },
-    4: {
+    cable: {
       name: 'Bidding in secret',
       text: ['Ask exactly your own cost: you are chosen, but you earn nothing. Ask too much: somebody else is chosen.', 'The best price lies in between, and it depends on what you think the others ask. The fewer helpers there are, the more they can ask.'],
       cheat: ['Your good name', 'If you meet only once, cheating is tempting. If you meet every day, your good name is worth more than one trick. That is why most people trade fairly.'],
@@ -118,26 +118,26 @@
 
   // ───────────── 4. Cheating in real life ─────────────
   const CASES = {
-    1: {
+    market: {
       head: 'Power company fined €150,000',
       text: 'The Dutch market watchdog punished a power company in 2022. It had not told the market properly how much power its plant could make. Then all others trade with the wrong picture.',
       source: 'ACM, decision of 29 April 2022, PZEM Energy',
       also: ['🪛', 'And at home? In one year the Dutch grid operators found 2,300 cannabis farms that ran on stolen power.', 'Netbeheer Nederland, in DutchNews, 9 March 2020'],
       ask: ['Who catches them?', 'In the Netherlands the ACM watches the power market. A European law, REMIT, forbids cheating on that market, and also trying it.'],
     },
-    2: {
+    balance: {
       head: 'A lie about four evenings costs £37 million',
       text: 'In the winter of 2016 a British power company said that its plants would not run in the evening peak. That was not true. The grid operator bought millions of pounds of extra help. The company earned £12.8 million, and had to pay £37.3 million.',
       source: 'Ofgem, the British watchdog, about InterGen',
       ask: ['Who found out?', 'Another company on the market saw that something was strange, and warned the watchdog. In Europe power companies also have to publish important news about their plants at once.'],
     },
-    3: {
+    trade: {
       head: 'Sold: power that did not exist',
       text: 'On three days in June 2019 two trading companies sold power in Germany, just before the gate closed. They did not have it, and did not plan to buy it. On those days the German grid was seriously out of balance. The fines: €200,000 and €175,000.',
       source: 'Bundesnetzagentur, 5 October 2021, Energi Danmark and Optimax Energy (they could still go to court)',
       ask: ['Why did they do it?', 'The price on the market was higher than the penalty that they expected. So a penalty only works when it costs more than the trick brings in.'],
     },
-    4: {
+    cable: {
       head: 'Get paid for a traffic jam that you made yourself',
       text: 'Plan extra power for a cable that is already full, and you get paid to take it away again. Scientists call this the “increase-decrease game”. It makes the jam worse, everybody pays for it, and the Dutch rules leave room for it.',
       source: 'Hirth and Schlecht, 2020, and a study of the Dutch market from 2025 (arXiv 2510.07102)',
@@ -147,14 +147,14 @@
 
   // ───────────── 1. Your numbers ─────────────
   /** What the class did, computed from the public state:
-   *  Level 1 { saved %, bills [{ now, old }] per day, gas, gasHabit (bricks of gas and import, now and with the old habit), hems,
+   *  market { saved %, bills [{ now, old }] per day, gas, gasHabit (bricks of gas and import, now and with the old habit), hems,
    *            auto, hand { n, bill } (homes on day 2 with a HEMS, and planned by hand) }
-   *  Level 2 { rows, repair { eur, bricks }, emergency, helps, own (bricks) }
-   *  Level 3 { early, late { eur, bricks }, missed (bricks that were too late), deals, price, broken, booked, needed }
-   *  Level 4 { rounds, cost, fee, trips, pair (average price of a pair of players), contract } */
+   *  balance { rows, repair { eur, bricks }, emergency, helps, own (bricks) }
+   *  trade { early, late { eur, bricks }, missed (bricks that were too late), deals, price, broken, booked, needed }
+   *  cable { rounds, cost, fee, trips, pair (average price of a pair of players), contract } */
   function numbers(pub) {
     const { level, day } = pub;
-    if (level === 1) {
+    if (level === 'market') {
       const bills = pub.days.map((d) => GL.host.market.townBill(d, pub.hems.total, pub.fee));
       const used = pub.days.map((d) => sum(d.stacks.map((x) => x.gas.acc + x.import)));
       const { hems: auto, hand } = pub.days[pub.days.length - 1]; // the only fair comparison: the same day, the same weather
@@ -162,12 +162,12 @@
       const saved = Math.round((1 - sum(bills.map((b) => b.now)) / sum(bills.map((b) => b.old))) * 100);
       return { saved, bills, gas: sum(used), gasHabit: sum(habit), hems: pub.hems, auto, hand };
     }
-    if (level === 2) {
+    if (level === 'balance') {
       const played = day.days.filter((d) => d.dir);
-      return { rows: day.days, repair: pub.repair[2], emergency: sum(played.map((d) => d.emergency + (d.dark || 0))), helps: sum(played.map((d) => d.helps)), own: sum(played.map((d) => d.started)) };
+      return { rows: day.days, repair: pub.repair.balance, emergency: sum(played.map((d) => d.emergency + (d.dark || 0))), helps: sum(played.map((d) => d.helps)), own: sum(played.map((d) => d.started)) };
     }
-    if (level === 3) {
-      const l = { early: pub.repair[3], late: pub.repair[2] || null };
+    if (level === 'trade') {
+      const l = { early: pub.repair.trade, late: pub.repair.balance || null };
       return { ...l, missed: sum(day.producers.flatMap((p) => p.missing)), deals: day.traded.n, price: day.traded.price, broken: sum(day.seen.map((x) => (x ? x.lost : 0))), booked: sum(day.seen.map((x) => (x ? x.booked : 0))), needed: sum(day.seen.map((x) => (x ? x.needed : 0))) };
     }
     const r = day.rounds;
@@ -182,31 +182,31 @@
 
   function numbersPage(pub) {
     const x = numbers(pub);
-    if (pub.level === 1) {
+    if (pub.level === 'market') {
       const less = x.gasHabit - x.gas;
       return `<h2>${x.saved > 0 ? `Your power became ${x.saved}% cheaper` : 'The old habit was just as good'}</h2>
         ${GL.host.market.bars(x.bills.map((b, i) => ({ ...b, title: `Day ${i + 1} ${pub.days[i].weather.icon}: an average home paid`, label: i ? 'with HEMS' : 'planned by hand' })))}
         <div class="rv-tiles">${tile(`${x.gas} instead of ${x.gasHabit}`, less > 0 ? `gas bricks for the town. ${many(less, 'brick')} less, only because you used power at another moment.` : 'gas bricks for the town.', less > 0 ? 'is-good' : '')}
           ${x.auto.n && x.hand.n ? tile(`${eur(x.auto.bill)} or ${eur(x.hand.bill)}`, `on day 2 a home with HEMS paid ${eur(x.auto.bill)}, and a home by hand ${eur(x.hand.bill)}. The same day, so this you can compare.`) : tile(`${x.hems.on} of ${x.hems.total}`, 'homes let the HEMS plan day 2. The weather was different, so you cannot simply compare the two days.')}</div>`;
     }
-    if (pub.level === 2) {
+    if (pub.level === 'balance') {
       const own = 90;
       const cost = per(x.repair);
       return `<h2>${cost === null ? 'Nothing was missing today' : `A missing brick cost ${eur(cost)} at the last minute`}</h2>
         <table class="rv-table"><thead><tr><th>Part of the day</th><th>Problem</th><th>Producers</th><th>Homes</th><th>Emergency</th><th>Price of help</th></tr></thead><tbody>${x.rows.map((d) => `<tr><th>${SLOT_ICON[d.slot]} ${SLOTS[d.slot]}</th><td>${d.dir ? `${d.need} ${d.dir < 0 ? 'missing' : 'too many'}` : 'nothing'}</td><td>${d.started || '–'}</td><td>${d.helps || '–'}</td><td>${d.emergency || d.dark ? `<b class="is-bad">${d.emergency + (d.dark || 0)}</b>` : '–'}</td><td><b class="${d.pay > own ? 'is-bad' : ''}">${d.pay ? eur(d.pay) : '–'}</b></td></tr>`).join('')}</tbody></table>
         <div class="rv-tiles">${tile(many(x.own, 'brick'), 'repaired by the producers themselves. The fewer do that, the more expensive the help.')}${tile(many(x.helps, 'brick'), 'of help from homes. They were paid by who broke the promise.', 'is-good')}${x.emergency ? tile(many(x.emergency, 'brick'), `too late for normal help, for €200${GL.each(x.emergency)}.`, 'is-bad') : ''}</div>`;
     }
-    if (pub.level === 3) {
+    if (pub.level === 'trade') {
       const early = per(x.early);
       const late = per(x.late);
       // the title and the colours follow the numbers: sometimes waiting was not more expensive, and then the page has to say so
       const both = early !== null && late !== null;
       const color = (mine, other) => (!both || mine === other ? '' : mine < other ? 'is-good' : 'is-bad');
-      const list = [late === null ? null : ['Level 2: at the last minute', late, eur(late), color(late, early)], early === null ? null : ['Level 3: in advance', early, eur(early), color(early, late)], ['Own gas, in time', 70, '€70', ''], ['The robot shop', 120, '€120', '']].filter(Boolean);
+      const list = [late === null ? null : [`Level ${GL.levelNo('balance')}: at the last minute`, late, eur(late), color(late, early)], early === null ? null : [`Level ${GL.levelNo('trade')}: in advance`, early, eur(early), color(early, late)], ['Own gas, in time', 70, '€70', ''], ['The robot shop', 120, '€120', '']].filter(Boolean);
       const title = early === null ? `You made ${many(x.deals, 'deal')}` : !both ? `A missing brick cost ${eur(early)} in advance` : early < late ? `Repairing in advance: ${eur(early)} instead of ${eur(late)}`
         : early === late ? `In advance or at the last minute: ${eur(early)}` : `This time the last minute was cheaper: ${eur(late)} instead of ${eur(early)}`;
       return `<h2>${title}</h2>
-        <p class="rv-lead">What did the producers pay on average for one missing brick?${x.missed ? ` ${many(x.missed, 'brick was', 'bricks were')} not repaired before the gate closed, and cost €200${GL.each(x.missed)}: that is in this average.` : ''}${both && early >= late ? ' Waiting in Level 2 was a gamble, and this time it went well. With too few helpers a brick costs up to €200.' : ''}</p>${bars(list, Math.max(...list.map((l) => l[1])))}
+        <p class="rv-lead">What did the producers pay on average for one missing brick?${x.missed ? ` ${many(x.missed, 'brick was', 'bricks were')} not repaired before the gate closed, and cost €200${GL.each(x.missed)}: that is in this average.` : ''}${both && early >= late ? ` Waiting in Level ${GL.levelNo('balance')} was a gamble, and this time it went well. With too few helpers a brick costs up to €200.` : ''}</p>${bars(list, Math.max(...list.map((l) => l[1])))}
         <div class="rv-tiles">${tile(many(x.deals, 'deal'), x.price === null ? 'on the board.' : `between players on the board, for ${eur(x.price)} on average.`)}${tile(`${x.booked} bought`, `by the Guardian for safety, and ${many(x.broken, 'brick')} broke down.${x.needed ? ` ${many(x.needed, 'brick')} had to come at the last minute, for €200${GL.each(x.needed)}.` : ''}`, x.needed ? 'is-bad' : 'is-good')}</div>`;
     }
     return `<h2>${x.trips ? `The cable switched off ${times(x.trips)}` : 'The cable held, three times'}</h2>
@@ -246,14 +246,14 @@
     say: ['These are the numbers of your own class.', 'What you just played really exists. Only the names are different.', 'Behind this level there is a small game that scientists have studied. And one about the secret cards.', 'Dirty tricks also really exist. Somebody tried this one.'],
     tip: ['Turn the pages with the big button, or with the arrow keys.', 'Read the left side aloud. On the right the class can find its own role.', 'Read the text aloud, or let a student do it.', 'Read the newspaper aloud, or let a student do it. After this page the next level starts.'],
     ask: {
-      1: ['The town used just as much power as before. So why was it cheaper?', 'Who has a contract at home with another price for every hour? Would you want one?', 'When did you change your plan because of what the others did?', 'Would €150,000 stop a big power company? What would?'],
-      2: ['In which part of the day was help most expensive? What happened there?', 'Your supplier has promised how much power you use today. What if everybody comes home an hour earlier?', 'Own gas, or waiting: what did you choose, and what did you expect from the others?', 'The company had to pay three times what it earned. Is that enough?'],
-      3: ['Which bricks did you repair in time, and which ones not? What was the difference in euros?', 'Why does the owner of a wind farm still trade, one hour before the wind blows?', 'Who can tell us about one deal? Why were both of you happy with it?', 'They sold power that they did not have. Who got the problem?'],
-      4: ['Was a spare pair worth its money?', 'Who knows a school, a house or a company that has to wait for a power connection?', 'How did you choose your price? And what did you do in the next round?', 'Which rule would make this trick useless?'],
+      market: ['The town used just as much power as before. So why was it cheaper?', 'Who has a contract at home with another price for every hour? Would you want one?', 'When did you change your plan because of what the others did?', 'Would €150,000 stop a big power company? What would?'],
+      balance: ['In which part of the day was help most expensive? What happened there?', 'Your supplier has promised how much power you use today. What if everybody comes home an hour earlier?', 'Own gas, or waiting: what did you choose, and what did you expect from the others?', 'The company had to pay three times what it earned. Is that enough?'],
+      trade: ['Which bricks did you repair in time, and which ones not? What was the difference in euros?', 'Why does the owner of a wind farm still trade, one hour before the wind blows?', 'Who can tell us about one deal? Why were both of you happy with it?', 'They sold power that they did not have. Who got the problem?'],
+      cable: ['Was a spare pair worth its money?', 'Who knows a school, a house or a company that has to wait for a power connection?', 'How did you choose your price? And what did you do in the next round?', 'Which rule would make this trick useless?'],
     },
   };
   /** The card of the game master for the page that is open, or null. */
-  const script = (pub) => (V.page === null || V.key !== keyOf(pub) ? null : { title: PAGES[V.page], say: [TALK.say[V.page]], ask: TALK.ask[pub.level][V.page], tip: V.page === 3 && pub.level === 4 ? TALK.tip[3].replace('the next level starts', 'comes the podium') : TALK.tip[V.page] });
+  const script = (pub) => (V.page === null || V.key !== keyOf(pub) ? null : { title: PAGES[V.page], say: [TALK.say[V.page]], ask: TALK.ask[pub.level][V.page], tip: V.page === 3 && !pub.todo ? TALK.tip[3].replace('the next level starts', 'comes the podium') : TALK.tip[V.page] });
   const keyOf = (pub) => `${pub.level}:${pub.phaseStarted}`;
   /** The big button: the next page. Returns false on the last page: then the game goes on. */
   function next() {
@@ -271,7 +271,7 @@
   }
   function theoryPage(pub) {
     const t = THEORY[pub.level];
-    const chicken = pub.level === 2 ? `<table class="rv-table rv-chicken"><thead><tr><th>Bricks are missing</th><th>Most others start their own gas</th><th>Most others wait too</th></tr></thead><tbody><tr><th>You start your own gas</th><td>€90 per brick</td><td><b>€90</b> per brick</td></tr><tr><th>You wait for help</th><td><b>€60</b> per brick</td><td><b class="is-bad">€120 to €200</b> per brick</td></tr></tbody></table>` : '';
+    const chicken = pub.level === 'balance' ? `<table class="rv-table rv-chicken"><thead><tr><th>Bricks are missing</th><th>Most others start their own gas</th><th>Most others wait too</th></tr></thead><tbody><tr><th>You start your own gas</th><td>€90 per brick</td><td><b>€90</b> per brick</td></tr><tr><th>You wait for help</th><td><b>€60</b> per brick</td><td><b class="is-bad">€120 to €200</b> per brick</td></tr></tbody></table>` : '';
     return `<div class="rv-two"><section><h2>${t.name}</h2>${t.text.map((x) => `<p>${x}</p>`).join('')}${chicken}</section>
       ${pub.cards ? `<section class="is-cards"><h2>${t.cheat[0]}</h2><p>${t.cheat[1]}</p>${paidHtml(pub)}</section>` : ''}</div>`;
   }
@@ -319,7 +319,7 @@
         <ol>${l.map((r) => `<li data-key="rs-${esc(r.id)}"><button type="button" data-act="reveal:who" data-id="${esc(r.id)}" class="${r.human ? '' : 'is-robot'}">${meeple(r.role, 's')}<b>${esc(r.name)}</b>${stars(r.stars)}<span>${esc(r.score)}</span><strong>${r.points}</strong></button></li>`).join('')}</ol></section>`;
     };
     return `<div class="rv-stage" data-key="rv-list-${V.key}">
-      <header class="rv-head"><div><h1>${esc(pub.levelName)}</h1><p>Level ${pub.level} is over. 1 point = ${eur(GL.MONEY.perPoint)}. Click on a name to see what somebody did.</p></div></header>
+      <header class="rv-head"><div><h1>${esc(pub.levelName)}</h1><p>Level ${GL.levelNo(pub.level)} is over. 1 point = ${eur(GL.MONEY.perPoint)}. Click on a name to see what somebody did.</p></div></header>
       <div class="rv-cols${dense ? ' is-dense' : ''}" style="--rv-cols:${ROLES.map((role) => `minmax(0, ${[1, 1, 1.75, 2.4][wide(role)]}fr)`).join(' ')}">${ROLES.map(col).join('')}</div>
       ${paidHtml(pub, 'is-strip')}${person(pub)}</div>`;
   }

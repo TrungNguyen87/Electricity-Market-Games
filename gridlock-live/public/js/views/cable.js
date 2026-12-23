@@ -1,8 +1,8 @@
-// Level 4, "The Full Cable", on the phone. Rules: server/level4.js. Three rounds, each with these steps:
+// "The Full Cable" on the phone. Rules: server/cable.js. Three rounds, each with these steps:
 //   offer  everybody writes a secret price     buy  the Guardian buys pairs     (lower  "Too expensive!")     test  the power flows
 //
-//   GL.views.level4 = { household, producer, guardian }        homes and producers have the same screen, with another job
-//   GL.actions['l4:price' {step} | 'l4:offer' | 'l4:wish' {step} | 'l4:buy' | 'l4:shout']
+//   GL.views.cable = { household, producer, guardian }        homes and producers have the same screen, with another job
+//   GL.actions['cable:price' {step} | 'cable:offer' | 'cable:wish' {step} | 'cable:buy' | 'cable:shout']
 //   ctx.ui = { round, price }  the price on the wheel that is not handed in yet
 //
 // Always the same layout: West on the left, East on the right. One brick more on one side and one brick less on the other side are a pair.
@@ -94,10 +94,10 @@
         ctx.send({ t: 'act', kind: 'offer', price });
       } else K.later(ctx, day.stageEnd - 850);
     }
-    const step = (d) => `<button type="button" data-act="l4:price" data-step="${d}" aria-label="${d > 0 ? 'Higher' : 'Lower'}: ${Math.abs(d)} euro"${(d < 0 ? price <= 0 : price >= max) ? ' disabled' : ''}>${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`;
+    const step = (d) => `<button type="button" data-act="cable:price" data-step="${d}" aria-label="${d > 0 ? 'Higher' : 'Lower'}: ${Math.abs(d)} euro"${(d < 0 ? price <= 0 : price >= max) ? ' disabled' : ''}>${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`;
     const btn = same
-      ? `<button type="button" class="lv-go" data-act="l4:offer" data-key="hand" disabled><b>✓ Handed in: €${me.offer}</b><span>${lower ? 'You can still go lower.' : 'You can change it until the envelopes close.'}</span></button>`
-      : `<button type="button" class="lv-go${gain < 0 ? ' is-bad' : ''}" data-act="l4:offer" data-key="hand"><b>${isIn ? 'Change to' : 'Hand in'}: €${price}</b><span>${gain < 0 ? 'Careful: less than your own cost' : 'secret until everybody is ready'}</span></button>`;
+      ? `<button type="button" class="lv-go" data-act="cable:offer" data-key="hand" disabled><b>✓ Handed in: €${me.offer}</b><span>${lower ? 'You can still go lower.' : 'You can change it until the envelopes close.'}</span></button>`
+      : `<button type="button" class="lv-go${gain < 0 ? ' is-bad' : ''}" data-act="cable:offer" data-key="hand"><b>${isIn ? 'Change to' : 'Hand in'}: €${price}</b><span>${gain < 0 ? 'Careful: less than your own cost' : 'secret until everybody is ready'}</span></button>`;
     return card(`You live in the ${SIDE[me.side]}`, `${lower ? say('😤', `<b>“Too expensive!”</b> says ${esc(day.duty.name)}. Do you go lower? Others may do it too.`, 'bad') : ''}
       <div class="lv-tag lv-job"><i aria-hidden="true">${job.icon}</i><div><b>${esc(job.what)}</b><p>${esc(job.why)}.</p></div></div>
       <div class="lv-wheel" role="group" aria-label="Your price">${step(-20)}${step(-5)}<output><small>Your price</small><b data-key="w${price}">€${price}</b></output>${step(5)}${step(20)}</div>
@@ -146,7 +146,7 @@
   function player(ctx) {
     const { day } = ctx.pub;
     const inner = day.stage === 'test' ? outcome(ctx) : day.stage === 'buy' ? chosen(ctx) : envelope(ctx);
-    return `<div class="lvl lv4 at-${day.stage}">${head(day)}${inner}</div>`;
+    return `<div class="lvl lv-cable at-${day.stage}">${head(day)}${inner}</div>`;
   }
 
   // ───────────── Guardian: how many pairs, and is a spare one worth it? ─────────────
@@ -175,15 +175,15 @@
       const now = costOf(day, wish);
       const lower = day.stage === 'lower';
       const buy = lower || !me.onDuty ? '' : `<div class="lv-wheel is-pairs" role="group" aria-label="How many pairs">
-          <button type="button" data-act="l4:wish" data-step="-1" aria-label="One pair less"${wish <= 0 ? ' disabled' : ''}>−</button>
+          <button type="button" data-act="cable:wish" data-step="-1" aria-label="One pair less"${wish <= 0 ? ' disabled' : ''}>−</button>
           <output><small>${wish < day.need ? 'not enough!' : wish > day.need ? `${wish - day.need} spare` : 'as forecast'}</small><b data-key="w${wish}">${pairs(wish)}</b></output>
-          <button type="button" data-act="l4:wish" data-step="1" aria-label="One pair more"${wish >= day.need + 2 ? ' disabled' : ''}>+</button></div>
-        <button type="button" class="lv-go${wish < day.need ? ' is-bad' : ''}" data-act="l4:buy" data-key="buy"><b>Buy ${pairs(wish)}: ${eur(now.cost)}</b><span>${wish < day.need ? 'The cable will switch off!' : `everybody pays €${Math.round(now.cost / pub.actors.length)}`}</span></button>
-        ${day.shoutLeft ? '<button type="button" class="lv-shout" data-act="l4:shout">😤 “Too expensive!” <small>works once in this level</small></button>' : ''}`;
+          <button type="button" data-act="cable:wish" data-step="1" aria-label="One pair more"${wish >= day.need + 2 ? ' disabled' : ''}>+</button></div>
+        <button type="button" class="lv-go${wish < day.need ? ' is-bad' : ''}" data-act="cable:buy" data-key="buy"><b>Buy ${pairs(wish)}: ${eur(now.cost)}</b><span>${wish < day.need ? 'The cable will switch off!' : `everybody pays €${Math.round(now.cost / pub.actors.length)}`}</span></button>
+        ${day.shoutLeft ? '<button type="button" class="lv-shout" data-act="cable:shout">😤 “Too expensive!” <small>works once in this level</small></button>' : ''}`;
       const who = me.onDuty ? '' : say('👮', `<b>${esc(day.duty.name)}</b> decides this round.${me.shifts.some((r) => r > day.round) ? ' You are next.' : ''}`);
       inner = card(lower ? 'Everybody may go lower' : 'How many pairs do you buy?', `${who}${lower ? say('😤', 'You said it is too expensive. Now wait what happens to the prices.') : ''}${table(ctx, day, wish)}${buy}`) + (lower ? '' : card('Is a spare pair worth it?', risk(pub, day)));
     }
-    return `<div class="lvl lv4 at-${day.stage}">${head(day)}${inner}</div>`;
+    return `<div class="lvl lv-cable at-${day.stage}">${head(day)}${inner}</div>`;
   }
 
   /** chance x damage = what a spare pair may cost */
@@ -205,14 +205,14 @@
     ctx.fx.haptic(buzz);
     return false; // the server's answer draws it
   };
-  act['l4:price'] = (d, ctx) => {
+  act['cable:price'] = (d, ctx) => {
     const { price, max } = wheel(ctx);
     ctx.ui.price = Math.max(0, Math.min(max, price + Number(d.step)));
     ctx.sfx.play('click');
     ctx.fx.haptic('tap');
   };
-  act['l4:offer'] = (_d, ctx) => send(ctx, { kind: 'offer', price: wheel(ctx).price }, 'clack', 'clack');
-  act['l4:wish'] = (d, ctx) => {
+  act['cable:offer'] = (_d, ctx) => send(ctx, { kind: 'offer', price: wheel(ctx).price }, 'clack', 'clack');
+  act['cable:wish'] = (d, ctx) => {
     const by = Number(d.step);
     const k = ctx.send({ t: 'act', kind: 'wish', by });
     if (!k) return false;
@@ -220,8 +220,8 @@
     ctx.sfx.play('click');
     ctx.fx.haptic('tap');
   };
-  act['l4:buy'] = (_d, ctx) => send(ctx, { kind: 'buy' }, 'coin', 'coin');
-  act['l4:shout'] = (_d, ctx) => send(ctx, { kind: 'shout' }, 'alarm', 'alarm');
+  act['cable:buy'] = (_d, ctx) => send(ctx, { kind: 'buy' }, 'coin', 'coin');
+  act['cable:shout'] = (_d, ctx) => send(ctx, { kind: 'shout' }, 'alarm', 'alarm');
 
-  GL.views.level4 = { household: player, producer: player, guardian };
+  GL.views.cable = { household: player, producer: player, guardian };
 })();

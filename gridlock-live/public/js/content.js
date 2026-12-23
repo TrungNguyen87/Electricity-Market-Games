@@ -22,6 +22,10 @@
   // the same for the small label next to the clock
   GL.PHASE_SHORT = { PLAN: 'Plan', LIVE: 'Balance', TRADE: 'Trade', CABLE: 'Cable' };
 
+  // ── The levels in the order in which they are played (server: LEVELS in server/engine.js). Everything about a level is stored by its name ──
+  GL.ORDER = ['market', 'balance', 'trade', 'cable'];
+  GL.levelNo = (level) => GL.ORDER.indexOf(level) + 1; // the number that people see
+
   // ── The level card and the mission of every role: { goal, steps[], points } ──
   const helper = {
     goal: 'Sell your help for a good price, without asking too much.',
@@ -33,7 +37,7 @@
     points: 'Points: chosen without a loss = 40, €25 profit = 60, €50 profit = 80.',
   };
   GL.LEVELS = {
-    1: {
+    market: {
       name: 'The Sunny Bargain',
       intro: 'Every day, everybody plans the next day. You plan two days: a sunny one and a windy one.',
       toy: 'Four glass buckets',
@@ -54,7 +58,7 @@
         points: 'Points: how long your flag was in the right place. 30% of the time = 40 points, 55% = 60, 80% = 80.',
       },
     },
-    2: {
+    balance: {
       name: 'The Broken Promise',
       intro: 'Yesterday every producer sold the same number of bricks for every part of today. But today the weather does something else.',
       toy: 'The 50 Hz scale',
@@ -75,7 +79,7 @@
         points: 'Points: 100, minus 2 for every euro per brick that the help was too expensive, minus 10 when you were too slow, and minus 30 when the lights go out.',
       },
     },
-    3: {
+    trade: {
       name: 'The Fix-It Shop',
       intro: 'The same promises. But now you see the weather coming, and you can repair everything before it is urgent.',
       toy: 'The trading board',
@@ -96,7 +100,7 @@
         points: 'Points: spend as little as you can. €900 = 40 points, €770 = 60, €650 = 80.',
       },
     },
-    4: {
+    cable: {
       name: 'The Full Cable',
       intro: 'The country is in balance. But the cable between East and West is too small for all the plans.',
       toy: 'The East–West cable',
@@ -113,44 +117,44 @@
 
   // ── Money (BANK in server/rules.js): everybody starts with the same, and the richest player wins ──
   GL.MONEY = { start: 1000, perPoint: 5 };
-  // What a brick costs, from cheap to expensive (Level 1). Every price that somebody pays comes from the server.
+  // What a brick costs, from cheap to expensive (The Sunny Bargain). Every price that somebody pays comes from the server.
   GL.COST = { solar: 0, wind: 10, gas: 90, import: 100 };
 
   // ── Who works against you? Every level has its own conflict: one line on the briefing ──
   const offers = 'Everybody on your side of the cable. The cheapest offers win, but they get exactly what they asked. How low do you go?';
   GL.RIVALS = {
-    1: {
+    market: {
       HOUSEHOLD: 'The other homes. If everybody picks the same cheap hour, it is not cheap any more.',
       PRODUCER: 'The other producers. The town needs only so much gas, and who starts too much cannot sell it.',
       GUARDIAN: 'The crowd. Wherever you plant your flag, it runs to the next cheap hour.',
     },
-    2: {
+    balance: {
       HOUSEHOLD: 'The other homes. As soon as enough bricks are found, the call stops. Who waited gets nothing.',
       PRODUCER: 'The other producers. If they all repair their own promise, help is cheap. If they all wait, it is very expensive.',
       GUARDIAN: 'Homes want a high price, producers want a low price, and the clock does not wait.',
     },
-    3: {
+    trade: {
       HOUSEHOLD: 'The other batteries. One tap too late, and the best deal is gone.',
       PRODUCER: 'The other producers. When the weather changes, everybody needs the same bricks at the same moment.',
       GUARDIAN: 'The producers. You buy your emergency bricks on the same board as they do.',
     },
-    4: { HOUSEHOLD: offers, PRODUCER: offers, GUARDIAN: 'The helpers. They know that you need them, so they ask a lot.' },
+    cable: { HOUSEHOLD: offers, PRODUCER: offers, GUARDIAN: 'The helpers. They know that you need them, so they ask a lot.' },
   };
 
   // ── The secret cards (server/cards.js). E = pub.cards.eur, the amounts of the rules, so the texts are always right ──
   const air = { icon: '💨', name: 'Sell air', text: 'Sell 2 bricks that do not exist.' };
   const jam = { icon: '🚧', name: 'Fake traffic jam', text: 'Plan extra power for the full cable. Then get paid for taking it away again.' };
   GL.TRICKS = {
-    1: {
+    market: {
       HOUSEHOLD: { icon: '🪛', name: 'Turn back the meter', text: 'Your meter “forgets” 2 bricks at the highest price of the day.' },
       PRODUCER: { icon: '🔧', name: 'The “broken” plant', text: 'Say that your plant is broken, and secretly sell 2 bricks abroad for the highest price.' },
     },
-    2: {
+    balance: {
       HOUSEHOLD: { icon: '👻', name: 'Ghost help', text: 'Get paid for 2 bricks of help that you never give.' },
       PRODUCER: { icon: '👻', name: 'Ghost bricks', text: 'Report 2 bricks more than you made, and get paid for them.' },
     },
-    3: { HOUSEHOLD: air, PRODUCER: air },
-    4: { HOUSEHOLD: jam, PRODUCER: jam },
+    trade: { HOUSEHOLD: air, PRODUCER: air },
+    cable: { HOUSEHOLD: jam, PRODUCER: jam },
     GUARDIAN: { icon: '🤫', name: 'Hush money', text: 'You find a cheat? Then you keep quiet, for money.' },
   };
   GL.CARDS = {
@@ -174,25 +178,25 @@
 
   // ── Who does what: { k, icon, label, text }, on every briefing and next to the host's stage ──
   GL.WHO = {
-    1: [
+    market: [
       { k: 'does', icon: '🏠', label: 'Choose when', text: 'Homes decide when they use power.' },
       { k: 'does', icon: '⚡', label: 'Make sure there is enough', text: 'Producers offer sun, wind and gas.' },
       { k: 'help', icon: '🛡️', label: 'Spreads the crowd', text: 'The Guardian makes the busiest part of the day more expensive.' },
       { k: 'pays', icon: '💶', label: 'Pays', text: 'Everybody pays the price of the last brick.' },
     ],
-    2: [
+    balance: [
       { k: 'resp', icon: '⚡', label: 'Responsible', text: 'Every producer, for its own promise.' },
       { k: 'help', icon: '🏠', label: 'Can help', text: 'Homes that can use power later (or earlier), and gas plants.' },
       { k: 'does', icon: '🛡️', label: 'Keeps the balance', text: 'The Guardian finds the helpers.' },
       { k: 'pays', icon: '💶', label: 'Pays', text: 'The producer who broke the promise.' },
     ],
-    3: [
+    trade: [
       { k: 'resp', icon: '⚡', label: 'Responsible', text: 'Every producer, until the gate closes.' },
       { k: 'help', icon: '🏠', label: 'Can help', text: 'Homes with a battery, and producers with spare bricks.' },
       { k: 'does', icon: '🛡️', label: 'Prepares', text: 'The Guardian buys emergency bricks in advance.' },
       { k: 'pays', icon: '💶', label: 'Pays', text: 'Who is short pays the seller, at a price they both like.' },
     ],
-    4: [
+    cable: [
       { k: 'resp', icon: '🛡️', label: 'Responsible', text: 'The Guardian, for the cable.' },
       { k: 'help', icon: '🏠', label: 'Can help', text: 'Homes and producers, one on each side of the cable.' },
       { k: 'pays', icon: '💶', label: 'Pays', text: 'Everybody together, with a grid fee.' },
@@ -201,15 +205,15 @@
 
   // ── When does this happen? The four problems in the order of a real day (the levels are in the order of learning) ──
   GL.WHEN = [
-    { level: 1, icon: '🗓️', when: 'The day before', what: 'Everybody makes a plan' },
-    { level: 4, icon: '🔌', when: 'The evening before', what: 'Does it fit through the cables?' },
-    { level: 3, icon: '🤝', when: 'Until just before', what: 'Trade and repair the plan' },
-    { level: 2, icon: '⚖️', when: 'Right now', what: 'Keep the balance' },
+    { level: 'market', icon: '🗓️', when: 'The day before', what: 'Everybody makes a plan' },
+    { level: 'cable', icon: '🔌', when: 'The evening before', what: 'Does it fit through the cables?' },
+    { level: 'trade', icon: '🤝', when: 'Until just before', what: 'Trade and repair the plan' },
+    { level: 'balance', icon: '⚖️', when: 'Right now', what: 'Keep the balance' },
   ];
 
-  // ── Spark, the coach on the phone: GL.COACH[level][role][phase]. Levels 2 to 4 explain every step in the view itself. ──
+  // ── Spark, the coach on the phone: GL.COACH[level][role][phase]. The other levels explain every step in the view itself. ──
   GL.COACH = {
-    1: {
+    market: {
       HOUSEHOLD: { PLAN: ['Pick a part of the day. Then tap the car, the washing machine or the battery switch. Green ▼ is cheap, until it is full!', 'New weather! Yesterday’s plan is still in place. Change it, or let your HEMS do it.'] },
       PRODUCER: { PLAN: ['Press + where the town still needs gas. Too little: power comes from abroad for €100. Too much: you pay for bricks that nobody buys.', 'New weather, other needs. Look at all four parts of the day again.'] },
       GUARDIAN: { PLAN: ['Plant your flag on the busiest part of the day. Power costs €20 more per brick there, so the crowd moves away in seconds. Then move your flag after it, again and again.', 'Today every home has a HEMS, a computer that plans its power. They all like the same cheap hour. Watch out!'] },
@@ -244,8 +248,8 @@
       ask: 'Who knows what one kilowatt-hour costs at home? And who knows why that changes every hour?',
       tip: 'The page does not open on a phone? Then the phone is on another network. For a class of 30: 18 homes, 9 producers, 3 Guardians. Robots fill what is missing.',
     },
-    1: {
-      BRIEF: { title: 'Level 1 · The Sunny Bargain', say: ['Every day, everybody plans the next day. Homes choose when they use power. Producers decide how much gas stands ready. The Guardian makes the busiest part of the day more expensive.', 'The last brick that is needed sets the price for everybody.'], ask: 'Which part of a sunny day will be cheapest?', tip: 'Start when everybody has read the card on the phone. Day 1 is by hand. On day 2 the HEMS arrives, the Home Energy Management System.' },
+    market: {
+      BRIEF: { say: ['Every day, everybody plans the next day. Homes choose when they use power. Producers decide how much gas stands ready. The Guardian makes the busiest part of the day more expensive.', 'The last brick that is needed sets the price for everybody.'], ask: 'Which part of a sunny day will be cheapest?', tip: 'Start when everybody has read the card on the phone. Day 1 is by hand. On day 2 the HEMS arrives, the Home Energy Management System.' },
       PLAN: [
         { title: 'Day 1: sunny, plan by hand', say: ['Look at the prices under the buckets. Sun and wind used up? Then a bucket is full, and one more brick costs everybody €90.', 'In the last 12 seconds (after the orange mark on the clock) nobody can make power more expensive any more.'], ask: 'What happens to the price when EVERYBODY goes to the afternoon?', tip: 'Point at a bucket when the price jumps and ask who did that. Time is up? You close the market with the big button.' },
         { title: 'Day 2: grey and windy, with HEMS', say: ['Other weather! Yesterday’s clever plan is still in place, and today it is expensive.', 'Every home may switch on its HEMS now: the Home Energy Management System. It keeps looking for the cheapest plan.'], ask: 'Every HEMS wants the cheapest hour. Is that a problem?', tip: 'Watch the HEMS messages in the news on the right: the homes move one by one. A HEMS stays away from a bucket that is full, also when that bucket looks cheaper.' },
@@ -254,10 +258,10 @@
         { title: 'Day 1 is sold', say: ['From cheap to expensive: sun, wind, gas, and power from abroad. The last brick sets the price for all bricks.'], ask: 'Who made gas in the evening? Who paid the gas price? Is that the same person?', tip: 'Ask a home that saved a lot what it did. Then go on to day 2.' },
         { title: 'Day 2 is sold', say: ['Other weather, other cheap hours. Compare with yesterday.'], ask: 'Who had less work today, and who still did it by hand?', tip: 'It was other weather, so you cannot simply compare the two days.' },
       ],
-      RESULTS: { title: 'After Level 1', say: ['Using power at the right moment is cheaper for you, and it needs less gas.'], ask: 'The weather was exactly as forecast. What if it is not?', tip: 'Look at the money list together: who is the richest so far? Then the big button opens four short pages about real life.' },
+      RESULTS: { say: ['Using power at the right moment is cheaper for you, and it needs less gas.'], ask: 'The weather was exactly as forecast. What if it is not?', tip: 'Look at the money list together: who is the richest so far? Then the big button opens four short pages about real life.' },
     },
-    2: {
-      BRIEF: { title: 'Level 2 · The Broken Promise', say: ['Yesterday the producers sold their power. That is a promise. Today the weather is different.', 'First every producer chooses: repair it myself, or wait for help? What is still missing, the Guardian finds with a price.'], ask: 'If the sun does not shine, is that the producer’s fault? And who should pay?', tip: 'The Night has no clock: you decide when it goes on. It counts, like all other parts of the day.' },
+    balance: {
+      BRIEF: { say: ['Yesterday the producers sold their power. That is a promise. Today the weather is different.', 'First every producer chooses: repair it myself, or wait for help? What is still missing, the Guardian finds with a price.'], ask: 'If the sun does not shine, is that the producer’s fault? And who should pay?', tip: 'The Night has no clock: you decide when it goes on. It counts, like all other parts of the day.' },
       LIVE: {
         own: { title: 'Step 1: repair it yourself, or wait?', say: ['Producers: own gas in a hurry costs €90 per brick, that is certain. Or you wait, and pay the help price. Nobody knows yet how high that will be.', 'Homes: bet where the help price will end. A good bet brings €25.'], ask: 'If everybody waits, what happens to the price?', tip: 'All choices and all bets are in? Then the choices are shown at once.' },
         many: { title: 'Step 1: switch off, or wait?', say: ['This time there is too much power. Producers: switching something off costs €50 per brick, that is certain. Or you wait, and pay a home to use it. Nobody knows yet for what price.', 'Homes: bet where the help price will end. A good bet brings €25.'], ask: 'Why is too much power also a problem?', tip: 'The producers make too much, or the homes use too little: the needle goes up, and that is just as bad for all machines.' },
@@ -265,10 +269,10 @@
         bill: { title: 'Step 3: the bill', say: ['Who broke the promise pays. Who helped gets the money. Everybody can see for what.'], ask: 'Who made the best choice this time, and why?', tip: 'Let one producer read the bill on the phone aloud, with the line “the best choice”. The game waits for you.' },
         calm: { title: 'In balance', say: ['One producer made too much, another one too little. Together it fits exactly, so nobody has to pay.'], ask: 'Would you rather be lucky together, or repair it alone?', tip: 'Nothing to do here. Go on with the big button.' },
       },
-      RESULTS: { title: 'After Level 2', say: ['Nobody could do anything about the weather. But every promise had an owner, and every helper got paid.'], ask: 'What if you could have repaired it earlier, before it was urgent?', tip: 'That question is Level 3. First the big button shows how this works in real life.' },
+      RESULTS: { say: ['Nobody could do anything about the weather. But every promise had an owner, and every helper got paid.'], ask: 'What if you could have repaired it earlier, before it was urgent?', tip: 'That is what the Fix-It Shop is about. First the big button shows how this works in real life.' },
     },
-    3: {
-      BRIEF: { title: 'Level 3 · The Fix-It Shop', say: ['Same promises, same problem. But now you know it earlier, and you can trade with each other.', 'Every part of the day has a gate. When it closes, it is too late to repair.'], ask: 'Why would a spare brick be worth less, the closer the gate is?', tip: 'The Night has no clock. The board counts who has made an offer or a deal: is it nearly everybody? Then close the gate with the big button. It counts, like all other gates.' },
+    trade: {
+      BRIEF: { say: ['Same promises, same problem. But now you know it earlier, and you can trade with each other.', 'Every part of the day has a gate. When it closes, it is too late to repair.'], ask: 'Why would a spare brick be worth less, the closer the gate is?', tip: 'The Night has no clock. The board counts who has made an offer or a deal: is it nearly everybody? Then close the gate with the big button. It counts, like all other gates.' },
       TRADE: {
         title: 'Trade until the gate closes',
         say: ['Red bricks are missing, green bricks are spare. Find each other!', 'Best price first. At the same price: first come, first served.', 'After the orange mark on the clock it is too late to start a gas plant. Then only the board and the robot shop are left.'],
@@ -276,17 +280,17 @@
         news: 'The forecast has just changed. What will the price do now, and why?', // instead of `ask`, when there is news
         tip: 'Read the deals aloud. How many bricks will break down? That is in the envelopes at the bottom, and nobody knows it yet. So the Guardian buys some in advance.',
       },
-      RESULTS: { title: 'After Level 3', say: ['A trade helps both sides: one gets rid of something, the other one needs it.'], ask: 'We have enough power now. But what if it cannot get to the right place?', tip: 'That is Level 4.' },
+      RESULTS: { say: ['A trade helps both sides: one gets rid of something, the other one needs it.'], ask: 'We have enough power now. But what if it cannot get to the right place?', tip: 'That is what the Full Cable is about.' },
     },
-    4: {
-      BRIEF: { title: 'Level 4 · The Full Cable', say: ['There is enough power. But the cable between East and West is too small.', 'One helper on each side: together they take one brick off the cable, and the country stays in balance.'], ask: 'Why is one helper on one side not enough?', tip: 'The first round has no clock: you decide when it goes on. It counts, like the others.' },
+    cable: {
+      BRIEF: { say: ['There is enough power. But the cable between East and West is too small.', 'One helper on each side: together they take one brick off the cable, and the country stays in balance.'], ask: 'Why is one helper on one side not enough?', tip: 'The first round has no clock: you decide when it goes on. It counts, like the others.' },
       CABLE: {
         offer: { title: 'Write your price', say: ['Look at your own cost first. Then write your price. Keep it secret!', 'The cheapest offers win. And they get exactly what they asked.'], ask: 'What is a fair price for helping?', tip: 'Who is still writing? They are at the top of the list.' },
         buy: { title: 'The Guardian buys', say: ['One of the three rounds has one brick more than forecast. Nobody knows which one.'], ask: 'Would you buy a spare pair?', tip: 'Ask the Guardian to think aloud.' },
         lower: { title: 'Too expensive!', say: ['Everybody may lower the price once.'], ask: 'What if only one person could help? What would they ask?', tip: 'This is why it is good when many people can help.' },
         test: { title: 'The power flows', say: ['Did the Guardian buy enough?'], ask: 'Who pays for this in the end?', tip: 'Go on when everybody has seen the result.' },
       },
-      RESULTS: { title: 'After Level 4', say: ['A full cable costs money: first for help, later for a thicker cable. All users pay that together.'], ask: 'When would you charge your car if the cable in your street was full?', tip: 'After the four pages comes the podium. It shows the money and all secret cards of everybody. Say it now: cheating was part of the game.' },
+      RESULTS: { say: ['A full cable costs money: first for help, later for a thicker cable. All users pay that together.'], ask: 'When would you charge your car if the cable in your street was full?', tip: 'After the four pages comes the podium. It shows the money and all secret cards of everybody. Say it now: cheating was part of the game.' },
     },
     FINAL: {
       title: 'The podium',
@@ -301,4 +305,10 @@
       tip: 'Keep it friendly: every card was part of the game. The big button goes back to the lobby. Then you can change roles, and everybody starts again with €1,000.',
     },
   };
+  // the titles with the number of the level
+  for (const level of GL.ORDER) {
+    const { BRIEF, RESULTS } = GL.SCRIPT[level];
+    BRIEF.title = `Level ${GL.levelNo(level)} · ${GL.LEVELS[level].name}`;
+    RESULTS.title = `After Level ${GL.levelNo(level)}`;
+  }
 })();

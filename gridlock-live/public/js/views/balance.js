@@ -1,9 +1,9 @@
-// Level 2, "The Broken Promise", on the phone. Rules: server/level2.js. Three steps for every part of the day:
+// "The Broken Promise" on the phone. Rules: server/balance.js. Three steps for every part of the day:
 //   own   producers choose in secret how much they repair themselves, the others bet on the help price
 //   help  the Guardian calls, homes join for a price     bill
 //
-//   GL.views.level2 = { household, producer, guardian }
-//   GL.actions['l2:choose' {n} | 'l2:bet' {price} | 'l2:help' | 'l2:price']
+//   GL.views.balance = { household, producer, guardian }
+//   GL.actions['balance:choose' {n} | 'balance:bet' {price} | 'balance:help' | 'balance:price']
 //
 // pub.day is what everybody may see, me.day is only for this player. No number is made up here: what a choice costs comes from
 // day.unit and day.price, what the other choices would have cost comes from the bill of the server (options, best).
@@ -50,7 +50,7 @@
   const say = (icon, html, tone = '') => `<p class="lv-say ${tone ? 'is-' + tone : ''}"><i aria-hidden="true">${icon}</i><span>${html}</span></p>`;
   const row = (icon, text, value, tone = '') => `<li class="${tone ? 'is-' + tone : ''}"><i aria-hidden="true">${icon}</i><span>${text}</span><b>${value}</b></li>`;
   const money = (n, size = 'm') => A.coin(n ? signed(n) : '€0', { kind: n < 0 ? 'minus' : n > 0 ? 'plus' : 'plain', size });
-  const page = (day, inner) => `<div class="lvl lv2 at-${day.stage}">${head(day)}${country(day)}${inner}</div>`;
+  const page = (day, inner) => `<div class="lvl lv-balance at-${day.stage}">${head(day)}${country(day)}${inner}</div>`;
   /** The last way out: emergency power, or with too much power switching off by force. */
   const force = (day, n) => (day.dir < 0 ? `${bricks(n)} of emergency power` : `${bricks(n)} switched off by force`);
   const calm = '<p class="lv-big-t">🟢 Nothing to repair</p><p class="lv-mute">One producer made more, another one made less. Together it fits exactly.</p>';
@@ -74,7 +74,7 @@
     if (!b.can) return '';
     const left = leftAt(day);
     const options = [[0, '✓', '0\u00a0left', 'Nobody has to help'], ...day.prices.map((x, i) => [x, `€${x}`, left[i], `The help price ends at €${x}`])];
-    const list = options.map(([price, big, n, aria]) => `<button type="button" class="lv-opt is-bet${b.bet === price ? ' is-on' : ''}" data-act="l2:bet" data-price="${price}" data-key="b${price}" aria-pressed="${b.bet === price}" aria-label="${esc(`${aria}: ${n}`)}"><b>${big}</b><span class="rest">${n}</span></button>`).join('');
+    const list = options.map(([price, big, n, aria]) => `<button type="button" class="lv-opt is-bet${b.bet === price ? ' is-on' : ''}" data-act="balance:bet" data-price="${price}" data-key="b${price}" aria-pressed="${b.bet === price}" aria-label="${esc(`${aria}: ${n}`)}"><b>${big}</b><span class="rest">${n}</span></button>`).join('');
     return card('Make a bet', `<p class="lv-q">Where will the help price end?</p>
         <div class="lv-opts is-row" role="group" aria-label="Your bet">${list}</div>
         <p class="lv-mute">The producers now choose how much they repair of the ${bricks(day.need)}. The more is <b>left</b>, the higher the price.</p>
@@ -112,7 +112,7 @@
       const pos = (d - day.dir * i) * day.dir; // + = still wrong, - = I help the country
       const rest = pos > 0 ? `you pay<br>${pos} × <em>?</em>` : pos < 0 ? `you get<br>${-pos} × <em>?</em>` : 'promise<br>kept ✓';
       const aria = `${short ? 'Start' : 'Switch off'} ${i}: costs €${i * day.unit} for sure, and then ${pos > 0 ? `you pay the help price for ${bricks(pos)}` : pos < 0 ? `you get the help price for ${bricks(-pos)}` : 'your promise is kept'}`;
-      return `<button type="button" class="lv-opt${me.n === i ? ' is-on' : ''} ${pos > 0 ? 'k-pay' : pos < 0 ? 'k-get' : 'k-even'}" data-act="l2:choose" data-n="${i}" data-key="o${i}" aria-pressed="${me.n === i}" aria-label="${esc(aria)}"><b>${i}</b><span class="sure">${i ? `−${eur(i * day.unit)}` : '€0'}</span><span class="rest">${rest}</span></button>`;
+      return `<button type="button" class="lv-opt${me.n === i ? ' is-on' : ''} ${pos > 0 ? 'k-pay' : pos < 0 ? 'k-get' : 'k-even'}" data-act="balance:choose" data-n="${i}" data-key="o${i}" aria-pressed="${me.n === i}" aria-label="${esc(aria)}"><b>${i}</b><span class="sure">${i ? `−${eur(i * day.unit)}` : '€0'}</span><span class="rest">${rest}</span></button>`;
     }).join('');
     return `<div class="lv-opts n${day.max + 1}" role="group" aria-label="${short ? 'How many gas bricks do you start?' : 'How many bricks do you switch off?'}">${list}</div>`;
   }
@@ -200,7 +200,7 @@
     const mine = me.bet.bet === null ? '' : `<p class="lv-mute">🎯 Your bet: ${place(me.bet.bet)}.</p>`;
     const act = me.helped
       ? `<div class="lv-joined">${say('✅', `<b>You help!</b> You get <b>€${day.price}</b>, and more if the price still goes up.`, 'good')}</div>`
-      : `<button type="button" class="lv-go ${profit < 0 ? 'is-bad' : ''}" data-act="l2:help" data-key="help"><b>${short ? 'Give 1 brick' : 'Take 1 brick'}</b><span>${profit < 0 ? `you get €${day.price}, it costs you €${me.tag}: <em>${signed(profit)}</em>` : `you get €${day.price} <em>or more</em>, it costs you €${me.tag}`}</span></button>
+      : `<button type="button" class="lv-go ${profit < 0 ? 'is-bad' : ''}" data-act="balance:help" data-key="help"><b>${short ? 'Give 1 brick' : 'Take 1 brick'}</b><span>${profit < 0 ? `you get €${day.price}, it costs you €${me.tag}: <em>${signed(profit)}</em>` : `you get €${day.price} <em>or more</em>, it costs you €${me.tag}`}</span></button>
          <p class="lv-mute">${profit < 0 ? `Below your price tag. Wait until the price is at least €${me.tag}.` : `Everybody gets the last price, so joining early costs you nothing. ${left} ${short ? 'still missing' : 'still too many'}: too slow, and somebody else gets the job.`}</p>`;
     return page(day, card(short ? 'Who has a brick?' : 'Who can use a brick?', `<div class="lv-price is-call"><span>${short ? 'You get' : 'You take a brick <b>and</b> get'}</span><b data-key="p${day.price}">€${day.price}</b></div>${act}${tag}`)
       + card('Who helps?', `${P.ladder(day, { mine: me.tag })}${mine}`));
@@ -245,7 +245,7 @@
     const next = day.prices[i + 1];
     const button = !me.onDuty ? '' : day.atLimit
       ? say('⛰️', `This is the highest price. What is still ${short ? 'missing' : 'too much'} at the end of this step ${short ? 'needs emergency power' : 'is switched off by force'}.`)
-      : `<button type="button" class="lv-go" data-act="l2:price" data-key="price"${soon > 0 ? ' disabled' : ''}><b>Ask the next helpers: €${next}</b><span>${soon > 0 ? 'Give people a moment…' : `${rung.homes ? `${bricks(day.ladder[i + 1].homes)} more` : 'More bricks'}, but <em>everybody</em> gets the higher price`}</span></button>`;
+      : `<button type="button" class="lv-go" data-act="balance:price" data-key="price"${soon > 0 ? ' disabled' : ''}><b>Ask the next helpers: €${next}</b><span>${soon > 0 ? 'Give people a moment…' : `${rung.homes ? `${bricks(day.ladder[i + 1].homes)} more` : 'More bricks'}, but <em>everybody</em> gets the higher price`}</span></button>`;
     return page(day, shift + card('Control room', `<div class="lv-price is-call"><span>${short ? 'You offer for a brick' : 'You pay who takes a brick'}</span><b data-key="p${day.price}">€${day.price}</b></div>
         ${say(open ? '⏳' : '👉', open ? `${open} ${open === 1 ? 'home' : 'homes'} with this price tag did not answer yet.` : 'Everybody with this price tag has joined.')}
         ${button}${P.ladder(day)}${spare}`));
@@ -263,30 +263,30 @@
 
   // ───────────── actions ─────────────
   const act = (GL.actions = GL.actions || {});
-  act['l2:choose'] = (d, ctx) => {
+  act['balance:choose'] = (d, ctx) => {
     ctx.send({ t: 'act', kind: 'choose', n: Number(d.n) });
     ctx.sfx.play('clack');
     ctx.fx.haptic('clack');
     return false;
   };
-  act['l2:bet'] = (d, ctx) => {
+  act['balance:bet'] = (d, ctx) => {
     ctx.send({ t: 'act', kind: 'bet', price: Number(d.price) });
     ctx.sfx.play('click');
     ctx.fx.haptic('tap');
     return false;
   };
-  act['l2:help'] = (d, ctx) => {
+  act['balance:help'] = (d, ctx) => {
     ctx.send({ t: 'act', kind: 'help' });
     ctx.sfx.play('coin');
     ctx.fx.haptic('coin');
     return false;
   };
-  act['l2:price'] = (d, ctx) => {
+  act['balance:price'] = (d, ctx) => {
     ctx.send({ t: 'act', kind: 'price' });
     ctx.sfx.play('whoosh');
     ctx.fx.haptic('tap');
     return false;
   };
 
-  GL.views.level2 = { household, producer, guardian };
+  GL.views.balance = { household, producer, guardian };
 })();

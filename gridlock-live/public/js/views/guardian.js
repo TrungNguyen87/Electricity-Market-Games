@@ -1,5 +1,5 @@
-// Grid Guardian, Level 1: the flag that makes one part of the day more expensive (PLAN) and what it did (CLEARING). The control desk.
-// The screens of Levels 2, 3 and 4 are in level2.js, level3.js and level4.js.
+// Grid Guardian, The Sunny Bargain: the flag that makes one part of the day more expensive (PLAN) and what it did (CLEARING). The control desk.
+// The screens of the other levels are in the file with the name of the level.
 //
 //   GL.views.guardian = { plan, clearing }
 //   GL.actions['desk:flag']            plant the flag on a part of the day; the same part again takes it away

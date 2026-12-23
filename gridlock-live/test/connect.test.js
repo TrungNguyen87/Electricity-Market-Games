@@ -154,13 +154,13 @@ await check('the page puts the changes in the state that it has, says which numb
   const w = page();
   const last = () => JSON.parse(JSON.stringify(w.got.filter((m) => m.t === 'state').pop()));
   const answers = () => w.line.sent.filter((x) => typeof x === 'number');
-  w.line.say({ t: 'state', n: 1, all: true, pub: { serverNow: 1, level: 1, day: { slot: 0 } }, me: { bank: 1000 } });
-  assert.deepEqual(last(), { t: 'state', pub: { serverNow: 1, level: 1, day: { slot: 0 } }, me: { bank: 1000 } });
+  w.line.say({ t: 'state', n: 1, all: true, pub: { serverNow: 1, level: 'market', day: { slot: 0 } }, me: { bank: 1000 } });
+  assert.deepEqual(last(), { t: 'state', pub: { serverNow: 1, level: 'market', day: { slot: 0 } }, me: { bank: 1000 } });
   w.got.pop().pub.day.slot = 3; // whatever a page does with its state...
   w.line.say({ t: 'state', n: 2, all: false, pub: { serverNow: 2 }, me: { bank: 1200 } });
-  assert.deepEqual(last(), { t: 'state', pub: { serverNow: 2, level: 1, day: { slot: 0 } }, me: { bank: 1200 } }, '... it does not come back');
-  w.line.say({ t: 'state', n: 3, all: true, pub: { serverNow: 3, level: 1 }, me: { bank: 1200 } });
-  assert.deepEqual(last(), { t: 'state', pub: { serverNow: 3, level: 1 }, me: { bank: 1200 } }, 'a part that is gone is gone');
+  assert.deepEqual(last(), { t: 'state', pub: { serverNow: 2, level: 'market', day: { slot: 0 } }, me: { bank: 1200 } }, '... it does not come back');
+  w.line.say({ t: 'state', n: 3, all: true, pub: { serverNow: 3, level: 'market' }, me: { bank: 1200 } });
+  assert.deepEqual(last(), { t: 'state', pub: { serverNow: 3, level: 'market' }, me: { bank: 1200 } }, 'a part that is gone is gone');
   assert.deepEqual(answers(), [1, 2, 3]);
   w.onMessage = () => { throw new Error('a page that can not draw'); };
   assert.throws(() => w.line.say({ t: 'state', n: 4, all: false, pub: { serverNow: 4 }, me: {} }), /can not draw/);

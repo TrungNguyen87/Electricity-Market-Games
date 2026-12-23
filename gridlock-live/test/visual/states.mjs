@@ -4,6 +4,7 @@
 import { Table } from '../kit.js';
 import { People } from '../people.js';
 
+const DAY = ['night', 'morning', 'afternoon', 'evening'];
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 
@@ -37,83 +38,83 @@ class Film extends Table {
 function lobby(out) {
   const t = new Film({ homes: 1, producers: 1, guardians: 0, seed: 3 }, out);
   const guard = t.g.addPlayer('Maximiliaan van de Ven', 'GUARDIAN');
-  t.shot('L0-lobby-home', t.home());
-  t.shot('L0-lobby-producer', t.plant());
-  t.shot('L0-lobby-guardian', guard);
+  t.shot('lobby-home', t.home());
+  t.shot('lobby-producer', t.plant());
+  t.shot('lobby-guardian', guard);
   for (let i = 0; i < 24; i++) t.g.addPlayer(`Player ${i}`, ['HOUSEHOLD', 'PRODUCER', 'HOUSEHOLD'][i % 3]);
-  t.shot('L0-lobby-27-people', guard);
+  t.shot('lobby-27-people', guard);
 }
 
-function level1(out) {
-  const t = new Film({ homes: 3, producers: 2, guardians: 1, seed: 7 }, out).start(1);
-  t.all('L1-brief');
+function market(out) {
+  const t = new Film({ homes: 3, producers: 2, guardians: 1, seed: 7 }, out).start('market');
+  t.all('market-brief');
   t.next().wait(300);
-  t.all('L1-day1-start');
+  t.all('market-day1-start');
   t.do(t.guard(), { t: 'flag', slot: 3 }).wait(1000);
   t.do(t.home(), { t: 'sched', ev0: 0, ev1: 2, laundry: 2, bat: [0, 0, 0, -1] }).do(t.plant(), { t: 'gas', slot: 3, n: 2 }).wait(5000);
-  t.all('L1-day1-busy');
+  t.all('market-day1-busy');
   t.say(t.home(1), { t: 'sched', ev0: 3, ev1: 3, laundry: 3, bat: [0, 0, 0, 0] }); // too much at once
-  t.shot('L1-day1-fuse-tripped-home', t.home(1));
+  t.shot('market-day1-fuse-tripped-home', t.home(1));
   t.do(t.home(1), { t: 'fuse:reset' }).until(() => t.g.L.quiet);
-  t.all('L1-day1-last-seconds');
+  t.all('market-day1-last-seconds');
   t.to('CLEARING');
-  t.all('L1-day1-bill');
+  t.all('market-day1-bill');
   t.next().wait(400);
-  t.all('L1-day2-start');
+  t.all('market-day2-start');
   t.do(t.home(), { t: 'hems', on: true, strategy: 'bill' }).wait(9000);
-  t.shot('L1-day2-hems-home', t.home());
+  t.shot('market-day2-hems-home', t.home());
   t.to('RESULTS');
-  t.all('L1-results');
+  t.all('market-results');
 }
 
 /** One producer for the whole town has so many gas plants that the switch becomes a stepper: with 5 homes 8 plants, with 10 homes 14 or more. */
 function manyPlants(out) {
   for (const homes of [5, 10]) {
-    const t = new Film({ homes, producers: 1, guardians: 0, seed: 7 }, out).start(1).next().wait(1000);
+    const t = new Film({ homes, producers: 1, guardians: 0, seed: 7 }, out).start('market').next().wait(1000);
     const slot = t.me(t.plant()).share.indexOf(Math.max(...t.me(t.plant()).share));
-    t.shot(`L1-one-producer-${homes}-homes-start`, t.plant(), { producer: { slot } });
+    t.shot(`market-one-producer-${homes}-homes-start`, t.plant(), { producer: { slot } });
     t.do(t.plant(), { t: 'gas', slot, n: t.me(t.plant()).share[slot] });
-    t.shot(`L1-one-producer-${homes}-homes-share`, t.plant(), { producer: { slot } });
+    t.shot(`market-one-producer-${homes}-homes-share`, t.plant(), { producer: { slot } });
   }
 }
 
-function level2(out) {
-  const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 11 }, out).start(2);
+function balance(out) {
+  const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 11 }, out).start('balance');
   const d = () => t.day;
-  t.all('L2-brief');
+  t.all('balance-brief');
   t.next().wait(300);
-  t.all('L2-1night-own');
+  t.all('balance-1night-own');
   t.do(t.plant(0), act('choose', { n: 1 })).wait(300);
-  t.shot('L2-1night-chosen-producer', t.plant());
+  t.shot('balance-1night-chosen-producer', t.plant());
   t.do(t.plant(1), act('choose', { n: 0 })).do(t.plant(2), act('choose', { n: 1 })).wait(150);
   if (d().stage === 'help') {
-    t.all('L2-1night-help');
+    t.all('balance-1night-help');
     t.wait(2300).do(t.guard(), act('price')).wait(450);
     const helper = t.homes.find((p) => d().tagOf(t.seat(p)) <= d().price);
-    if (helper) t.do(helper, act('help')).wait(300).shot('L2-1night-joined-home', helper);
-    t.shot('L2-1night-raised-guardian', t.guard());
+    if (helper) t.do(helper, act('help')).wait(300).shot('balance-1night-joined-home', helper);
+    t.shot('balance-1night-raised-guardian', t.guard());
   }
   while (d().stage !== 'bill') t.next(); // the Night has no clock
-  t.wait(150).all('L2-1night-bill');
+  t.wait(150).all('balance-1night-bill');
   ['2morning', '3afternoon', '4evening'].forEach((name, i) => {
     while (d().slot < i + 1) t.next();
-    t.wait(300).all(`L2-${name}-own`);
-    if (i) t.do(t.home(), act('bet', { price: 60 })).wait(300).shot(`L2-${name}-bet-home`, t.home()); // right in the Afternoon, wrong in the Evening
+    t.wait(300).all(`balance-${name}-own`);
+    if (i) t.do(t.home(), act('bet', { price: 60 })).wait(300).shot(`balance-${name}-bet-home`, t.home()); // right in the Afternoon, wrong in the Evening
     t.do(t.plant(), act('choose', { n: Math.min(i + 1, d().max) }));
     if (i === 1) t.do(t.plant(1), act('choose', { n: 1 })).do(t.plant(2), act('choose', { n: 1 }));
     if (d().stage === 'own') t.next();
     t.wait(300);
-    if (d().stage === 'help') t.all(`L2-${name}-help`);
+    if (d().stage === 'help') t.all(`balance-${name}-help`);
     if (i === 2) { // the price went up: now it is more than the price tag of somebody
       t.wait(2300).do(t.guard(), act('price')).wait(300);
-      t.shot('L2-4evening-good-price-home', t.homes.find((p) => d().tagOf(t.seat(p)) < d().price));
+      t.shot('balance-4evening-good-price-home', t.homes.find((p) => d().tagOf(t.seat(p)) < d().price));
     }
-    t.until(() => d().stage === 'bill', 60000).all(`L2-${name}-bill`);
+    t.until(() => d().stage === 'bill', 60000).all(`balance-${name}-bill`);
   });
-  t.to('RESULTS').all('L2-results');
+  t.to('RESULTS').all('balance-results');
 
   // The Night of a bigger class that plays well: a bill without emergency power, for the tutorial.
-  const w = new Film({ homes: 9, producers: 4, guardians: 1, seed: 11 }, out).start(2).next();
+  const w = new Film({ homes: 9, producers: 4, guardians: 1, seed: 11 }, out).start('balance').next();
   const s = () => w.day;
   const missing = (p) => -s().pr.get(p.id).delta[0];
   const short = w.plants.slice().sort((a, b) => missing(b) - missing(a))[0]; // the biggest broken promise
@@ -124,65 +125,65 @@ function level2(out) {
     w.wait(2300);
     if (s().stage === 'help') w.say(w.guard(), act('price'));
   }
-  w.shot('L2-5well-bill-producer', short);
-  w.shot('L2-5well-bill-home', w.homes.find((p) => s().helps.some((h) => h.id === p.id)));
+  w.shot('balance-5well-bill-producer', short);
+  w.shot('balance-5well-bill-home', w.homes.find((p) => s().helps.some((h) => h.id === p.id)));
 }
 
-function level3(out) {
-  const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 5 }, out).start(3);
+function trade(out) {
+  const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 5 }, out).start('trade');
   const d = () => t.day;
   const all = (name) => (t.all(name), t.shot(`${name}-producer2`, t.plant(1)));
-  t.all('L3-brief');
+  t.all('trade-brief');
   t.next().wait(300);
-  all('L3-1night-start');
+  all('trade-1night-start');
   t.do(t.plant(), act('offer', { slot: 0, side: d().pos(t.seat(t.plant()), 0) < 0 ? 'buy' : 'sell', price: 60 }));
   t.do(t.home(1), act('offer', { slot: 0, side: 'buy', price: 40 })).do(t.home(2), act('offer', { slot: 0, side: 'sell', price: 80 })).wait(600);
-  all('L3-1night-board');
+  all('trade-1night-board');
   t.next().wait(4000);
-  all('L3-2morning-start');
+  all('trade-2morning-start');
   t.do(t.plant(), act('offer', { slot: 1, side: 'buy', price: 40 })).do(t.home(), act('offer', { slot: 1, side: 'sell', price: 80 })).do(t.home(3), act('offer', { slot: 1, side: 'sell', price: 60 })).wait(9000);
-  all('L3-2morning-board');
+  all('trade-2morning-board');
   t.until(() => d().gasShut, 90000);
-  all('L3-2morning-last-call');
+  all('trade-2morning-last-call');
   t.until(() => d().open === 2, 90000).wait(300);
-  all('L3-3afternoon');
+  all('trade-3afternoon');
   t.until(() => d().open === 3, 90000).wait(3000);
-  all('L3-4evening');
+  all('trade-4evening');
   t.to('RESULTS');
-  all('L3-results');
+  all('trade-results');
 }
 
-function level4(out) {
-  const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 5 }, out).start(4);
+function cable(out) {
+  const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 5 }, out).start('cable');
   const d = () => t.day;
   const bid = (p, extra) => t.do(p, act('offer', { price: d().job(t.seat(p)).cost + extra }));
-  t.all('L4-brief');
+  t.all('cable-brief');
   t.next().wait(300);
-  t.all('L4-1offer-start');
+  t.all('cable-1offer-start');
   bid(t.plant(0), 20);
   bid(t.home(0), 60);
   bid(t.home(1), 10);
   bid(t.home(2), 30);
-  t.wait(300).all('L4-1offer-given');
+  t.wait(300).all('cable-1offer-given');
   bid(t.plant(1), 90);
   bid(t.plant(2), 15);
   bid(t.home(3), 5);
   bid(t.home(4), 40);
-  t.wait(20000).all('L4-1buy');
-  t.do(t.guard(), act('wish', { n: d().need + 1 })).wait(200).shot('L4-1buy-spare-guardian', t.guard());
-  t.do(t.guard(), act('shout')).wait(300).all('L4-1lower');
-  t.until(() => d().stage === 'buy', 20000).do(t.guard(), act('buy')).wait(200).all('L4-1test');
-  t.shot('L4-1test-chosen-home', t.home(1));
-  t.next().wait(3000).all('L4-2offer');
-  t.until(() => d().stage === 'buy', 60000).do(t.guard(), act('wish', { n: d().need - 1 })).wait(200).shot('L4-2buy-too-few-guardian', t.guard());
-  t.do(t.guard(), act('buy')).wait(200).all('L4-2trip');
-  t.next().until(() => d().round === 2 && d().stage === 'buy', 90000).shot('L4-3buy-guardian', t.guard());
-  t.to('RESULTS').all('L4-results');
+  t.wait(20000).all('cable-1buy');
+  t.do(t.guard(), act('wish', { n: d().need + 1 })).wait(200).shot('cable-1buy-spare-guardian', t.guard());
+  t.do(t.guard(), act('shout')).wait(300).all('cable-1lower');
+  t.until(() => d().stage === 'buy', 20000).do(t.guard(), act('buy')).wait(200).all('cable-1test');
+  t.shot('cable-1test-chosen-home', t.home(1));
+  t.next().wait(3000).all('cable-2offer');
+  t.until(() => d().stage === 'buy', 60000).do(t.guard(), act('wish', { n: d().need - 1 })).wait(200).shot('cable-2buy-too-few-guardian', t.guard());
+  t.do(t.guard(), act('buy')).wait(200).all('cable-2trip');
+  t.next().until(() => d().round === 2 && d().stage === 'buy', 90000).shot('cable-3buy-guardian', t.guard());
+  t.to('RESULTS').all('cable-results');
 }
 
 /** The money, the secret cards, the hunt and the help window. */
 function cards(out) {
-  const t = new Film({ homes: 7, producers: 4, guardians: 1, seed: 11 }, out).start(1);
+  const t = new Film({ homes: 7, producers: 4, guardians: 1, seed: 11 }, out).start('market');
   const open = { cards: { open: true } };
   const help = (tab) => ({ tutorial: { open: true, tab } });
   const pick = (list) => list.forEach(([p, card]) => t.do(p, { t: 'card', card }));
@@ -223,27 +224,27 @@ function cards(out) {
   t.shot('C8-results-dirty', t.home(0));
   t.shot('C8-results-generator', t.plant(0));
   t.shot('C8-results-guardian', t.guard());
-  t.to('BRIEF', 2).shot('C9-L2-brief-home', t.home());
+  t.to('BRIEF', 'balance').shot('C9-balance-brief-home', t.home());
   pick([[t.home(0), 'dirty'], [t.home(2), 'dirty'], [t.plant(0), 'generator'], [t.guard(), 'dirty'], [t.plant(1), 'dirty']]);
-  t.to('LIVE').wait(1000).shot('C9-L2-practice-round', t.home(), open);
-  t.next().next().next().wait(2000).shot('C9-L2-own-bar', t.plant(1));
-  t.shot('C9-L2-own', t.plant(1), open);
+  t.to('LIVE').wait(1000).shot('C9-balance-practice-round', t.home(), open);
+  t.next().next().next().wait(2000).shot('C9-balance-own-bar', t.plant(1));
+  t.shot('C9-balance-own', t.plant(1), open);
   use([t.home(0), t.plant(1)]);
-  t.until(() => t.day.stage === 'help').wait(1500).shot('C9-L2-help', t.home(2), open);
-  t.until(() => t.day.stage === 'bill').shot('C9-L2-bill', t.home());
-  t.shot('C9-L2-guardian', t.guard(), open);
+  t.until(() => t.day.stage === 'help').wait(1500).shot('C9-balance-help', t.home(2), open);
+  t.until(() => t.day.stage === 'bill').shot('C9-balance-bill', t.home());
+  t.shot('C9-balance-guardian', t.guard(), open);
   t.to('HUNT');
   listened();
   const cheat = t.cards.suspects().find((x) => t.cards.tricksOf(x.id).length);
   t.do(t.guard(), { t: 'inspect', id: cheat.id }).shot('C9-hush-money-guardian', t.guard());
   const paid = [...t.homes, ...t.plants].find((p) => p.id === cheat.id);
   if (paid) t.shot('C9-hush-money-cheat', paid);
-  t.to('FINAL', 4).shot('L5-final-home', t.home());
-  t.shot('L5-final-guardian', t.guard());
+  t.to('FINAL', 'cable').shot('final-home', t.home());
+  t.shot('final-guardian', t.guard());
 }
 
 /** Every phone situation, in groups that do not depend on each other. */
-export const PHONES = { lobby, level1, manyPlants, level2, level3, level4, cards };
+export const PHONES = { lobby, market, manyPlants, balance, trade, cable, cards };
 export function phones(groups = Object.keys(PHONES)) {
   const out = [];
   for (const name of groups) PHONES[name](out);
@@ -254,7 +255,7 @@ export function phones(groups = Object.keys(PHONES)) {
 export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, cards = { dirty: 0.25, generator: 0.12 } } = {}) {
   const out = [];
   const empty = new Table({ homes: 0, producers: 0, guardians: 0 });
-  out.push({ name: '00-lobby-empty', pub: empty.pub() });
+  out.push({ name: 'lobby-empty', pub: empty.pub() });
   const t = new Table({ homes, producers, guardians, seed });
   const { g } = t;
   const people = new People(g, { seed, cards });
@@ -271,70 +272,70 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
     if (!fn()) throw new Error(`never happened: ${fn}`);
   };
   const debrief = (level) => {
-    shot(`${level}9-results`);
-    shot(`${level}9-results-one-player`, { act: 'reveal:who', data: { id: [...g.players.values()].slice(0, 2).pop().id } });
-    for (let i = 0; i < 4; i++) shot(`${level}9-results-page${i + 1}`, { act: 'reveal:go', data: { i } });
+    shot(`${level}-results`);
+    shot(`${level}-results-one-player`, { act: 'reveal:who', data: { id: [...g.players.values()].slice(0, 2).pop().id } });
+    for (let i = 0; i < 4; i++) shot(`${level}-results-page${i + 1}`, { act: 'reveal:go', data: { i } });
   };
   const hunt = (level) => {
     if (g.phase !== 'HUNT') return;
     run(8000);
-    if (g.L.cards.stage === 'point') shot(`${level}8-hunt`);
+    if (g.L.cards.stage === 'point') shot(`${level}-hunt`);
     until(() => g.L.cards.stage === 'verdict' || (!g.deadline && t.now - g.phaseStarted > 40000));
     if (g.L.cards.stage === 'point') t.next(); // the first hunt has no clock
-    shot(`${level}8-verdict`);
+    shot(`${level}-verdict`);
     t.next();
   };
 
-  shot('01-lobby');
-  shot('01-lobby-code', { act: 'floor:qr' });
-  t.start(1);
-  shot('10-brief');
+  shot('lobby');
+  shot('lobby-code', { act: 'floor:qr' });
+  t.start('market');
+  shot('market-brief');
   t.next();
   run(1500);
-  shot('11-day1-start');
+  shot('market-day1-start');
   run(38000);
-  shot('11-day1-busy');
+  shot('market-day1-busy');
   until(() => g.deadline - t.now < 9000);
-  shot('11-day1-last-seconds');
+  shot('market-day1-last-seconds');
   until(() => t.now >= g.deadline);
-  shot('11-day1-over');
+  shot('market-day1-over');
   t.next();
-  shot('12-day1-bill-start');
+  shot('market-day1-bill-start');
   run(9000);
-  shot('12-day1-bill', { wait: 9000 });
+  shot('market-day1-bill', { wait: 9000 });
   t.next();
   run(20000);
-  shot('13-day2-hems');
+  shot('market-day2-hems');
   until(() => t.now >= g.deadline);
   t.next();
   run(200);
-  shot('14-day2-bill', { wait: 9000 });
+  shot('market-day2-bill', { wait: 9000 });
   t.next();
-  hunt(1);
-  debrief(1);
+  hunt('market');
+  debrief('market');
 
   t.next();
   run(9000);
-  shot('20-brief');
+  shot('balance-brief');
   t.next();
   run(1500);
-  shot('21-night-own-start');
+  shot('balance-1night-own-start');
   while (g.phase === 'LIVE') {
     const d = t.day;
     const key = `${d.slot}${d.stage}`;
     const same = () => g.phase === 'LIVE' && `${d.slot}${d.stage}` === key;
     run(d.stage === 'bill' ? 1200 : 6500);
     if (!same()) continue;
-    shot(`2${d.slot + 2}-${['night', 'morning', 'afternoon', 'evening'][d.slot]}-${d.stage}`);
+    shot(`balance-${d.slot + 1}${DAY[d.slot]}-${d.stage}`);
     until(() => !same() || (!d.stageEnd && t.now - d.stageAt > 30000));
     if (same()) t.next();
   }
-  hunt(2);
-  debrief(2);
+  hunt('balance');
+  debrief('balance');
 
   t.next();
   run(9000);
-  shot('30-brief');
+  shot('trade-brief');
   t.next();
   while (g.phase === 'TRADE') {
     const d = t.day;
@@ -342,19 +343,19 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
     const same = () => g.phase === 'TRADE' && d.open === open;
     run(16000);
     if (!same()) continue;
-    shot(`3${open + 1}-${['night', 'morning', 'afternoon', 'evening'][open]}-board`);
+    shot(`trade-${open + 1}${DAY[open]}-board`);
     until(() => !same() || (d.noClock && t.now - d.openedAt > 60000));
     if (same()) t.next();
     if (g.phase !== 'TRADE') break;
     run(900);
-    shot(`3${open + 1}-${['night', 'morning', 'afternoon', 'evening'][open]}-gate`);
+    shot(`trade-${open + 1}${DAY[open]}-gate`);
   }
-  hunt(3);
-  debrief(3);
+  hunt('trade');
+  debrief('trade');
 
   t.next();
   run(9000);
-  shot('40-brief');
+  shot('cable-brief');
   t.next();
   while (g.phase === 'CABLE') {
     const d = t.day;
@@ -362,13 +363,13 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
     const same = () => g.phase === 'CABLE' && `${d.round}${d.stage}` === key;
     run(5000);
     if (!same()) continue;
-    shot(`4${d.round + 1}-${['afternoon', 'night', 'evening'][d.round]}-${d.stage}`);
+    shot(`cable-${d.round + 1}${['afternoon', 'night', 'evening'][d.round]}-${d.stage}`);
     until(() => !same() || (!d.stageEnd && t.now - d.stageAt > 30000));
     if (same()) t.next();
   }
-  hunt(4);
-  debrief(4);
+  hunt('cable');
+  debrief('cable');
   t.next();
-  shot('50-final');
+  shot('final');
   return out;
 }

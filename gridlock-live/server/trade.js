@@ -1,4 +1,4 @@
-// Level 3, "The Fix-It Shop": non-stop trading until the gate closes.
+// "The Fix-It Shop": non-stop trading until the gate closes.
 //
 // The four parts of the day close one after the other. The Night comes first, on its own; after that there are always two parts
 // open: the one that closes next, and the one after it. Everybody can put up offers ("I sell one brick for ...") and requests ("I pay ...
@@ -11,16 +11,16 @@
 // waiting for a better price is a real risk.
 //
 // Time comes in as `now` (milliseconds), money goes out through actor.ledger. No rooms, no web.
-import { L3, NORMAL_PRICE, GAS_FUEL, BATTERY_VALUE, SOC_CAP, SLOT_NAMES, CARDS } from './rules.js';
+import { TRADE, NORMAL_PRICE, GAS_FUEL, BATTERY_VALUE, SOC_CAP, SLOT_NAMES, CARDS } from './rules.js';
 import { int, sum, zeros, SLOTS4, dealSurprises } from './market.js';
-import { newsFor } from './level2.js';
+import { newsFor } from './balance.js';
 
 export const SHOP = { id: 'shop', name: 'Robot shop', role: 'SHOP' };
 const AN = ['a', 'a', 'an', 'an']; // a Night, a Morning, an Afternoon, an Evening
 // The country per part of the day, in bricks per producer and scale unit: a windy night with too much, a short morning, a sunny afternoon with
 // too much, and a big hole in the evening. Up and down, so a battery has something to do in every part of the day.
 const TARGET = [1.1, -1.5, 1.5, -2.1];
-const nearest = (price) => L3.prices.reduce((best, x) => (Math.abs(x - price) < Math.abs(best - price) ? x : best));
+const nearest = (price) => TRADE.prices.reduce((best, x) => (Math.abs(x - price) < Math.abs(best - price) ? x : best));
 
 /**
  * Forecast and reality for every producer. The first forecast of the Afternoon and the Evening is wrong: one of them turns out better, the
@@ -36,13 +36,13 @@ export function forecasts(producers, scale, rng) {
 }
 
 /** What the same day would have cost without any trading: own gas first, the robot shop for the rest. */
-export const aloneCost = (final, gas) => sum(final.map((x) => (x < 0 ? Math.min(gas, -x) * GAS_FUEL + Math.max(0, -x - gas) * L3.shop : 0)));
+export const aloneCost = (final, gas) => sum(final.map((x) => (x < 0 ? Math.min(gas, -x) * GAS_FUEL + Math.max(0, -x - gas) * TRADE.shop : 0)));
 
 export class TradingDay {
   constructor({ homes, producers, guards, scale, rng, log = () => {}, onRound = () => {}, now, pace = 1, handheld = false }) {
     Object.assign(this, { homes, producers, guards, scale, rng, log, onRound, handheld });
     this.desk = guards[0]; // several Guardians share one purse
-    this.ms = { first: L3.firstMs * pace, gate: L3.gateMs * pace, gas: L3.gasMs * pace };
+    this.ms = { first: TRADE.firstMs * pace, gate: TRADE.gateMs * pace, gas: TRADE.gasMs * pace };
     this.promise = scale.promise;
     const fc = forecasts(producers.length, scale, rng);
     this.pr = new Map(producers.map((a, i) => [a.id, { ...fc[i], delta: fc[i].first.slice(), bought: zeros(), sold: zeros(), gas: zeros(), buyEur: zeros(), sellEur: zeros(), missing: zeros(), spare: zeros() }]));
@@ -148,7 +148,7 @@ export class TradingDay {
     if (a.role === 'GUARDIAN') {
       if (side !== 'buy') return 'You only buy';
       if (this.onDuty(s) !== a && !this.onDuty(s).away) return `${this.onDuty(s).name} looks after the ${SLOT_NAMES[s]}`;
-      return this.booked[s] + waitingIn(s) < L3.reserveMax ? null : 'Three is the most that can go wrong';
+      return this.booked[s] + waitingIn(s) < TRADE.reserveMax ? null : 'Three is the most that can go wrong';
     }
     if (!this.hm.has(a.id)) return 'You cannot do that';
     const level = this.battery(a);
@@ -164,7 +164,7 @@ export class TradingDay {
 
   /** The same for a new card on the board: there is only room for a few cards of one player. */
   whyNotCard(a, s, side) {
-    return this.whyNot(a, s, side) || (this.mine(a, s, side).length >= L3.boardMax ? 'Three at a time is enough' : null);
+    return this.whyNot(a, s, side) || (this.mine(a, s, side).length >= TRADE.boardMax ? 'Three at a time is enough' : null);
   }
 
   // ───────────── the board ─────────────
@@ -176,7 +176,7 @@ export class TradingDay {
       if (o.slot !== s || o.side !== other || o.pid === notPid) continue;
       if (!b || (side === 'buy' ? o.price < b.price : o.price > b.price)) b = o; // orders are in time order, so the first one wins ties
     }
-    if (side === 'buy' && !b) return { id: 0, slot: s, side: 'sell', pid: SHOP.id, name: SHOP.name, role: SHOP.role, price: L3.shop, at: 0 };
+    if (side === 'buy' && !b) return { id: 0, slot: s, side: 'sell', pid: SHOP.id, name: SHOP.name, role: SHOP.role, price: TRADE.shop, at: 0 };
     return b;
   }
 
@@ -306,15 +306,15 @@ export class TradingDay {
       const left = this.pos(a, s);
       p.missing[s] = Math.max(0, -left);
       p.spare[s] = Math.max(0, left);
-      a.ledger.promise -= p.missing[s] * L3.fee;
+      a.ledger.promise -= p.missing[s] * TRADE.fee;
       missing += p.missing[s];
     }
     const lost = this.outage[s];
     this.needed[s] = Math.max(0, lost - this.booked[s]);
-    this.desk.ledger.reserve -= this.needed[s] * L3.emergency;
+    this.desk.ledger.reserve -= this.needed[s] * TRADE.emergency;
     this.onRound({ round: s, slot: s, price: CARDS.bricks * this.averagePrice(s) });
     this.log('🚪', SLOT_NAMES[s], missing ? `closed with ${missing} ${missing === 1 ? 'brick' : 'bricks'} still missing` : 'closed, every promise is kept', missing ? 'bad' : 'good', { kind: 'restore', slot: s, amount: missing });
-    if (lost) this.log('✉️', this.onDuty(s).name, `the envelope says ${lost} lost. ${this.needed[s] ? `${this.needed[s]} not booked: €${L3.emergency} each` : 'All of them were booked'}`, this.needed[s] ? 'bad' : 'good', { kind: 'reserve', slot: s, amount: this.needed[s] * L3.emergency });
+    if (lost) this.log('✉️', this.onDuty(s).name, `the envelope says ${lost} lost. ${this.needed[s] ? `${this.needed[s]} not booked: €${TRADE.emergency} each` : 'All of them were booked'}`, this.needed[s] ? 'bad' : 'good', { kind: 'reserve', slot: s, amount: this.needed[s] * TRADE.emergency });
     if (s === 3) {
       this.finish();
       return;
@@ -426,7 +426,7 @@ export class TradingDay {
       const left = this.left(s, now);
       const pos = this.pos(a, s);
       if (pos < 0) {
-        const pay = left > 40000 ? 40 : left > 25000 ? 60 : left > 14000 ? 80 : L3.shop;
+        const pay = left > 40000 ? 40 : left > 25000 ? 60 : left > 14000 ? 80 : TRADE.shop;
         const b = this.best(s, 'buy', a.id);
         if (b.price <= Math.min(pay, 80) && this.ripe(b, now)) return !this.take(a, s, 'buy', b.price, now);
         if (left < this.ms.gas + 3000 && this.gasLeft(a, s) > 0) return !this.startGas(a, s);
@@ -434,14 +434,14 @@ export class TradingDay {
         const bid = Math.max(20, pay - 20);
         const old = this.mine(a, s, 'buy').find((o) => o.price < bid);
         if (old) this.cancel(a, old.id);
-        if (!this.whyNot(a, s, 'buy') && this.mine(a, s, 'buy').length < L3.boardMax) return !this.place(a, s, 'buy', bid, now);
+        if (!this.whyNot(a, s, 'buy') && this.mine(a, s, 'buy').length < TRADE.boardMax) return !this.place(a, s, 'buy', bid, now);
       } else if (pos > 0) {
         const ask = left > 40000 ? 80 : left > 25000 ? 60 : left > 12000 ? 40 : 20;
         const b = this.best(s, 'sell', a.id);
         if (b && b.price >= ask && this.ripe(b, now)) return !this.take(a, s, 'sell', b.price, now);
         const old = this.mine(a, s, 'sell').find((o) => o.price > ask);
         if (old) this.cancel(a, old.id);
-        if (this.mine(a, s, 'sell').length < Math.min(L3.boardMax, pos) && !this.whyNot(a, s, 'sell')) return !this.place(a, s, 'sell', ask, now);
+        if (this.mine(a, s, 'sell').length < Math.min(TRADE.boardMax, pos) && !this.whyNot(a, s, 'sell')) return !this.place(a, s, 'sell', ask, now);
       } else if (left < 25000) {
         // no spare brick, but gas that is cheaper than what somebody pays
         const b = this.best(s, 'sell', a.id);
@@ -471,7 +471,7 @@ export class TradingDay {
     const s = this.open;
     if (this.onDuty(s) !== a) return false;
     const left = this.left(s, now);
-    const worth = this.chance(this.booked[s]) * L3.emergency;
+    const worth = this.chance(this.booked[s]) * TRADE.emergency;
     const b = this.best(s, 'buy', a.id);
     if (b.price < worth && (b.price <= 80 || left < 10000) && this.ripe(b, now) && !this.whyNot(a, s, 'buy', false)) return !this.take(a, s, 'buy', b.price, now);
     const bid = left > 24000 ? 40 : 60;
@@ -486,7 +486,7 @@ export class TradingDay {
     const g = this.onDuty(Math.min(3, this.open));
     const traded = this.deals.filter((d) => d.sellerId !== SHOP.id); // between players: the robot shop always asks the same
     return {
-      kind: 'trade', open: this.open, last: this.last, noClock: this.noClock, openedAt: this.openedAt, gateAt: this.gateAt, gasAt: this.gateAt === null ? null : this.gateAt - this.ms.gas, gasShut: this.gasShut, promise: this.promise, gas: GAS_FUEL, brickLeft: BATTERY_VALUE, shop: L3.shop, fee: L3.fee, tags: L3.prices,
+      kind: 'trade', open: this.open, last: this.last, noClock: this.noClock, openedAt: this.openedAt, gateAt: this.gateAt, gasAt: this.gateAt === null ? null : this.gateAt - this.ms.gas, gasShut: this.gasShut, promise: this.promise, gas: GAS_FUEL, brickLeft: BATTERY_VALUE, shop: TRADE.shop, fee: TRADE.fee, tags: TRADE.prices,
       orders: this.orders.map(({ id, slot, side, pid, name, role, price }) => ({ id, slot, side, pid, name, role, price })),
       deals: this.deals.slice(-14).reverse().map(({ id, slot, price, buyer, seller, buyerRole, sellerRole }) => ({ id, slot, price, buyer, seller, buyerRole, sellerRole })),
       prices: SLOTS4.map((s) => traded.filter((d) => d.slot === s).slice(-24).map((d) => d.price)),
@@ -508,6 +508,6 @@ export class TradingDay {
       const h = this.hm.get(a.id);
       return { mine, battery: this.battery(a), eur: h.eur, deals: h.deals, slots: SLOTS4.map((s) => ({ bought: h.bought[s], sold: h.sold[s], ...can(s) })) };
     }
-    return { mine, booked: this.booked, bookEur: this.bookEur, needed: this.needed, shifts: SLOTS4.filter((s) => this.onDuty(s) === a), emergency: L3.emergency, slots: SLOTS4.map((s) => ({ chance: this.chance(this.booked[s]), ...can(s) })) };
+    return { mine, booked: this.booked, bookEur: this.bookEur, needed: this.needed, shifts: SLOTS4.filter((s) => this.onDuty(s) === a), emergency: TRADE.emergency, slots: SLOTS4.map((s) => ({ chance: this.chance(this.booked[s]), ...can(s) })) };
   }
 }

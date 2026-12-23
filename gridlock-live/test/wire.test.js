@@ -120,7 +120,7 @@ try {
     await until(() => !seats().length, 'an empty lobby');
     const phone = await hangs('page two of Kim');
     room.send({ t: 'h:next' });
-    await until(() => room.pub.phase === 'BRIEF', 'Level 1');
+    await until(() => room.pub.phase === 'BRIEF', 'the first level');
     phone.ws.close();
     await until(() => !seats()[0][1], 'the empty seat');
     const stranger = await server.client('Kim 3').join(room.code);
@@ -168,10 +168,10 @@ try {
 
   console.log('hostile clients: during the game');
   await check('a phone cannot press the buttons of the host', async () => {
-    for (const m of [{ t: 'h:next' }, { t: 'h:reset' }, { t: 'h:pause', v: true }, { t: 'h:level', level: 4 }, { t: 'h:kick', id: B.id }, { t: 'h:note', text: 'HACK' }, { t: 'h:setting', key: 'auto', value: true }, { t: 'h:role', id: B.id, role: 'GUARDIAN' }]) A.send(m);
+    for (const m of [{ t: 'h:next' }, { t: 'h:reset' }, { t: 'h:pause', v: true }, { t: 'h:level', level: 'cable' }, { t: 'h:kick', id: B.id }, { t: 'h:note', text: 'HACK' }, { t: 'h:setting', key: 'auto', value: true }, { t: 'h:role', id: B.id, role: 'GUARDIAN' }]) A.send(m);
     await sleep(350);
     assert.equal(host.pub.phase, 'PLAN');
-    assert.equal(host.pub.level, 1);
+    assert.equal(host.pub.level, 'market');
     assert.equal(host.pub.paused, false);
     assert.equal(host.pub.settings.auto, false);
     assert.ok(host.pub.players.some((p) => p.id === B.id && p.role === 'HOUSEHOLD'));
@@ -293,12 +293,12 @@ try {
     assert.ok(ids.every((x, i) => Number.isInteger(x) && (i === 0 || x < ids[i - 1])), ids.join());
   });
   await check('back to the lobby for other roles, and the same level again', async () => {
-    host.send({ t: 'h:replayRoles', level: 1 });
-    await until(() => host.pub.phase === 'LOBBY' && host.pub.replayLevel === 1, 'the lobby');
+    host.send({ t: 'h:replayRoles', level: 'market' });
+    await until(() => host.pub.phase === 'LOBBY' && host.pub.replayLevel === 'market', 'the lobby');
     G.send({ t: 'role', role: 'HOUSEHOLD' });
     await until(() => G.me.role === 'HOUSEHOLD', 'the other role');
     host.send({ t: 'h:next' });
-    await until(() => host.pub.phase === 'BRIEF' && host.pub.level === 1, 'the briefing');
+    await until(() => host.pub.phase === 'BRIEF' && host.pub.level === 'market', 'the briefing');
   });
   await check('and the server never complained', async () => {
     assert.ok(await server.alive());

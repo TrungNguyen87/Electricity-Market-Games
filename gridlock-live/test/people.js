@@ -10,7 +10,7 @@
 //   guardians  calm (one decision at a time), lazy
 import { bestDay } from '../server/hems.js';
 import { makeRng } from '../server/random.js';
-import { FLAG_FEE, L3 } from '../server/rules.js';
+import { FLAG_FEE, TRADE } from '../server/rules.js';
 
 const S4 = [0, 1, 2, 3];
 const HOMES = ['simple', 'smart', 'simple', 'greedy', 'simple', 'lazy'];
@@ -90,7 +90,7 @@ export class People {
     return null;
   }
 
-  /** Level 1. */
+  /** The Sunny Bargain. */
   plan(a, how) {
     const { g, rng } = this;
     const L = g.L;
@@ -121,7 +121,7 @@ export class People {
     return JSON.stringify(next) === JSON.stringify(a.sched) ? null : () => g.setSched(a, next);
   }
 
-  /** Level 2. */
+  /** The Broken Promise. */
   repair(a, how, d, act, now) {
     if (d.noClock === undefined || !d.dir || now - d.stageAt < 2500) return null;
     if (a.role === 'PRODUCER' && d.stage === 'own' && !d.choice.has(a.id)) {
@@ -136,7 +136,7 @@ export class People {
     return null;
   }
 
-  /** Level 3: one part of the day at a time, the first one first. */
+  /** The Fix-It Shop: one part of the day at a time, the first one first. */
   trade(a, how, d, act, now) {
     const { rng } = this;
     for (let s = d.open; s <= d.last; s++) {
@@ -158,7 +158,7 @@ export class People {
         else if (buy && buy.price <= 40 && s < 3 && !d.whyNot(a, s, 'buy', false)) m = take('buy', buy);
         else if (rng() < 0.5) m = offer('sell', 80) || (s < 3 && offer('buy', 20));
       } else if (d.onDuty(s) === a) {
-        const worth = d.chance(d.booked[s]) * L3.emergency;
+        const worth = d.chance(d.booked[s]) * TRADE.emergency;
         if (buy && buy.price <= worth - 20 && !d.whyNot(a, s, 'buy', false)) m = take('buy', buy);
         else if (worth > 80) m = offer('buy', 60);
       }
@@ -167,7 +167,7 @@ export class People {
     return null;
   }
 
-  /** Level 4. */
+  /** The Full Cable. */
   cable(a, how, d, act, now) {
     const { rng } = this;
     const cost = d.job(a) && d.job(a).cost;

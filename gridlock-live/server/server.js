@@ -322,7 +322,7 @@ function hostAction(ws, g, m) {
       break;
     }
     case 'h:level':
-      if (g.phase !== 'LOBBY') g.jumpToLevel(Number(m.level));
+      if (g.phase !== 'LOBBY') g.jumpToLevel(m.level);
       break;
     case 'h:restart':
       g.restartLevel();

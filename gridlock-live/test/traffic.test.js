@@ -72,14 +72,14 @@ try {
     for (const { plain, page, bytes } of pairs.slice(1)) assert.ok(page.bytes < bytes / 2, `${plain.name}: ${page.bytes} instead of ${bytes}`);
   });
   await check('also after another level, the lobby, and a player who was removed and sits down again', async () => {
-    host.send({ t: 'h:level', level: 3 });
-    await until(() => host.pub.level === 3, 'Level 3');
+    host.send({ t: 'h:level', level: 'trade' });
+    await until(() => host.pub.level === 'trade', 'the Fix-It Shop');
     await press(); // the day starts
-    await until(() => second[1].pub.day, 'the day of Level 3');
-    host.send({ t: 'h:level', level: 1 });
-    await until(() => second[1].pub.level === 1, 'Level 1');
-    assert.equal(second[1].pub.day, undefined, 'the day of Level 3 is gone');
-    host.send({ t: 'h:replayRoles', level: 2 });
+    await until(() => second[1].pub.day, 'the day of the Fix-It Shop');
+    host.send({ t: 'h:level', level: 'market' });
+    await until(() => second[1].pub.level === 'market', 'the first level');
+    assert.equal(second[1].pub.day, undefined, 'the day of the Fix-It Shop is gone');
+    host.send({ t: 'h:replayRoles', level: 'balance' });
     await until(() => host.pub.phase === 'LOBBY', 'the lobby');
     host.send({ t: 'h:kick', id: phones[1].id });
     await until(() => second[2].errors.some((e) => e.gone), 'the kick');

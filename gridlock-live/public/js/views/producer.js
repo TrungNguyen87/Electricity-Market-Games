@@ -1,5 +1,5 @@
-// Producer, Level 1: how much gas stands ready (PLAN) and what was sold (CLEARING). The "Generation Fleet Control Yard".
-// The screens of Levels 2, 3 and 4 are in level2.js, level3.js and level4.js.
+// Producer, The Sunny Bargain: how much gas stands ready (PLAN) and what was sold (CLEARING). The "Generation Fleet Control Yard".
+// The screens of the other levels are in the file with the name of the level.
 //
 //   GL.views.producer = { plan, clearing }
 //   GL.actions['yard:slot' | 'yard:gas' | 'yard:autofit']      tap handlers (one WebSocket message per tap, never auto-resent)

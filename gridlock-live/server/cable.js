@@ -1,4 +1,4 @@
-// Level 4, "The Full Cable": the country is in balance, but one cable is too small for the plan.
+// "The Full Cable": the country is in balance, but one cable is too small for the plan.
 //
 // Three rounds. Everybody lives East or West. On the side with too much power players can use more or make less ("down"), on the other
 // side they can use less or make more ("up"). One "down" and one "up" together take one brick off the cable and leave the country in balance.
@@ -12,7 +12,7 @@
 // more than forecast wants to use the cable. A tripped cable costs everybody.
 //
 // Time comes in as `now` (milliseconds), money goes out through actor.ledger. No rooms, no web.
-import { L4, SLOT_NAMES } from './rules.js';
+import { CABLE, SLOT_NAMES } from './rules.js';
 import { clamp, int, sum } from './market.js';
 
 export const SIDE_NAME = { E: 'East', W: 'West' };
@@ -39,16 +39,16 @@ const JOBS = {
 export class CableDay {
   constructor({ homes, producers, guards, rng, log = () => {}, onRound = () => {}, now, pace = 1, handheld = false }) {
     Object.assign(this, { homes, producers, guards, rng, log, onRound, handheld });
-    this.ms = { offer: L4.offerMs * pace, buy: L4.buyMs * pace, lower: L4.lowerMs * pace, test: L4.testMs * pace };
+    this.ms = { offer: CABLE.offerMs * pace, buy: CABLE.buyMs * pace, lower: CABLE.lowerMs * pace, test: CABLE.testMs * pace };
     this.players = [...homes, ...producers];
     // both groups are spread over East and West, starting at opposite sides
     this.side = new Map([...homes.map((a, i) => [a.id, i % 2 ? 'W' : 'E']), ...producers.map((a, i) => [a.id, i % 2 ? 'E' : 'W'])]);
     // fair by design: everybody gets a cheap, a medium and an expensive round
-    this.costs = new Map(this.players.map((a) => [a.id, rng.shuffle([0, 1, 2]).map((k) => ({ k, cost: L4.costs[k] + rng.int(-1, 1) * L4.spread }))]));
+    this.costs = new Map(this.players.map((a) => [a.id, rng.shuffle([0, 1, 2]).map((k) => ({ k, cost: CABLE.costs[k] + rng.int(-1, 1) * CABLE.spread }))]));
     const n = Math.min(this.on('E').length, this.on('W').length);
-    this.need = clamp(Math.round(n * L4.share), 1, Math.max(1, n - 1));
+    this.need = clamp(Math.round(n * CABLE.share), 1, Math.max(1, n - 1));
     this.extraIn = rng.int(0, 2); // the round with one brick more than forecast (secret)
-    this.shoutLeft = L4.shouts;
+    this.shoutLeft = CABLE.shouts;
     this.rounds = []; // finished rounds
     this.st = new Map(this.players.map((a) => [a.id, { won: 0, earned: 0, rounds: [] }]));
     this.trips = 0;
@@ -70,7 +70,7 @@ export class CableDay {
 
   /** What a pair that was never needed brings: the average price of a pair, as far as it is known. */
   get trickPrice() {
-    if (this.stage === 'offer') return this.outcomeBefore() || L4.contract / 2;
+    if (this.stage === 'offer') return this.outcomeBefore() || CABLE.contract / 2;
     return sum(this.cheapest(this.need).map((p) => p.price)) / this.need;
   }
 
@@ -136,8 +136,8 @@ export class CableDay {
 
   /** The cheapest `n` pairs: players first, and the contract as soon as it is cheaper (or nobody is left). */
   cheapest(n) {
-    const pairs = this.pairs().filter((p) => p.price <= L4.contract).slice(0, n);
-    while (pairs.length < n) pairs.push({ up: null, down: null, price: L4.contract });
+    const pairs = this.pairs().filter((p) => p.price <= CABLE.contract).slice(0, n);
+    while (pairs.length < n) pairs.push({ up: null, down: null, price: CABLE.contract });
     return pairs;
   }
 
@@ -244,7 +244,7 @@ export class CableDay {
   offer(a, price, now) {
     if (!this.side.has(a.id)) return 'You cannot do that';
     if (this.stage !== 'offer' && this.stage !== 'lower') return 'The envelopes are closed';
-    price = clamp(Math.round(int(price) / L4.step) * L4.step, 0, L4.maxOffer);
+    price = clamp(Math.round(int(price) / CABLE.step) * CABLE.step, 0, CABLE.maxOffer);
     const old = this.offers.get(a.id);
     if (this.stage === 'lower' && old && price > old.price) return 'You can only go lower now';
     this.offers.set(a.id, { price, at: old && old.price === price ? old.at : now, dir: this.job(a).dir, name: a.name, role: a.role });
@@ -293,7 +293,7 @@ export class CableDay {
       const avg = sum(pairs.slice(0, this.need).map((p) => p.price)) / this.need;
       const people = this.players.length + this.guards.length;
       if (this.shoutLeft && avg > 130) this.shout(g, now);
-      else this.buy(this.need + (pairs[this.need].price < this.risk() * L4.trip * people ? 1 : 0), now); // a spare pair is worth it when it costs less than chance x damage
+      else this.buy(this.need + (pairs[this.need].price < this.risk() * CABLE.trip * people ? 1 : 0), now); // a spare pair is worth it when it costs less than chance x damage
     }
   }
 
@@ -312,7 +312,7 @@ export class CableDay {
       kind: 'cable', round: this.round, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, noClock: this.noClock, slot: r.slot, from: r.from, to: r.from === 'E' ? 'W' : 'E', why: r.why, need: this.need, risk: this.risk(),
       ready: this.players.filter((a) => this.offers.has(a.id)).map((a) => a.id), sides: this.players.map((a) => ({ id: a.id, name: a.name, role: a.role, human: a.human, side: this.side.get(a.id) })),
       up: open ? this.list('up').map(show) : null, down: open ? this.list('down').map(show) : null, wish: this.buyWish, shoutLeft: this.shoutLeft, shouted: this.shouted, outcome: this.outcome, duty: { id: g.id, name: g.name, human: g.human },
-      rounds: this.rounds.map(({ round, slot, from, need, actual, bought, contract, cost, fee, trip, spare }) => ({ round, slot, from, need, actual, bought, contract, cost, fee, trip, spare })), contract: L4.contract, tripCost: L4.trip, trips: this.trips,
+      rounds: this.rounds.map(({ round, slot, from, need, actual, bought, contract, cost, fee, trip, spare }) => ({ round, slot, from, need, actual, bought, contract, cost, fee, trip, spare })), contract: CABLE.contract, tripCost: CABLE.trip, trips: this.trips,
     };
   }
 
@@ -320,7 +320,7 @@ export class CableDay {
     if (!this.side.has(a.id)) return { onDuty: a === this.onDuty(), shifts: [0, 1, 2].filter((r) => this.onDuty(r) === a) };
     const o = this.offers.get(a.id);
     const st = this.st.get(a.id);
-    return { side: this.side.get(a.id), job: this.job(a), offer: o ? o.price : null, rounds: st.rounds, won: st.won, earned: st.earned, maxOffer: L4.maxOffer, step: L4.step };
+    return { side: this.side.get(a.id), job: this.job(a), offer: o ? o.price : null, rounds: st.rounds, won: st.won, earned: st.earned, maxOffer: CABLE.maxOffer, step: CABLE.step };
   }
 }
 

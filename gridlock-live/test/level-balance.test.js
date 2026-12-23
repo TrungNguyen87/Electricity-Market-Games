@@ -1,13 +1,13 @@
-// Level 2, "The Broken Promise": live balance. The most important question here: does every producer have a real choice, and does the bill
+// "The Broken Promise": live balance. The most important question here: does every producer have a real choice, and does the bill
 // show exactly what was paid for, and why? (In the old version a producer always got a fine, whatever it did.)
 import { check, assert, S4, total, range, Table } from './kit.js';
-import { L2, EMERGENCY_PRICE, NORMAL_PRICE, scaleOf } from '../server/rules.js';
-import { dealTags, overpaid, judge, unitOf } from '../server/level2.js';
+import { BALANCE, EMERGENCY_PRICE, NORMAL_PRICE, scaleOf } from '../server/rules.js';
+import { dealTags, overpaid, judge, unitOf } from '../server/balance.js';
 import { results } from '../server/results.js';
 import { makeRng } from '../server/random.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
-const live = (size = {}) => new Table({ homes: 8, producers: 4, guardians: 1, settings: { auto: true }, ...size }).start(2).to('LIVE');
+const live = (size = {}) => new Table({ homes: 8, producers: 4, guardians: 1, settings: { auto: true }, ...size }).start('balance').to('LIVE');
 /** Everybody who only watches step 1 bets on the help price. Then step 1 is over as soon as all producers have chosen. */
 const betAll = (t, price = 0) => {
   for (const p of [...t.homes, ...t.guards]) if (t.day.canBet(t.seat(p))) assert.equal(t.say(p, act('bet', { price })), null);
@@ -25,14 +25,14 @@ function playDay(t, { choose = () => 0, help = (price, tag) => price >= tag, pri
     }
     if (d.stage === 'help') {
       for (const p of t.homes) if (d.stage === 'help' && !d.helps.some((h) => h.id === p.id) && help(d.price, d.tagOf(t.seat(p)))) assert.equal(t.say(p, act('help')), null);
-      if (price && d.stage === 'help' && t.now - d.priceAt >= L2.raiseMs + 1500 && !d.atLimit) t.say(t.guards[0], act('price'));
+      if (price && d.stage === 'help' && t.now - d.priceAt >= BALANCE.raiseMs + 1500 && !d.atLimit) t.say(t.guards[0], act('price'));
     }
     t.wait(300);
   }
   return d;
 }
 
-console.log('Level 2: the day');
+console.log('The Broken Promise: the day');
 await check('three hours with too little and one with too much; every producer gets the same four surprises', () => {
   for (const [homes, producers] of [[4, 2], [8, 4], [18, 9], [12, 3], [10, 10]]) for (const seed of [1, 2, 3]) {
     const t = live({ homes, producers, seed });
@@ -51,7 +51,7 @@ await check('the price tags of the homes: everybody gets an easy, a normal, a ha
   }
 });
 
-console.log('Level 2: the choice of the producers');
+console.log('The Broken Promise: the choice of the producers');
 await check('choices stay secret until everybody has chosen, and can be changed until then', () => {
   const t = live();
   assert.equal(t.say(t.plants[0], act('choose', { n: 2 })), null);
@@ -73,7 +73,7 @@ await check('no more than the plant can do, and no choice counts as "wait"', () 
   assert.equal(t.me(t.plants[0]).day.n, max);
   t.say(t.plants[0], act('choose', { n: -5 }));
   assert.equal(t.me(t.plants[0]).day.n, 0);
-  t.wait(L2.ownMs + 300);
+  t.wait(BALANCE.ownMs + 300);
   assert.equal(t.day.stage, 'help');
   assert.equal(t.me(t.plants[1]).day.n, null);
 });
@@ -106,7 +106,7 @@ await check('bad weather costs money but no points: the best choice gives 100 po
     const t = live({ seed });
     const d = playDay(t, { choose: () => 0 });
     for (const p of d.producers) for (const b of d.pr.get(p.id).bills) b.total = b.best; // as if everybody had known the future
-    const r = results(2, t.g.L);
+    const r = results('balance', t.g.L);
     assert.deepEqual(t.plants.map((p) => r[p.id].points), [100, 100, 100, 100]);
   }
 });
@@ -135,7 +135,7 @@ await check('in every hour with a problem the choice makes a difference', () => 
   }
 });
 
-console.log('Level 2: the money');
+console.log('The Broken Promise: the money');
 await check('nobody earns money from nothing: who broke the promise pays exactly what the helpers, the lucky producers and the emergency power receive', () => {
   for (const seed of range(30)) {
     const t = live({ seed, homes: 4 + (seed % 9), producers: 2 + (seed % 5) });
@@ -179,7 +179,7 @@ await check('yesterday’s sale and the bills are all the money of a producer', 
   }
 });
 
-console.log('Level 2: the bets');
+console.log('The Broken Promise: the bets');
 await check('homes, and Guardians who are not on duty, can bet on the help price. It stays a secret, and they can change it until the choices are shown', () => {
   const t = live({ guardians: 2, seed: 3 });
   const [home, other] = t.homes;
@@ -194,14 +194,14 @@ await check('homes, and Guardians who are not on duty, can bet on the help price
   assert.equal(t.me(home).day.bet.bet, prices[2]);
   assert.equal(t.me(other).day.bet.bet, null);
   assert.equal(t.pub().day.bets, 2, 'the big screen knows how many, and nothing else');
-  t.wait(L2.ownMs + 300);
+  t.wait(BALANCE.ownMs + 300);
   assert.equal(t.day.stage, 'help');
   assert.match(t.say(home, act('bet', { price: 0 })), /Too late/);
 });
 await check('quick producers wait ten seconds for the bets, not longer; and for nobody when all bets are in', () => {
   const t = live({ seed: 3 });
   t.plants.forEach((p) => t.say(p, act('choose', { n: 0 })));
-  t.wait(L2.betMs - 1000);
+  t.wait(BALANCE.betMs - 1000);
   assert.equal(t.day.stage, 'own');
   t.wait(1500);
   assert.equal(t.day.stage, 'help');
@@ -237,14 +237,14 @@ await check('a good bet brings €25 in the bank and no points; a wrong one cost
     t.until(() => ['HUNT', 'RESULTS'].includes(t.g.phase)).to('RESULTS');
     for (const p of t.homes) {
       const line = t.g.L.results[p.id].bank.lines.find((l) => l.k === 'bet');
-      assert.equal(line ? line.eur : 0, wins.get(p.id) * L2.bet);
+      assert.equal(line ? line.eur : 0, wins.get(p.id) * BALANCE.bet);
       good += wins.get(p.id);
     }
   }
   assert.ok(good > 15, `${good} good bets in six games`);
 });
 
-console.log('Level 2: the Guardian');
+console.log('The Broken Promise: the Guardian');
 await check('the price goes up step by step, never faster than two seconds, and stops at the end of the ladder', () => {
   const t = live({ homes: 4, producers: 2, seed: 3 });
   betAll(t);
@@ -254,7 +254,7 @@ await check('the price goes up step by step, never faster than two seconds, and 
   assert.match(t.say(g, act('price')), /moment/);
   const seen = [t.day.price];
   while (t.day.stage === 'help' && !t.day.atLimit) {
-    t.wait(L2.raiseMs + 10);
+    t.wait(BALANCE.raiseMs + 10);
     if (t.day.stage !== 'help') break;
     assert.equal(t.say(g, act('price')), null);
     seen.push(t.day.price);
@@ -303,9 +303,9 @@ await check('several Guardians: one part of the day each', () => {
   assert.equal(t.say(t.guards[0], act('price')), null);
 });
 
-console.log('Level 2: the first round and the clock');
+console.log('The Broken Promise: the first round and the clock');
 await check('when the host leads, the first round has no clock: it waits for the big button', () => {
-  const t = new Table({ homes: 4, producers: 2 }).start(2).to('LIVE');
+  const t = new Table({ homes: 4, producers: 2 }).start('balance').to('LIVE');
   assert.equal(t.pub().deadline, null);
   t.wait(100000);
   assert.equal(t.day.slot, 0);
@@ -315,7 +315,7 @@ await check('when the host leads, the first round has no clock: it waits for the
   assert.ok(t.pub().deadline > t.now, 'after that the clock runs');
 });
 await check('and it has no hidden clock either: the price stands still, the bets can wait, and no emergency power is bought while the host explains', () => {
-  const t = new Table({ homes: 6, producers: 3 }).start(2).to('LIVE');
+  const t = new Table({ homes: 6, producers: 3 }).start('balance').to('LIVE');
   t.plants.forEach((p) => assert.equal(t.say(p, act('choose', { n: 0 })), null));
   assert.equal(t.say(t.homes[0], act('bet', { price: 100 })), null);
   t.wait(120000);
@@ -336,7 +336,7 @@ await check('and it has no hidden clock either: the price stands still, the bets
 });
 await check('with only robots the day is over in about three minutes, and the lights stay on', () => {
   for (const seed of range(6)) {
-    const t = new Table({ homes: 0, producers: 0, guardians: 0, seed, settings: { auto: true, cpuHousehold: 12, cpuProducer: 6 } }).start(2).to('LIVE');
+    const t = new Table({ homes: 0, producers: 0, guardians: 0, seed, settings: { auto: true, cpuHousehold: 12, cpuProducer: 6 } }).start('balance').to('LIVE');
     const start = t.now;
     t.until(() => ['HUNT', 'RESULTS'].includes(t.g.phase), 600000);
     const sec = (t.now - start) / 1000;

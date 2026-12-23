@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Five levels, a race, a blind auction and a screen for the game master (in progress)
+
+- **Cleaned up:** the old video scenes, eleven helper scripts for screenshots, ten old pictures, and the 650 lines of `test/visual/lib.mjs` that nobody used.
+  They are still in the history of git.
+- **Levels have a name in the code** (`market`, `balance`, `trade`, `cable`) instead of a number, so a new level fits in between without renumbering.
+- **New:** `CLAUDE.md`, the memory of the project: what the owner wants, how the code is made, and the commands.
+
 ### The redesign of December 2026
 
 Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.md).

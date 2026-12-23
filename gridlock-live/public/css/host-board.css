@@ -1,5 +1,5 @@
 /* ============================================================================================================
-   HOST SCREEN: the frame (top bar, side panel) and the two screens of Level 1 (js/host/board.js).
+   HOST SCREEN: the frame (top bar, side panel) and the two screens of The Sunny Bargain (js/host/board.js).
    Everything is .hb-*.  The whole page is one canvas of at least 1920 x 1080 px that is scaled to the window (js/host/fit.js), so a projector, a laptop
    and a 4K screen show the same picture.  --u is 1 px on that canvas, and smaller on the scrolling page of a phone (html.is-narrow).
    Text is never smaller than 18 px.  Animations only use transform, translate and opacity, and run once.

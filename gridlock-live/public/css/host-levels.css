@@ -1,7 +1,7 @@
 /* ============================================================================================================
-   HOST SCREEN: Levels 2 to 4, the hunt, the grid strip and the lights-out overlay (js/host/levels.js).
+   HOST SCREEN: the levels after the market, the hunt, the grid strip and the lights-out overlay (js/host/levels.js).
    Everything is .hl-*.  Sizes come from --u (host-board.css); the parts it shares with the phones are .pt-* with .is-big (parts.css).
-   Sections: 1 frame  2 lists  3 the grid strip  4 Level 2  5 Level 3  6 Level 4  7 the hunt  8 lights out  9 narrow screens
+   Sections: 1 frame  2 lists  3 the grid strip  4 balance  5 trade  6 cable  7 the hunt  8 lights out  9 narrow screens
    ============================================================================================================ */
 
 /* ---------- 1. frame ---------- */
@@ -49,7 +49,7 @@
 .hl-meter i.is-on { background: linear-gradient(180deg, #f08ae0, #a03a96); box-shadow: inset 0 0 0 2px #ffd0f6; }
 .hl-meter i.is-over { background: linear-gradient(180deg, #ff8a7a, #c8232e); box-shadow: inset 0 0 0 2px #ffd0c8; }
 
-/* ---------- 4. Level 2: 50 Hz ---------- */
+/* ---------- 4. balance: 50 Hz ---------- */
 .hl-dial { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 14); }
 .hl-dial .gl-dial { --dw: min(calc(var(--u) * 500), 100%); }
 .hl-dial .pt-tray { justify-content: center; }
@@ -65,7 +65,7 @@
 .hl-duel p em { position: absolute; right: calc(var(--u) * 14); top: calc(var(--u) * 14); padding: 2px 12px; border-radius: 999px; font-style: normal; font-weight: 900; color: #06301a; background: #8df0b6; }
 .is-live .pt-days { flex: none; }
 
-/* ---------- 5. Level 3: the trading floor ---------- */
+/* ---------- 5. trade: the trading floor ---------- */
 .is-trade .hl-main { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, .95fr); gap: calc(var(--u) * 12); }
 .is-trade .hl-now { min-height: 0; font-size: max(18px, calc(var(--u) * 27)); }
 .hl-col { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--u) * 9); padding: 0 calc(var(--u) * 12) calc(var(--u) * 10); border-radius: 14px; background: rgba(8, 14, 32, .5); box-shadow: inset 0 0 0 1.5px rgba(243, 220, 142, .35); }
@@ -105,7 +105,7 @@
 .hl-deals li span { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(18px, calc(var(--u) * 20)); font-weight: 700; }
 .hl-deals .hl-more { padding: 0; color: #5b4a1e; }
 
-/* ---------- 6. Level 4: the cable ---------- */
+/* ---------- 6. cable ---------- */
 .is-cable .hl-main { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
 .hl-map { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 20); }
 .hl-map .pt-cable.is-big { aspect-ratio: 320 / 150; }

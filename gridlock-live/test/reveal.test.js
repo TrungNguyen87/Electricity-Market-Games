@@ -1,6 +1,6 @@
 // The debrief after a level (public/js/host/reveal.js): the numbers on the first page have to be what really happened in this game.
 // Everything is counted again here from the engine, not from what the screen got.
-import { check, assert, total, range, Table } from './kit.js';
+import { check, assert, total, range, Table, ORDER } from './kit.js';
 import { People } from './people.js';
 import { BigScreen } from './screens.js';
 
@@ -8,12 +8,12 @@ const big = await BigScreen.open();
 const R = big.GL.host.reveal;
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
-/** Four levels with a scripted class. Calls `at(level, t, pub)` when the results of a level are on the screen, and returns the podium. */
+/** All levels with a scripted class. Calls `at(level, t, pub)` when the results of a level are on the screen, and returns the podium. */
 function game(seed, at, size = { homes: 6, producers: 4, guardians: 1 }) {
   const t = new Table({ ...size, seed, settings: { auto: true } });
   const people = new People(t.g, { seed });
-  t.start(1);
-  let level = 0;
+  t.start('market');
+  let level = null;
   for (let n = 0; t.g.phase !== 'FINAL' && n < 20000; n++) {
     if (t.g.phase === 'RESULTS' && t.g.level !== level) {
       level = t.g.level;
@@ -23,11 +23,11 @@ function game(seed, at, size = { homes: 6, producers: 4, guardians: 1 }) {
     people.step(t.now);
     t.wait(300);
   }
-  assert.equal(level, 4);
+  assert.equal(level, ORDER.at(-1));
   return t.pub();
 }
-const LEVELS = {
-  1(t, x) {
+const COUNT = {
+  market(t, x) {
     const { days, hh } = t.g.L;
     const paid = days.map((d) => total(d.market.demand.map((n, s) => n * d.market.price[s])) + (d.flag === null ? 0 : 20 * d.market.demand[d.flag]));
     x.bills.forEach((b, i) => assert.ok(Math.abs(b.now - paid[i] / hh.length) <= 0.5, `day ${i + 1}: ${b.now} against ${paid[i] / hh.length}`));
@@ -36,7 +36,7 @@ const LEVELS = {
     assert.ok(x.saved > 0 && x.saved < 100, `${x.saved}%`);
     assert.equal(x.hems.total, hh.length);
   },
-  2(t, x) {
+  balance(t, x) {
     const d = t.g.L.day;
     assert.equal(x.rows.length, 4);
     assert.equal(x.helps, total(d.days.map((r) => r.helps.length)));
@@ -46,7 +46,7 @@ const LEVELS = {
     assert.ok(x.repair.bricks > 0 && x.repair.eur > 0);
     assert.ok(ledgers.every((l) => Number.isFinite(l.promise)));
   },
-  3(t, x) {
+  trade(t, x) {
     const d = t.g.L.day;
     const people = d.deals.filter((y) => y.seller !== 'Robot shop'); // the shop always asks the same
     assert.equal(x.deals, people.length);
@@ -55,7 +55,7 @@ const LEVELS = {
     assert.equal(x.booked, total(d.booked));
     assert.ok(x.early.bricks > 0 && x.late.bricks > 0);
   },
-  4(t, x) {
+  cable(t, x) {
     const d = t.g.L.day;
     assert.equal(x.rounds.length, 3);
     assert.equal(x.cost, total(d.rounds.map((r) => r.cost)));
@@ -66,8 +66,8 @@ const LEVELS = {
 };
 
 console.log('the debrief: the numbers of this class');
-const seen = { 1: [], 2: [], 3: [], 4: [] };
-const failures = { 1: [], 2: [], 3: [], 4: [] };
+const seen = Object.fromEntries(ORDER.map((level) => [level, []]));
+const failures = Object.fromEntries(ORDER.map((level) => [level, []]));
 const paid = [];
 const podiums = [];
 for (const seed of range(8)) {
@@ -76,7 +76,7 @@ for (const seed of range(8)) {
     try {
       const x = plain(R.numbers(pub));
       seen[level].push(x);
-      LEVELS[level](t, x);
+      COUNT[level](t, x);
     } catch (e) {
       failures[level].push(`game ${seed + 1}: ${e.stack.split('\n').slice(0, 5).join(' | ')}`);
     }
@@ -84,15 +84,15 @@ for (const seed of range(8)) {
   });
   podiums.push({ end, levels: paid.slice(from).map((x) => x.p.list) });
 }
-for (const level of [1, 2, 3, 4]) await check(`Level ${level}: the same as counted by hand, in 8 games`, () => {
+for (const level of ORDER) await check(`${level}: the same as counted by hand, in 8 games`, () => {
   assert.deepEqual(failures[level], []);
   assert.equal(seen[level].length, 8);
 });
 await check('the lesson of the numbers comes out: moving power saves gas, and repairing in advance is cheaper than at the last minute', () => {
-  const g = seen[1];
+  const g = seen.market;
   assert.ok(total(g.map((x) => x.gasHabit)) > 1.3 * total(g.map((x) => x.gas)), 'much less gas than with the old habit');
   const per = (list, k) => total(list.map((x) => x[k].eur)) / total(list.map((x) => x[k].bricks));
-  assert.ok(per(seen[3], 'early') < per(seen[3], 'late') - 10, `€${Math.round(per(seen[3], 'early'))} in advance, €${Math.round(per(seen[3], 'late'))} at the last minute`);
+  assert.ok(per(seen.trade, 'early') < per(seen.trade, 'late') - 10, `€${Math.round(per(seen.trade, 'early'))} in advance, €${Math.round(per(seen.trade, 'late'))} at the last minute`);
 });
 
 console.log('the debrief: what did the secret cards pay?');
@@ -113,9 +113,9 @@ await check('the sentence under it never says that cheating paid when it did not
   }
 });
 
-await check('the podium shows the same money as the four levels together, and asks about the card that paid best', () => {
+await check('the podium shows the same money as all levels together, and asks about the card that paid best', () => {
   for (const { end, levels } of podiums) {
-    assert.equal(levels.length, 4);
+    assert.equal(levels.length, ORDER.length);
     for (const id of ['fair', 'dirty', 'generator']) {
       const l = levels.map((list) => list.find((x) => x.id === id));
       const n = total(l.map((x) => x.n));
@@ -130,7 +130,7 @@ await check('the podium shows the same money as the four levels together, and as
 
 console.log('the debrief: the real world');
 await check('every level has a real name, who does what there, what is different from the game, a theory and a true case with its source', () => {
-  for (const level of [1, 2, 3, 4]) {
+  for (const level of ORDER) {
     const r = R.REAL[level];
     assert.ok(r.name && r.sub && r.text.length >= 2 && r.diff.length > 80 && r.who.length >= 3, `level ${level}`);
     const c = R.CASES[level];

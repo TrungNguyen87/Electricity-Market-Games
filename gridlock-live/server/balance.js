@@ -1,4 +1,4 @@
-// Level 2, "The Broken Promise": keeping the grid in balance, live.
+// "The Broken Promise": keeping the grid in balance, live.
 //
 // Every producer promised the same number of bricks for every part of the day. Reality is different. Three steps, four times:
 //   own   All producers choose at the same time, in secret: how many gas bricks do I start (too little power), or how many bricks do I
@@ -14,7 +14,7 @@
 //
 // The first part of the day has no clock when the host leads: the host (or everybody being ready) moves it on. It counts like the others.
 // The class knows nothing about rooms, phones or the web. Time comes in as `now` (milliseconds), money goes out through actor.ledger.
-import { L2, EMERGENCY_PRICE, LIGHTS_OUT, CARDS, SLOT_NAMES } from './rules.js';
+import { BALANCE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS, SLOT_NAMES } from './rules.js';
 import { clamp, int, sum, SLOTS4, dealSurprises } from './market.js';
 
 // What the four hours of a day look like for the whole country, in bricks per producer and scale unit. In three of them bricks are missing, in
@@ -38,7 +38,7 @@ export const newsFor = (slot, delta) => {
   return { icon, text };
 };
 
-// Why one brick of help costs a home what it costs, from easy to hard (same order as L2.prices).
+// Why one brick of help costs a home what it costs, from easy to hard (same order as BALANCE.prices).
 const JOBS = {
   short: [['🔋', 'Your battery is full, this is easy'], ['🍳', 'You wanted to cook with this brick'], ['🚗', 'Your car needs this brick tomorrow'], ['♨️', 'Your house gets cold without it']],
   long: [['🔋', 'Your battery has room, this is easy'], ['🚗', 'You have to plug in the car earlier'], ['🧺', 'You have to do the laundry right now'], ['🏠', 'You have to come home for it']],
@@ -64,7 +64,7 @@ export function dealTags(homes, rng) {
 }
 
 /** What repairing one brick yourself costs, right now: start gas in a hurry, or switch off. */
-export const unitOf = (dir) => (dir < 0 ? L2.gas : L2.off);
+export const unitOf = (dir) => (dir < 0 ? BALANCE.gas : BALANCE.off);
 
 /** Money for a producer who is `pos` bricks away from the promise (- missing, + too many) in a country with too little (dir -1) or too much (+1). */
 const settleFor = (pos, dir, price, pay) => -dir * pos * (pos * dir > 0 ? pay : price) || 0;
@@ -92,7 +92,7 @@ export function judge({ delta, dir, n, price, pay, max }) {
  */
 export function overpaid(days, homes) {
   const list = days.filter((d) => d.left > 0).map((d) => {
-    const top = (d.dir < 0 ? L2.prices.short : L2.prices.long)[3];
+    const top = (d.dir < 0 ? BALANCE.prices.short : BALANCE.prices.long)[3];
     const real = d.helps.length * d.price + (d.emergency + d.dark) * EMERGENCY_PRICE;
     const fair = Math.min(d.left, homes) * (d.fair === null ? top : d.fair) + Math.max(0, d.left - homes) * EMERGENCY_PRICE;
     return (real - fair) / d.left;
@@ -104,7 +104,7 @@ export class PromiseDay {
   /** homes / producers / guards: actor objects (id, name, role, human, away, ledger); log(icon, actor, text, sev, meta) */
   constructor({ homes, producers, guards, scale, variant = 0, rng, log = () => {}, onRound = () => {}, now, pace = 1, handheld = false }) {
     Object.assign(this, { homes, producers, guards, scale, rng, log, onRound, handheld });
-    this.ms = { own: L2.ownMs * pace, bet: L2.betMs * pace, help: L2.helpMs * pace, bill: L2.billMs * pace, step: L2.stepMs * pace, slow: L2.slowMs * pace };
+    this.ms = { own: BALANCE.ownMs * pace, bet: BALANCE.betMs * pace, help: BALANCE.helpMs * pace, bill: BALANCE.billMs * pace, step: BALANCE.stepMs * pace, slow: BALANCE.slowMs * pace };
     const day = surprises(producers.length, scale, variant, rng);
     const tags = dealTags(homes.length, rng);
     this.dayName = day.name;
@@ -183,7 +183,7 @@ export class PromiseDay {
   }
 
   get prices() {
-    return this.dir < 0 ? L2.prices.short : L2.prices.long;
+    return this.dir < 0 ? BALANCE.prices.short : BALANCE.prices.long;
   }
 
   /** Bricks that are still wrong at this moment. */
@@ -289,7 +289,7 @@ export class PromiseDay {
   /** Extra lines for the bank of one player. */
   bankLines(a) {
     const n = this.wins.get(a.id) || 0;
-    return n ? [{ k: 'bet', icon: '🎯', text: `Good bet on the help price${n > 1 ? ` (${n}×)` : ''}`, eur: n * L2.bet }] : [];
+    return n ? [{ k: 'bet', icon: '🎯', text: `Good bet on the help price${n > 1 ? ` (${n}×)` : ''}`, eur: n * BALANCE.bet }] : [];
   }
 
   // ───────────── the help ladder ─────────────
@@ -329,7 +329,7 @@ export class PromiseDay {
     if (this.stage === 'help' && !this.atLimit && !(this.noClock && !this.robotic(g))) {
       const waited = now - this.priceAt;
       const nobodyLeft = this.ladder().slice(0, this.rung + 1).every((x) => x.joined >= x.homes); // everybody with this tag has joined
-      if (waited >= (this.robotic(g) ? (nobodyLeft ? L2.raiseMs : this.ms.step) : this.ms.slow)) {
+      if (waited >= (this.robotic(g) ? (nobodyLeft ? BALANCE.raiseMs : this.ms.step) : this.ms.slow)) {
         if (!this.robotic(g)) this.slow++;
         this.movePrice(now);
       }
@@ -406,7 +406,7 @@ export class PromiseDay {
       const g = this.onDuty();
       if (a !== g && !g.away) return `${g.name} is on duty now`;
       if (this.stage !== 'help') return 'Wait until the producers have chosen';
-      if (now - this.priceAt < L2.raiseMs) return 'Give people a moment at this price';
+      if (now - this.priceAt < BALANCE.raiseMs) return 'Give people a moment at this price';
       if (this.atLimit) return 'The price cannot go any further';
       this.moves++;
       this.movePrice(now);
@@ -480,11 +480,11 @@ export class PromiseDay {
     const g = this.onDuty();
     const open = this.stage !== 'own'; // choices stay secret until everybody has chosen
     return {
-      kind: 'live', name: this.dayName, slot: this.slot, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, noClock: this.noClock,
+      kind: 'balance', name: this.dayName, slot: this.slot, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, noClock: this.noClock,
       dir: this.dir, need: this.need, started: open ? this.started : null, left: this.left, gap: this.gap(), hz: this.hz(), dark: this.dark,
       price: this.price, prices: this.dir ? this.prices : [], atLimit: this.stage === 'help' && this.atLimit, priceAt: this.priceAt || null, nextMs: this.robotic(g) ? this.ms.step : this.ms.slow,
       ladder: this.ladder(), alone: this.dir ? this.fairPrice(this.need) : null, promise: this.promise, unit: unitOf(this.dir), max: this.max,
-      emergency: this.emergency, emergencyLeft: this.emergencyLeft, emergencyMax: this.emergencyMax, emergencyPrice: EMERGENCY_PRICE, bet: L2.bet, bets: this.bets.size, blackouts: this.blackouts, slow: this.slow, duty: { id: g.id, name: g.name, human: g.human },
+      emergency: this.emergency, emergencyLeft: this.emergencyLeft, emergencyMax: this.emergencyMax, emergencyPrice: EMERGENCY_PRICE, bet: BALANCE.bet, bets: this.bets.size, blackouts: this.blackouts, slow: this.slow, duty: { id: g.id, name: g.name, human: g.human },
       producers: this.producers.map((a) => {
         const delta = this.pr.get(a.id).delta[this.slot];
         return { id: a.id, name: a.name, human: a.human, delta, chosen: this.choice.has(a.id), n: open ? this.choice.get(a.id) || 0 : null, news: newsFor(this.slot, delta) };
@@ -511,6 +511,6 @@ export class PromiseDay {
       const [icon, why] = this.dir ? JOBS[this.dir < 0 ? 'short' : 'long'][st.tags[this.slot]] : ['🏠', ''];
       return { tag: this.tagOf(a), icon, why, helped: this.helps.some((h) => h.id === a.id), bills: st.bills, bet: this.betOf(a) };
     }
-    return { onDuty: a === this.onDuty(), shifts: SLOTS4.filter((s) => this.onDuty(s) === a), raiseMs: L2.raiseMs, bet: this.betOf(a) };
+    return { onDuty: a === this.onDuty(), shifts: SLOTS4.filter((s) => this.onDuty(s) === a), raiseMs: BALANCE.raiseMs, bet: this.betOf(a) };
   }
 }

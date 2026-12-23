@@ -2,7 +2,10 @@
 // and the Demo on the host screen can run this same engine in the browser.
 //
 // The rules of the levels live in their own files:
-//   Level 1  market.js (the daily auction) + hems.js           Level 2  level2.js      Level 3  level3.js      Level 4  level4.js
+//   market   The Sunny Bargain    market.js (the daily auction) + hems.js, played by this file
+//   balance  The Broken Promise   balance.js
+//   trade    The Fix-It Shop      trade.js
+//   cable    The Full Cable       cable.js
 //   the secret cards on top of all levels (fair, dirty, generator, and the hunt): cards.js
 //   points and the itemised results: results.js                every number: rules.js   (explained in docs/ALGORITHMS.md)
 //
@@ -12,24 +15,29 @@ import { SLOT_NAMES, SLOT_ICONS, TECHS, COST, GAS_FUEL, STANDBY, SOC_CAP, FUSE_M
 import { clamp, int, sum, zeros, SLOTS4, normBat, householdPlan, fitBattery, fleetFor, allocate, clearSlot, priceFor } from './market.js';
 import { STRATEGIES, bestDay, requiredGain, describeMove } from './hems.js';
 import { randomHex, randomSeed, makeRng } from './random.js';
-import { PromiseDay } from './level2.js';
-import { TradingDay } from './level3.js';
-import { CableDay } from './level4.js';
+import { PromiseDay } from './balance.js';
+import { TradingDay } from './trade.js';
+import { CableDay } from './cable.js';
 import { CARD_IDS, SecretCards, worthOf } from './cards.js';
 import { results, netOf, habitOf, repairCost } from './results.js';
 
 export * from './rules.js';
 export { householdPlan, fleetFor, allocate, clearSlot, priceFor, bestDay, requiredGain };
 
-export const LEVEL_NAMES = { 1: 'The Sunny Bargain', 2: 'The Broken Promise', 3: 'The Fix-It Shop', 4: 'The Full Cable' };
-
-export const LEVEL_PHASES = {
-  1: ['BRIEF', 'PLAN', 'CLEARING', 'PLAN', 'CLEARING', 'RESULTS'], // two days
-  2: ['BRIEF', 'LIVE', 'RESULTS'],
-  3: ['BRIEF', 'TRADE', 'RESULTS'],
-  4: ['BRIEF', 'CABLE', 'RESULTS'],
+/**
+ * The levels, in the order in which they are played: name, phases, and `dice` = its own number for the dice, so another order of the levels never
+ * changes a day. With the secret cards on, every level has a hunt before the results.
+ */
+export const LEVELS = {
+  market: { name: 'The Sunny Bargain', dice: 1, phases: ['BRIEF', 'PLAN', 'CLEARING', 'PLAN', 'CLEARING', 'RESULTS'] }, // two days
+  balance: { name: 'The Broken Promise', dice: 2, phases: ['BRIEF', 'LIVE', 'RESULTS'] },
+  trade: { name: 'The Fix-It Shop', dice: 3, phases: ['BRIEF', 'TRADE', 'RESULTS'] },
+  cable: { name: 'The Full Cable', dice: 4, phases: ['BRIEF', 'CABLE', 'RESULTS'] },
 };
-// With the secret cards on, every level has a hunt before the results.
+export const ORDER = Object.keys(LEVELS);
+const isLevel = (id) => typeof id === 'string' && Object.hasOwn(LEVELS, id);
+/** "Level 2", as everybody calls it. */
+export const levelNo = (id) => `Level ${ORDER.indexOf(id) + 1}`;
 const DAY = { LIVE: PromiseDay, TRADE: TradingDay, CABLE: CableDay }; // these phases are played by a level module
 
 // What kind of thing a ticker entry reports (the host screen uses it for sounds and flying badges).
@@ -39,13 +47,13 @@ const ROLES = ['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'];
 const ROLE_WEIGHT = { HOUSEHOLD: 6, PRODUCER: 3, GUARDIAN: 1 }; // a class of 30 becomes 18 homes, 9 producers and 3 Guardians
 const ROLE_LABEL = { HOUSEHOLD: 'Household', PRODUCER: 'Producer', GUARDIAN: 'Grid Guardian' };
 
-export const PLAN_SEC = [90, 60]; // planning time of the two days in Level 1, at normal pace
-const BILL_MS = 25000; // Level 1: how long the bill stays on the screens in a game that moves by itself
+export const PLAN_SEC = [90, 60]; // planning time of the two days in The Sunny Bargain, at normal pace
+const BILL_MS = 25000; // The Sunny Bargain: how long the bill stays on the screens in a game that moves by itself
 export const DEFAULTS = {
   pace: 1, // 1.5 = more time for everything, 0.7 = less
   auto: false, // everything moves on by itself when the time is up. Otherwise the first round of a level and every bill or result wait for the host
   cards: true, // the secret cards: play fair, play dirty or bet on a blackout
-  allHomes: false, // Level 1: everybody runs a home, robots run the power plants
+  allHomes: false, // The Sunny Bargain: everybody runs a home, robots run the power plants
   maxPlayers: 30, cpuHousehold: 0, cpuProducer: 0, cpuGuardian: 0,
 };
 
@@ -58,8 +66,8 @@ export class Game {
     this.seed = seed;
     this.players = new Map();
     this.phase = 'LOBBY';
-    this.step = 0; // position in LEVEL_PHASES[level]
-    this.level = 0;
+    this.step = 0; // position in the phases of the level
+    this.level = null; // 'market', 'balance', ... or null in the lobby
     this.deadline = null;
     this.paused = false;
     this.pausedLeft = null;
@@ -67,7 +75,7 @@ export class Game {
     this.replayLevel = null;
     this.hunts = 0; // hunts in this game so far: the first one has no clock
     this.plays = {}; // level -> how often its day was played, so a replay brings a different day
-    this.repair = {}; // level 2 and 3 -> { bricks, eur }: what the class paid to repair its broken promises
+    this.repair = {}; // balance and trade -> { bricks, eur }: what the class paid to repair its broken promises
     this.cardPay = {}; // level -> what every secret card brought on average, for the podium
     this.ticker = [];
     this.tickerSeq = 0; // ticker ids only go up, also after a reset, so the host never sees one twice
@@ -198,10 +206,11 @@ export class Game {
   setupLevel(level) {
     this.level = level;
     this.dropScores(level); // played before? This time counts
-    this.rng = makeRng(this.seed + level * 7919 + (this.plays[level] || 0) * 104729);
+    const { name, dice } = LEVELS[level];
+    this.rng = makeRng(this.seed + dice * 7919 + (this.plays[level] || 0) * 104729);
     const humans = [...this.players.values()].filter((p) => !p.kicked);
     humans.forEach((p) => (p.pending = false));
-    const allHomes = level === 1 && !!this.settings.allHomes;
+    const allHomes = level === 'market' && !!this.settings.allHomes;
     const of = (role) => (allHomes ? (role === 'HOUSEHOLD' ? humans : []) : humans.filter((p) => p.role === role));
     const cpu = (key) => Math.max(0, int(this.settings[key], 0));
 
@@ -223,15 +232,15 @@ export class Game {
     };
     this.L.cards = new SecretCards({
       players: [...hh, ...prod], guards, on: !!this.settings.cards, log: (...args) => this.log(...args),
-      rng: makeRng(this.seed + level * 1009 + (this.plays[level] || 0) * 7907 + 13), // its own dice: the cards never change the day itself
+      rng: makeRng(this.seed + dice * 1009 + (this.plays[level] || 0) * 7907 + 13), // its own dice: the cards never change the day itself
     });
-    if (level === 1) this.newDay(0);
+    if (level === 'market') this.newDay(0);
     this.phase = 'BRIEF';
     this.step = 0;
     this.phaseStarted = Date.now();
     this.deadline = null;
     this.paused = false;
-    this.log('🎬', 'Host', `Level ${level}: ${LEVEL_NAMES[level]}`);
+    this.log('🎬', 'Host', `${levelNo(level)}: ${name}`);
   }
 
   /** One chair at the table: a player, or a robot when `p` is missing. */
@@ -249,7 +258,7 @@ export class Game {
     return a;
   }
 
-  // ───────────────────────── Level 1: the market ─────────────────────────
+  // ───────────────────────── The Sunny Bargain: the market ─────────────────────────
   /** A new day with its own weather: new sun and wind, a full battery, and the plan of yesterday is still in place. */
   newDay(n) {
     const L = this.L;
@@ -309,7 +318,7 @@ export class Game {
 
   // ───────────────────────── phases ─────────────────────────
   phasesForLevel() {
-    const list = LEVEL_PHASES[this.level] || [];
+    const list = this.level ? LEVELS[this.level].phases : [];
     return this.L && this.L.cards.on ? [...list.slice(0, -1), 'HUNT', 'RESULTS'] : list;
   }
 
@@ -323,7 +332,7 @@ export class Game {
     const robots = ['cpuHousehold', 'cpuProducer', 'cpuGuardian'].reduce((n, k) => n + Math.max(0, int(this.settings[k], 0)), 0);
     if (!active.length && !robots) return false;
     if (!this.replayLevel) this.ticker = [];
-    const target = this.replayLevel ? clamp(int(this.replayLevel, 1), 1, 4) : 1;
+    const target = this.replayLevel || ORDER[0];
     this.replayLevel = null;
     this.setupLevel(target);
     this.touch();
@@ -332,18 +341,18 @@ export class Game {
 
   /** Back to the lobby so players can pick another role before `level` is played again. Results of the other levels stay. */
   replayWithRoles(level) {
-    const lvl = clamp(int(level || this.level || 1, 1), 1, 4);
-    this.dropScores(lvl);
-    this.replayLevel = lvl;
+    const again = isLevel(level) ? level : this.level || ORDER[0];
+    this.dropScores(again);
+    this.replayLevel = again;
     this.toLobby();
-    this.log('🎭', 'Host', `Back in the lobby to replay Level ${lvl}: pick your role!`);
+    this.log('🎭', 'Host', `Back in the lobby to replay ${levelNo(again)}: pick your role!`);
     this.touch();
     return true;
   }
 
   toLobby() {
     this.phase = 'LOBBY';
-    this.level = 0;
+    this.level = null;
     this.L = null;
     this.deadline = null;
     this.paused = false;
@@ -376,8 +385,8 @@ export class Game {
   }
 
   jumpToLevel(level) {
-    if (!LEVEL_PHASES[level]) return;
-    this.setupLevel(int(level));
+    if (!isLevel(level)) return;
+    this.setupLevel(level);
     this.touch();
   }
 
@@ -405,7 +414,7 @@ export class Game {
 
   /** The next level without a result; none: the podium. So after a replay the results of the later levels stay. */
   get todo() {
-    return [1, 2, 3, 4].slice(this.level).find((l) => ![...this.players.values()].some((p) => p.scores[l]));
+    return ORDER.slice(ORDER.indexOf(this.level) + 1).find((l) => ![...this.players.values()].some((p) => p.scores[l]));
   }
 
   nextPhase(now) {
@@ -418,10 +427,10 @@ export class Game {
     for (const a of L.actors.values()) a.locked = !a.human;
     if (this.phase === 'PLAN') {
       if (L.market) this.newDay(L.dayNo + 1);
-      else this.plays[1] = (this.plays[1] || 0) + 1;
+      else this.plays.market = (this.plays.market || 0) + 1;
       L.hemsAt = now + 3500; // robots wait a moment, so the first move belongs to the players
       L.flagAt = now + 9000;
-      L.watchAt = now + GRADES[1].guardian.graceMs * Math.min(1, this.pace());
+      L.watchAt = now + GRADES.market.guardian.graceMs * Math.min(1, this.pace());
       L.hemsTurn = 0;
       this.recomputeBotGas();
       this.deadline = now + PLAN_SEC[L.dayNo] * 1000 * this.pace();
@@ -452,7 +461,7 @@ export class Game {
       homes: L.hh, producers: L.prod, guards: L.guards, scale: L.scale, variant, rng: this.rng, now, pace: this.pace(), handheld: !this.settings.auto,
       log: (...args) => this.log(...args), onRound: (r) => L.cards.endRound(r),
     });
-    if (this.level !== 4) for (const p of L.prod) p.ledger.da = L.day.promise * 4 * NORMAL_PRICE; // sold in yesterday's auction
+    if (this.level !== 'cable') for (const p of L.prod) p.ledger.da = L.day.promise * 4 * NORMAL_PRICE; // sold in yesterday's auction
     this.deadline = L.day.deadline;
   }
 
@@ -465,7 +474,7 @@ export class Game {
   play(a, m, now = Date.now()) {
     if (this.paused && m.t !== 'card') return 'The game is paused';
     switch (m.t) {
-      // Level 1
+      // The Sunny Bargain
       case 'sched': return this.setSched(a, { ev: [m.ev0, m.ev1], laundry: m.laundry, bat: m.bat });
       case 'fuse:reset': return this.resetFuse(a);
       case 'hems': return this.setHems(a, m.on !== false, m.strategy);
@@ -478,13 +487,13 @@ export class Game {
       case 'use': return this.useCard(a, m.on !== false);
       case 'point': return this.pointAt(a, m.id, now);
       case 'inspect': return this.inspect(a, m.id, now);
-      // Levels 2 to 4: { t: 'act', kind, ... }, see level2.js, level3.js and level4.js
+      // all other levels: { t: 'act', kind, ... }, see the module of the level
       case 'act': return this.act(a, m, now);
       default: return null;
     }
   }
 
-  /** Everything a player does in Levels 2 to 4. Returns null when it worked, or a short friendly reason why not. */
+  /** Everything a player does in a level with its own module. Returns null when it worked, or a short friendly reason why not. */
   act(a, m, now = Date.now()) {
     if (!DAY[this.phase] || !this.L.day) return 'Not now';
     if (this.paused) return 'The game is paused';
@@ -494,11 +503,11 @@ export class Game {
   }
 
   // ───────────────────────── the secret cards ─────────────────────────
-  /** Level 1 starts with a day without cards. In the other levels you choose during the briefing and the first round, which is clean. */
+  /** The Sunny Bargain starts with a day without cards. In the other levels you choose during the briefing and the first round, which is clean. */
   cardsOpen() {
     const c = this.L && this.L.cards;
     if (!c || !c.on) return false;
-    if (this.level === 1) return (this.phase === 'CLEARING' && this.L.dayNo === 0) || (this.phase === 'PLAN' && this.L.dayNo === 1);
+    if (this.level === 'market') return (this.phase === 'CLEARING' && this.L.dayNo === 0) || (this.phase === 'PLAN' && this.L.dayNo === 1);
     return this.phase === 'BRIEF' || (!!DAY[this.phase] && !c.rounds.length);
   }
 
@@ -513,7 +522,7 @@ export class Game {
   /** What a trick would bring at the prices of this moment; null = nobody knows the price yet. */
   trickWorth() {
     if (this.trickRound() === null) return null;
-    const price = this.level === 1 ? CARDS.bricks * Math.max(...(this.L.market || this.computeMarket()).price) : this.L.day.trickPrice;
+    const price = this.level === 'market' ? CARDS.bricks * Math.max(...(this.L.market || this.computeMarket()).price) : this.L.day.trickPrice;
     return price === null ? null : worthOf(price);
   }
 
@@ -581,7 +590,7 @@ export class Game {
     return changed || c.stage === 'verdict';
   }
 
-  // ───────────────────────── Level 1: robots and the HEMS ─────────────────────────
+  // ───────────────────────── The Sunny Bargain: robots and the HEMS ─────────────────────────
   /** Bricks all other homes use, per part of the day. */
   othersOf(h) {
     return SLOTS4.map((s) => this.demandOf(s) - this.loadOf(h, s));
@@ -699,7 +708,7 @@ export class Game {
     return this.L.flag === null ? 0 : grid[this.L.flag] * FLAG_FEE;
   }
 
-  // ───────────────────────── Level 1: what players can do ─────────────────────────
+  // ───────────────────────── The Sunny Bargain: what players can do ─────────────────────────
   actorOf(playerId) {
     return this.L ? this.L.actors.get(playerId) : null;
   }
@@ -811,7 +820,7 @@ export class Game {
     if (!ms || L.quiet) return;
     const demand = SLOTS4.map((s) => this.demandOf(s));
     L.watch.total += ms;
-    if (L.flag !== null && demand[L.flag] >= Math.max(...demand) * GRADES[1].guardian.near) L.watch.right += ms;
+    if (L.flag !== null && demand[L.flag] >= Math.max(...demand) * GRADES.market.guardian.near) L.watch.right += ms;
   }
 
   /** A robot Guardian keeps the flag on the busiest part of the day, and moves it when the crowd has really moved. */
@@ -838,7 +847,7 @@ export class Game {
   bankResults() {
     const L = this.L;
     L.results = results(this.level, L);
-    if (this.level === 2 || this.level === 3) this.repair[this.level] = repairCost(this.level, L); // last minute or in advance: what does the class pay?
+    if (this.level === 'balance' || this.level === 'trade') this.repair[this.level] = repairCost(this.level, L); // last minute or in advance: what does the class pay?
     for (const [id, r] of Object.entries(L.results)) {
       const a = L.actors.get(id);
       const lines = [{ k: 'pay', icon: '💼', text: `Your work: ${r.points} points × €${BANK.perPoint}`, eur: r.points * BANK.perPoint }];
@@ -953,7 +962,7 @@ export class Game {
     const L = this.L;
     const podium = this.phase === 'FINAL'; // who had which card, and what it brought, stays a secret until the podium
     const v = {
-      code: this.code, phase: this.phase, step: this.step, phases: this.phasesForLevel(), level: this.level, levelName: LEVEL_NAMES[this.level] || '', replayLevel: this.replayLevel,
+      code: this.code, phase: this.phase, step: this.step, phases: this.phasesForLevel(), level: this.level, levelName: this.level ? LEVELS[this.level].name : '', replayLevel: this.replayLevel,
       deadline: this.deadline, paused: this.paused, pausedAt: this.paused ? this.pausedAt : null, pausedLeft: this.paused ? this.pausedLeft : null, serverNow: now, phaseStarted: this.phaseStarted,
       settings: this.settings, stepKey: this.stepKey, todo: this.todo || null,
       masked: !podium && Object.keys(this.cardPay).length > 0, // `bank` below is without the money of the secret cards
@@ -971,7 +980,7 @@ export class Game {
     if (!L) return v;
     v.counts = { hh: L.hh.length, prod: L.prod.length, bots: [...L.actors.values()].filter((a) => !a.human).length };
     v.actors = [...L.actors.values()].map((a) => ({ id: a.id, name: a.name, role: a.role, human: a.human, locked: a.locked, away: a.away }));
-    if (this.level === 1) this.marketView(v);
+    if (this.level === 'market') this.marketView(v);
     else {
       v.promise = { perSlot: L.scale.promise, price: NORMAL_PRICE, plant: L.scale.plant };
       if (L.day) v.day = L.day.view(now);
@@ -1025,7 +1034,7 @@ export class Game {
     Object.assign(me, { locked: a.locked, ledger: a.ledger, net: netOf(a) });
     if (L.cards.on) me.cards = { ...L.cards.viewFor(a), open: this.cardsOpen(), canUse: this.trickRound() !== null, worth: this.trickWorth() };
     if (!L.results) me.bank += sum(L.cards.lines(a, false).map((l) => l.eur)); // what the cards did so far; the pay for good work comes at the end
-    if (this.level > 1) {
+    if (this.level !== 'market') {
       if (L.day) me.day = L.day.viewFor(a, now);
       return me;
     }

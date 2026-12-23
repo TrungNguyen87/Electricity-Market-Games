@@ -43,7 +43,7 @@ class Hand {
 
 console.log('fingers');
 await check('a double tap on a switch is one tap: done stays done, the flag stays, the HEMS and the trick stay on', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(1);
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('market');
   while (!(t.g.phase === 'PLAN' && t.g.L.dayNo === 1)) t.next();
   const home = new Hand(t, t.homes[0]);
   const guard = new Hand(t, t.guards[0]);
@@ -58,7 +58,7 @@ await check('a double tap on a switch is one tap: done stays done, the flag stay
   assert.equal(home.twice('house:hemsToggle').length, 1);
   assert.equal(t.me(t.homes[0]).hems.on, true);
 
-  t.g.jumpToLevel(2);
+  t.g.jumpToLevel('balance');
   t.say(t.homes[0], { t: 'card', card: 'dirty' });
   t.until(() => t.me(t.homes[0]).cards.canUse || !t.next(), 400000);
   home.look();
@@ -69,7 +69,7 @@ await check('a double tap on a switch is one tap: done stays done, the flag stay
   assert.equal(t.me(t.homes[0]).cards.armed, true);
 });
 await check('a double tap opens the choices of the car, the meter box and the sheet of the card, and does not close them again', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(1).to('PLAN');
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('market').to('PLAN');
   const home = new Hand(t, t.homes[0]);
   home.twice('house:meter');
   assert.match(home.phone.html, /data-act="house:meter" data-on="0">Close/);
@@ -85,7 +85,7 @@ await check('a double tap opens the choices of the car, the meter box and the sh
   home.phone.wait(200);
   home.phone.tap(home.phone.find('house:ev'), HERE);
   assert.equal(home.phone.find('house:ev').data.on, '0', 'and they stay open');
-  t.g.jumpToLevel(2);
+  t.g.jumpToLevel('balance');
   home.look();
   home.phone.wait(500);
   home.phone.tap(home.phone.find('card:toggle'), HERE);
@@ -94,7 +94,7 @@ await check('a double tap opens the choices of the car, the meter box and the sh
   assert.equal(home.phone.find('card:toggle').data.on, '0');
 });
 await check('a double tap is one tap for everything that costs or brings money: one brick, one card on the board, one shout', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(3).to('TRADE');
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('trade').to('TRADE');
   const buyer = new Hand(t, t.homes[0]);
   const { phone } = buyer;
   const bricks = () => t.day.deals.filter((d) => d.buyerId === t.homes[0].id).length;
@@ -107,15 +107,15 @@ await check('a double tap is one tap for everything that costs or brings money: 
     phone.wait(1000);
     return sent.length;
   };
-  assert.equal(twice('l3:take', { side: 'buy' }), 1);
+  assert.equal(twice('trade:take', { side: 'buy' }), 1);
   assert.equal(bricks(), 1);
-  assert.equal(twice('l3:offer', { side: 'sell' }), 1);
-  assert.equal(twice('l3:cancel'), 1);
+  assert.equal(twice('trade:offer', { side: 'sell' }), 1);
+  assert.equal(twice('trade:cancel'), 1);
   assert.deepEqual(phone.over('toast'), [], 'and nothing complains');
   // who goes on tapping means it: only the second half of a double tap does not count
   const sent = [0, 420, 420].map((ms) => {
     phone.wait(ms);
-    return phone.tap(phone.find('l3:offer', { side: 'sell' }), HERE).length;
+    return phone.tap(phone.find('trade:offer', { side: 'sell' }), HERE).length;
   });
   assert.deepEqual(sent, [1, 1, 1]);
 });
@@ -142,17 +142,17 @@ await check('every stepper counts every tap: gas, the battery, the wish of the G
   big.show(t.pub());
   fourOnTheBigScreen('step', '+', { t: 'h:setting', key: 'cpuHousehold', by: 1 });
   fourOnTheBigScreen('cycle', '🏠', { t: 'h:role', id: t.homes[0].id });
-  t.start(1).to('PLAN');
+  t.start('market').to('PLAN');
   big.show(t.pub());
   fourOnTheBigScreen('time', '+30 s', { t: 'h:time', sec: 30 });
   quick(4, new Hand(t, t.plants[0]), 'yard:gas', { step: 1 }); // one producer has many gas plants, so there is a + and a −
   assert.equal(t.me(t.plants[0]).gas[3], 4);
   quick(4, new Hand(t, t.homes[0]), 'house:batCycle');
-  t.to('CABLE', 4);
+  t.to('CABLE', 'cable');
   t.next();
   assert.equal(t.day.stage, 'buy');
   assert.equal(t.day.need, 3);
-  quick(3, new Hand(t, t.guards[0]), 'l4:wish', { step: -1 });
+  quick(3, new Hand(t, t.guards[0]), 'cable:wish', { step: -1 });
   assert.equal(t.pub().day.wish, 0);
 });
 /** A phone on a slow line: the server hears every tap at once, but the phone hears the answers one by one, and only when the test says so. */
@@ -172,7 +172,7 @@ class SlowHand extends Hand {
   hearAll() { while (this.late.length) this.hear(); }
 }
 await check('a slow line loses no tap on a stepper: the answer to the first tap comes after the third one, or after five seconds', () => {
-  const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 }).start(1).to('PLAN');
+  const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 }).start('market').to('PLAN');
   const yard = new SlowHand(t, t.plants[0]);
   const { phone } = yard;
   const shown = () => Number(/yd-sp-val"[^>]*><b>(\d+)/.exec(phone.html)[1]);
@@ -203,7 +203,7 @@ await check('a slow line loses no tap on a stepper: the answer to the first tap 
   assert.equal(shown(), 1);
 });
 await check('a slow line: the second change of a home keeps the first one, also when the answer to that one takes five seconds', () => {
-  const t = new Table({ homes: 4, producers: 2, guardians: 1, seed: 3 }).start(1).to('PLAN');
+  const t = new Table({ homes: 4, producers: 2, guardians: 1, seed: 3 }).start('market').to('PLAN');
   const home = new SlowHand(t, t.homes[0]);
   const { phone } = home;
   const at = (slot) => {
@@ -222,27 +222,27 @@ await check('a slow line: the second change of a home keeps the first one, also 
   assert.deepEqual(phone.over('toast'), []);
 });
 await check('a slow line: the number of the Guardian moves at once, so from zero + + − is one', () => {
-  const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 }).to('CABLE', 4);
+  const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 }).to('CABLE', 'cable');
   t.next();
   const guard = new SlowHand(t, t.guards[0]);
   const shown = () => Number(/<b data-key="w\d+">(\d+)/.exec(guard.phone.html)[1]);
-  for (let n = t.day.need; n > 0; n--) guard.tapNow('l4:wish', { step: -1 }, 900);
-  assert.deepEqual([shown(), guard.phone.find('l4:wish', { step: -1 })], [0, undefined]);
+  for (let n = t.day.need; n > 0; n--) guard.tapNow('cable:wish', { step: -1 }, 900);
+  assert.deepEqual([shown(), guard.phone.find('cable:wish', { step: -1 })], [0, undefined]);
   guard.hear();
   assert.equal(shown(), 0, 'an old answer does not push it back');
-  for (const step of [1, 1, -1]) guard.tapNow('l4:wish', { step });
+  for (const step of [1, 1, -1]) guard.tapNow('cable:wish', { step });
   assert.deepEqual([shown(), t.pub().day.wish], [1, 1]);
   assert.match(guard.phone.html, /Buy 1 pair/);
   guard.hearAll();
   assert.equal(shown(), 1);
 });
 await check('five quick taps on + are five steps, and a tap that closes something does not press what was behind it', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(4).to('CABLE');
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('cable').to('CABLE');
   const home = new Hand(t, t.homes[0]);
   const price = () => Number(/data-key="w(\d+)"/.exec(home.phone.html)[1]);
   const start = price();
   for (let i = 0; i < 5; i++) {
-    home.tap('l4:price', { step: 5 });
+    home.tap('cable:price', { step: 5 });
     home.phone.wait(90);
   }
   assert.equal(price(), start + 25);
@@ -251,29 +251,29 @@ await check('five quick taps on + are five steps, and a tap that closes somethin
   home.phone.wait(500);
   home.phone.tap(home.phone.find('card:close'), HERE);
   home.phone.wait(150);
-  assert.deepEqual(home.phone.tap(home.phone.find('l4:offer'), HERE), [], 'the second tap lands on "Hand in"');
+  assert.deepEqual(home.phone.tap(home.phone.find('cable:offer'), HERE), [], 'the second tap lands on "Hand in"');
   home.phone.wait(150);
-  assert.deepEqual(home.phone.tap(home.phone.find('l4:offer'), HERE), [], 'and so does the third');
-  assert.equal(home.phone.tap(home.phone.find('l4:offer'), { at: [120, 400] }).length, 1, 'a tap on another place is another tap');
+  assert.deepEqual(home.phone.tap(home.phone.find('cable:offer'), HERE), [], 'and so does the third');
+  assert.equal(home.phone.tap(home.phone.find('cable:offer'), { at: [120, 400] }).length, 1, 'a tap on another place is another tap');
 });
 await check('a tap that was on its way when a new step came does not press a new button', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(4).to('CABLE');
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('cable').to('CABLE');
   const guard = new Hand(t, t.guards[0]);
   t.next();
   assert.equal(t.day.stage, 'buy');
   guard.look();
-  const buttons = guard.phone.buttons().filter((b) => /^l4:/.test(b.act));
+  const buttons = guard.phone.buttons().filter((b) => /^cable:/.test(b.act));
   assert.ok(buttons.length >= 2);
   for (const b of buttons) assert.deepEqual(guard.phone.tap(b, HERE), [], b.act);
   guard.phone.wait(450);
-  assert.equal(guard.phone.tap(guard.phone.find('l4:shout'), HERE).length, 1);
-  assert.equal(guard.phone.tap(guard.phone.find('l4:shout')).length, 1, 'and a keyboard never taps by accident');
+  assert.equal(guard.phone.tap(guard.phone.find('cable:shout'), HERE).length, 1);
+  assert.equal(guard.phone.tap(guard.phone.find('cable:shout')).length, 1, 'and a keyboard never taps by accident');
 });
-await check('Level 3: a tap on a price that has just gone does not buy for the new price, and the phone tells why', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(3).to('TRADE');
+await check('the Fix-It Shop: a tap on a price that has just gone does not buy for the new price, and the phone tells why', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('trade').to('TRADE');
   const [seller, fast, slow] = t.homes;
   const hand = new Hand(t, slow);
-  const button = () => hand.phone.find('l3:take', { side: 'buy' });
+  const button = () => hand.phone.find('trade:take', { side: 'buy' });
   const { slot } = button().data;
   assert.equal(t.say(seller, { t: 'act', kind: 'offer', slot: Number(slot), side: 'sell', price: 20 }), null);
   hand.look();
@@ -293,27 +293,27 @@ await check('Level 3: a tap on a price that has just gone does not buy for the n
   hand.phone.wait(450);
   assert.equal(hand.phone.tap(button(), HERE).length, 1);
 });
-await check('Level 3: when a gate closes, a tap that was meant for the old part of the day does nothing in the next one', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(3).to('TRADE');
+await check('the Fix-It Shop: when a gate closes, a tap that was meant for the old part of the day does nothing in the next one', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('trade').to('TRADE');
   const hand = new Hand(t, t.homes[0]);
-  const before = hand.phone.find('l3:take').data.slot;
+  const before = hand.phone.find('trade:take').data.slot;
   t.next();
   hand.look();
-  const b = hand.phone.find('l3:take');
+  const b = hand.phone.find('trade:take');
   assert.notEqual(b.data.slot, before);
   hand.phone.wait(450);
   assert.deepEqual(hand.phone.tap(b, HERE), []);
   assert.deepEqual(hand.phone.over('toast'), ['The next part of the day is here. Look again.']);
   hand.phone.wait(400);
-  assert.equal(hand.phone.tap(hand.phone.find('l3:take'), HERE).length, 1);
+  assert.equal(hand.phone.tap(hand.phone.find('trade:take'), HERE).length, 1);
   // choosing another part of the day yourself is not a surprise
-  const later = hand.phone.buttons().filter((x) => x.act === 'l3:slot').pop();
+  const later = hand.phone.buttons().filter((x) => x.act === 'trade:slot').pop();
   hand.phone.wait(1000);
   hand.phone.tap(later, { at: [30, 80] });
-  assert.equal(hand.phone.tap(hand.phone.find('l3:take'), HERE).length, 1);
+  assert.equal(hand.phone.tap(hand.phone.find('trade:take'), HERE).length, 1);
 });
 await check('the big button: a key that is held down is one press, and separate presses go on', () => {
-  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1);
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('market');
   const go = () => big.buttons().find((x) => /hb-go/.test(x.cls));
   big.show(t.pub());
   let sent = big.tap(go()).length;
@@ -341,7 +341,7 @@ await check('the big button: a key that is held down is one press, and separate 
 });
 await check('the big button: a host who keeps clicking with the mouse goes on, one step at a time', () => {
   for (const ms of [400, 500, 650]) {
-    const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(2);
+    const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('balance');
     const go = () => big.buttons().find((x) => /hb-go/.test(x.cls));
     big.show(t.pub());
     big.wait(1000);
@@ -359,7 +359,7 @@ await check('the big button: a host who keeps clicking with the mouse goes on, o
   }
 });
 await check('the button "Back" in the debrief: three quick clicks are three pages', () => {
-  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(2).to('RESULTS');
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('balance').to('RESULTS');
   big.show(t.pub());
   const { state } = big.GL.host.reveal;
   const click = (act, data) => big.tap(big.buttons().find((x) => x.act === act && Object.entries(data).every(([k, v]) => x.data[k] === String(v))), { at: [220, 860] });
@@ -377,7 +377,7 @@ await check('the button "Back" in the debrief: three quick clicks are three page
   assert.equal(state.page, null, 'and from the first page back to the results');
 });
 await check('a double click on Pause pauses the game, and does not start it again', () => {
-  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('market').to('PLAN');
   const button = () => big.buttons().find((x) => x.act === 'pause');
   big.wait(1000);
   big.show(t.pub());
@@ -394,7 +394,7 @@ await check('a double click on Pause pauses the game, and does not start it agai
 console.log('a seat and a line');
 await check('a phone without a seat (removed, or the room is gone) shows the join form and the reason, and never the old game', () => {
   for (const [msg, gone] of [['The host removed you from the room', true], ['No room "TEST". Check the code on the big screen.', false]]) {
-    const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+    const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('market').to('PLAN');
     const { phone } = new Hand(t, t.homes[0], { line: true });
     assert.match(phone.html, /house-stage/);
     phone.tap(phone.find('house:meter'), HERE); // something of the old game is open
@@ -438,7 +438,7 @@ await check('"Join game" before the line is there: the phone is busy, and takes 
   assert.match(other.find('join').text, /Join game/);
 });
 await check('a tap while there is no line: the phone says that it did not arrive, and shows what the server knows', () => {
-  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('market').to('PLAN');
   const { phone } = new Hand(t, t.homes[0], { line: true });
   phone.GL.noLine = true;
   assert.deepEqual(phone.tap(phone.find('lock'), HERE), []);
@@ -449,7 +449,7 @@ await check('a tap while there is no line: the phone says that it did not arrive
   assert.deepEqual(phone.tap(phone.find('lock'), HERE), [{ t: 'lock', v: true }]);
 });
 await check('a message of the host comes up on every phone once, also after a new line, but not when it is older than your seat', () => {
-  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('market').to('PLAN');
   const say = (text) => t.g.log('📣', 'Host', text, 'info', { kind: 'host' });
   say('Old news');
   const hand = new Hand(t, t.homes[0], { line: true });
@@ -476,10 +476,10 @@ await check('a message of the host comes up on every phone once, also after a ne
   assert.deepEqual(phone.over('ph-news'), [], 'and it goes away by itself');
 });
 await check('somebody who comes in during the last level is not promised a next one', () => {
-  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start(1).to('PLAN');
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('market').to('PLAN');
   const early = new Hand(t, t.g.addPlayer('Early', 'PRODUCER'));
   assert.match(early.phone.html, /at the start of the next level/);
-  t.to('CABLE', 4);
+  t.to('CABLE', 'cable');
   const late = new Hand(t, t.g.addPlayer('Late', 'PRODUCER'));
   assert.doesNotMatch(late.phone.html, /next level/);
   assert.match(late.phone.html, /You came in at the end of the game/);
@@ -537,7 +537,7 @@ await check('the big screen remembers which address you chose, but not longer th
 });
 console.log('what stays, and what goes');
 await check('the sheet of the card and your suspect do not come back in the next level', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start(2);
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start('balance');
   const cheat = () => {
     t.say(t.homes[1], { t: 'card', card: 'dirty' });
     while (t.g.phase !== 'HUNT') {
@@ -559,22 +559,22 @@ await check('the sheet of the card and your suspect do not come back in the next
   assert.equal(phone.find('card:inspect'), undefined, 'nobody is chosen yet');
   phone.tap(phone.find('card:point', { id: t.homes[2].id }), HERE);
   assert.ok(phone.find('card:inspect'));
-  t.to('BRIEF', 3);
+  t.to('BRIEF', 'trade');
   hand.look();
   phone.wait(500);
   assert.equal(phone.find('card:toggle').data.on, '1', 'the sheet is closed');
   cheat();
   look();
-  assert.ok(phone.find('card:point'), 'the hunt of Level 3');
+  assert.ok(phone.find('card:point'), 'the hunt of the Fix-It Shop');
   assert.equal(phone.find('card:inspect'), undefined, 'nobody is chosen yet');
 });
-await check('Level 4: the price on the wheel goes in by itself when the time is up, once, but not during a pause', () => {
+await check('the Full Cable: the price on the wheel goes in by itself when the time is up, once, but not during a pause', () => {
   for (const [paused, slower] of [[false, 0], [false, 200], [true, 0]]) {
-    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(4).to('CABLE');
+    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('cable').to('CABLE');
     t.until(() => (t.day.round === 1 && t.day.stage === 'offer') || !t.next(), 9e5);
     const hand = new Hand(t, t.homes[0]);
     const { phone } = hand;
-    phone.tap(phone.find('l4:price', { step: 5 }), HERE);
+    phone.tap(phone.find('cable:price', { step: 5 }), HERE);
     if (paused) t.g.pause(true, t.now);
     // one message is slower than the others: the clock of the phone is a little behind after that
     phone.show({ ...t.pub(), serverNow: t.now - slower }, t.me(t.homes[0]));
@@ -585,23 +585,23 @@ await check('Level 4: the price on the wheel goes in by itself when the time is 
   }
 });
 await check('a button that opens by itself opens, also when one message was slower than the others', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(2).to('LIVE');
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('balance').to('LIVE');
   t.until(() => (t.day.stage === 'help' && t.day.dir < 0) || !t.next(), 9e5);
   const guard = t.guards[0];
   const phone = new Phone();
   for (const slower of [0, 60, 200]) phone.show({ ...t.pub(), serverNow: t.now - slower }, t.me(guard));
-  assert.equal(phone.find('l2:price'), undefined, 'give people a moment');
+  assert.equal(phone.find('balance:price'), undefined, 'give people a moment');
   phone.wait(6000);
-  assert.ok(phone.find('l2:price'));
+  assert.ok(phone.find('balance:price'));
 });
 await check('"x of y are ready" counts only the people who have something to finish', () => {
-  const t = new Table({ homes: 2, producers: 1, guardians: 1 }).start(1).to('PLAN');
+  const t = new Table({ homes: 2, producers: 1, guardians: 1 }).start('market').to('PLAN');
   for (const p of [...t.homes, ...t.plants]) t.say(p, { t: 'lock', v: true });
   assert.match(big.show(t.pub()).stage, /3 of 3 ready/);
 });
-await check('Level 1: the lights go out after the bricks have landed. Does the host go on earlier? Then at once, and never over the hunt', () => {
+await check('The Sunny Bargain: the lights go out after the bricks have landed. Does the host go on earlier? Then at once, and never over the hunt', () => {
   for (const hurry of [false, true]) {
-    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start(1);
+    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('market');
     while (!(t.g.phase === 'PLAN' && t.g.L.dayNo === 1)) t.next();
     const hand = new Hand(t, t.homes[0]);
     big.show(t.pub());

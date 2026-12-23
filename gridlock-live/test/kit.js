@@ -3,14 +3,14 @@
 //   await check('what has to be true', () => { assert.equal(...) });
 //
 //   const t = new Table({ homes: 3, producers: 2, guardians: 1, seed: 7 });
-//   t.start(2);                                  // the briefing of Level 2
+//   t.start('balance');                          // the briefing of a level: 'market', 'balance', ...
 //   t.to('LIVE');                                // press the big button until that phase
 //   t.say(t.plants[0], { t: 'act', kind: 'choose', n: 1 });   // a message from a phone: null = it worked, a text = refused
 //   t.wait(5000);                                // five seconds go by, robots included
 import assert from 'node:assert/strict';
-import { Game } from '../server/engine.js';
+import { Game, LEVELS, ORDER } from '../server/engine.js';
 
-export { assert };
+export { assert, LEVELS, ORDER };
 
 /** One thing that has to be true. Prints one line. When something fails the other checks still run, and the file ends with an error. */
 export async function check(name, fn) {
@@ -48,9 +48,9 @@ export class Table {
   }
 
   /** Start the game, at the briefing of a level. */
-  start(level = 1) {
+  start(level = ORDER[0]) {
     assert.ok(this.g.start());
-    if (level > 1) this.g.jumpToLevel(level);
+    if (level !== this.g.level) this.g.jumpToLevel(level);
     return this;
   }
 

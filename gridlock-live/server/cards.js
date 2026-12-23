@@ -18,7 +18,7 @@ import { clamp, sum } from './market.js';
 
 export const CARD_IDS = ['fair', 'dirty', 'generator'];
 const CLASS = 'class'; // who inspected: the id of a Guardian, or this
-/** Why the lights went out: too many tricks, not enough power (Level 2), or the cable switched itself off (Level 4). */
+/** Why the lights went out: too many tricks, not enough power (the Broken Promise), or the cable switched itself off (the Full Cable). */
 const DARK = { tricks: 'too many tricks', power: 'not enough power', cable: 'the cable switched off' };
 /** The amounts that the screens show in their texts. */
 const EUR = { rent: CARDS.generator, win: CARDS.generatorWin, loss: LIGHTS_OUT, fine: CARDS.fine, reward: CARDS.reward, wrong: CARDS.wrong, finder: CARDS.finder, clean: CARDS.clean, hush: CARDS.hush, scandal: CARDS.scandal, perPoint: BANK.perPoint };
@@ -102,7 +102,7 @@ export class SecretCards {
 
   /**
    * The end of a round. `price` = what one trick is worth in this round, `dark` = the reason why the lights went out without any trick
-   * (Levels 2 and 4 can do that), `missing` = how many bricks nobody could deliver. The first round of a level is clean.
+   * (the Broken Promise and the Full Cable can do that), `missing` = how many bricks nobody could deliver. The first round of a level is clean.
    */
   endRound({ round, slot = round, price, dark = null, missing = 0 }) {
     const open = this.on && round >= CARDS.fromRound;

@@ -2,7 +2,7 @@
 // Pictures of every screen of the game, with an automatic look at what is wrong with them. See README.md in this folder.
 //
 //   npm run shoot                                   all phone screens and the big screen, into test/visual/out/
-//   npm run shoot -- phones --only "L3.*home"       only these phone screens
+//   npm run shoot -- phones --only "trade.*home"       only these phone screens
 //   npm run shoot -- phones --size 320x640,390x844  small and normal phones
 //   npm run shoot -- screen --class 18+9+3          the big screen with 18 homes, 9 producers and 3 guardians
 import fs from 'node:fs';
@@ -18,7 +18,7 @@ const HELP = `
 npm run shoot -- [phones] [screen] [options]
 
   phones | screen       only the phones, or only the big screen (default: both)
-  --only REGEX          only the pictures with this in their name, for example "L2.*guardian"
+  --only REGEX          only the pictures with this in their name, for example "balance.*guardian"
   --size WxH[,WxH]      size of the phone (default 390x844)
   --screen WxH[,WxH]    size of the big screen (default 1920x1080)
   --class H+P+G         class on the big screen: homes, producers, guardians (default 11+5+2)

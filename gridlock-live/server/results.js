@@ -5,10 +5,10 @@
 //   score     the number that decided the points, as a short text ("76% saved")
 //   how       one line that explains the points: the sum itself, or the scale
 //   rows      [{ icon, text, note?, eur?, value?, tone? }]  eur = euros (a coin), value = plain text, tone = 'good' | 'bad'
-import { GRADES, SLOT_NAMES, SLOT_ICONS, GAS_FUEL, STANDBY, COST, NORMAL_PRICE, NAIVE, WEATHER, EMERGENCY_PRICE, L2, L3 } from './rules.js';
+import { GRADES, SLOT_NAMES, SLOT_ICONS, GAS_FUEL, STANDBY, COST, NORMAL_PRICE, NAIVE, WEATHER, EMERGENCY_PRICE, BALANCE, TRADE } from './rules.js';
 import { householdPlan, clamp, sum, zeros, SLOTS4 } from './market.js';
-import { overpaid } from './level2.js';
-import { aloneCost } from './level3.js';
+import { overpaid } from './balance.js';
+import { aloneCost } from './trade.js';
 
 export const netOf = (a) => Math.round(sum(Object.values(a.ledger)));
 export const starsOf = (points) => (points >= 80 ? 3 : points >= 60 ? 2 : points >= 40 ? 1 : 0);
@@ -46,13 +46,13 @@ const tone = (eur) => (eur > 0 ? 'good' : eur < 0 ? 'bad' : undefined);
 const pack = (a, r) => ({ net: netOf(a), stars: starsOf(r.points), ...r });
 
 export function results(level, L) {
-  const out = { 1: level1, 2: level2, 3: level3, 4: level4 }[level](L);
+  const out = { market, balance, trade, cable }[level](L);
   for (const g of L.guards.slice(1)) out[g.id] = { ...out[L.guards[0].id], net: netOf(g) || out[L.guards[0].id].net };
   return out;
 }
 
 /**
- * What did it cost the producers to repair their missing bricks? { bricks, eur } for Level 2 (last minute) and Level 3 (in advance), so the
+ * What did it cost the producers to repair their missing bricks? { bricks, eur } for the Broken Promise (last minute) and the Fix-It Shop (in advance), so the
  * class can compare its own two averages.
  */
 export function repairCost(level, L) {
@@ -61,21 +61,21 @@ export function repairCost(level, L) {
   for (const p of L.prod) {
     const st = L.day.pr.get(p.id);
     for (const s of SLOTS4) {
-      if (level === 2) {
+      if (level === 'balance') {
         const b = st.bills[s];
         if (!b || L.day.days[s].dir >= 0 || b.delta >= 0) continue;
         bricks -= b.delta;
         eur -= b.total;
       } else if (st.final[s] < 0) {
         bricks -= st.final[s];
-        eur += st.buyEur[s] + st.gas[s] * GAS_FUEL + st.missing[s] * L3.fee - st.sellEur[s];
+        eur += st.buyEur[s] + st.gas[s] * GAS_FUEL + st.missing[s] * TRADE.fee - st.sellEur[s];
       }
     }
   }
   return { bricks, eur: Math.round(eur) };
 }
 
-/** The bill of the old habit when the whole town keeps it and enough gas is offered: the fixed yardstick of one day in Level 1. */
+/** The bill of the old habit when the whole town keeps it and enough gas is offered: the fixed yardstick of one day in the first level. */
 export function habitOf(homes, priceAt) {
   const grid = householdPlan({ ...NAIVE, bat: zeros() }).grid;
   const demand = grid.map((x) => x * homes);
@@ -83,11 +83,11 @@ export function habitOf(homes, priceAt) {
   return { demand, price, bill: sum(grid.map((x, s) => x * price[s])) };
 }
 
-// ───────────── Level 1: L.days = [{ weather, habit, market, homes: Map(id -> {plan, bill, hems}), prod: Map(id -> {idle}), flag }] ─────────────
-function level1(L) {
+// ───────────── The Sunny Bargain: L.days = [{ weather, habit, market, homes: Map(id -> {plan, bill, hems}), prod: Map(id -> {idle}), flag }] ─────────────
+function market(L) {
   const out = {};
   const days = L.days;
-  const G = GRADES[1];
+  const G = GRADES.market;
   const habit = sum(days.map((d) => d.habit.bill));
   const imports = sum(days.map((d) => sum(d.market.stacks.map((x) => x.import))));
   for (const h of L.hh) {
@@ -146,11 +146,11 @@ function level1(L) {
   return out;
 }
 
-// ───────────── Level 2 ─────────────
-function level2(L) {
+// ───────────── The Broken Promise ─────────────
+function balance(L) {
   const out = {};
   const day = L.day;
-  const G = GRADES[2];
+  const G = GRADES.balance;
   const played = day.days.filter((d) => d.dir !== 0);
   for (const p of L.prod) {
     const { bills } = day.pr.get(p.id);
@@ -171,7 +171,7 @@ function level2(L) {
     const worst = choices.slice().sort((a, b) => b.lost - a.lost)[0];
     const kept = Math.round((netOf(p) / p.ledger.da) * 100);
     const { points, how } = minus([[G.producer.perEuro * lost, `${G.producer.perEuro} for every euro too much per brick`]]);
-    const own = worst && worst.dir < 0 ? `your own gas (${euro(L2.gas)})` : `switching off (${euro(L2.off)})`;
+    const own = worst && worst.dir < 0 ? `your own gas (${euro(BALANCE.gas)})` : `switching off (${euro(BALANCE.off)})`;
     out[p.id] = pack(p, { points, score: lost < 1 ? 'always the best choice' : `${euro(Math.round(lost))} too much per brick`, how: `${how}. Bad weather costs no points`,
       headline: kept > 0 ? `You kept ${kept}% of your promise money` : 'The broken promises cost more than you earned', rows,
       tip: none ? `In the ${SLOT_NAMES[none.s]} you did not choose anything. Choosing 0 is a choice too: then you say that you wait for help.`
@@ -216,11 +216,11 @@ function level2(L) {
   return out;
 }
 
-// ───────────── Level 3 ─────────────
-function level3(L) {
+// ───────────── The Fix-It Shop ─────────────
+function trade(L) {
   const out = {};
   const day = L.day;
-  const G = GRADES[3];
+  const G = GRADES.trade;
   for (const p of L.prod) {
     const d = day.pr.get(p.id);
     const rows = [{ icon: '🤝', text: `Yesterday you sold ${bricks(day.promise * 4)} for ${euro(NORMAL_PRICE)} each`, eur: p.ledger.da, tone: 'good' }];
@@ -229,9 +229,9 @@ function level3(L) {
       if (d.bought[s]) parts.push(`bought ${d.bought[s]} for ${euro(d.buyEur[s])}`);
       if (d.sold[s]) parts.push(`sold ${d.sold[s]} for ${euro(d.sellEur[s])}`);
       if (d.gas[s]) parts.push(`${d.gas[s]} own gas × ${euro(GAS_FUEL)}`);
-      if (d.missing[s]) parts.push(`${d.missing[s]} still missing × ${euro(L3.fee)}`);
+      if (d.missing[s]) parts.push(`${d.missing[s]} still missing × ${euro(TRADE.fee)}`);
       if (d.spare[s]) parts.push(`${d.spare[s]} not sold`);
-      const eur = d.sellEur[s] - d.buyEur[s] - d.gas[s] * GAS_FUEL - d.missing[s] * L3.fee;
+      const eur = d.sellEur[s] - d.buyEur[s] - d.gas[s] * GAS_FUEL - d.missing[s] * TRADE.fee;
       rows.push({ icon: SLOT_ICONS[s], text: `${SLOT_NAMES[s]}: ${d.final[s] < 0 ? `${-d.final[s]} too few` : `${d.final[s]} too many`}`, note: parts.join(', ') || 'nothing traded', eur, tone: tone(eur) });
     }
     const alone = aloneCost(d.final, day.scale.plant);
@@ -241,7 +241,7 @@ function level3(L) {
     const lost = sum(d.missing);
     const unsold = sum(d.spare);
     out[p.id] = pack(p, { points: grade(saved, G.producer), score: saved < 0 ? `paid ${-saved}% more` : `${saved}% cheaper`, how: scale(G.producer, (x, i) => (i ? `${x}% cheaper` : 'as expensive as doing it alone')), headline: saved > 0 ? `Trading made your repairs ${saved}% cheaper` : saved === 0 ? 'Trading did not save you anything' : 'Your repairs became more expensive than necessary', rows,
-      tip: lost ? `${bricks(lost)} still missing at the gate, for ${euro(L3.fee)} each. The robot shop always sells for ${euro(L3.shop)}.` : unsold ? `${bricks(unsold)} not sold. After the gate a spare brick is worth nothing, so lower your price in time.` : 'All promises repaired before the gate closed. Well traded!' });
+      tip: lost ? `${bricks(lost)} still missing at the gate, for ${euro(TRADE.fee)} each. The robot shop always sells for ${euro(TRADE.shop)}.` : unsold ? `${bricks(unsold)} not sold. After the gate a spare brick is worth nothing, so lower your price in time.` : 'All promises repaired before the gate closed. Well traded!' });
   }
   for (const h of L.hh) {
     const d = day.hm.get(h.id);
@@ -259,19 +259,19 @@ function level3(L) {
   const points = grade(spent, G.guardian);
   out[g.id] = pack(g, { points, score: `${euro(spent)} for safety`, how: scale(G.guardian, (x, i) => (i ? euro(x) : `${euro(x)} spent`)), headline: late === 0 ? 'Every surprise was covered' : `${bricks(late)} came as a surprise`,
     rows: [
-      ...SLOTS4.map((s) => ({ icon: SLOT_ICONS[s], text: `${SLOT_NAMES[s]}: the envelope said ${day.outage[s]}`, note: `${day.booked[s]} bought in advance`, value: day.needed[s] ? `${day.needed[s]} × ${euro(L3.emergency)}` : 'covered', tone: day.needed[s] ? 'bad' : 'good' })),
+      ...SLOTS4.map((s) => ({ icon: SLOT_ICONS[s], text: `${SLOT_NAMES[s]}: the envelope said ${day.outage[s]}`, note: `${day.booked[s]} bought in advance`, value: day.needed[s] ? `${day.needed[s]} × ${euro(TRADE.emergency)}` : 'covered', tone: day.needed[s] ? 'bad' : 'good' })),
       { icon: '📦', text: `${bricks(booked)} bought in advance`, eur: -sum(day.bookEur) },
-      { icon: '🚨', text: `${bricks(late)} of emergency power`, eur: -late * L3.emergency, tone: late ? 'bad' : 'good' },
+      { icon: '🚨', text: `${bricks(late)} of emergency power`, eur: -late * TRADE.emergency, tone: late ? 'bad' : 'good' },
     ],
     tip: 'One more brick is worth: the chance that you need it × €200. Every opened envelope changes that chance.' });
   return out;
 }
 
-// ───────────── Level 4 ─────────────
-function level4(L) {
+// ───────────── The Full Cable ─────────────
+function cable(L) {
   const out = {};
   const day = L.day;
-  const G = GRADES[4];
+  const G = GRADES.cable;
   const pairs = sum(day.rounds.map((r) => r.bought));
   const cost = sum(day.rounds.map((r) => r.cost));
   const avg = pairs ? Math.round(cost / pairs) : 0;

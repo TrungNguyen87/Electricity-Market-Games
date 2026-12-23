@@ -1,6 +1,6 @@
 // The guide behind the "?" button: a sheet with tabs. It never opens by itself. All rule texts come from js/content.js.
-//   Goal     your mission in this level (in the lobby: Level 1), and who works against you
-//   Try it   only in the lobby and Level 1: a tiny version of your job, with fixed numbers
+//   Goal     your mission in this level (in the lobby: in the first level), and who works against you
+//   Try it   only in the lobby and the first level: a tiny version of your job, with fixed numbers
 //   Money    the bank and the secret cards
 //   Who      who does what, and when this happens in real life
 //
@@ -13,8 +13,8 @@
   const A = GL.art;
   const K = GL.kit;
   const SLOTS4 = [0, 1, 2, 3];
-  const levelOf = (ctx) => Math.max(1, ctx.pub.level || 1);
-  const canTry = (ctx) => ctx.pub.phase === 'LOBBY' || levelOf(ctx) === 1;
+  const levelOf = (ctx) => ctx.pub.level || GL.ORDER[0];
+  const canTry = (ctx) => ctx.pub.phase === 'LOBBY' || levelOf(ctx) === 'market';
   const tabs = (ctx) => [['goal', 'Goal'], ...(canTry(ctx) ? [['try', 'Try it']] : []), ['money', 'Money'], ['who', 'Who']];
 
   // ───────────── the toys ─────────────
@@ -62,7 +62,7 @@
   function goal(ctx) {
     const lv = levelOf(ctx);
     const M = GL.LEVELS[lv][ctx.me.role];
-    return `<p class="tut-goal"><span>Level ${lv} · ${esc(GL.LEVELS[lv].name)}</span>${esc(M.goal)}</p>
+    return `<p class="tut-goal"><span>Level ${GL.levelNo(lv)} · ${esc(GL.LEVELS[lv].name)}</span>${esc(M.goal)}</p>
       <ol class="cm-steps">${M.steps.map((t) => `<li><span>${esc(t)}</span></li>`).join('')}</ol>
       <p class="tut-goal is-rival"><span>Against you</span>${esc(GL.RIVALS[lv][ctx.me.role])}</p>`;
   }

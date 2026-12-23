@@ -1,4 +1,4 @@
-// The daily auction and the home of Level 1 (server/market.js): pure functions, no game around them.
+// The daily auction and the home of The Sunny Bargain (server/market.js): pure functions, no game around them.
 import { check, assert, S4, total, range } from './kit.js';
 import { householdPlan, normBat, fitBattery, fleetFor, allocate, clearSlot, priceFor, dealSurprises } from '../server/market.js';
 import { COST, NAIVE, SMART, CROWD, SOC_CAP, FUSE_MAX, scaleOf } from '../server/rules.js';

@@ -36,25 +36,25 @@ if (args.some((a, i) => a !== '--list' && a !== '--only' && (at < 0 || i !== at 
 const COACH = '.cm-coach';
 const LAST_CARD = '.lvl > .lv-card';
 const PHONE = [
-  { to: 'level-1/home-plan', of: 'L1-day1-busy-home', until: '.house-bat-card', hide: [COACH], marks: ['.house-bill', '.house-tabs', '.house-sum', '.house-stage', '.house-dock', '.house-bat-card'] },
-  { to: 'level-1/home-hems', of: 'L1-day2-hems-home', until: '.house-tabs', hide: [COACH], marks: [{ on: '.house-hems .gl-rocker' }, '.hh-chips', '.hh-status', '.house-herd', '.house-tabs', '.cd-bar'] },
-  { to: 'level-1/home-bill', of: 'L1-day1-bill-home', until: '.hc-bat', marks: ['.hc-hero', '.hc-rows', '.hc-total'] },
-  { to: 'level-1/producer-plan', of: 'L1-day1-busy-producer', until: '.yd-plaque.wide', hide: [COACH], marks: ['.yd-top', '.yd-tabs', '.yd-need', '.yd-stepper', '[data-act="yard:autofit"]', '.yd-plaque.wide'] },
-  { to: 'level-1/guardian-plan', of: 'L1-day1-busy-guardian', until: '.ds-coach', hide: [COACH], marks: ['.ds-status', '.ds-town', '.ds-coach'] },
+  { to: 'level-1/home-plan', of: 'market-day1-busy-home', until: '.house-bat-card', hide: [COACH], marks: ['.house-bill', '.house-tabs', '.house-sum', '.house-stage', '.house-dock', '.house-bat-card'] },
+  { to: 'level-1/home-hems', of: 'market-day2-hems-home', until: '.house-tabs', hide: [COACH], marks: [{ on: '.house-hems .gl-rocker' }, '.hh-chips', '.hh-status', '.house-herd', '.house-tabs', '.cd-bar'] },
+  { to: 'level-1/home-bill', of: 'market-day1-bill-home', until: '.hc-bat', marks: ['.hc-hero', '.hc-rows', '.hc-total'] },
+  { to: 'level-1/producer-plan', of: 'market-day1-busy-producer', until: '.yd-plaque.wide', hide: [COACH], marks: ['.yd-top', '.yd-tabs', '.yd-need', '.yd-stepper', '[data-act="yard:autofit"]', '.yd-plaque.wide'] },
+  { to: 'level-1/guardian-plan', of: 'market-day1-busy-guardian', until: '.ds-coach', hide: [COACH], marks: ['.ds-status', '.ds-town', '.ds-coach'] },
 
-  { to: 'level-2/producer-choose', of: 'L2-2morning-own-producer', until: LAST_CARD, marks: ['.pt-days', '.lv-clock', '.lv-country', '.lv-promise', '.lv-opts', '.pt-ladder'] },
-  { to: 'level-2/producer-bill', of: 'L2-5well-bill-producer', until: LAST_CARD, marks: ['.lv-rows', '.lv-what', '.lv-verdict'] },
-  { to: 'level-2/home-bet', of: 'L2-2morning-own-home', until: LAST_CARD, marks: ['.lv-country', '.lv-opts', '.lv-tag', '.pt-ladder'] },
-  { to: 'level-2/home-help', of: 'L2-4evening-good-price-home', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.lv-tag', '.pt-ladder'] },
-  { to: 'level-2/guardian-help', of: 'L2-2morning-help-guardian', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.pt-ladder', '.lv-card .lv-mute'] },
+  { to: 'level-2/producer-choose', of: 'balance-2morning-own-producer', until: LAST_CARD, marks: ['.pt-days', '.lv-clock', '.lv-country', '.lv-promise', '.lv-opts', '.pt-ladder'] },
+  { to: 'level-2/producer-bill', of: 'balance-5well-bill-producer', until: LAST_CARD, marks: ['.lv-rows', '.lv-what', '.lv-verdict'] },
+  { to: 'level-2/home-bet', of: 'balance-2morning-own-home', until: LAST_CARD, marks: ['.lv-country', '.lv-opts', '.lv-tag', '.pt-ladder'] },
+  { to: 'level-2/home-help', of: 'balance-4evening-good-price-home', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.lv-tag', '.pt-ladder'] },
+  { to: 'level-2/guardian-help', of: 'balance-2morning-help-guardian', until: LAST_CARD, marks: ['.lv-country', '.lv-price', '.lv-go', '.pt-ladder', '.lv-card .lv-mute'] },
 
-  { to: 'level-3/producer-board', of: 'L3-2morning-board-producer', until: LAST_CARD, marks: ['.lv-clock', '.pt-days', '.lv-promise', '.lv-go[data-act="l3:take"]', '.lv-prices', '.lv-go.is-gas', '.lv-board'] },
-  { to: 'level-3/home-board', of: 'L3-2morning-board-home', until: LAST_CARD, marks: ['.pt-days', '.lv-bat', '.lv-two', '.lv-board'] },
-  { to: 'level-3/guardian-board', of: 'L3-2morning-board-guardian', until: LAST_CARD, marks: ['.lv-envs', '.lv-math', '.lv-go', '.lv-prices', '.lv-board'] },
+  { to: 'level-3/producer-board', of: 'trade-2morning-board-producer', until: LAST_CARD, marks: ['.lv-clock', '.pt-days', '.lv-promise', '.lv-go[data-act="trade:take"]', '.lv-prices', '.lv-go.is-gas', '.lv-board'] },
+  { to: 'level-3/home-board', of: 'trade-2morning-board-home', until: LAST_CARD, marks: ['.pt-days', '.lv-bat', '.lv-two', '.lv-board'] },
+  { to: 'level-3/guardian-board', of: 'trade-2morning-board-guardian', until: LAST_CARD, marks: ['.lv-envs', '.lv-math', '.lv-go', '.lv-prices', '.lv-board'] },
 
-  { to: 'level-4/helper-offer', of: 'L4-1offer-start-home', until: LAST_CARD, marks: ['.lv-cable', '.lv-job', '.lv-wheel', '.lv-math', '.lv-go'] },
-  { to: 'level-4/helper-result', of: 'L4-1test-chosen-home', until: LAST_CARD, marks: ['.lv-cable', '.lv-verdict', '.lv-rows', '.lv-pairs'] },
-  { to: 'level-4/guardian-buy', of: 'L4-1buy-guardian', until: LAST_CARD, marks: ['.lv-cable', '.lv-pairs', '.lv-wheel', '.lv-go', '.lv-shout', '.lv-card:last-child .lv-math'] },
+  { to: 'level-4/helper-offer', of: 'cable-1offer-start-home', until: LAST_CARD, marks: ['.lv-cable', '.lv-job', '.lv-wheel', '.lv-math', '.lv-go'] },
+  { to: 'level-4/helper-result', of: 'cable-1test-chosen-home', until: LAST_CARD, marks: ['.lv-cable', '.lv-verdict', '.lv-rows', '.lv-pairs'] },
+  { to: 'level-4/guardian-buy', of: 'cable-1buy-guardian', until: LAST_CARD, marks: ['.lv-cable', '.lv-pairs', '.lv-wheel', '.lv-go', '.lv-shout', '.lv-card:last-child .lv-math'] },
 
   { to: 'cards-choose', of: 'C4-must-choose', hide: [COACH], marks: ['.cd-opt.is-fair', '.cd-opt.is-dirty', '.cd-opt.is-generator', '.cd-danger'] },
   { to: 'cards-dirty', of: 'C4-dirty', hide: [COACH], marks: ['.cd-act .cd-lead', '.cd-use', '.cd-last', '.cd-swap', '.cd-bar'] },
@@ -63,42 +63,42 @@ const PHONE = [
   { to: 'cards-hunt-guardian', of: 'C6-pick-guardian', until: '.cd-go-wrap', marks: ['.cd-lead', '.cd-tips', '.cd-whos', '.cd-go-wrap'] },
   { to: 'cards-verdict', of: 'C7-verdict-home', until: LAST_CARD, marks: [] },
 
-  { to: 'screenshots/phone-home', of: 'L1-day1-busy-home', hide: [COACH], marks: [] },
-  { to: 'screenshots/phone-producer', of: 'L1-day1-busy-producer', hide: [COACH], marks: [] },
-  { to: 'screenshots/phone-guardian', of: 'L2-2morning-help-guardian', hide: [COACH], marks: [] },
+  { to: 'screenshots/phone-home', of: 'market-day1-busy-home', hide: [COACH], marks: [] },
+  { to: 'screenshots/phone-producer', of: 'market-day1-busy-producer', hide: [COACH], marks: [] },
+  { to: 'screenshots/phone-guardian', of: 'balance-2morning-help-guardian', hide: [COACH], marks: [] },
   { to: 'screenshots/phone-secret-card', of: 'C4-must-choose', hide: [COACH], marks: [] },
 ];
 const SCREEN = [
-  { to: 'screen-lobby', of: '01-lobby', marks: ['.hf-hero-join', '.hf-qrcard', '.hf-roles', '.hf-roster', '.hf-plate', '.hb-gm', '.hb-go', '[data-act="demo:open"]'] },
-  { to: 'screen-hunt', of: '28-hunt', marks: ['.hl-clues', '.hl-board-s', '.pt-bar', '.hb-go'] },
-  { to: 'screen-podium', of: '50-final', marks: ['.hf-podium', '.hf-paid', '.hf-awards', '.hf-rest'] },
+  { to: 'screen-lobby', of: 'lobby', marks: ['.hf-hero-join', '.hf-qrcard', '.hf-roles', '.hf-roster', '.hf-plate', '.hb-gm', '.hb-go', '[data-act="demo:open"]'] },
+  { to: 'screen-hunt', of: 'balance-hunt', marks: ['.hl-clues', '.hl-board-s', '.pt-bar', '.hb-go'] },
+  { to: 'screen-podium', of: 'final', marks: ['.hf-podium', '.hf-paid', '.hf-awards', '.hf-rest'] },
 
-  { to: 'level-1/screen-briefing', of: '10-brief', marks: ['.hf-card-art', '.pt-who', '.hf-jobs', '.pt-when', '.hb-gm', '.hb-go'] },
-  { to: 'level-1/screen-plan', of: '11-day1-busy', marks: ['.hb-skystrip', '.hb-towers', '.hb-town', '.hb-why', '.hb-gm', '.hb-ctl', '.hb-cause', '.hb-watch'] },
-  { to: 'level-1/screen-bill', of: '12-day1-bill', marks: ['.hb-towers', '.hb-bars', '.hb-bests', '.hb-why', '.hl-grid', '.hb-go'] },
-  { to: 'level-1/screen-results', of: '19-results', marks: ['.rv-cols', '.hb-go', '.rv-paid', '.hb-roster'] },
-  { to: 'level-1/screen-real-life', of: '19-results-page2', marks: ['.rv-tabs', '.rv-real', '.rv-diff', '.rv-who', '.pt-when'] },
+  { to: 'level-1/screen-briefing', of: 'market-brief', marks: ['.hf-card-art', '.pt-who', '.hf-jobs', '.pt-when', '.hb-gm', '.hb-go'] },
+  { to: 'level-1/screen-plan', of: 'market-day1-busy', marks: ['.hb-skystrip', '.hb-towers', '.hb-town', '.hb-why', '.hb-gm', '.hb-ctl', '.hb-cause', '.hb-watch'] },
+  { to: 'level-1/screen-bill', of: 'market-day1-bill', marks: ['.hb-towers', '.hb-bars', '.hb-bests', '.hb-why', '.hl-grid', '.hb-go'] },
+  { to: 'level-1/screen-results', of: 'market-results', marks: ['.rv-cols', '.hb-go', '.rv-paid', '.hb-roster'] },
+  { to: 'level-1/screen-real-life', of: 'market-results-page2', marks: ['.rv-tabs', '.rv-real', '.rv-diff', '.rv-who', '.pt-when'] },
 
-  { to: 'level-2/screen-choose', of: '25-evening-own', marks: ['.pt-steps', '.hl-dial', '.hl-side .hl-list', '.hl-duel', '.pt-days', '.hb-go'] },
-  { to: 'level-2/screen-help', of: '25-evening-help', marks: ['.hl-dial', '.hl-side .pt-ladder', '.hl-side .hl-list', '.hl-side .hl-note', '.hb-go'] },
-  { to: 'level-2/screen-bill', of: '25-evening-bill', marks: ['.hl-dial', '.hl-duel', '.hl-side .hl-list', '.hl-side .hl-note', '.hb-go'] },
-  { to: 'level-2/screen-chicken', of: '29-results-page3', marks: [] },
+  { to: 'level-2/screen-choose', of: 'balance-4evening-own', marks: ['.pt-steps', '.hl-dial', '.hl-side .hl-list', '.hl-duel', '.pt-days', '.hb-go'] },
+  { to: 'level-2/screen-help', of: 'balance-4evening-help', marks: ['.hl-dial', '.hl-side .pt-ladder', '.hl-side .hl-list', '.hl-side .hl-note', '.hb-go'] },
+  { to: 'level-2/screen-bill', of: 'balance-4evening-bill', marks: ['.hl-dial', '.hl-duel', '.hl-side .hl-list', '.hl-side .hl-note', '.hb-go'] },
+  { to: 'level-2/screen-chicken', of: 'balance-results-page3', marks: [] },
 
-  { to: 'level-3/screen-board', of: '32-morning-board', marks: ['.hl-board > .pt-bar', '.hl-col.is-now .hl-need', '.hl-col.is-now .hl-book.is-sell', '.hl-col.is-now .hl-book.is-buy', '.hl-col.is-now .hl-env', '.hl-deals', '.hb-go'] },
-  { to: 'level-3/screen-gate', of: '32-morning-gate', marks: ['.hl-now', '.hl-col.is-shut:nth-of-type(2)', '.hl-col.is-now', '.hl-col:nth-of-type(4)'] },
-  { to: 'level-3/screen-numbers', of: '39-results-page1', marks: [] },
+  { to: 'level-3/screen-board', of: 'trade-2morning-board', marks: ['.hl-board > .pt-bar', '.hl-col.is-now .hl-need', '.hl-col.is-now .hl-book.is-sell', '.hl-col.is-now .hl-book.is-buy', '.hl-col.is-now .hl-env', '.hl-deals', '.hb-go'] },
+  { to: 'level-3/screen-gate', of: 'trade-2morning-gate', marks: ['.hl-now', '.hl-col.is-shut:nth-of-type(2)', '.hl-col.is-now', '.hl-col:nth-of-type(4)'] },
+  { to: 'level-3/screen-numbers', of: 'trade-results-page1', marks: [] },
 
-  { to: 'level-4/screen-offers', of: '41-afternoon-offer', marks: ['.pt-steps', '.pt-cable', '.hl-facts', '.hl-halves', '.hl-rounds', '.hb-go'] },
-  { to: 'level-4/screen-buy', of: '41-afternoon-buy', marks: ['.hl-pairs', '.hl-pair.is-factory', '.hl-facts', '.hb-go'] },
-  { to: 'level-4/screen-test', of: '41-afternoon-test', marks: ['.pt-cable', '.hl-pairs', '.hl-side .hl-note', '.hl-rounds'] },
+  { to: 'level-4/screen-offers', of: 'cable-1afternoon-offer', marks: ['.pt-steps', '.pt-cable', '.hl-facts', '.hl-halves', '.hl-rounds', '.hb-go'] },
+  { to: 'level-4/screen-buy', of: 'cable-1afternoon-buy', marks: ['.hl-pairs', '.hl-pair.is-factory', '.hl-facts', '.hb-go'] },
+  { to: 'level-4/screen-test', of: 'cable-1afternoon-test', marks: ['.pt-cable', '.hl-pairs', '.hl-side .hl-note', '.hl-rounds'] },
 
-  { to: 'screenshots/screen-lobby', of: '01-lobby', marks: [] },
-  { to: 'screenshots/screen-level-1', of: '11-day1-busy', marks: [] },
-  { to: 'screenshots/screen-level-2', of: '25-evening-help', marks: [] },
-  { to: 'screenshots/screen-level-3', of: '32-morning-board', marks: [] },
-  { to: 'screenshots/screen-level-4', of: '41-afternoon-buy', marks: [] },
-  { to: 'screenshots/screen-real-life', of: '19-results-page2', marks: [] },
-  { to: 'screenshots/screen-podium', of: '50-final', marks: [] },
+  { to: 'screenshots/screen-lobby', of: 'lobby', marks: [] },
+  { to: 'screenshots/screen-level-1', of: 'market-day1-busy', marks: [] },
+  { to: 'screenshots/screen-level-2', of: 'balance-4evening-help', marks: [] },
+  { to: 'screenshots/screen-level-3', of: 'trade-2morning-board', marks: [] },
+  { to: 'screenshots/screen-level-4', of: 'cable-1afternoon-buy', marks: [] },
+  { to: 'screenshots/screen-real-life', of: 'market-results-page2', marks: [] },
+  { to: 'screenshots/screen-podium', of: 'final', marks: [] },
 ];
 
 // ───────────── the pages ─────────────
@@ -123,7 +123,7 @@ async function shootPhone(page, job, state) {
     const style = document.getElementById('guide-hide') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'guide-hide' }));
     style.textContent = `${list.join(',')}{display:none!important}`;
   }, ['.gl-fx-layer', '.house-finger', ...(job.dark ? [] : ['.cd-dark']), ...(job.hide || [])]);
-  if (job.dark) await page.waitForSelector('.cd-dark', { timeout: 9000 }).then(() => wait(700)); // in Level 1 it waits until the bricks have fallen on the big screen
+  if (job.dark) await page.waitForSelector('.cd-dark', { timeout: 9000 }).then(() => wait(700)); // in The Sunny Bargain it waits until the bricks have fallen on the big screen
   const end = !job.until ? 844 : await page.evaluate((sel) => {
     const last = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).pop();
     const bar = document.querySelector('.cd-dock .cd-bar'); // the bar of the secret card is always at the bottom of the phone

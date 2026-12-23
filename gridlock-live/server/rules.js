@@ -8,18 +8,18 @@ export const TECHS = ['solar', 'wind', 'gas'];
 // ── What things cost, the same in every level ──
 export const COST = { solar: 0, wind: 10, gas: 90, import: 100 }; // the price each kind of brick asks for in the daily auction
 export const GAS_FUEL = 70; // fuel for one gas brick
-export const BATTERY_VALUE = 40; // what one brick in a home battery is worth to its owner (Level 3)
-export const EMERGENCY_PRICE = 200; // the last way out, per brick: emergency power, or switching off by force (Levels 2-3)
+export const BATTERY_VALUE = 40; // what one brick in a home battery is worth to its owner (in the Fix-It Shop)
+export const EMERGENCY_PRICE = 200; // the last way out, per brick: emergency power, or switching off by force
 
 // ── The home ──
 export const SOC_CAP = 2; // battery size (bricks)
-export const BAT_START = SOC_CAP; // Level 1: the battery is full at the beginning of the day
+export const BAT_START = SOC_CAP; // The Sunny Bargain: the battery is full at the beginning of the day
 export const FUSE_MAX = 3; // bricks per part of the day through the Meterkast (3 x 25 A)
 export const NAIVE = { ev: [3, 0], laundry: 3 }; // the old habit, "everything in the evening": loads [2, 1, 1, 3]
 export const SMART = { ev: [2, 0], laundry: 1 }; // spread over the cheap hours of a sunny day: loads [2, 2, 2, 1]
 export const CROWD = { ev: [2, 1], laundry: 2 }; // everything into the sunny afternoon: loads [1, 2, 3, 1]
 
-// ── Level 1: the daily auction, two days with different weather ──
+// ── The Sunny Bargain: the daily auction, two days with different weather ──
 export const STANDBY = 20; // per gas brick that was promised but not needed
 /** Cheap bricks per home and part of the day. A home needs 5 bricks a day from the street (7 minus a full battery). */
 export const WEATHER = [
@@ -37,7 +37,7 @@ export const HEMS = {
   freezeMs: 4000, // no moves in the last seconds, so producers can react
 };
 
-// ── Levels 2-4: the promise of every producer ──
+// ── The promise of every producer, in the levels after the market ──
 export const NORMAL_PRICE = 40; // what an average brick costs in the daily auction; also the price when nobody has to help
 /**
  * How big promises and surprises are. A class with many homes per producer gets bigger surprises, so about the same share of the homes is
@@ -45,7 +45,7 @@ export const NORMAL_PRICE = 40; // what an average brick costs in the daily auct
  *   k        scale: 1 when there are few homes per producer, 1.4 for the normal mix (two homes per producer)
  *   promise  bricks that every producer sold for every part of the day
  *   plant    bricks one producer can start (or switch off) per part of the day; together about as many as there are homes
- *   live / trade   the four surprises that EVERY producer gets in Level 2 / 3, in a different order:
+ *   live / trade   the four surprises that EVERY producer gets in the Broken Promise / the Fix-It Shop, in a different order:
  *                  big surplus, small surplus, shortage, big shortage
  */
 export function scaleOf(homes, producers) {
@@ -54,7 +54,7 @@ export function scaleOf(homes, producers) {
   const [small, short, big] = [Math.max(1, r(0.5 * k)), -r(2 * k), -r(3 * k)];
   return { k, promise: Math.max(4, r(4 * k)), plant: r(k / 0.7), live: [Math.max(1, -r(2.86 * k) - small - short - big), small, short, big], trade: [r(3 * k), r(k), short, big] };
 }
-/** At least four homes (one per price tag of Level 2) and two producers, and robots keep the two groups in proportion. */
+/** At least four homes (one per price tag of the Broken Promise) and two producers, and robots keep the two groups in proportion. */
 export const minHomes = (producers) => Math.max(4, Math.ceil((producers * 2) / 3));
 export const minProducers = (homes) => Math.max(2, Math.ceil(homes / 5));
 
@@ -70,7 +70,7 @@ export const CARDS = {
   fromRound: 1, // the first round of every level is clean
   limitShare: 0.2, // this many tricks per round, as a share of all homes and producers, is what the grid can take
   limitMin: 2,
-  bricks: 2, // a trick is about this many bricks (in Level 4: one pair), at the price of the moment
+  bricks: 2, // a trick is about this many bricks (in the Full Cable: one pair), at the price of the moment
   worthMin: 60, // what one trick brings always lies between these two amounts
   worthMax: 200,
   generator: 75, // rent for one round
@@ -96,8 +96,8 @@ export const CARDS = {
   robots: { dirty: 0.25, generator: 0.1, play: 0.6, afraid: 0.2, start: 0.5 }, // shares of the robots; chance that a dirty robot plays its trick, also when the last round was close to the limit; chance that a robot starts its generator
 };
 
-// ── Level 2: live balance ──
-export const L2 = {
+// ── The Broken Promise: live balance ──
+export const BALANCE = {
   ownMs: 25000, // step 1: every producer chooses, the others bet on the help price (ends as soon as everybody is ready)
   betMs: 10000, // ... but when all producers have chosen, the others still get this long for their bet
   helpMs: 20000, // step 2: help wanted
@@ -113,8 +113,8 @@ export const L2 = {
   raiseMs: 2000, // every price stands at least this long, so people can react to it
 };
 
-// ── Level 3: the trading day ──
-export const L3 = {
+// ── The Fix-It Shop: the trading day ──
+export const TRADE = {
   firstMs: 50000, // the first gate (Night), when the host does not lead it by hand
   gateMs: 38000, // then one gate after the other
   gasMs: 12000, // a gas plant needs time to start: this long before the gate it is too late
@@ -126,8 +126,8 @@ export const L3 = {
   boardMax: 3, // orders of one player on the board, per part of the day and side
 };
 
-// ── Level 4: the full cable ──
-export const L4 = {
+// ── The Full Cable ──
+export const CABLE = {
   offerMs: 25000, // write your secret offer (ends as soon as everybody is ready)
   buyMs: 20000, // the Guardian buys pairs
   lowerMs: 12000, // "Too expensive!": everybody may lower the offer once
@@ -145,22 +145,22 @@ export const L4 = {
 // ── Points: every level gives 0 to 100 points, and 40 / 60 / 80 points are 1 / 2 / 3 stars. `at` = the results that earn exactly
 //    40, 60 and 80 points, `zero` = the result that earns nothing (see docs/ALGORITHMS.md for the simulations behind them). ──
 export const GRADES = {
-  1: {
+  market: {
     home: { zero: 0, at: [25, 55, 80] }, // % saved over both days compared with the old habit
     producer: { base: 1, passive: 30 }, // your gas bricks (sold minus idle) compared with an equal share for every producer; `base` is added on both sides, so a day without gas is not a disaster. Who never touched the plant gets `passive` at most
     guardian: { zero: 0, at: [30, 55, 80], near: 0.9, graceMs: 9000 }, // % of the time that the flag was on the busiest part of the day (90% as busy also counts; the first seconds do not count)
   },
-  2: {
+  balance: {
     producer: { perEuro: 2, noChoice: 50 }, // 100 points minus 2 per euro per brick that the best choice would have saved; not choosing counts as €50
     home: { lucky: 60 }, // % of right decisions; a home that could not win anything and did not lose anything gets this
     guardian: { perEuro: 2, slow: 10, blackout: 30, passive: 30 }, // 100 points minus 2 per euro per brick above the cheapest possible help, 10 every time the price had to move by itself, and 30 per blackout. Who never moved the price while it had to move gets `passive` at most
   },
-  3: {
+  trade: {
     producer: { zero: -40, at: [0, 25, 50] }, // % cheaper than repairing alone (own gas and the robot shop)
     home: { zero: 0, at: [10, 40, 80] }, // euros earned by trading
     guardian: { zero: 1200, at: [900, 770, 650] }, // total spent on safety (lower is better)
   },
-  4: {
+  cable: {
     player: { zero: 0, at: [1, 25, 50] }, // euros earned with offers
     guardian: { trip: 50, spare: 10, fair: 100, perEuro: 0.5, passive: 30 }, // 100 points minus 50 per trip, 10 per pair that was not needed, and half a point per euro above €100 for an average pair. Who never pressed anything gets `passive` at most
   },

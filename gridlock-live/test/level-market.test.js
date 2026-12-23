@@ -1,4 +1,4 @@
-// Level 1, "The Sunny Bargain": two days of planning, with an auction for every part of the day.
+// "The Sunny Bargain": two days of planning, with an auction for every part of the day.
 import { check, assert, S4, total, range, Table } from './kit.js';
 import { householdPlan } from '../server/market.js';
 import { COST, GAS_FUEL, STANDBY, FLAG_FEE, NAIVE, SMART, QUIET_MS } from '../server/rules.js';
@@ -7,7 +7,7 @@ import { grade } from '../server/results.js';
 const sched = (ev0, ev1, laundry, bat = [0, 0, 0, 0]) => ({ t: 'sched', ev0, ev1, laundry, bat });
 const plan = (seed = 7, size = {}) => new Table({ homes: 4, producers: 2, guardians: 1, seed, ...size }).start().to('PLAN');
 
-console.log('Level 1: the home');
+console.log('The Sunny Bargain: the home');
 await check('starts with the old evening habit, a full battery, and a bill that is the yardstick of the day', () => {
   const t = plan();
   const me = t.me(t.homes[0]);
@@ -102,7 +102,7 @@ await check('a plan is always complete: what a message leaves out stays where it
   assert.equal(total(t.me(p).plan.grid), 7);
 });
 
-console.log('Level 1: the market');
+console.log('The Sunny Bargain: the market');
 await check('money is never lost: what the homes pay is what the producers and the import receive, and the flag brings the grid fee', () => {
   for (const seed of range(12)) {
     const t = plan(seed, { homes: 5, producers: 3 });
@@ -184,7 +184,7 @@ await check('a brick that is left over does not always go to who joined first: a
   }
 });
 
-console.log('Level 1: the Guardian and the last seconds');
+console.log('The Sunny Bargain: the Guardian and the last seconds');
 await check('the flag costs €20 per brick, and a second tap takes it away', () => {
   const t = plan();
   const before = t.me(t.homes[0]).est;
@@ -225,7 +225,7 @@ await check('a robot Guardian keeps its flag on the busiest part of the day', ()
   assert.ok(demand[t.pub().flag] >= 0.9 * Math.max(...demand), `${demand}, flag on ${t.pub().flag}`);
 });
 
-console.log('Level 1: points');
+console.log('The Sunny Bargain: points');
 await check('the points follow the scale of the rules', () => {
   const at = { zero: 0, at: [25, 55, 80] };
   assert.deepEqual([-10, 0, 25, 55, 80, 105].map((x) => grade(x, at)), [0, 0, 40, 60, 80, 100]);

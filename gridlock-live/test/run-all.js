@@ -1,6 +1,6 @@
 // Runs every test/*.test.js and the complete game over real connections (test/simulate.js), several files at the same time.
 // Every file runs in its own process, so a crash or a stuck server cannot hide the others. The output comes per file, when it is done.
-// Usage: node test/run-all.js [filter]     (filter = part of the file name, for example "level2")
+// Usage: node test/run-all.js [filter]     (filter = part of the file name, for example "level-balance")
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

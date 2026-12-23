@@ -11,7 +11,7 @@ GL.now = () => now;
 const sounds = [];
 GL.sfx = { play: (name) => sounds.push(name) };
 const tick = GL.planningCountdown();
-const pub = { code: 'TEST', level: 1, phase: 'PLAN', deadline: now + 16000, paused: false };
+const pub = { code: 'TEST', level: 'market', phase: 'PLAN', deadline: now + 16000, paused: false };
 tick(pub);
 assert.equal(sounds.length, 0);
 now += 1000;

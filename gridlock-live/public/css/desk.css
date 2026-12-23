@@ -1,4 +1,4 @@
-/* phone: Guardian control desk (Level 1).  Companion of js/views/guardian.js.   Look: docs/art/06-guardian-control-desk.jpg
+/* phone: Guardian control desk (The Sunny Bargain).  Companion of js/views/guardian.js.   Look: docs/art/06-guardian-control-desk.jpg
    Every selector lives under .desk or .ds-*.  Dark iron and brass in both themes, like a real instrument.  Animations are transform /
    opacity only; reduced motion keeps every state readable (words, shapes).
    Sections: 1 tokens + chassis  2 the town as four columns  3 verdict of the day  4 keyframes */

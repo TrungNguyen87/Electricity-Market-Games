@@ -1,4 +1,4 @@
-// The frame of the big screen (top bar and side panel), and the two screens of Level 1: planning the day (PLAN) and the bill (CLEARING).
+// The frame of the big screen (top bar and side panel), and the two screens of The Sunny Bargain: planning the day (PLAN) and the bill (CLEARING).
 // Styles: css/host-board.css (all .hb-*).
 //
 // The market is four glass buckets. A bucket holds every brick that is offered, cheapest first, and the red line shows how many bricks the
@@ -263,7 +263,7 @@
     const last = pub.cards && pub.cards.rounds[pub.cards.rounds.length - 1];
     const d = pub.day;
     // too many tricks: this comes instead of the normal text, from the bill of that round until the bill of the next one
-    const round = pub.phase === 'RESULTS' ? null : d ? { live: d.slot + (d.stage === 'bill'), trade: d.open, cable: d.round + (d.stage === 'test') }[d.kind] : pub.phase === 'CLEARING' ? pub.dayNo + 1 : null;
+    const round = pub.phase === 'RESULTS' ? null : d ? { balance: d.slot + (d.stage === 'bill'), trade: d.open, cable: d.round + (d.stage === 'test') }[d.kind] : pub.phase === 'CLEARING' ? pub.dayNo + 1 : null;
     if (last && last.dark === 'tricks' && round === last.round + 1 && (pub.phase !== 'CLEARING' || B.landed)) return X.COLLAPSE;
     const s = X[pub.level][pub.phase];
     if (Array.isArray(s)) return s[pub.dayNo];
@@ -299,7 +299,7 @@
     const note = clock ? '⏱ Goes on by itself when the time is up' : '🖐 The game waits for you';
     const after = tricked(pub) ? '🕵️ Start the hunt ▶' : 'Results ▶';
     switch (pub.phase) {
-      case 'LOBBY': return { text: pub.replayLevel ? `▶ Start Level ${pub.replayLevel}` : '▶ Start the game', act: 'next' };
+      case 'LOBBY': return { text: pub.replayLevel ? `▶ Start Level ${GL.levelNo(pub.replayLevel)}` : '▶ Start the game', act: 'next' };
       case 'BRIEF': return { text: '▶ Start the level', act: 'next', note };
       case 'PLAN': return { text: '⏭ Close the market', act: 'next', note: pub.settings.auto ? note : '🖐 The game waits for you, also when the time is up' };
       case 'CLEARING': return { text: pub.dayNo ? after : 'Day 2 ▶', act: 'next', note };
@@ -323,7 +323,7 @@
       }
       case 'RESULTS': {
         const { state, PAGES } = GL.host.reveal;
-        const go = pub.todo ? `Level ${pub.todo}` : 'the podium'; // after a replay: the first level that still has no result
+        const go = pub.todo ? `Level ${GL.levelNo(pub.todo)}` : 'the podium'; // after a replay: the first level that still has no result
         if (state.page === PAGES.length - 1) return { text: `${pub.todo ? go : 'The podium'} ▶`, act: 'next', note };
         return { text: state.page === null ? '🎭 In real life ▶' : `${PAGES[state.page + 1]} ▶`, act: 'reveal:next', note: state.page === null ? `🖐 Four short pages, and then ${go}` : note, skip: `Skip to ${go}` };
       }
@@ -349,12 +349,12 @@
       ${running ? `<div class="hb-ctl-3">${btn('pause', pub.paused ? '▶ Resume' : '⏸ Pause', `data-v="${pub.paused ? 0 : 1}"`)}${btn('time', '+30 s', `data-step="30"${pub.deadline ? '' : ' disabled'}`)}${btn('time', '−10 s', `data-step="-10"${pub.deadline ? '' : ' disabled'}`)}</div>
       <details class="hb-more"><summary><span>⚙️ More controls</span><i aria-hidden="true">▾</i></summary><div class="hb-more-body">
         <div class="hb-ctl-3">${btn('note', '📣 Announce')}${btn('restart', '↺ Replay')}${btn('replayRoles', '🎭 Roles')}</div>
-        <div class="hb-levels" role="group" aria-label="Jump to a level">${[1, 2, 3, 4].map((l) => `<button type="button" class="btn small hb-btn${pub.level === l ? ' is-on' : ''}" data-act="level" data-level="${l}"${pub.level === l ? ' aria-current="true"' : ''}>L${l}</button>`).join('')}</div>
+        <div class="hb-levels" role="group" aria-label="Jump to a level">${GL.ORDER.map((l) => `<button type="button" class="btn small hb-btn${pub.level === l ? ' is-on' : ''}" data-act="level" data-level="${l}"${pub.level === l ? ' aria-current="true"' : ''}>L${GL.levelNo(l)}</button>`).join('')}</div>
         <label class="hb-auto"><input type="checkbox" data-act="setting" data-key="auto"${pub.settings.auto ? ' checked' : ''}> <span>Go on by itself when the time is up</span></label>
       </div></details>` : ''}</section>`;
     const players = pub.players.slice().sort((a, b) => b.bank - a.bank);
     const even = players.every((p) => p.bank === players[0].bank);
-    const roster = pub.phase === 'LOBBY' || !players.length ? '' : even ? `<section class="hb-roster is-even" aria-label="Players" data-key="roster"><h3><span>🏦 Everybody has</span><b>${eur(players[0].bank)}</b></h3>${pub.level === 1 ? '<small>New money comes at the end of every level</small>' : ''}</section>` : `<section class="hb-roster" aria-label="Players" data-key="roster"><h3><span>🏦 Richest players</span><small>${pub.phase === 'FINAL' ? 'the end' : `after Level ${pub.phase === 'RESULTS' ? pub.level : pub.level - 1}`}</small></h3>
+    const roster = pub.phase === 'LOBBY' || !players.length ? '' : even ? `<section class="hb-roster is-even" aria-label="Players" data-key="roster"><h3><span>🏦 Everybody has</span><b>${eur(players[0].bank)}</b></h3>${pub.level === GL.ORDER[0] ? '<small>New money comes at the end of every level</small>' : ''}</section>` : `<section class="hb-roster" aria-label="Players" data-key="roster"><h3><span>🏦 Richest players</span><small>${pub.phase === 'FINAL' ? 'the end' : `after Level ${GL.levelNo(pub.level) - (pub.phase === 'RESULTS' ? 0 : 1)}`}</small></h3>
       ${pub.masked ? '<p class="hb-roster-mask"><span aria-hidden="true">🎭</span> Without the money of the secret cards. That comes on the podium!</p>' : ''}
       <ol class="hb-roster-list">${players.map((p) => `<li class="hb-rp${p.connected ? '' : ' is-off'}" data-key="rp-${esc(p.id)}"><span class="hb-rp-r">${p.pending ? '' : GL.rankOf(players, p.id)}</span>${A.meeple(roleColor(p.role), { size: 's' })}<span class="hb-rp-n">${esc(p.name)}${p.pending ? ' <small>(next level)</small>' : p.connected ? '' : ' <small>(away)</small>'}</span><b class="hb-rp-s">${eur(p.bank)}</b></li>`).join('')}</ol></section>`;
     const news = `<section class="hb-cause" aria-label="News" data-key="news"><h3><span>📜 News</span></h3>
@@ -366,7 +366,8 @@
   function top(pub, H) {
     const lobby = pub.phase === 'LOBBY';
     const muted = GL.sfx.muted;
-    const dots = [1, 2, 3, 4].map((l) => `<span class="${pub.level === l ? 'on' : pub.level > l || pub.phase === 'FINAL' ? 'done' : ''}"${pub.level === l ? ' aria-current="step"' : ''}>L${l}</span>`).join('');
+    const at = GL.levelNo(pub.level);
+    const dots = GL.ORDER.map((_, i) => i + 1).map((l) => `<span class="${at === l ? 'on' : at > l || pub.phase === 'FINAL' ? 'done' : ''}"${at === l ? ' aria-current="step"' : ''}>L${l}</span>`).join('');
     const steps = (pub.phases || []).map((p, i) => `<li class="${i === pub.step ? 'on' : i < pub.step ? 'past' : ''}"${i === pub.step ? ' aria-current="step"' : ''} title="${esc(GL.PHASE[p])}">${i === pub.step ? esc(GL.PHASE[p]) : i < pub.step ? '✓' : i + 1}</li>`).join('');
     return `<div class="hb-top">
       <div class="hb-logo"><span class="hb-logo-ic" aria-hidden="true">${A.icon('bolt', { size: 30 })}</span><span class="hb-logo-t">GridLock Live</span></div>
@@ -387,7 +388,7 @@
   GL.host.side = side;
   GL.host.actions['board:replay'] = { click: () => replay(false) };
   GL.host.actions['board:sound'] = { click: () => void GL.sfx.toggle() };
-  GL.host.pourMs = () => (B.landed ? 0 : T.land + 1400); // how long until the prices of Level 1 are on the board
+  GL.host.pourMs = () => (B.landed ? 0 : T.land + 1400); // how long until the prices of The Sunny Bargain are on the board
   GL.host.market = { townBill, why, marginal, cubesOf, bars };
   window.addEventListener('gl:sfx', rerender);
 

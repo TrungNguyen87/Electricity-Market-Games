@@ -1,14 +1,14 @@
-// Level 4, "The Full Cable": secret offers, pairs, and one brick more than forecast (server/level4.js).
+// "The Full Cable": secret offers, pairs, and one brick more than forecast (server/cable.js).
 import { check, assert, total, range, Table } from './kit.js';
-import { L4 } from '../server/rules.js';
+import { CABLE } from '../server/rules.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
-const cable = (size = {}) => new Table({ homes: 4, producers: 4, guardians: 1, ...size }).start(4).to('CABLE');
+const cable = (size = {}) => new Table({ homes: 4, producers: 4, guardians: 1, ...size }).start('cable').to('CABLE');
 const players = (t) => [...t.homes, ...t.plants];
 /** Everybody offers its own cost plus `extra`. */
 const offerAll = (t, extra = 30) => players(t).forEach((p, i) => t.day.stage === 'offer' && assert.equal(t.say(p, act('offer', { price: t.me(p).day.job.cost + (typeof extra === 'function' ? extra(i) : extra) })), null));
 
-console.log('Level 4: the players');
+console.log('The Full Cable: the players');
 await check('everybody lives East or West, both sides are equally big, and both roles live on both sides', () => {
   for (const [homes, producers] of [[4, 2], [4, 4], [9, 5], [18, 9]]) {
     const t = cable({ homes, producers });
@@ -21,7 +21,7 @@ await check('everybody gets a cheap, a normal and an expensive round', () => {
   const t = cable();
   for (const list of t.day.costs.values()) {
     assert.deepEqual(list.map((x) => x.k).sort(), [0, 1, 2]);
-    for (const { k, cost } of list) assert.ok(Math.abs(cost - L4.costs[k]) <= L4.spread);
+    for (const { k, cost } of list) assert.ok(Math.abs(cost - CABLE.costs[k]) <= CABLE.spread);
   }
 });
 await check('on the full side you use more or make less, on the other side the opposite', () => {
@@ -34,7 +34,7 @@ await check('on the full side you use more or make less, on the other side the o
   }
 });
 
-console.log('Level 4: secret offers');
+console.log('The Full Cable: secret offers');
 await check('an offer stays secret until the Guardian buys: the others only see that the envelope is in', () => {
   const t = cable();
   const [p] = t.homes;
@@ -57,7 +57,7 @@ await check('an offer lies between €0 and €200', () => {
   assert.equal(t.me(t.homes[0]).day.offer, 0);
 });
 
-console.log('Level 4: pairs and money');
+console.log('The Full Cable: pairs and money');
 await check('the Guardian gets the cheapest pairs: one helper up and one down, and at the same price the first envelope', () => {
   const t = cable();
   offerAll(t, (i) => 10 + 5 * (i % 3));
@@ -67,7 +67,7 @@ await check('the Guardian gets the cheapest pairs: one helper up and one down, a
   t.say(t.guards[0], act('buy'));
   const o = t.pub().day.outcome;
   assert.equal(o.bought, need);
-  assert.equal(o.cost, total(range(need).map((i) => Math.min(L4.contract, up[i].price + down[i].price))));
+  assert.equal(o.cost, total(range(need).map((i) => Math.min(CABLE.contract, up[i].price + down[i].price))));
   assert.deepEqual(o.pairs.map((p) => p.up).filter(Boolean), up.slice(0, need - o.contract).map((x) => x.id));
 });
 await check('chosen players get exactly what they asked, minus their own cost; the others get nothing', () => {
@@ -87,7 +87,7 @@ await check('the factory always helps for €160 per pair, so greedy offers are 
   t.say(t.guards[0], act('buy'));
   const o = t.pub().day.outcome;
   assert.equal(o.contract, o.bought);
-  assert.equal(o.cost, o.bought * L4.contract);
+  assert.equal(o.cost, o.bought * CABLE.contract);
   assert.ok(players(t).every((p) => t.me(p).day.won === 0));
 });
 await check('everybody pays the bill together, as a grid fee', () => {
@@ -98,7 +98,7 @@ await check('everybody pays the bill together, as a grid fee', () => {
   for (const p of [...players(t), ...t.guards]) assert.equal(t.g.L.results[p.id].bank.lines.find((l) => l.k === 'fee').eur, -fee);
 });
 
-console.log('Level 4: the risk');
+console.log('The Full Cable: the risk');
 await check('exactly one of the three rounds has one brick more; the chance is 1 in 3, then 1 in 2, then certain, and nothing after it has happened', () => {
   const where = [0, 0, 0];
   for (const seed of range(60)) {
@@ -138,7 +138,7 @@ await check('"Too expensive!" works once: everybody may lower the price, nobody 
   assert.match(t.say(p, act('offer', { price: was + 20 })), /only go lower/);
   assert.equal(t.say(p, act('offer', { price: was - 30 })), null);
   assert.equal(t.me(p).day.offer, was - 30);
-  t.wait(L4.lowerMs + 300);
+  t.wait(CABLE.lowerMs + 300);
   assert.equal(t.day.stage, 'buy');
   assert.match(t.say(t.guards[0], act('shout')), /only do that once/);
 });
@@ -177,7 +177,7 @@ await check('a thinking robot Guardian: a spare pair when the risk is worth it, 
   assert.ok(trips <= 4, `${trips} trips in 20 games`);
 });
 
-console.log('Level 4: points');
+console.log('The Full Cable: points');
 await check('a bit more than your own cost is best: asking nothing extra earns nothing, asking far too much is never chosen', () => {
   // one player asks its cost plus `extra`, all others ask 20 to 40 more than their cost
   const profit = (extra) => total(range(30).map((seed) => {

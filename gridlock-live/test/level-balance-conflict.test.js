@@ -1,9 +1,9 @@
-// Level 2 is a conflict: producers against each other (who starts the expensive generator, and who waits for the others?), homes against
+// "The Broken Promise" is a conflict: producers against each other (who starts the expensive generator, and who waits for the others?), homes against
 // producers (every euro for a helper is paid by a producer) and the Guardian in between (patience against the clock). A good conflict has no
 // strategy that is always the best. That is what this file measures, with complete days in classes of different sizes.
 import { check, assert, total, range, Table } from './kit.js';
-import { L2, LIGHTS_OUT } from '../server/rules.js';
-import { unitOf } from '../server/level2.js';
+import { BALANCE, LIGHTS_OUT } from '../server/rules.js';
+import { unitOf } from '../server/balance.js';
 import { makeRng } from '../server/random.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
@@ -21,14 +21,14 @@ const human = () => {
 };
 
 /**
- * Plays Level 2 `days` times. First producer: `me`, the others: `rest` (both: (day, rng) -> bricks). Returns the averages:
+ * Plays The Broken Promise `days` times. First producer: `me`, the others: `rest` (both: (day, rng) -> bricks). Returns the averages:
  * points and euros of the first producer, euros per home and per producer (with what lights out costs), blackouts, points of the Guardian.
  */
 function play({ homes = 12, producers = 6, me, rest = me, help = helpful, days = 12, guard = null }) {
   const out = { points: 0, eur: 0, homes: 0, producers: 0, blackouts: 0, guardian: 0 };
   for (const seed of range(days)) {
     const rng = makeRng(seed * 31 + 7);
-    const t = new Table({ homes, producers, guardians: guard ? 1 : 0, seed, settings: { auto: true, cards: false } }).start(2).to('LIVE');
+    const t = new Table({ homes, producers, guardians: guard ? 1 : 0, seed, settings: { auto: true, cards: false } }).start('balance').to('LIVE');
     const d = t.day;
     for (let n = 0; !d.done && n < 5000; n++) {
       if (d.dir && d.stage === 'own') for (const p of t.plants) if (d.stage === 'own' && !d.choice.has(p.id)) t.say(p, act('choose', { n: (p === t.plants[0] ? me : rest)(d, rng) }));
@@ -61,7 +61,7 @@ const think = (d) => {
 };
 const say = (x) => `${Math.round(x.points)} points and €${Math.round(x.eur)}`;
 
-console.log('Level 2: producers against each other');
+console.log('The Broken Promise: producers against each other');
 for (const [homes, producers] of [[8, 4], [18, 9]]) {
   await check(`${homes} homes, ${producers} producers: when all others repair it pays to wait, when all others wait it pays to repair`, () => {
     const lazy = play({ homes, producers, me: wait, rest: own });
@@ -85,7 +85,7 @@ await check('if everybody hopes for the others, all producers are poorer than if
   assert.ok(none.producers < all.producers - 40, `everybody waits: €${none.producers}. Everybody repairs: €${all.producers}`);
 });
 
-console.log('Level 2: homes against producers');
+console.log('The Broken Promise: homes against producers');
 await check('what is bad for producers is good for homes: an expensive evening pays the helpers', () => {
   const all = play({ me: own });
   const none = play({ me: wait });
@@ -95,7 +95,7 @@ await check('a home that waits for a higher price often finds the problem solved
   const earn = (extra) => {
     let eur = 0;
     for (const seed of range(16)) {
-      const t = new Table({ homes: 12, producers: 6, guardians: 0, seed, settings: { auto: true, cards: false } }).start(2).to('LIVE');
+      const t = new Table({ homes: 12, producers: 6, guardians: 0, seed, settings: { auto: true, cards: false } }).start('balance').to('LIVE');
       const d = t.day;
       const rng = makeRng(seed * 31 + 7);
       for (let n = 0; !d.done && n < 5000; n++) {
@@ -112,7 +112,7 @@ await check('a home that waits for a higher price often finds the problem solved
   assert.ok(fair > greedy, `joins at its own tag: €${Math.round(fair)}. Waits for €40 more: €${Math.round(greedy)}`);
 });
 
-console.log('Level 2: the Guardian between patience and the clock');
+console.log('The Broken Promise: the Guardian between patience and the clock');
 await check('raising the price as fast as possible costs points, never touching it costs even more, and calm steps win', () => {
   const calm = play({ me: coin, help: human(), guard: (d, now) => now - d.priceAt > 4500 && !d.atLimit });
   const hasty = play({ me: coin, help: human(), guard: (d) => !d.atLimit });
@@ -124,5 +124,5 @@ await check('when nobody repairs and nobody helps, the lights go out for everybo
   const dark = play({ me: wait, help: () => false, days: 6 });
   assert.ok(dark.blackouts >= 1, `${dark.blackouts} blackouts a day`);
   assert.ok(dark.homes <= -LIGHTS_OUT && dark.producers <= -LIGHTS_OUT, `a home loses €${-dark.homes}`);
-  assert.ok(L2.prices.short[3] > L2.gas, 'the last price step is higher than the price of an own generator');
+  assert.ok(BALANCE.prices.short[3] > BALANCE.gas, 'the last price step is higher than the price of an own generator');
 });

@@ -2,16 +2,16 @@
 // four parts of the day, timer bars, "who does what" and "when does this happen". Styles: css/parts.css (all .pt-*). Every function
 // returns an HTML string.
 //
-//   GL.parts.hzDial(day, size)            Level 2: brass frequency dial (day = pub.day)
-//   GL.parts.tray(day, size, max)         Level 2: one place per brick that is missing (or too many); solved bricks are filled in
-//   GL.parts.ladder(day, { mine, alone, cls })   Level 2: the four prices, how many homes have each price tag and how many of them joined
-//   GL.parts.cable(day, { cls })          Level 4: the cable between East and West with what is on it
+//   GL.parts.hzDial(day, size)            Broken Promise: brass frequency dial (day = pub.day)
+//   GL.parts.tray(day, size, max)         Broken Promise: one place per brick that is missing (or too many); solved bricks are filled in
+//   GL.parts.ladder(day, { mine, alone, cls })   Broken Promise: the four prices, how many homes have each price tag and how many of them joined
+//   GL.parts.cable(day, { cls })          Full Cable: the cable between East and West with what is on it
 //   GL.parts.days(fn, cls)                four sky tiles; fn(s) -> { cls, top, bottom, badge, act, disabled, aria }
 //   GL.parts.steps(labels, index, cls)    the steps of a round, with the current one lit
 //   GL.parts.bar(from, to, label, mark)   a bar that runs empty; to = null means "no clock, the host decides"; mark = a moment to point out
 //   GL.parts.who(level, cls)              responsible / can help / pays
 //   GL.parts.when(level, cls)             the four problems in the order of a real day, with this one lit
-//   GL.parts.weather(pub, extra)          day and weather of Level 1
+//   GL.parts.weather(pub, extra)          day and weather of The Sunny Bargain
 (function () {
   const GL = window.GL;
   const { esc, SLOTS } = GL;
@@ -96,7 +96,7 @@
   GL.onRender(tickBars); // a new drawing has empty clocks: fill them in before anybody sees it
   GL.onHostRender(tickBars);
 
-  // ───────────── Level 2: the dial, the tray and the ladder ─────────────
+  // ───────────── The Broken Promise: the dial, the tray and the ladder ─────────────
   const hzText = (hz) => `${hz.toFixed(2)} Hz`;
   function hzDial(day, size) {
     const word = day.dark ? 'Lights out' : !day.gap ? 'In balance' : day.dir < 0 ? `${bricks(day.gap)} too few` : `${bricks(day.gap)} too many`;
@@ -136,7 +136,7 @@
     }).join('')}</ol>`;
   }
 
-  // ───────────── Level 4: the cable ─────────────
+  // ───────────── The Full Cable: the cable ─────────────
   function cable(day, o = {}) {
     const out = day.outcome;
     const bought = out ? out.bought : 0;
@@ -163,7 +163,7 @@
 
   /** The order of a real day. The levels are played in another order, so every level shows where it belongs. */
   function when(level, cls = '') {
-    return `<ol class="pt-when ${cls}" aria-label="When does this happen in real life?">${GL.WHEN.map((x) => `<li class="${x.level === level ? 'is-now' : ''}"${x.level === level ? ' aria-current="step"' : ''}><i aria-hidden="true">${x.icon}</i><b>${esc(x.when)}</b><small>${esc(x.what)}</small><em>Level ${x.level}</em></li>`).join('')}</ol>`;
+    return `<ol class="pt-when ${cls}" aria-label="When does this happen in real life?">${GL.WHEN.map((x) => `<li class="${x.level === level ? 'is-now' : ''}"${x.level === level ? ' aria-current="step"' : ''}><i aria-hidden="true">${x.icon}</i><b>${esc(x.when)}</b><small>${esc(x.what)}</small><em>Level ${GL.levelNo(x.level)}</em></li>`).join('')}</ol>`;
   }
 
   function weather(pub, extra = '') {

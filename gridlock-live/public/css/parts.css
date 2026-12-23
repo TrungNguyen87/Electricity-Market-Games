@@ -127,7 +127,7 @@ button.pt-day { touch-action: manipulation; }
 .pt-when.is-row li.is-now { opacity: 1; color: #2b1d05; background: linear-gradient(180deg, #ffe88a, #e0a93a); box-shadow: 0 0 0 3px #fff1b0; }
 .pt-when.is-row i { font-size: 1.8rem; align-self: center; } .pt-when.is-row b { font-size: 1.15rem; } .pt-when.is-row small { font-size: 1rem; } .pt-when.is-row em { font-size: .95rem; }
 
-/* ---------- 7. weather of Level 1 ----------------------------------------------------------------------------------- */
+/* ---------- 7. weather of The Sunny Bargain ----------------------------------------------------------------------------------- */
 .pt-weather { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 12px; border-radius: 12px; font-size: .95rem; line-height: 1.25; color: var(--gl-panel-ink); background: var(--gl-panel-face); box-shadow: inset 0 0 0 1.5px var(--gl-panel-line); }
 .pt-weather b { font-weight: 900; } .pt-weather span { font-weight: 700; }
 

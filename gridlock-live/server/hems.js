@@ -1,4 +1,4 @@
-// The HEMS (Home Energy Management System) of a smart home, for Level 1. Pure functions; the Game decides when a home may look again.
+// The HEMS (Home Energy Management System) of a smart home, for the level "market". Pure functions; the Game decides when a home may look again.
 //
 // The old HEMS looked at the prices on the screen and forgot that its own three or four bricks change them. Every home then jumped to
 // the same cheap hour, made it expensive, and jumped away again. This one asks: "what would each hour cost WITH my bricks in it, if the

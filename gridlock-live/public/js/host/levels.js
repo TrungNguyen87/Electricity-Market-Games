@@ -1,4 +1,4 @@
-// The big screen for Levels 2 to 4, for the hunt, and for what the secret cards do to the grid. Styles: css/host-levels.css (all .hl-*).
+// The big screen for the levels after the market, for the hunt, and for what the secret cards do to the grid. Styles: css/host-levels.css (all .hl-*).
 //
 //   GL.host.stages.LIVE     50 Hz: who repairs the missing bricks, and for what price?
 //   GL.host.stages.TRADE    the trading board, one column per part of the day
@@ -51,7 +51,7 @@
   /** hold = the prices are still on their way, so do not tell yet what the cards did. */
   function gridStrip(pub, hold = false) {
     const c = pub.cards;
-    if (!c || (pub.level === 1 && pub.phase === 'PLAN' && pub.dayNo === 0)) return '';
+    if (!c || (pub.level === 'market' && pub.phase === 'PLAN' && pub.dayNo === 0)) return '';
     const last = hold ? null : playedRounds(pub).pop();
     const tip = hold ? null : c.tips[c.tips.length - 1];
     const say = !last ? `The grid can take <b>${tricks(c.limit)}</b> per round. One more, and the lights go out.`
@@ -64,7 +64,7 @@
     </section>`;
   }
 
-  // ───────────── Level 2: 50 Hz ─────────────
+  // ───────────── The Broken Promise: 50 Hz ─────────────
   const LIVE_STEPS = ['Repair or wait', 'Help wanted', 'The bill'];
   /** With too much power nobody can bring "emergency power": then it is switched off by force. */
   const force = (d) => (d.dir < 0 ? 'emergency power' : 'switched off by force');
@@ -134,7 +134,7 @@
     });
   }
 
-  // ───────────── Level 3: the trading board ─────────────
+  // ───────────── The Fix-It Shop: the trading board ─────────────
   const average = (l) => (l.length ? Math.round(sum(l) / l.length) : null);
 
   /** One part of the day: what is missing and spare, who asks what, and the envelope with the surprise of the Guardian. */
@@ -179,7 +179,7 @@
     });
   }
 
-  // ───────────── Level 4: the cable ─────────────
+  // ───────────── The Full Cable: the cable ─────────────
   const SIDE = { E: 'East', W: 'West' };
   const CABLE_STEPS = ['Secret offers', 'Guardian buys', 'Power flows'];
 
@@ -291,7 +291,7 @@
     setTimeout(() => el.remove(), 5200);
   }
 
-  // Level 1: first the bricks fall and the prices come up, then the lights go out. Does the host go on before that? Then at once.
+  // The Sunny Bargain: first the bricks fall and the prices come up, then the lights go out. Does the host go on before that? Then at once.
   let waiting = null;
   function darkAfter(ms, show) {
     waiting = { step: GL.hostState.pub.stepKey, show: () => { clearTimeout(timer); waiting = null; show(); } };
@@ -314,7 +314,7 @@
         const own = e.kind === 'burst' ? { dark: 'cable', missing: d.outcome ? Math.max(1, d.outcome.actual - d.outcome.bought) : 1 } : { dark: 'power', missing: (d && d.dark) || 1 };
         dark(now, last && last.dark ? last : own);
       });
-    } else if (SOUND[e.kind] && pub.level > 1) GL.sfx.play(SOUND[e.kind], { vol: 0.6 });
+    } else if (SOUND[e.kind] && pub.level !== 'market') GL.sfx.play(SOUND[e.kind], { vol: 0.6 });
   });
 
   Object.assign(GL.host.stages, { LIVE: live, TRADE: trade, CABLE: cable, HUNT: hunt });

@@ -5,10 +5,10 @@ Four tools. They start their own server on a free port and stop it at the end. T
 | You want to | Command | Time |
 |---|---|---|
 | play a complete game with real taps, and see whether it works | `npm run play` | about 2 minutes |
-| the same, one level | `npm run play -- --level 3` | under a minute |
+| the same, one level | `npm run play -- --level trade` | under a minute |
 | ten phones on a Wi-Fi that stands still again and again | `npm run wifi` | more than a minute |
 | a picture of every screen, and a list of what does not fit | `npm run shoot` | about half a minute |
-| the phone screens of one role in one level | `npm run shoot -- phones --only "L3.*home"` | seconds |
+| the phone screens of one role in one level | `npm run shoot -- phones --only "trade.*home"` | seconds |
 | the big screen with a class of 30 | `npm run shoot -- screen --class 18+9+3` | seconds |
 | the pictures of the guides and the README files again | `npm run guide` | about a minute |
 
@@ -22,7 +22,7 @@ the dark. It ends with an error when a page or the server reports an error, when
 the finger (measured without the help that Chrome gives and Safari does not), or when a phase never comes.
 At the end it shows how often every button was used, and how much money everybody has.
 
-Options: `--level N` (only this level), `--pictures no`, `--out DIR`.
+Options: `--level NAME` (only this level, for example `trade`; its number is good too), `--pictures no`, `--out DIR`.
 
 ## `npm run wifi`: does everybody stay in the game?
 
@@ -46,7 +46,7 @@ are too small, things outside the screen, a page that is wider than the phone, e
 npm run shoot -- --help
 npm run shoot -- --list                                   the names of all pictures
 npm run shoot -- phones --size 320x640,390x844            small and normal phones
-npm run shoot -- phones --only "L2-.*guardian" --theme dark
+npm run shoot -- phones --only "balance-.*guardian" --theme dark
 npm run shoot -- screen --screen 1366x768,1920x1080
 ```
 
@@ -57,5 +57,4 @@ A new screen? Add the situation to `states.mjs`, and it is checked from then on.
 
 ## The other files
 
-- `lib.mjs`: helpers to open the big screen and phones in a browser. `play.mjs` and the video tool in `test/video/` use them.
-- `hooks/`: small scripts for the previous version of `shoot.mjs` and of the game (before December 2026). Nothing uses them any more.
+- `lib.mjs`: starts Chromium, opens the big screen and lets a phone join. All tools here and the video tool in `test/video/` use it.

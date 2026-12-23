@@ -1,6 +1,6 @@
 // The secret cards on the phone (rules: server/cards.js, texts: GL.CARDS, GL.TRICKS and GL.RIVALS in js/content.js, styles: css/cards.css, all .cd-*).
 //
-//   GL.views.cards.bar(ctx)      the bar at the bottom, from the briefing on (Level 1: from the bill of day 1). It opens the sheet where you
+//   GL.views.cards.bar(ctx)      the bar at the bottom, from the briefing on (in The Sunny Bargain: from the bill of day 1). It opens the sheet where you
 //                                choose your card and use it
 //   GL.views.cards.hunt(ctx)     phase HUNT: point at somebody; the Guardian inspects
 //   GL.views.cards.money(ctx)    the result page: what happened to your bank
@@ -72,7 +72,7 @@
     const t = trickOf(ctx);
     const btn = (cls, text, small, attrs = `data-act="card:use" data-on="${m.armed ? 0 : 1}"`) => `<button type="button" class="cd-use ${cls}" ${attrs}><b>${text}</b><small>${small}</small></button>`;
     const busy = `data-act="card:busy"`;
-    const wait = `<p class="cd-lead"><b>${pub.level === 1 ? 'You can use it on day 2.' : 'The first round is clean.'}</b> ${pub.level === 1 ? 'Then open' : 'After that: open'} this bar and press the button${pub.level === 1 ? '' : ', in every round'}.</p>`;
+    const wait = `<p class="cd-lead"><b>${pub.level === 'market' ? 'You can use it on day 2.' : 'The first round is clean.'}</b> ${pub.level === 'market' ? 'Then open' : 'After that: open'} this bar and press the button${pub.level === 1 ? '' : ', in every round'}.</p>`;
     if (m.card === 'dirty' && isGuard(ctx)) return `<p class="cd-lead">${esc(t.text)} You use this card in the hunt, when the level is over.</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
     if (m.card === 'fair') return `<p class="cd-lead">${esc(isGuard(ctx) ? c.guard(E) : `${c.text(E)} ${c.plus(E)}`)}</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
     if (!m.canUse) return `<p class="cd-lead">${esc(c.text(E, t))}</p>${m.open ? wait : ''}`;
@@ -108,7 +108,7 @@
     const fresh = must || (m.canUse && ui.seen !== roundKey(pub)); // the same light for everybody
     const last = lastRound(pub);
     const small = must ? 'Secret until the podium' : m.canUse ? (ready(ctx) ? '✓ Ready for this round' : 'Tap: use it in this round?') : status(pub);
-    const until = pub.level === 1 ? 'until the market of day 2 closes' : 'until the first round is over';
+    const until = pub.level === 'market' ? 'until the market of day 2 closes' : 'until the first round is over';
     const c = GL.CARDS[m.card];
     const t = trickOf(ctx);
     const sheet = ui.open ? `<div class="cd-shade" data-act="card:close" data-key="cd-shade"></div>
@@ -279,7 +279,7 @@
       ctx.fx.haptic('trip');
       ctx.sfx.play('buzz');
     };
-    // In Level 1 the big screen first pours all the bricks (js/host/board.js): the lights go out in the room and on the phones together.
+    // In The Sunny Bargain the big screen first pours all the bricks (js/host/board.js): the lights go out in the room and on the phones together.
     waiting = { step: pub.stepKey, show };
     const timer = setTimeout(show, pub.phase === 'CLEARING' ? 5000 : 0);
   });

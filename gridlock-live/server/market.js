@@ -1,4 +1,4 @@
-// Pure functions of the daily auction (Level 1): the home's day, the merit order and the weather-dependent fleet. No state, no I/O.
+// Pure functions of the daily auction (level "market"): the home's day, the merit order and the weather-dependent fleet. No state, no I/O.
 import { COST, WEATHER, GAS_PER_HOME, FUSE_MAX, SOC_CAP, BAT_START, TECHS } from './rules.js';
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

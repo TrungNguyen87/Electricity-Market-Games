@@ -1,19 +1,19 @@
-// Level 3, "The Fix-It Shop": non-stop trading until the gate closes (server/level3.js).
+// "The Fix-It Shop": non-stop trading until the gate closes (server/trade.js).
 import { check, assert, S4, total, range, Table } from './kit.js';
-import { L3, GAS_FUEL, BATTERY_VALUE, NORMAL_PRICE, SOC_CAP } from '../server/rules.js';
-import { SHOP, aloneCost, forecasts } from '../server/level3.js';
+import { TRADE, GAS_FUEL, BATTERY_VALUE, NORMAL_PRICE, SOC_CAP } from '../server/rules.js';
+import { SHOP, aloneCost, forecasts } from '../server/trade.js';
 import { scaleOf } from '../server/rules.js';
 import { makeRng } from '../server/random.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 const offer = (slot, side, price) => act('offer', { slot, side, price });
 const take = (slot, side, price) => act('take', { slot, side, price });
-const trade = (size = {}) => new Table({ homes: 4, producers: 4, guardians: 1, ...size }).start(3).to('TRADE');
+const trade = (size = {}) => new Table({ homes: 4, producers: 4, guardians: 1, ...size }).start('trade').to('TRADE');
 /** The producers with a spare brick, and those who miss one, in part of the day `s`. */
 const split = (t, s) => ({ long: t.plants.filter((p) => t.day.pos(t.seat(p), s) > 0), short: t.plants.filter((p) => t.day.pos(t.seat(p), s) < 0) });
 const orders = (t, s, side) => t.day.orders.filter((o) => o.slot === s && o.side === side);
 
-console.log('Level 3: the day');
+console.log('The Fix-It Shop: the day');
 await check('a night and an afternoon with too much, a morning and an evening with too little, for every class size', () => {
   for (const [homes, producers] of [[4, 2], [8, 4], [18, 9], [12, 3]]) for (const seed of [1, 2, 3]) {
     const t = trade({ homes, producers, seed });
@@ -64,7 +64,7 @@ await check('news: the forecast changes at the moment that part of the day becom
   assert.equal(st.delta[3], st.first[3]);
 });
 
-console.log('Level 3: the board');
+console.log('The Fix-It Shop: the board');
 await check('two prices that fit are a deal at once, at the price that was on the board first', () => {
   const t = trade();
   const { long, short } = split(t, 0);
@@ -108,8 +108,8 @@ await check('nobody trades with itself, and nobody sells what it does not have',
   const p = long[0];
   const spare = t.day.pos(t.seat(p), 0);
   const plant = t.day.gasLeft(t.seat(p), 0);
-  range(L3.boardMax).forEach(() => t.say(p, offer(0, 'sell', 80)));
-  assert.equal(orders(t, 0, 'sell').length, Math.min(L3.boardMax, spare + plant));
+  range(TRADE.boardMax).forEach(() => t.say(p, offer(0, 'sell', 80)));
+  assert.equal(orders(t, 0, 'sell').length, Math.min(TRADE.boardMax, spare + plant));
   assert.match(t.say(p, offer(0, 'buy', 80)), /not missing/);
   assert.match(t.say(t.homes[0], offer(1, 'sell', 80)), /not open/);
 });
@@ -147,7 +147,7 @@ await check('own gas: only against a missing brick, only until twelve seconds be
   for (let i = 0; i < 9; i++) t.say(p, act('gas', { slot: 1 }));
   assert.ok(t.day.pr.get(p.id).gas[1] <= t.g.L.scale.plant && t.day.pos(t.seat(p), 1) <= 0);
   const other = short.find((x) => x !== p && t.day.pos(t.seat(x), 1) < 0);
-  t.until(() => t.day.gateAt - t.now < L3.gasMs - 200);
+  t.until(() => t.day.gateAt - t.now < TRADE.gasMs - 200);
   assert.equal(t.pub().day.gasShut, true);
   if (other) assert.match(t.say(other, act('gas', { slot: 1 })), /Too late/);
 });
@@ -168,12 +168,12 @@ await check('the robot shop always sells, for €120', () => {
   t.until(() => t.day.open === 1 && !t.day.gasShut);
   const p = split(t, 1).short[0];
   while (orders(t, 1, 'sell').length) t.day.orders.splice(t.day.orders.findIndex((o) => o.side === 'sell'), 1);
-  assert.equal(t.say(p, take(1, 'buy', L3.shop)), null);
+  assert.equal(t.say(p, take(1, 'buy', TRADE.shop)), null);
   assert.equal(t.day.deals.at(-1).sellerId, SHOP.id);
-  assert.equal(t.day.deals.at(-1).price, L3.shop);
+  assert.equal(t.day.deals.at(-1).price, TRADE.shop);
 });
 
-console.log('Level 3: the gate and the money');
+console.log('The Fix-It Shop: the gate and the money');
 await check('a laptop that slept closes one gate, not all of them, and the next part of the day gets its full time', () => {
   const t = trade();
   t.next();
@@ -181,24 +181,24 @@ await check('a laptop that slept closes one gate, not all of them, and the next 
   t.now += 600000; // nobody played for ten minutes
   t.g.tick(t.now);
   assert.equal(t.day.open, 2);
-  assert.equal(t.g.deadline - t.now, L3.gateMs);
+  assert.equal(t.g.deadline - t.now, TRADE.gateMs);
 });
 await check('a brick that is still missing costs €200, a spare brick is worth nothing', () => {
   const t = trade();
   const before = t.plants.map((p) => ({ p, pos: t.day.pos(t.seat(p), 0), promise: t.seat(p).ledger.promise }));
   t.next();
-  for (const { p, pos, promise } of before) assert.equal(t.seat(p).ledger.promise, promise - Math.max(0, -pos) * L3.fee);
+  for (const { p, pos, promise } of before) assert.equal(t.seat(p).ledger.promise, promise - Math.max(0, -pos) * TRADE.fee);
   assert.match(t.say(t.plants[0], offer(0, 'sell', 40)), /closed/);
 });
 await check('money and bricks add up over a whole day with robots: what one player pays another one gets, apart from the shop, the fuel, the emergency power and the fines', () => {
   for (const seed of range(8)) {
-    const t = new Table({ homes: 0, producers: 0, guardians: 0, seed, settings: { auto: true, cpuHousehold: 6 + seed, cpuProducer: 3 + (seed % 4) } }).start(3).to('TRADE');
+    const t = new Table({ homes: 0, producers: 0, guardians: 0, seed, settings: { auto: true, cpuHousehold: 6 + seed, cpuProducer: 3 + (seed % 4) } }).start('trade').to('TRADE');
     t.until(() => t.day.done);
     const { L } = t.g;
     const d = t.day;
     const shop = d.deals.filter((x) => x.sellerId === SHOP.id);
     const inTrade = total([...L.hh, ...L.prod].map((a) => a.ledger.trade)) - total(d.bookEur);
-    assert.equal(inTrade + shop.length * L3.shop, 0, 'only the shop takes money out of the game');
+    assert.equal(inTrade + shop.length * TRADE.shop, 0, 'only the shop takes money out of the game');
     for (const s of S4) {
       const bought = total([...d.pr.values(), ...d.hm.values()].map((x) => x.bought[s])) + d.booked[s];
       const sold = total([...d.pr.values(), ...d.hm.values()].map((x) => x.sold[s])) + shop.filter((x) => x.slot === s).length;
@@ -218,7 +218,7 @@ await check('robots repair their promises: hardly any brick is missing at the ga
   let cheaper = 0;
   let n = 0;
   for (const seed of range(8)) {
-    const t = new Table({ homes: 0, producers: 0, guardians: 0, seed, settings: { auto: true, cpuHousehold: 12, cpuProducer: 6 } }).start(3).to('TRADE');
+    const t = new Table({ homes: 0, producers: 0, guardians: 0, seed, settings: { auto: true, cpuHousehold: 12, cpuProducer: 6 } }).start('trade').to('TRADE');
     const start = t.now;
     t.until(() => t.day.done);
     assert.ok(t.now - start > 150000 && t.now - start < 240000, 'about three minutes');
@@ -234,7 +234,7 @@ await check('robots repair their promises: hardly any brick is missing at the ga
   assert.ok(cheaper / n > 0.85, `${cheaper} of ${n} producers were cheaper than alone`);
 });
 
-console.log('Level 3: the sealed envelopes');
+console.log('The Fix-It Shop: the sealed envelopes');
 await check('four envelopes with 0, 1, 2 and 3 broken bricks, and the chance that one more brick is needed follows from the ones that are left', () => {
   const t = trade({ seed: 4 });
   const d = t.day;
@@ -255,11 +255,11 @@ await check('emergency bricks in advance cost the price on the board; what was n
   assert.equal(t.day.booked[0], 1);
   t.next();
   const need = Math.max(0, t.day.outage[0] - 1);
-  assert.equal(t.seat(t.guards[0]).ledger.reserve, -40 - need * L3.emergency);
+  assert.equal(t.seat(t.guards[0]).ledger.reserve, -40 - need * TRADE.emergency);
 });
 await check('three emergency bricks per part of the day at most, and a Guardian only buys', () => {
   const t = trade({ homes: 4, producers: 6, seed: 3 });
-  assert.equal(range(5).map(() => t.say(t.guards[0], offer(0, 'buy', 20))).filter((x) => x === null).length, L3.reserveMax);
+  assert.equal(range(5).map(() => t.say(t.guards[0], offer(0, 'buy', 20))).filter((x) => x === null).length, TRADE.reserveMax);
   assert.match(t.say(t.guards[0], offer(0, 'sell', 20)), /only buy/);
 });
 await check('several Guardians share the envelopes, and one purse', () => {
@@ -282,8 +282,8 @@ await check('thinking pays: a Guardian who compares the price with the chance sp
     }
     return -t.seat(g).ledger.reserve / 24;
   }));
-  const thinking = spend((d, s) => d.chance(d.booked[s]) * L3.emergency - 1);
-  const everything = spend(() => L3.shop);
+  const thinking = spend((d, s) => d.chance(d.booked[s]) * TRADE.emergency - 1);
+  const everything = spend(() => TRADE.shop);
   const nothing = spend(() => 0);
   assert.ok(thinking < everything - 50 && thinking < nothing - 50, `thinking €${Math.round(thinking)}, everything €${Math.round(everything)}, nothing €${Math.round(nothing)}`);
 });

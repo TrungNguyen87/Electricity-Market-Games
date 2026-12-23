@@ -320,7 +320,7 @@
       case 'pause': api.send({ t: 'h:pause', v: d.v === '1' }); break;
       case 'time': api.send({ t: 'h:time', sec: Number(d.step) }); break;
       case 'level':
-        hostDialog({ title: `Jump to Level ${d.level}?`, message: 'The money of finished levels is kept.', confirmLabel: `Start Level ${d.level}`, onConfirm: () => api.send({ t: 'h:level', level: Number(d.level) }) });
+        hostDialog({ title: `Jump to Level ${GL.levelNo(d.level)}?`, message: `${GL.LEVELS[d.level].name}. The money of finished levels is kept.`, confirmLabel: `Start Level ${GL.levelNo(d.level)}`, onConfirm: () => api.send({ t: 'h:level', level: d.level }) });
         break;
       case 'restart':
         hostDialog({ title: 'Replay this level?', message: 'Play this level again from the briefing? The money of the other levels is kept.', confirmLabel: 'Replay level', onConfirm: () => api.send({ t: 'h:restart' }) });
@@ -330,7 +330,7 @@
           title: 'Back to the lobby to change roles?',
           message: 'Players can take another role, and new players can join. After that you play this level again. The money from the other levels is kept.',
           confirmLabel: 'Open role lobby',
-          onConfirm: () => api.send({ t: 'h:replayRoles', level: d.level ? Number(d.level) : undefined }),
+          onConfirm: () => api.send({ t: 'h:replayRoles', level: d.level }),
         });
         break;
       case 'set': api.send({ t: 'h:setting', key: d.key, value: Number(d.value) }); break;

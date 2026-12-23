@@ -45,7 +45,7 @@
   // ───────────────────────────── the sprite (own symbols, ids cm-*) ─────────────────────────────
   // Outline colour #2b1d05 = the "thick cartoon outline" of docs/art/03. Bricks are re-used from the art sprite (#gl-b-*).
   const OUT = '#2b1d05';
-  const VB = { spark: '0 0 52 58', house: '0 0 64 64', pylon: '0 0 64 64', shield: '0 0 64 64', lv1: '0 0 64 64', lv2: '0 0 64 64', lv3: '0 0 64 64', lv4: '0 0 64 64', medalon: '0 0 64 78', medaloff: '0 0 64 78', star: '0 0 24 24', sndon: '0 0 24 24', sndoff: '0 0 24 24', east: '0 0 24 24', west: '0 0 24 24', trophy: '0 0 36 36', crown: '0 0 32 22', glass: '0 0 40 52', pause: '0 0 24 24', warn: '0 0 24 24', check: '0 0 24 24', arrow: '0 0 24 24', coins: '0 0 24 24', x: '0 0 24 24', fuse: '0 0 32 32', dial: '0 0 36 26', lever: '0 0 32 32' };
+  const VB = { spark: '0 0 52 58', house: '0 0 64 64', pylon: '0 0 64 64', shield: '0 0 64 64', lv_market: '0 0 64 64', lv_balance: '0 0 64 64', lv_trade: '0 0 64 64', lv_cable: '0 0 64 64', medalon: '0 0 64 78', medaloff: '0 0 64 78', star: '0 0 24 24', sndon: '0 0 24 24', sndoff: '0 0 24 24', east: '0 0 24 24', west: '0 0 24 24', trophy: '0 0 36 36', crown: '0 0 32 22', glass: '0 0 40 52', pause: '0 0 24 24', warn: '0 0 24 24', check: '0 0 24 24', arrow: '0 0 24 24', coins: '0 0 24 24', x: '0 0 24 24', fuse: '0 0 32 32', dial: '0 0 36 26', lever: '0 0 32 32' };
 
   const bucketsSvg = (() => {
     const layers = [[['wind', 15]], [['solar', 9], ['wind', 7]], [['solar', 25]], [['wind', 9], ['gas', 14]]];
@@ -123,13 +123,13 @@
   <path d="M17.5 44Q22.5 36.6 27.5 44T37.5 44T46.5 44" fill="none" stroke="#6bf2a0" stroke-width="2.6" stroke-linecap="round"/>
   <circle cx="14.5" cy="14" r="1.6" fill="#f6e3b4"/><circle cx="49.5" cy="14" r="1.6" fill="#f6e3b4"/>
 </symbol>
-<symbol id="cm-lv1" viewBox="${VB.lv1}">
+<symbol id="cm-lv_market" viewBox="${VB.lv_market}">
   <circle cx="51" cy="12" r="7" fill="#ffd93a" stroke="${OUT}" stroke-width="2"/>
   <path d="M51 1.5V4M51 20V22.5M40.5 12H43M59 12H61.5M43.6 4.6l1.8 1.8M58.4 4.6l-1.8 1.8" stroke="#ffb020" stroke-width="2" stroke-linecap="round"/>
   ${bucketsSvg}
   <path d="M2 56.5H62" stroke="${OUT}" stroke-width="2.4" stroke-linecap="round"/>
 </symbol>
-<symbol id="cm-lv2" viewBox="${VB.lv2}">
+<symbol id="cm-lv_balance" viewBox="${VB.lv_balance}">
   <path d="M17.5 27A14.5 14.5 0 0 1 46.5 27Z" fill="#f6ebc9" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>
   <path d="M20 26.4A12 12 0 0 1 24.6 17.8" stroke="#ff5a5f" stroke-width="3" fill="none"/><path d="M25.6 17A12 12 0 0 1 38.4 17" stroke="#35d07f" stroke-width="3" fill="none"/><path d="M39.4 17.8A12 12 0 0 1 44 26.4" stroke="#ff5a5f" stroke-width="3" fill="none"/>
   <path d="M32 27L32.6 16.2" stroke="${OUT}" stroke-width="2" stroke-linecap="round"/>
@@ -140,14 +140,14 @@
   </g>
   <circle cx="32" cy="40.7" r="3" fill="url(#cm-g-gold)" stroke="${OUT}" stroke-width="1.6"/>
 </symbol>
-<symbol id="cm-lv3" viewBox="${VB.lv3}">
+<symbol id="cm-lv_trade" viewBox="${VB.lv_trade}">
   <path d="M8.2 22V54M55.8 22V54" stroke="${OUT}" stroke-width="5.4" stroke-linecap="round"/><path d="M8.2 22V54M55.8 22V54" stroke="#b9814a" stroke-width="2.6" stroke-linecap="round"/>
   ${awning}
   <use href="#gl-b-cracked" x="11" y="27.5" width="15.5" height="18.4"/><use href="#gl-b-battery" x="38" y="27.5" width="15.5" height="18.4"/>
   <circle cx="32" cy="39" r="5.3" fill="url(#cm-g-gold)" stroke="${OUT}" stroke-width="1.6"/><path d="M33.8 36.6a3.3 3.3 0 1 0 0 4.9M29.2 38.2H33.6M29.2 40H33" stroke="#7a5410" fill="none" stroke-width="1.1" stroke-linecap="round"/>
   <rect x="3.5" y="44.5" width="57" height="11" rx="2.4" fill="#b9814a" stroke="${OUT}" stroke-width="2.2"/><path d="M3.8 50H60.2" stroke="${OUT}" stroke-opacity=".35" stroke-width="1.2"/>
 </symbol>
-<symbol id="cm-lv4" viewBox="${VB.lv4}">
+<symbol id="cm-lv_cable" viewBox="${VB.lv_cable}">
   <path d="M0 50Q10 35 25 42L31 50V60H0Z" fill="#6fb84a" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>
   <circle cx="10" cy="14" r="6" fill="#ffd93a" stroke="${OUT}" stroke-width="2"/>
   <path d="M10 3.6V5.6M10 22.4V24.4M-0.4 14H1.6M18.4 14H20.4" stroke="#ffb020" stroke-width="2" stroke-linecap="round"/>
@@ -250,35 +250,35 @@
     if (pub.paused) return 'The game is paused by the host.';
     if (pub.phase === 'LOBBY') return 'You are in the lobby. Pick your role.';
     if (me.pending) return pub.todo ? 'You are at the table. You will join at the start of the next level.' : 'You are at the table. This game is almost over.';
-    if (pub.phase === 'BRIEF') return `Level ${pub.level}: ${pub.levelName}. Briefing.`;
+    if (pub.phase === 'BRIEF') return `Level ${GL.levelNo(pub.level)}: ${pub.levelName}. Briefing.`;
     if (pub.phase === 'RESULTS') {
       const r = pub.results && pub.results[me.id];
-      return r ? `Level ${pub.level} is over. ${r.stars} of 3 stars, ${r.points} points.` : `Level ${pub.level} is over. Waiting for results.`;
+      return `Level ${GL.levelNo(pub.level)} is over. ${r ? `${r.stars} of 3 stars, ${r.points} points.` : 'Waiting for results.'}`;
     }
     if (pub.phase === 'FINAL') return 'The game is over. Final standings are on screen.';
-    return `Level ${pub.level}. ${ph}.`;
+    return `Level ${GL.levelNo(pub.level)}. ${ph}.`;
   }
 
   function header(ctx) {
     const { pub, me } = ctx;
     const k = me.role;
-    const lvl = pub.level || 0;
-    const running = lvl > 0 && pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
+    const no = pub.level ? GL.levelNo(pub.level) : 0;
+    const running = no > 0 && pub.phase !== 'LOBBY' && pub.phase !== 'FINAL';
     // The only money up here is your bank: that is what the game is about. The euros of a level become points, and they are on the page itself.
     const bank = Math.round(me.bank == null ? GL.MONEY.start : me.bank);
     const secs = GL.secsLeft(pub);
     const muted = !!(GL.sfx && GL.sfx.muted);
-    const reg = lvl === 4 && running && me.day && me.day.side;
+    const reg = pub.level === 'cable' && running && me.day && me.day.side;
     const phaseName = GL.PHASE_SHORT[pub.phase] || GL.PHASE[pub.phase] || pub.phase || '';
     let tab = '';
     if (pub.phase === 'FINAL') tab = `<b class="cm-lv cm-lv-ic">${svgUse('trophy')}</b>`;
-    else if (running) tab = `<b class="cm-lv" aria-hidden="true">L${lvl}</b>`;
+    else if (running) tab = `<b class="cm-lv" aria-hidden="true">L${no}</b>`;
     const tmr = secs != null ? `<b id="tmr" class="cm-tmr${pub.paused ? ' is-paused' : ''}${secs <= 5 && !pub.paused ? ' low' : ''}" role="timer" aria-label="Time left">${GL.clock(secs)}</b>` : '';
     return `<div class="ph-top cm-head" data-key="head">
       <span class="cm-av" role="img" aria-label="${esc(me.name)}, ${esc(roleOf(k).name)}" style="--rc:${rcol(k)}"><span class="cm-av-disc">${meepleOf(k, 'm', { shadow: false })}</span>${svgUse(ROLE_TOY[k] || 'house', 'cm-av-toy')}<i class="cm-dot" aria-hidden="true"></i></span>
       <div class="cm-name"><b class="who" title="${esc(me.name)}">${esc(me.name)}</b><span class="cm-role-w">${esc(ROLE_SHORT[k] || '')}</span>${reg ? `<span class="cm-reg cm-reg-${reg === 'E' ? 'e' : 'w'}">${svgUse(reg === 'E' ? 'east' : 'west')}<span class="cm-reg-t">${reg === 'E' ? 'East' : 'West'}</span></span>` : ''}</div>
       <div class="wallet cm-wallet" role="group" aria-label="Your bank: ${esc(GL.eur(bank))}"><span class="cm-net" data-v="${bank}">${art('coin', GL.eur(bank), { kind: bank < 0 ? 'minus' : 'plain', size: 'm' })}</span></div>
-      <div class="cm-row2"><span class="cm-pill" aria-label="${esc(running ? `Level ${lvl}, ${phaseName}` : phaseName)}">${tab}<span class="cm-ph">${esc(phaseName)}</span></span>${tmr}</div>
+      <div class="cm-row2"><span class="cm-pill" aria-label="${esc(running ? `Level ${no}, ${phaseName}` : phaseName)}">${tab}<span class="cm-ph">${esc(phaseName)}</span></span>${tmr}</div>
       <button type="button" class="cm-help" data-act="tut:open" aria-label="Open the guide of your role">?</button>
       <button class="cm-snd${muted ? ' is-muted' : ''}" data-act="common:sound" aria-label="${muted ? 'Sound is off. Tap to turn it on' : 'Sound is on. Tap to mute'}">${svgUse(muted ? 'sndoff' : 'sndon')}</button>
       <div class="gl-sr" role="status" aria-live="polite">${esc(summaryText(ctx))}</div>
@@ -291,7 +291,7 @@
     const { S, pub, me } = ctx;
     if (S.coachOff === `${pub.phase}:${pub.level}:${pub.dayNo}`) return '';
     const tips = ((GL.COACH[pub.level] || {})[me.role] || {})[pub.phase];
-    const txt = Array.isArray(tips) ? tips[pub.dayNo || 0] : tips; // Level 1 has another tip for every day
+    const txt = Array.isArray(tips) ? tips[pub.dayNo || 0] : tips; // The Sunny Bargain has another tip for every day
     if (!txt) return '';
     return `<aside class="coach cm-coach" role="note" data-key="coach" aria-label="Tip from Spark">
       ${svgUse('spark', 'cm-spark')}
@@ -351,8 +351,9 @@
   }
 
   // ───────────────────────────── 6. BRIEF (the level card, your mission, who does what, and when this happens) ─────────────────────────────
-  function track(level) {
-    return `<ol class="cm-track" aria-label="Level ${level} of 4">${[1, 2, 3, 4]
+  function track(id) {
+    const level = GL.levelNo(id);
+    return `<ol class="cm-track" aria-label="Level ${level} of ${GL.ORDER.length}">${GL.ORDER.map((_, i) => i + 1)
       .map((i) => `<li class="${i < level ? 'is-done' : i === level ? 'is-now' : ''}"${i === level ? ' aria-current="step"' : ''}><b>${i < level ? svgUse('check') : i}</b><span class="gl-sr">${i < level ? 'done' : i === level ? 'now' : 'later'}</span></li>`)
       .join('')}</ol>`;
   }
@@ -360,7 +361,7 @@
   function brief(ctx) {
     const { pub, me } = ctx;
     const k = me.role;
-    const L = GL.LEVELS[pub.level] || GL.LEVELS[1];
+    const L = GL.LEVELS[pub.level];
     const M = L[k];
     const mission = `<div class="cm-mission-top">${meepleOf(k, 'l')}<div><div class="cm-mission-you">You are the</div><b class="cm-mission-name">${esc(roleOf(k).name)}</b></div>${toyArt(k, 'is-sm')}</div>
       <p class="cm-goal"><span>Goal</span>${esc(M.goal)}</p>
@@ -372,10 +373,10 @@
       `brief:${pub.level}:${k}`,
       'cm-bg-wood',
       `<article class="cm-card gl-panel cm-level">
-        ${ribbon('Level ' + pub.level, 'red')}
+        ${ribbon(`Level ${GL.levelNo(pub.level)}`, 'red')}
         <h2 class="cm-level-name">${esc(L.name)}</h2>
         <p class="cm-level-intro">${esc(L.intro)}</p>
-        <div class="cm-toy" data-lv="${esc(pub.level)}"><span class="cm-toy-ic">${svgUse('lv' + pub.level, '', '')}</span><div class="cm-toy-body"><span class="cm-toy-tag">New</span><b class="cm-toy-name">${esc(L.toy)}</b><span class="cm-toy-d">${esc(L.toyText)}</span></div></div>
+        <div class="cm-toy" data-lv="${esc(pub.level)}"><span class="cm-toy-ic">${svgUse(`lv_${pub.level}`, '', '')}</span><div class="cm-toy-body"><span class="cm-toy-tag">New</span><b class="cm-toy-name">${esc(L.toy)}</b><span class="cm-toy-d">${esc(L.toyText)}</span></div></div>
         ${track(pub.level)}
       </article>
       ${art('panel', mission, { cls: 'cm-mission', title: 'Your mission' })}
@@ -412,7 +413,7 @@
     const { pub, me } = ctx;
     if (!pub.todo && !pub.replayLevel) return '';
     const pick = me.nextRole || me.role;
-    return `<article class="cm-card gl-panel cm-next"><b class="cm-next-t">${pub.replayLevel ? 'Your role when you play again' : `Your role in Level ${pub.todo}`}</b>
+    return `<article class="cm-card gl-panel cm-next"><b class="cm-next-t">${pub.replayLevel ? 'Your role when you play again' : `Your role in Level ${GL.levelNo(pub.todo)}`}</b>
       <div class="cm-next-r" role="radiogroup" aria-label="Your next role">${Object.keys(ROLE).map((k) => `<button type="button" role="radio" aria-checked="${pick === k}" class="cm-next-b${pick === k ? ' is-sel' : ''}" data-act="role" data-role="${k}" style="--rc:${rcol(k)}">${meepleOf(k, 's')}<span>${esc(ROLE_SHORT[k])}</span></button>`).join('')}</div></article>`;
   }
 
@@ -429,7 +430,7 @@
       'res:' + pub.level,
       'cm-bg-wood',
       `<article class="cm-card gl-panel cm-res" data-stars="${stars}">
-        ${ribbon('Level ' + pub.level + ' · your result', 'teal')}
+        ${ribbon(`Level ${GL.levelNo(pub.level)} · your result`, 'teal')}
         <div class="cm-medals" role="img" aria-label="${stars} of 3 stars">${medals}</div>
         <p class="cm-star-line"><b class="cm-pts-up" data-countup="${r.points}">${r.points}</b> points · ${esc(r.score)}</p>
         <h2 class="cm-res-h">${esc(r.headline)}</h2>
@@ -453,11 +454,11 @@
 
   /** What you did in every level: role, secret card, stars and money. */
   function journey(me) {
-    const done = [1, 2, 3, 4].filter((l) => me.scores && me.scores[l]);
+    const done = GL.ORDER.filter((l) => me.scores && me.scores[l]);
     if (!done.length) return '';
     return `<article class="cm-card gl-panel cm-board"><h2 class="cm-board-h">Your game</h2><ul class="cm-rows">${done.map((l) => {
       const x = me.scores[l];
-      return `<li class="cm-row"><b class="cm-rk">${l}</b>${art('meeple', rcol(x.role), { size: 's', label: roleOf(x.role).name })}<span class="cm-row-nm is-wrap">${esc(GL.LEVELS[l].name)} ${x.card ? `<span title="${esc(GL.CARDS[x.card.id].name)}">${GL.CARDS[x.card.id].icon}</span>` : ''}</span><span class="cm-row-st">${svgUse('star', 'cm-ni')}<b>${x.stars}</b></span><b class="cm-row-pt ${x.bank.eur < 0 ? 't-bad' : ''}">${signed(x.bank.eur)}</b></li>`;
+      return `<li class="cm-row"><b class="cm-rk">${GL.levelNo(l)}</b>${art('meeple', rcol(x.role), { size: 's', label: roleOf(x.role).name })}<span class="cm-row-nm is-wrap">${esc(GL.LEVELS[l].name)} ${x.card ? `<span title="${esc(GL.CARDS[x.card.id].name)}">${GL.CARDS[x.card.id].icon}</span>` : ''}</span><span class="cm-row-st">${svgUse('star', 'cm-ni')}<b>${x.stars}</b></span><b class="cm-row-pt ${x.bank.eur < 0 ? 't-bad' : ''}">${signed(x.bank.eur)}</b></li>`;
     }).join('')}</ul></article>`;
   }
 
