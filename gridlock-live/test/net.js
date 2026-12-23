@@ -47,7 +47,7 @@ export async function startServer(env = {}, file = 'server/server.js') {
   return server;
 }
 
-/** A phone or the host screen. It never says which state it has, so it gets the whole state every time. */
+/** A phone, the big screen, or the screen of the game master. It never says which state it has, so it gets the whole state every time. */
 export class Client {
   constructor(port, name = '') {
     Object.assign(this, { port, name, pub: null, me: null, errors: [], raw: [], closed: null, id: null, token: null, code: null, hostToken: null, onState: null });
@@ -71,6 +71,8 @@ export class Client {
   take(m) {
     if (m.t === 'welcome') Object.assign(this, { id: m.id, token: m.token });
     else if (m.t === 'host:ok') Object.assign(this, { code: m.code, hostToken: m.hostToken });
+    else if (m.t === 'control:number') this.number = m.number;
+    else if (m.t === 'control:ok') this.key = m.key;
     else if (m.t === 'err') this.errors.push(m);
     else if (m.t === 'state') {
       this.pub = m.pub;

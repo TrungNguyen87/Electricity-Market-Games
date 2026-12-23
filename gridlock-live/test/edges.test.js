@@ -387,22 +387,26 @@ await check('the big button: a host who keeps clicking with the mouse goes on, o
   }
 });
 await check('the button "Back" in the debrief: three quick clicks are three pages', () => {
-  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('balance').to('RESULTS');
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('balance').to('RESULTS').press();
   big.show(t.pub());
-  const { state } = big.GL.host.reveal;
   const click = (act, data) => big.tap(big.buttons().find((x) => x.act === act && Object.entries(data).every(([k, v]) => x.data[k] === String(v))), { at: [220, 860] });
+  const goes = (list) => { // what server.js does with these messages
+    for (const m of list) t.g.turn(m.by === undefined ? m.page : t.g.pageNo + m.by);
+    big.show(t.pub());
+    return t.pub().page;
+  };
   big.wait(1000);
-  click('reveal:next', {});
+  assert.equal(goes(click('reveal:go', { i: 3 })), 3);
   big.wait(1000);
-  click('reveal:go', { i: 3 });
-  for (const page of [2, 1, 0]) {
-    big.wait(page === 2 ? 1000 : 150);
-    click('reveal:go', { step: -1 });
-    assert.equal(state.page, page);
+  const quick = [click('reveal:go', { step: -1 })];
+  for (let i = 0; i < 2; i++) { // on a slow line: the page has not turned yet
+    big.wait(150);
+    quick.push(click('reveal:go', { step: -1 }));
   }
+  assert.deepEqual(quick.flat(), Array(3).fill({ t: 'h:page', by: -1 }));
+  assert.equal(goes(quick.flat()), 0);
   big.wait(1000);
-  click('reveal:go', { step: -1 });
-  assert.equal(state.page, null, 'and from the first page back to the results');
+  assert.equal(goes(click('reveal:go', { step: -1 })), null, 'and from the first page back to the results');
 });
 await check('a double click on Pause pauses the game, and does not start it again', () => {
   const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('market').to('PLAN');

@@ -384,6 +384,11 @@ export class PromiseDay {
     return this.producers.filter((a) => !this.choice.has(a.id));
   }
 
+  /** Who still has to choose? A bet is only for fun, so nobody waits for that. */
+  waiting() {
+    return this.stage === 'own' && this.dir ? this.undecided() : null;
+  }
+
   /** Everybody who only watches step 1: all homes, and the Guardians who are not on duty. The one on duty moves the price, so no bet.
    *  In the first part of the day nobody bets: first everybody sees once how the help price works. */
   canBet(a) {

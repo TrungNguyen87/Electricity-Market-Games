@@ -90,7 +90,7 @@ try {
     if (c.pub) c.onState();
   };
   phones.forEach(wake);
-  const press = () => host.send({ t: 'h:next' });
+  const press = () => host.send({ t: 'h:skip' }); // the big button. After a level: go on, without the pages about real life
   const online = () => phones.filter((c) => c.closed === null);
   /** The host presses the big button as soon as nobody has anything left to do, until this phase. */
   async function on(level, phase) {

@@ -299,6 +299,16 @@ export class RaceDay {
   }
 
   // ───────────── what the screens show ─────────────
+  /** Nobody has to do anything in a race: waiting is a choice too. */
+  waiting() {
+    return null;
+  }
+
+  /** For the screen of the game master only: how many bricks does everybody have left? The class only knows how many there are together. */
+  forHost() {
+    return { stock: this.players.map((a) => ({ id: a.id, n: this.stock.get(a.id) })) };
+  }
+
   view() {
     const c = this.call;
     const g = this.onDuty();

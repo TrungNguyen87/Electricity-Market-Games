@@ -157,7 +157,7 @@ try {
   const phones = [];
   for (const who of PEOPLE) phones.push({ ...who, page: await joinPhone(browser, url, code, who), idle: 0 });
   for (const p of phones) await watchTaps(p.page);
-  const state = () => host.evaluate(() => { const { phase, level, step, dayNo, day, cards } = GL.hostApp.H.pub; return { phase, level, step, dayNo, stage: day && [day.slot, day.stage, day.round, day.open].join(), hunt: cards && cards.hunt && cards.hunt.stage, page: phase === 'RESULTS' ? GL.host.reveal.state.page : null }; });
+  const state = () => host.evaluate(() => { const { phase, level, step, dayNo, day, cards, page } = GL.hostApp.H.pub; return { phase, level, step, dayNo, stage: day && [day.slot, day.stage, day.round, day.open].join(), hunt: cards && cards.hunt && cards.hunt.stage, page }; });
   const picture = async (name) => {
     if (!pictures) return;
     await Promise.all([host.screenshot({ path: path.join(out, `${name}-screen.jpg`), quality: 80, type: 'jpeg' }), ...[0, 3, 5].map((i) => phones[i].page.screenshot({ path: path.join(out, `${name}-${phones[i].role.toLowerCase()}.jpg`), quality: 80, type: 'jpeg' }))]);

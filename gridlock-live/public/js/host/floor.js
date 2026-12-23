@@ -31,8 +31,6 @@
   const orn = (cls) => `<svg class="hf-orn ${cls}" viewBox="0 0 80 80" aria-hidden="true" focusable="false"><use href="#hf-orn"/></svg>`;
 
   // ───────────── LOBBY ─────────────
-  const CPU = { HOUSEHOLD: 'cpuHousehold', PRODUCER: 'cpuProducer', GUARDIAN: 'cpuGuardian' };
-  const LESSONS = [['45 min', ['market', 'auction', 'race']], ['60 min', ['market', 'auction', 'trade', 'race']], ['All', GL.ORDER]]; // see docs/tutorials/README.md
   const ROLE_IS = { HOUSEHOLD: 'A car, a washer and a battery', PRODUCER: 'Sun, wind and gas', GUARDIAN: 'Nothing but the grid' };
   let zoom = false; // the big QR code
   /** An address that only works inside one network: then the phones have to be on that network too. */
@@ -45,19 +43,19 @@
   const check = (st, key, title, text) => `<label class="hf-check"><input type="checkbox" data-act="setting" data-key="${key}"${st[key] ? ' checked' : ''}><span><b>${title}</b><small>${text}</small></span></label>`;
 
   /** Which levels today? One press on a level takes it out, or puts it back. */
-  function today(pub) {
-    const now = pub.levels;
-    const go = (list) => `data-act="levels" data-v="${GL.ORDER.filter((l) => list.includes(l)).join()}"`;
-    const same = (list) => list.length === now.length && list.every((l) => now.includes(l));
-    return `<section class="hf-today" aria-label="The levels of today"><div><p>Today: <b>${GL.minutes(now, pub.settings.pace)} minutes</b></p>
-        <div class="hf-seg">${LESSONS.map(([name, list]) => `<button type="button" ${go(list)} aria-pressed="${same(list)}" class="${same(list) ? 'is-on' : ''}">${name}</button>`).join('')}</div></div>
-      <ol>${GL.ORDER.map((l) => {
-        const on = now.includes(l);
-        return `<li><button type="button" ${go(on ? now.filter((x) => x !== l) : [...now, l])} aria-pressed="${on}"${on && now.length === 1 ? ' disabled' : ''}><i>${GL.levelNo(l)}</i><span><b>${esc(GL.LEVELS[l].name)}</b><small>${on ? esc(GL.LEVELS[l].about) : 'not today'}</small></span></button></li>`;
-      }).join('')}</ol></section>`;
+  function today(pub, bare) {
+    const { lessons, levels } = GL.host.today(pub);
+    if (bare) {
+      return `<section class="hf-today" aria-label="The levels of today"><div><p>Today: <b>${GL.minutes(pub.levels, pub.settings.pace)} minutes</b></p></div>
+        <ol>${pub.levels.map((l) => `<li><div class="is-today"><i>${GL.levelNo(l)}</i><span><b>${esc(GL.LEVELS[l].name)}</b><small>${esc(GL.LEVELS[l].about)}</small></span></div></li>`).join('')}</ol></section>`;
+    }
+    return `<section class="hf-today" aria-label="The levels of today"><div><p>Today: <b>${GL.minutes(pub.levels, pub.settings.pace)} minutes</b></p>
+        <div class="hf-seg">${lessons.map(({ name, on, to }) => `<button type="button" data-act="levels" data-v="${to}" aria-pressed="${on}" class="${on ? 'is-on' : ''}">${name}</button>`).join('')}</div></div>
+      <ol>${levels.map(({ level, on, to, off }) => `<li><button type="button" data-act="levels" data-v="${to}" aria-pressed="${on}"${off ? ' disabled' : ''}><i>${GL.levelNo(level)}</i><span><b>${esc(GL.LEVELS[level].name)}</b><small>${on ? esc(GL.LEVELS[level].about) : 'not today'}</small></span></button></li>`).join('')}</ol></section>`;
   }
 
   function lobby(pub, H) {
+    const bare = GL.host.bare(pub, H); // no buttons and no settings here: the game master has them on another screen
     const url = H.joinUrl();
     const code = String(H.code || '····').toUpperCase();
     const st = pub.settings;
@@ -69,33 +67,33 @@
       <div class="hf-hero-t"><h1 class="hf-title gl-brass-text">GridLock Live</h1>
         <p class="hf-sub">${pub.replayLevel ? `Level ${GL.levelNo(pub.replayLevel)} once more. You can change roles now.` : `${GL.fill('{levels}', pub).replace(/^./, (x) => x.toUpperCase())}, one electricity grid. The richest player wins. If the lights stay on…`}</p>
         <div class="hf-hero-join"><div class="hf-code" role="img" aria-label="Room code ${esc(code.split('').join(' '))}">${tiles}</div>
-          <div class="hf-addr"><span>On your phone, go to</span><b>${addr}</b><button type="button" class="hf-link" data-act="editurl">🔧 Other address</button>${NOWHERE.test(addr) ? '<small>⚠️ This computer has <b>no network</b> now. Phones can only come in when it is on the Wi-Fi.</small>' : isLocal(addr) ? '<small>📶 Phones need the <b>same Wi-Fi</b> as this computer, not 4G or 5G. The page does not open? Try “Other address”.</small>' : ''}</div></div></div>
+          <div class="hf-addr"><span>On your phone, go to</span><b>${addr}</b>${GL.watching ? '' : '<button type="button" class="hf-link" data-act="host:address">🔧 Other address</button>'}${NOWHERE.test(addr) ? '<small>⚠️ This computer has <b>no network</b> now. Phones can only come in when it is on the Wi-Fi.</small>' : isLocal(addr) ? '<small>📶 Phones need the <b>same Wi-Fi</b> as this computer, not 4G or 5G. The page does not open? Try “Other address”.</small>' : ''}</div></div></div>
       <button type="button" class="hf-qrcard" data-act="floor:qr" aria-label="Show the QR code big"><span class="hf-qr">${qr('QR code to join')}</span><b>Scan me 🔍</b></button></header>`;
 
     const roles = ROLES.map((k) => {
       const { people: humans, robots } = pub.seats[k];
+      const [cpu, most] = GL.SETTINGS.robots[k];
       const shown = Math.min(humans, 9);
       const stack = Array.from({ length: shown }, () => meeple(k, 'm')).join('') + Array.from({ length: Math.min(robots, 9 - shown) }, () => meeple(null, 'm')).join('');
       return `<article class="hf-role" style="--rc:${color(k)}"><header><i aria-hidden="true">${ROLE[k].icon}</i><div><h3>${ROLE[k].name}</h3><p>${ROLE_IS[k]}</p></div><b>${humans}</b></header>
-        <footer><div class="hf-stack" aria-hidden="true">${stack}</div><span>${robots ? `+ ${robots} 🤖` : '🤖'}</span>${stepper(CPU[k], st[CPU[k]], [0, k === 'GUARDIAN' ? 3 : 10], `Extra robots, ${ROLE[k].name}`)}</footer></article>`;
+        <footer><div class="hf-stack" aria-hidden="true">${stack}</div><span>${robots ? `+ ${robots} 🤖` : bare ? '' : '🤖'}</span>${bare ? '' : stepper(cpu, st[cpu], [0, most], `Extra robots, ${ROLE[k].name}`)}</footer></article>`;
     }).join('');
 
     const seats = players.map((p) => `<li class="hf-seat${p.connected ? '' : ' is-off'}" data-key="seat-${esc(p.id)}" style="--rc:${color(p.role)}">${meeple(p.role, 's')}<b title="${esc(p.name)}">${esc(p.name)}</b>
-        <button type="button" class="hf-chip" data-act="cycle" data-step="1" data-id="${esc(p.id)}" aria-label="${esc(p.name)} is a ${esc(ROLE[p.role].name)}. Click for another role">${ROLE[p.role].icon}</button>
-        <button type="button" class="hf-x" data-act="kick" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></li>`).join('');
-    const pace = [[1.5, 'Calm'], [1, 'Normal'], [0.7, 'Fast']].map(([v, name]) => `<button type="button" data-act="set" data-key="pace" data-value="${v}" aria-pressed="${st.pace === v}" class="${st.pace === v ? 'is-on' : ''}">${name}</button>`).join('');
+        ${bare ? `<span class="hf-chip" title="${esc(ROLE[p.role].name)}">${ROLE[p.role].icon}</span>` : `<button type="button" class="hf-chip" data-act="cycle" data-step="1" data-id="${esc(p.id)}" aria-label="${esc(p.name)} is a ${esc(ROLE[p.role].name)}. Click for another role">${ROLE[p.role].icon}</button>
+        <button type="button" class="hf-x" data-act="kick" data-id="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="Remove ${esc(p.name)}">✕</button>`}</li>`).join('');
+    const pace = GL.SETTINGS.speeds.map(([v, name]) => `<button type="button" data-act="set" data-key="pace" data-value="${v}" aria-pressed="${st.pace === v}" class="${st.pace === v ? 'is-on' : ''}">${name}</button>`).join('');
     const plate = `<aside class="hf-plate" aria-label="Settings"><div class="hf-row"><h2>Settings</h2><span class="hf-most">Most players ${stepper('maxPlayers', st.maxPlayers, [4, 30], 'Most players')}</span></div>
       <div class="hf-row"><span><b>Speed</b><small>How long the clocks run</small></span><span class="hf-seg">${pace}</span></div>
-      ${check(st, 'cards', '🃏 Secret cards', 'Play fair, play dirty, or bet on the dark')}
-      ${pub.levels.includes('market') ? check(st, 'allHomes', '🏠 Level 1: everybody has a home', 'Robots run the plants, so all learn the prices first') : ''}
-      ${check(st, 'auto', '⏩ Go on by itself', 'Off: every result waits until you go on')}</aside>`;
+      ${GL.SETTINGS.checks.filter(([, , , level]) => !level || pub.levels.includes(level)).map((c) => check(st, ...c)).join('')}</aside>`;
     const big = zoom ? `<div class="gl-modal hf-qr-ov" role="dialog" aria-modal="true" aria-label="QR code" data-act="floor:qr"><div class="hf-qr-zoom"><span class="hf-qr">${qr('Large QR code to join')}</span><div class="hf-code">${tiles}</div><b>${addr}</b></div></div>` : '';
     // at least four people. With fewer the host can still play: robots take the empty chairs
-    const need = pub.missing ? `<p class="hf-need"><span>👥 <b>${plural(pub.missing, 'more player')} needed.</b> You play with at least 4 people.</span><button type="button" class="hf-link" data-act="robots" data-v="1">🤖 Robots take the empty chairs</button></p>`
-      : players.length < 4 ? '<p class="hf-need is-ok"><span>🤖 Robots take the empty chairs.</span><button type="button" class="hf-link" data-act="robots" data-v="0">Wait for more people</button></p>' : '';
-    return wrap('hf-lobby', `${hero}<section class="hf-roles" aria-label="Roles">${roles}</section>${today(pub)}
-      <div class="hf-lobby-b"><section class="hf-roster" aria-label="Players"><h2><span>Players <b>${players.length}</b></span><small>Click a role to change it</small></h2>${need}
-        ${players.length ? `<ul class="hf-seats">${seats}</ul>` : '<p class="hf-wait">Waiting for the first player…</p>'}</section>${plate}</div>${big}`, players.length > 21 ? 'is-full' : '');
+    const link = (v, text) => (bare ? '' : `<button type="button" class="hf-link" data-act="robots" data-v="${v}">${text}</button>`);
+    const need = pub.missing ? `<p class="hf-need"><span>👥 <b>${plural(pub.missing, 'more player')} needed.</b> You play with at least 4 people.</span>${link(1, '🤖 Robots take the empty chairs')}</p>`
+      : players.length < 4 ? `<p class="hf-need is-ok"><span>🤖 Robots take the empty chairs.</span>${link(0, 'Wait for more people')}</p>` : '';
+    return wrap('hf-lobby', `${hero}<section class="hf-roles" aria-label="Roles">${roles}</section>${today(pub, bare)}
+      <div class="hf-lobby-b"><section class="hf-roster" aria-label="Players"><h2><span>Players <b>${players.length}</b></span>${bare ? '' : '<small>Click a role to change it</small>'}</h2>${need}
+        ${players.length ? `<ul class="hf-seats">${seats}</ul>` : '<p class="hf-wait">Waiting for the first player…</p>'}</section>${bare ? '' : plate}</div>${big}`, `${players.length > 21 ? 'is-full' : ''}${bare ? ' is-bare' : ''}`);
   }
 
   // ───────────── BRIEF: small scenes made of the art pieces (in em, so they grow with the card) ─────────────

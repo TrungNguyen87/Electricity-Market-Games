@@ -186,7 +186,7 @@
   function numbers(pub) {
     const { level, day } = pub;
     if (level === 'market') {
-      const bills = pub.days.map((d) => GL.host.market.townBill(d, pub.hems.total, pub.fee));
+      const bills = pub.days.map((d) => GL.host.townBill(d, pub.hems.total, pub.fee));
       const used = pub.days.map((d) => sum(d.stacks.map((x) => x.gas.acc + x.import)));
       const { hems: auto, hand } = pub.days[pub.days.length - 1]; // the only fair comparison: the same day, the same weather
       const habit = pub.days.map((d) => sum(d.habit.demand.map((n, s) => Math.max(0, n - d.stacks[s].solar.off - d.stacks[s].wind.off))));
@@ -282,8 +282,11 @@
   }
 
   // ───────────── the pages ─────────────
+  // Which page is open (pub.page), and whose results (pub.who), is known by the server: the screen of the game master can turn the pages too.
   const PAGES = ['Your numbers', 'In real life', 'The game behind it', 'Cheating in real life'];
-  const V = { page: null, who: null, key: '' }; // which page is open, and whose list; both start closed in every level
+
+  /** What a button does. On a screen that only looks (/screen/CODE) it does nothing. */
+  const does = (act, data = '') => (GL.watching ? 'tabindex="-1"' : `data-act="${act}" ${data}`);
 
   // What the game master says and asks next to every page.
   const TALK = {
@@ -298,16 +301,7 @@
     },
   };
   /** The card of the game master for the page that is open, or null. */
-  const script = (pub) => (V.page === null || V.key !== keyOf(pub) ? null : { title: PAGES[V.page], say: [TALK.say[V.page]], ask: TALK.ask[pub.level][V.page], tip: V.page === 3 && !pub.todo ? TALK.tip[3].replace('the next level starts', 'comes the podium') : TALK.tip[V.page] });
-  const keyOf = (pub) => `${pub.level}:${pub.phaseStarted}`;
-  /** The big button: the next page. Returns false on the last page: then the game goes on. */
-  function next() {
-    if (V.page === PAGES.length - 1) return false;
-    if (V.page === null) GL.sfx.play('whoosh');
-    V.page = V.page === null ? 0 : V.page + 1;
-    V.who = null;
-    return true;
-  }
+  const script = ({ page, level, todo }) => (page === null ? null : { title: PAGES[page], say: [TALK.say[page]], ask: TALK.ask[level][page], tip: page === 3 && !todo ? TALK.tip[3].replace('the next level starts', 'comes the podium') : TALK.tip[page] });
 
   function realPage(pub) {
     const r = REAL[pub.level];
@@ -329,13 +323,14 @@
   }
 
   function curtain(pub) {
+    const { page, level } = pub;
     const pages = [numbersPage, realPage, theoryPage, casePage];
     const last = pages.length - 1;
-    return `<div class="rv-stage is-open" data-key="rv-open-${V.key}"><div class="rv-page gl-panel parch">
-        <nav class="rv-tabs" aria-label="Pages">${PAGES.map((name, i) => `<button type="button" data-act="reveal:go" data-i="${i}" class="${i === V.page ? 'is-on' : ''}"${i === V.page ? ' aria-current="page"' : ''}><i>${i + 1}</i>${name}</button>`).join('')}</nav>
-        <div class="rv-body" data-key="rv-page-${V.page}">${pages[V.page](pub)}</div>
-        <footer><button type="button" class="btn hb-btn" data-act="reveal:go" data-step="-1">${V.page ? '◀ Back' : '◀ Results'}</button>
-          ${V.page === last ? '<button type="button" class="btn hb-btn" data-act="reveal:go" data-i="-1">Back to the results</button>' : ''}</footer></div>
+    return `<div class="rv-stage is-open" data-key="rv-open-${level}"><div class="rv-page gl-panel parch">
+        <nav class="rv-tabs" aria-label="Pages">${PAGES.map((name, i) => `<button type="button" ${does('reveal:go', `data-i="${i}"`)} class="${i === page ? 'is-on' : ''}"${i === page ? ' aria-current="page"' : ''}><i>${i + 1}</i>${name}</button>`).join('')}</nav>
+        <div class="rv-body" data-key="rv-page-${page}">${pages[page](pub)}</div>
+        ${GL.watching ? '' : `<footer><button type="button" class="btn hb-btn" data-act="reveal:go" data-step="-1">${page ? '◀ Back' : '◀ Results'}</button>
+          ${page === last ? '<button type="button" class="btn hb-btn" data-act="reveal:go" data-i="-1">Back to the results</button>' : ''}</footer>`}</div>
       <i class="rv-curtain is-l" aria-hidden="true"></i><i class="rv-curtain is-r" aria-hidden="true"></i></div>`;
   }
 
@@ -343,53 +338,51 @@
   const stars = (n) => `<span class="rv-stars" role="img" aria-label="${many(n, 'star')}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'is-on' : ''}">★</i>`).join('')}</span>`;
 
   function person(pub) {
-    const r = pub.results[V.who];
+    const r = pub.results[pub.who];
     if (!r) return '';
     const row = (x) => `<li><i aria-hidden="true">${x.icon}</i><span><b>${esc(x.text)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}</span>${x.eur !== undefined ? `<strong class="${x.eur > 0 ? 'is-good' : x.eur < 0 ? 'is-bad' : ''}">${x.eur ? GL.signed(x.eur) : '€0'}</strong>` : x.value ? `<strong class="${x.tone ? `is-${x.tone}` : ''}">${esc(x.value)}</strong>` : ''}</li>`;
-    return `<div class="gl-modal rv-ov" role="dialog" aria-modal="true" aria-label="${esc(r.name)}" data-act="reveal:who" data-id=""><section class="rv-person gl-panel parch" data-act="reveal:stay">
+    return `<div class="gl-modal rv-ov" role="dialog" aria-modal="true" aria-label="${esc(r.name)}" ${does('reveal:who', 'data-id=""')}><section class="rv-person gl-panel parch" ${does('reveal:stay')}>
       <header>${meeple(r.role, 'l')}<div><h2>${esc(r.name)}</h2><p>${esc(r.headline)}</p></div>${stars(r.stars)}<b>${r.points} points</b></header>
-      <ul>${r.rows.map(row).join('')}</ul><p class="rv-diff">${esc(r.how)}.</p><button type="button" class="btn hb-btn" data-act="reveal:who" data-id="">Close</button></section></div>`;
+      <ul>${r.rows.map(row).join('')}</ul><p class="rv-diff">${esc(r.how)}.</p>${GL.watching ? '' : '<button type="button" class="btn hb-btn" data-act="reveal:who" data-id="">Close</button>'}</section></div>`;
   }
 
   function results(pub) {
-    const key = keyOf(pub);
-    if (V.key !== key) Object.assign(V, { key, page: null, who: null });
-    if (V.page !== null) return curtain(pub);
+    if (pub.page !== null) return curtain(pub);
     const all = Object.entries(pub.results).map(([id, r]) => ({ id, ...r })).sort((a, b) => b.points - a.points || b.net - a.net);
     const wide = (role) => Math.min(3, Math.ceil(all.filter((r) => r.role === role).length / 9)); // nine names fit under each other
     const dense = ROLES.reduce((n, role) => n + Math.max(1, wide(role)), 0) > 4; // a very large class: no stars, or there is no room for the names
     const col = (role) => {
       const l = all.filter((r) => r.role === role);
       return `<section class="rv-col gl-panel parch${wide(role) > 1 ? ' is-long' : ''}" style="--rc:${ROLE[role].color};--cols:${wide(role)}"><h3><i aria-hidden="true">${ROLE[role].icon}</i> ${ROLE[role].name}</h3>${l[0] ? `<small>${esc(GL.LEVELS[pub.level][role].points)}</small>` : ''}
-        <ol>${l.map((r) => `<li data-key="rs-${esc(r.id)}"><button type="button" data-act="reveal:who" data-id="${esc(r.id)}" class="${r.human ? '' : 'is-robot'}">${meeple(r.role, 's')}<b>${esc(r.name)}</b>${stars(r.stars)}<span>${esc(r.score.replace(' per evening', ''))}</span><strong>${r.points}</strong></button></li>`).join('')}</ol></section>`;
+        <ol>${l.map((r) => `<li data-key="rs-${esc(r.id)}"><button type="button" ${does('reveal:who', `data-id="${esc(r.id)}"`)} class="${r.human ? '' : 'is-robot'}">${meeple(r.role, 's')}<b>${esc(r.name)}</b>${stars(r.stars)}<span>${esc(r.score.replace(' per evening', ''))}</span><strong>${r.points}</strong></button></li>`).join('')}</ol></section>`;
     };
-    return `<div class="rv-stage" data-key="rv-list-${V.key}">
+    return `<div class="rv-stage" data-key="rv-list-${pub.level}">
       <header class="rv-head"><div><h1>${esc(pub.levelName)}</h1><p>Level ${GL.levelNo(pub.level)} is over. 1 point = ${eur(GL.MONEY.perPoint)}. Click on a name to see what somebody did.</p></div></header>
       <div class="rv-cols${dense ? ' is-dense' : ''}" style="--rv-cols:${ROLES.map((role) => `minmax(0, ${[1, 1, 1.75, 2.4][wide(role)]}fr)`).join(' ')}">${ROLES.map(col).join('')}</div>
       ${paidHtml(pub, 'is-strip')}${person(pub)}</div>`;
   }
 
   GL.host.stages.RESULTS = results;
-  GL.host.reveal = { PAGES, REAL, THEORY, CASES, TALK, numbers, paid, script, next, state: V };
+  GL.host.reveal = { PAGES, REAL, THEORY, CASES, TALK, numbers, paid, script };
   Object.assign(GL.host.actions, {
-    'reveal:go': { click: (d) => {
-      if (V.page === null) GL.sfx.play('whoosh');
-      const to = d.step ? V.page + Number(d.step) : Number(d.i);
-      V.page = to < 0 ? null : to;
-    } },
-    'reveal:next': { click: () => void next() },
-    'reveal:who': { click: (d) => void (V.who = d.id || null) },
+    'reveal:go': { click: (d, H) => void H.send({ t: 'h:page', ...(d.step ? { by: Number(d.step) } : { page: Number(d.i) }) }) }, // page -1 is the list of results
+    'reveal:who': { click: (d, H) => void H.send({ t: 'h:who', id: d.id || null }) },
     'reveal:stay': { click: () => false },
   });
   // with the arrow keys or a presenter the host can turn the pages, like slides
   document.addEventListener('keydown', (e) => {
-    const pub = GL.hostState && GL.hostState.pub;
+    const H = GL.hostState;
+    const { pub } = H || {};
     if (!pub || pub.phase !== 'RESULTS' || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     const step = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
-    if (e.key === 'Escape' && V.who) V.who = null;
-    else if (step > 0) next();
-    else if (step && V.page !== null) V.page = V.page ? V.page - 1 : null;
-    else return;
-    GL.hostApp.render();
+    if (e.key === 'Escape' && pub.who) H.send({ t: 'h:who', id: null });
+    else if (step) H.send({ t: 'h:page', by: step }); // after the last page nothing happens: only the big button starts the next level
+  });
+  // the curtain has a sound, whoever opens it
+  let open = false;
+  GL.onHostRender((_stage, pub) => {
+    const now = pub.phase === 'RESULTS' && pub.page !== null;
+    if (now && !open) GL.sfx.play('whoosh');
+    open = now;
   });
 })();

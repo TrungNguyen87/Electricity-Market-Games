@@ -51,6 +51,7 @@ const ROLE_WEIGHT = { HOUSEHOLD: 6, PRODUCER: 3, GUARDIAN: 1 }; // a class of 30
 const ROLE_LABEL = { HOUSEHOLD: 'Household', PRODUCER: 'Producer', GUARDIAN: 'Grid Guardian' };
 
 export const PLAN_SEC = [90, 60]; // planning time of the two days in The Sunny Bargain, at normal pace
+export const PAGES = 4; // after every level: four pages about real life on the big screen (GL.host.reveal.PAGES)
 const BILL_MS = 25000; // The Sunny Bargain: how long the bill stays on the screens in a game that moves by itself
 export const DEFAULTS = {
   pace: 1, // 1.5 = more time for everything, 0.7 = less
@@ -79,6 +80,9 @@ export class Game {
     this.settings = { ...DEFAULTS };
     this.replayLevel = null;
     this.hunts = 0; // hunts in this game so far: the first one has no clock
+    this.page = null; // after a level: which of the four pages is on the big screen? null = the list of results
+    this.who = null; // and whose results are open? (an id)
+    this.startedAt = null; // when this lesson began
     this.plays = {}; // level -> how often its day was played, so a replay brings a different day
     this.repair = {}; // balance and trade -> { bricks, eur }: what the class paid to repair its broken promises
     this.cardPay = {}; // level -> what every secret card brought on average, for the podium
@@ -193,7 +197,7 @@ export class Game {
   /** The step that is on the screens. The host sends it back with the big button, so a press never counts for the next step. */
   get stepKey() {
     const d = this.L && this.L.day;
-    return [this.level, this.phase, this.step, d ? [d.at ?? d.slot ?? d.round ?? d.open, d.stage] : '', this.L ? this.L.cards.stage : ''].join();
+    return [this.level, this.phase, this.step, d ? [d.at ?? d.slot ?? d.round ?? d.open, d.stage] : '', this.L ? this.L.cards.stage : '', this.page].join();
   }
 
   /** meta = { kind, slot?, amount? }; kind is one of TICKER_KINDS (default 'info'). */
@@ -235,6 +239,7 @@ export class Game {
     this.phaseStarted = Date.now();
     this.deadline = null;
     this.paused = false;
+    this.page = this.who = null;
     this.log('🎬', 'Host', `${levelNo(level)}: ${name}`);
   }
 
@@ -341,6 +346,7 @@ export class Game {
   start() {
     if (this.phase !== 'LOBBY' || this.missing) return false;
     if (!this.replayLevel) this.ticker = [];
+    this.startedAt = this.startedAt || Date.now();
     const target = this.replayLevel || this.levels[0];
     this.replayLevel = null;
     this.setupLevel(target);
@@ -365,6 +371,7 @@ export class Game {
     this.L = null;
     this.deadline = null;
     this.paused = false;
+    this.page = this.who = null;
     for (const p of this.players.values()) p.pending = false;
   }
 
@@ -389,6 +396,7 @@ export class Game {
     this.repair = {};
     this.cardPay = {};
     this.hunts = 0;
+    this.startedAt = null;
     for (const p of this.players.values()) p.scores = {};
     this.touch();
   }
@@ -399,7 +407,34 @@ export class Game {
     this.touch();
   }
 
-  /** The host pressed the big button: finish what is going on and continue. */
+  /** The host pressed the big button. After a level it first turns the pages about real life, one by one. After the last one the game goes on. */
+  press(now = Date.now()) {
+    if (this.phase !== 'RESULTS' || this.page === PAGES - 1) return this.advance(now);
+    this.turn(this.pageNo + 1);
+    return true;
+  }
+
+  /** The page about real life that is open: 0 to 3, and -1 = the list of results. */
+  get pageNo() {
+    return this.page === null ? -1 : this.page;
+  }
+
+  turn(no) {
+    if (this.phase !== 'RESULTS' || !Number.isInteger(no) || no >= PAGES) return;
+    this.page = no < 0 ? null : no;
+    this.who = null;
+    this.touch();
+  }
+
+  /** Open the results of one player for everybody, or close them (null). */
+  openResults(id) {
+    if (this.phase !== 'RESULTS') return;
+    this.who = Object.hasOwn(this.L.results, String(id)) ? String(id) : null;
+    if (this.who) this.page = null;
+    this.touch();
+  }
+
+  /** Finish what is going on and continue. */
   advance(now = Date.now()) {
     if (this.phase === 'LOBBY') return this.start();
     if (this.phase === 'FINAL') return false;
@@ -414,6 +449,7 @@ export class Game {
     else if (this.todo) this.setupLevel(this.todo);
     else {
       this.phase = 'FINAL';
+      this.page = this.who = null;
       this.deadline = null;
       this.log('🏁', 'Host', 'All levels complete!', 'good');
     }
@@ -980,7 +1016,7 @@ export class Game {
     const v = {
       code: this.code, phase: this.phase, step: this.step, phases: this.phasesForLevel(), level: this.level, levelName: this.level ? LEVELS[this.level].name : '', replayLevel: this.replayLevel,
       deadline: this.deadline, paused: this.paused, pausedAt: this.paused ? this.pausedAt : null, pausedLeft: this.paused ? this.pausedLeft : null, serverNow: now, phaseStarted: this.phaseStarted,
-      settings: this.settings, levels: this.levels, missing: this.missing, stepKey: this.stepKey, todo: this.todo || null,
+      settings: this.settings, levels: this.levels, missing: this.missing, stepKey: this.stepKey, todo: this.todo || null, page: this.page, who: this.who,
       masked: !podium && Object.keys(this.cardPay).length > 0, // `bank` below is without the money of the secret cards
       players: [...this.players.values()].map((p) => {
         const a = this.actorOf(p.id);
@@ -1038,6 +1074,27 @@ export class Game {
       }),
       prod: L.prod.map((p) => ({ id: p.id, name: p.name, human: p.human, gas: p.gas, fleet: p.fleet, acc: mk.acc[p.id] })),
     };
+  }
+
+  /**
+   * For the screen of the game master only (public/control.html): who is still busy, and what a level keeps secret from the class. Never who plays dirty:
+   * a face can give that away.
+   */
+  deskView() {
+    const day = this.L && this.L.day;
+    const busy = this.waiting();
+    return { startedAt: this.startedAt, busy: busy && busy.filter((a) => a.human && !a.away).map((a) => a.id), ...(day && day.forHost ? day.forHost() : {}) };
+  }
+
+  /** The seats that still have something to do in this step, or null when nobody has to do anything. */
+  waiting() {
+    const L = this.L;
+    if (!L) return null;
+    const c = L.cards;
+    if (this.phase === 'HUNT') return c.stage === 'point' ? [...c.pointers.filter((a) => !c.points.has(a.id)), ...c.guards.filter((g) => c.picksLeft(g))] : null;
+    if (this.phase === 'PLAN') return [...L.hh, ...L.prod].filter((a) => !a.locked);
+    if (DAY[this.phase]) return L.day.waiting();
+    return this.cardsOpen() ? [...L.actors.values()].filter((a) => !c.chosen.has(a.id)) : null;
   }
 
   /** For one player only. */

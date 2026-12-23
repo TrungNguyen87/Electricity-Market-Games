@@ -1,10 +1,11 @@
 // The desk of the game master: what to say now, and what the big button does. Pure functions of pub (= game.publicView), used by the big screen
-// (js/host/board.js) and by the control screen. All sentences to say come from GL.SCRIPT in js/content.js.
+// (js/host/board.js) and by the screen of the game master (js/control.js). All sentences to say come from GL.SCRIPT in js/content.js.
 //
 //   GL.host.desk(pub) -> { script, cards, go }
 //     script  { title, say: [..], ask, tip }, or null
 //     cards   one line about the secret cards, or ''
-//     go      the big button: { text, act, note, calm, skip }
+//     go      the big button: { text, act, note, calm, skip }     skip = after a level: the text of the button that goes on without the pages
+//   GL.host.today(pub) -> which levels today: { lessons: [{ name, on, to }], levels: [{ level, on, to, off }] }     to = the levels after a press on it
 (function () {
   const GL = window.GL;
   const P = GL.parts;
@@ -118,14 +119,26 @@
         return { text: '⏭ End the hunt', act: 'next', calm: busy.length > 0, note: busy.length ? `⏳ ${busy.map((g) => esc(g.name)).join(' and ')} can still inspect${wait}` : h.pointed < h.people ? `👉 ${h.pointed} of ${h.people} fingers are up${wait}` : note };
       }
       case 'RESULTS': {
-        const { state, PAGES } = GL.host.reveal;
+        const { PAGES } = GL.host.reveal;
         const go = pub.todo ? `Level ${GL.levelNo(pub.todo)}` : 'the podium'; // after a replay: the first level that still has no result
-        if (state.page === PAGES.length - 1) return { text: `${pub.todo ? go : 'The podium'} ▶`, act: 'next', note };
-        return { text: state.page === null ? '🎭 In real life ▶' : `${PAGES[state.page + 1]} ▶`, act: 'reveal:next', note: state.page === null ? `🖐 Four short pages, and then ${go}` : note, skip: `Skip to ${go}` };
+        if (pub.page === PAGES.length - 1) return { text: `${pub.todo ? go : 'The podium'} ▶`, act: 'next', note };
+        return { text: pub.page === null ? '🎭 In real life ▶' : `${PAGES[pub.page + 1]} ▶`, act: 'next', note: pub.page === null ? `🖐 Four short pages, and then ${go}` : note, skip: `Skip to ${go}` };
       }
       default: return { text: '↺ Back to the lobby', act: 'reset' };
     }
   }
 
+  function today({ levels }) {
+    const inOrder = (list) => GL.ORDER.filter((l) => list.includes(l)).join();
+    return {
+      lessons: GL.SETTINGS.lessons.map(([name, list]) => ({ name, on: inOrder(list) === inOrder(levels), to: inOrder(list) })),
+      levels: GL.ORDER.map((level) => {
+        const on = levels.includes(level);
+        return { level, on, to: inOrder(on ? levels.filter((l) => l !== level) : [...levels, level]), off: on && levels.length === 1 };
+      }),
+    };
+  }
+
+  GL.host.today = today;
   GL.host.desk = (pub) => ({ script: scriptOf(pub), cards: cardsLine(pub), go: bigButton(pub) });
 })();

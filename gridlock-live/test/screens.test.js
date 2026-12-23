@@ -1,7 +1,7 @@
 // Every screen of the game, drawn by the real client code (see screens.js). Random fingers tap on everything during complete games:
 // no screen may show "undefined", no button may do nothing, and no phone may send a message that the server does not understand.
 import { check, assert, Table, ORDER } from './kit.js';
-import { Phone, BigScreen, problems } from './screens.js';
+import { Phone, BigScreen, ControlScreen, problems } from './screens.js';
 import { makeRng } from '../server/random.js';
 
 const wrong = new Set();
@@ -25,6 +25,7 @@ async function monkeys({ homes, producers, guardians, seed }) {
   const all = [...t.homes, ...t.plants, ...t.guards];
   const phones = new Map(all.map((p) => [p, new Phone()]));
   const big = await BigScreen.open();
+  const desk = new ControlScreen();
   acts = acts || phones.get(all[0]).acts;
   t.start('market');
   for (let n = 0; t.g.phase !== 'FINAL'; n++) {
@@ -35,6 +36,13 @@ async function monkeys({ homes, producers, guardians, seed }) {
     let pub = t.pub();
     for (const [part, html] of Object.entries(big.show(pub))) look(`big screen ${at} ${part}`, html, big.acts);
     crash(`big screen ${at}`, big.errors);
+    for (const [part, html] of Object.entries(desk.show(pub, t.desk()))) look(`game master ${at} ${part}`, html, desk.acts);
+    if (desk.find('desk:look') && rng() < 0.2) {
+      desk.tap(desk.find('desk:look'));
+      look(`game master ${at} envelopes`, desk.html.stage, desk.acts);
+    }
+    crash(`game master ${at}`, desk.errors);
+    if (t.g.phase === 'RESULTS' && rng() < 0.3) t.g.turn(rng.int(-1, 3));
     for (const [p, phone] of phones) {
       const who = `phone ${at} ${p.role}`;
       const draw = () => {
@@ -65,6 +73,7 @@ async function monkeys({ homes, producers, guardians, seed }) {
     }
   }
   look('big screen FINAL', big.show(t.pub()).stage, big.acts);
+  for (const html of Object.values(desk.show(t.pub(), t.desk()))) look('game master FINAL', html, desk.acts);
   for (const [p, phone] of phones) look('phone FINAL', phone.show(t.pub(), t.me(p)), phone.acts);
 }
 
@@ -119,11 +128,14 @@ for (const [i, level] of ORDER.entries()) {
     big.show(t.pub());
     const html = () => big.html.stage;
     const texts = new Set();
+    const server = { 'h:next': () => t.press(), 'h:page': (m) => t.g.turn(m.page), 'h:who': (m) => t.g.openResults(m.id) }; // what server.js does
     const tap = (act, data = {}) => {
       const b = big.buttons().find((x) => x.act === act && Object.entries(data).every(([k, v]) => x.data[k] === String(v)));
       assert.ok(b, `no button ${act} ${JSON.stringify(data)}`);
-      big.errors.length = 0;
-      big.tap(b);
+      const sent = big.tap(b);
+      assert.equal(sent.length, 1);
+      server[sent[0].t](sent[0]);
+      big.show(t.pub());
       assert.deepEqual(big.errors, []);
       assert.deepEqual(problems(html(), big.acts), []);
       texts.add(html());
@@ -134,10 +146,12 @@ for (const [i, level] of ORDER.entries()) {
       tap('reveal:who', { id });
       tap('reveal:who', { id: '' });
     }
-    for (let i = 0; i < 4; i++) tap('reveal:next'); // the big button
+    for (let i = 0; i < 4; i++) tap('next'); // the big button
     for (const i of [0, 1, 2, 3]) tap('reveal:go', { i }); // the tabs
     tap('reveal:go', { i: -1 });
     assert.equal(texts.size, people.length + 1 + 4, 'every page is a different one');
+    for (let i = 0; i < 5; i++) t.press();
+    assert.notEqual(t.g.phase, 'RESULTS', 'after the last page the game goes on');
   });
 }
 await check('the big button tells who goes on, the clock or the host, and names the hunt before it starts', () => {
@@ -164,18 +178,22 @@ await check('the big button tells who goes on, the clock or the host, and names 
       const before = pub.phase;
       if (pub.phase === 'RESULTS') { // four pages, and then the next level
         const texts = [];
-        for (let i = 0; i < 4; i++) {
+        const nr = ORDER.indexOf(pub.level) + 1;
+        const nextLevel = nr < ORDER.length ? new RegExp(`^Level ${nr + 1}`) : /^The podium/;
+        for (let i = 0; i <= 4; i++) {
+          const { stepKey } = t.pub();
           const go = big.buttons().find((x) => /hb-go/.test(x.cls));
-          assert.equal(go.act, 'reveal:next', where);
-          assert.deepEqual(big.tap(go), [], 'nothing goes to the server yet');
+          assert[i < 4 ? 'doesNotMatch' : 'match'](go.text, nextLevel, where);
+          assert.deepEqual(big.tap(go), [{ t: 'h:next', seen: stepKey }], 'with the step that the host was looking at');
+          if (i === 4) break;
+          assert.deepEqual(big.tap(big.buttons().find((x) => x.act === 'skip')), [{ t: 'h:skip', seen: stepKey }], 'or right away to the next level');
+          t.press();
+          big.show(t.pub());
           texts.push(/hb-gm-ask">.*?<\/span>([^<]*)/.exec(big.html.side)[1]);
           assert.deepEqual(problems(big.html.stage, big.acts), []);
         }
         assert.equal(new Set(texts).size, 4, 'every page has its own question');
-        const go = big.buttons().find((x) => /hb-go/.test(x.cls));
-        const nr = ORDER.indexOf(pub.level) + 1;
-        assert.match(go.text, nr < ORDER.length ? new RegExp(`^Level ${nr + 1}`) : /^The podium/);
-        assert.deepEqual(big.tap(go).map((m) => [m.t, m.seen]), [['h:next', pub.stepKey]], 'with the step that the host was looking at');
+        assert.equal(t.g.phase, 'RESULTS');
       }
       t.next();
       if (/Start the hunt/.test(b.text)) assert.equal(t.g.phase, 'HUNT', where);
@@ -199,9 +217,8 @@ await check('a double click is one press, and a press just after a new step does
   assert.equal(big.tap(go()).length, 1, 'a moment later it works');
   t.to('RESULTS');
   big.show(t.pub());
-  big.tap(go());
-  big.tap(go(), { tired: true });
-  assert.equal(big.GL.host.reveal.state.page, 0, 'one page at a time in the debrief too');
+  assert.equal(big.tap(go()).length, 1);
+  assert.equal(big.tap(go(), { tired: true }).length, 0, 'one page at a time in the debrief too');
 });
 await check('after a replay the big button and the phones name the level that really comes next', () => {
   const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start();

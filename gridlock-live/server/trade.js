@@ -482,6 +482,11 @@ export class TradingDay {
   }
 
   // ───────────── what the screens show ─────────────
+  /** Who has not made an offer or a deal yet? */
+  waiting() {
+    return [...this.producers, ...this.homes, ...this.guards].filter((a) => !this.active.has(a.id));
+  }
+
   view() {
     const g = this.onDuty(Math.min(3, this.open));
     const traded = this.deals.filter((d) => d.sellerId !== SHOP.id); // between players: the robot shop always asks the same

@@ -385,11 +385,17 @@ export class AuctionDay {
     return { ...same, to, rooms, windy: signs[this.round].windy, asked: others.bids.length, offered: others.asks.filter((x) => x.id !== a.id).length };
   }
 
+  /** Whose envelope is not closed yet? */
+  waiting() {
+    return this.stage === 'write' ? this.all.filter((a) => !this.env.has(a.id)) : null;
+  }
+
   /** For the screen of the game master only: what is in the envelopes, and the secret number next to it. */
-  sealed() {
-    return this.all.map((a) => {
+  forHost() {
+    if (this.stage !== 'write') return {};
+    return { sealed: this.all.map((a) => {
       const e = this.env.get(a.id);
       return { id: a.id, name: a.name, role: a.role, human: a.human, ...(a.role === 'GUARDIAN' ? {} : { own: a.role === 'HOUSEHOLD' ? this.worth(a) : this.costOf(a) }), env: e ? { price: e.price, car: e.car, wind: e.wind, room: e.room === undefined ? undefined : this.cables.get(a.id).rooms[e.room] } : null };
-    });
+    }) };
   }
 }

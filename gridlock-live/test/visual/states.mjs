@@ -1,6 +1,6 @@
-// The situations that shoot.mjs draws: { name, pub, me, ui } for the phones, { name, pub, ui } for the big screen.
+// The situations that shoot.mjs draws: { name, pub, me, ui } for the phones, { name, pub, desk, ui } for the big screen and the screen of the game master.
 // They come straight from the rules on a fake clock, so nothing has to be clicked and nothing can time out.
-// ui = what this phone has open (for example the secret card), or which button of the big screen was pressed.
+// ui = what this phone has open (for example the secret card), or which button of the big screen was pressed. desk = what only the game master gets.
 import { Table } from '../kit.js';
 import { People } from '../people.js';
 
@@ -291,11 +291,13 @@ export function phones(groups = Object.keys(PHONES)) {
 export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, cards = { dirty: 0.25, generator: 0.12 } } = {}) {
   const out = [];
   const empty = new Table({ homes: 0, producers: 0, guardians: 0 });
-  out.push({ name: 'lobby-empty', pub: empty.pub() });
+  out.push({ name: 'lobby-empty', pub: empty.pub(), desk: { ...empty.g.deskView(), screens: 1 } });
   const t = new Table({ homes, producers, guardians, seed });
   const { g } = t;
   const people = new People(g, { seed, cards });
-  const shot = (name, ui) => out.push({ name, ui, pub: copy(g.publicView(t.now)) });
+  const shot = (name, ui) => out.push({ name, ui, pub: { ...copy(g.publicView(t.now)), remote: null }, desk: { ...copy(g.deskView()), screens: 1 } });
+  /** The same moment when the game master has a screen of their own: then the big screen has no buttons. */
+  const bare = () => out.push({ ...out.at(-1), name: `${out.at(-1).name}-no-buttons`, pub: { ...out.at(-1).pub, remote: 'on' } });
   const run = (ms) => {
     for (const end = t.now + ms; t.now < end; ) {
       people.step(t.now);
@@ -309,8 +311,12 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   };
   const debrief = (level) => {
     shot(`${level}-results`);
-    shot(`${level}-results-one-player`, { act: 'reveal:who', data: { id: [...g.players.values()].slice(0, 2).pop().id } });
-    for (let i = 0; i < 4; i++) shot(`${level}-results-page${i + 1}`, { act: 'reveal:go', data: { i } });
+    g.openResults([...g.players.values()].slice(0, 2).pop().id);
+    shot(`${level}-results-one-player`);
+    for (let i = 0; i < 4; i++) {
+      g.turn(i);
+      shot(`${level}-results-page${i + 1}`);
+    }
   };
   const hunt = (level) => {
     if (g.phase !== 'HUNT') return;
@@ -323,6 +329,7 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   };
 
   shot('lobby');
+  bare();
   shot('lobby-code', { act: 'floor:qr' });
   t.start('market');
   shot('market-brief');
@@ -331,6 +338,7 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   shot('market-day1-start');
   run(38000);
   shot('market-day1-busy');
+  bare();
   until(() => g.deadline - t.now < 9000);
   shot('market-day1-last-seconds');
   until(() => t.now >= g.deadline);

@@ -123,7 +123,7 @@ try {
   for (let round = 1; round <= ROUNDS && !problems.length; round++) {
     if (round > 1) for (const p of host.pub.players) if (dice(3) === 0) { host.send({ t: 'h:kick', id: p.id }); count['players removed']++; }
     await trouble(SECONDS / 2);
-    host.send({ t: 'h:next', seen: host.pub.stepKey }); // the host does not wait for everybody
+    host.send({ t: 'h:skip', seen: host.pub.stepKey }); // the host does not wait for everybody
     await trouble(SECONDS / 2);
     // the Wi-Fi is good again. Nobody does anything, except: who sees the form taps on Join
     await sleep(Math.max(0, ...phones.map((p) => p.wifi.goodAt - Date.now())));

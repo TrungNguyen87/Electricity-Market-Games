@@ -1,4 +1,5 @@
-// The frame of the big screen (top bar and side panel; what the game master can read there comes from desk.js), and the two screens of The Sunny Bargain: planning the day (PLAN) and the bill (CLEARING).
+// The frame of the big screen (top bar and side panel; what the game master can read there comes from desk.js), and the two screens of The Sunny Bargain:
+// planning the day (PLAN) and the bill (CLEARING). When the game master has a screen of their own (/control), the side panel shows no notes and no buttons.
 // Styles: css/host-board.css (all .hb-*).
 //
 // The market is four glass buckets. A bucket holds every brick that is offered, cheapest first, and the red line shows how many bricks the
@@ -10,6 +11,7 @@
   const A = GL.art;
   const P = GL.parts;
   const { esc, eur, SLOTS, SLOT_ICON, ROLE } = GL;
+  const { townBill, dayMoney } = GL.host;
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   const S4 = [0, 1, 2, 3];
@@ -47,12 +49,6 @@
     for (let i = 0; i < st.import; i++) out.push({ tech: 'import', i, used: true });
     return out;
   }
-  /** What the whole town pays, compared with the old evening habit. */
-  function townBill({ demand, price, flag, habit }, n, fee) {
-    const bill = sum(demand.map((d, s) => d * price[s])) + (flag === null || flag === undefined ? 0 : fee * demand[flag]);
-    return { now: Math.round(bill / n), old: habit.bill, saved: Math.round((1 - bill / (habit.bill * n)) * 100) };
-  }
-
   /** One sentence that explains the most expensive part of the day, or else the cheapest one. */
   function why(pub) {
     const { demand, price, stacks, final } = pub.market;
@@ -192,11 +188,9 @@
 
   function bill(pub) {
     const n = pub.hems.total;
-    const m = pub.market;
     const day = pub.dayNo;
     const all = pub.days.slice(0, day + 1).map((d, i) => ({ ...townBill(d, n, pub.fee), title: `Day ${i + 1} ${d.weather.icon}`, label: i ? 'with HEMS' : 'planned by hand' }));
-    const hh = pub.plans.hh.map((h) => ({ ...h, role: 'HOUSEHOLD', eur: -(sum(h.grid.map((x, s) => x * m.price[s])) + (pub.flag === null ? 0 : pub.fee * h.grid[pub.flag])) }));
-    const prod = pub.plans.prod.map((p) => ({ ...p, role: 'PRODUCER', eur: sum(S4.map((s) => (p.acc.solar[s] + p.acc.wind[s] + p.acc.gas[s]) * m.price[s] - p.acc.wind[s] * 10 - p.acc.gas[s] * 70 - (p.gas[s] - p.acc.gas[s]) * 20)) }));
+    const { hh, prod } = dayMoney(pub);
     const best = (title, list, text) => `<div class="hb-best"><h4>${title}</h4><ol>${list.sort((a, b) => b.eur - a.eur).slice(0, 3).map((x) => `<li data-key="be-${esc(x.id)}">${A.meeple(roleColor(x.role), { size: 's', shadow: true })}<b>${esc(x.name)}</b><span>${text(x)}</span></li>`).join('')}</ol></div>`;
     return `<section class="hb-town gl-panel parch" data-key="bill">
       <h3>What did an average home pay?</h3>${bars(all)}${day ? '<p class="hb-note">Other weather, so you cannot simply compare the two days.</p>' : ''}
@@ -246,8 +240,16 @@
   }
 
   // ───────────── the side panel ─────────────
-  function side(pub) {
+  /** The game master has the notes and the buttons on a screen of their own (/control), or this screen is only there to look at (/screen). */
+  const bare = (pub, H) => !!GL.watching || (!!pub.remote && !H.here);
+  GL.host.bare = bare;
+
+  function side(pub, H) {
     const { script: sc, cards: extra, go } = GL.host.desk(pub);
+    const lobby = pub.phase === 'LOBBY';
+    // without the notes and the buttons: only the question for everybody, and in the lobby the code once more, big enough for the back of the room
+    const question = sc && sc.ask ? `<section class="hb-gm is-ask" aria-label="A question for everybody" data-key="ask"><header><span class="hb-gm-tag">Talk about it</span></header><p>${esc(sc.ask)}</p></section>` : '';
+    const scan = lobby ? `<section class="hb-scan" data-key="scan"><img alt="QR code to join" src="/api/qr?text=${encodeURIComponent(H.joinUrl())}"><b>Scan and play</b></section>` : '';
     const card = sc ? `<section class="hb-gm" aria-label="Card of the game master" data-key="gm"><header><span class="hb-gm-tag">Game master</span><h3>${esc(sc.title)}</h3></header>
         ${sc.say.map((t) => `<p>${esc(t)}</p>`).join('')}
         ${extra ? `<p class="hb-gm-cards"><span aria-hidden="true">${pub.cards.open ? '🃏' : '🕵️'}</span> ${esc(extra)}</p>` : ''}
@@ -258,13 +260,14 @@
     const ctl = `<section class="hb-ctl" aria-label="Controls" data-key="ctl">
       <button type="button" class="btn ${go.calm ? 'is-calm' : 'primary'} big hb-btn hb-go" data-act="${go.act}"${go.off ? ' disabled' : ''}>${go.text}</button>
       ${go.note ? `<p class="hb-go-note${go.calm ? ' is-warn' : ''}">${go.note}</p>` : ''}
-      ${go.skip ? btn('next', go.skip) : ''}
+      ${go.skip ? btn('skip', go.skip) : ''}
       ${running ? `<div class="hb-ctl-3">${btn('pause', pub.paused ? '▶ Resume' : '⏸ Pause', `data-v="${pub.paused ? 0 : 1}"`)}${btn('time', '+30 s', `data-step="30"${pub.deadline ? '' : ' disabled'}`)}${btn('time', '−10 s', `data-step="-10"${pub.deadline ? '' : ' disabled'}`)}</div>
       <details class="hb-more"><summary><span>⚙️ More controls</span><i aria-hidden="true">▾</i></summary><div class="hb-more-body">
         <div class="hb-ctl-3">${btn('note', '📣 Announce')}${btn('restart', '↺ Replay')}${btn('replayRoles', '🎭 Roles')}</div>
         <div class="hb-levels" role="group" aria-label="Jump to a level">${GL.ORDER.map((l) => `<button type="button" class="btn small hb-btn${pub.level === l ? ' is-on' : ''}" data-act="level" data-level="${l}"${pub.level === l ? ' aria-current="true"' : ''}>L${GL.levelNo(l)}</button>`).join('')}</div>
         <label class="hb-auto"><input type="checkbox" data-act="setting" data-key="auto"${pub.settings.auto ? ' checked' : ''}> <span>Go on by itself when the time is up</span></label>
-      </div></details>` : ''}</section>`;
+        ${pub.remote ? btn('remote:stop', '🎛️ Stop the other control screen') : btn('remote:open', '🎛️ My own control screen')}
+      </div></details>` : lobby && !pub.remote ? btn('remote:open', '🎛️ Lead the game from my phone') : ''}</section>`;
     const after = pub.phase === 'RESULTS' ? pub.level : GL.levelBefore(pub); // the last level that changed the money
     const players = pub.players.slice().sort((a, b) => b.bank - a.bank);
     const even = players.every((p) => p.bank === players[0].bank);
@@ -273,7 +276,7 @@
       <ol class="hb-roster-list">${players.map((p) => `<li class="hb-rp${p.connected ? '' : ' is-off'}" data-key="rp-${esc(p.id)}"><span class="hb-rp-r">${p.pending ? '' : GL.rankOf(players, p.id)}</span>${A.meeple(roleColor(p.role), { size: 's' })}<span class="hb-rp-n">${esc(p.name)}${p.pending ? ' <small>(next level)</small>' : p.connected ? '' : ' <small>(away)</small>'}</span><b class="hb-rp-s">${eur(p.bank)}</b></li>`).join('')}</ol></section>`;
     const news = `<section class="hb-cause" aria-label="News" data-key="news"><h3><span>📜 News</span></h3>
       <div class="hb-cause-list">${pub.ticker.map((t) => `<div class="hb-ce sev-${esc(t.sev)}" data-key="ce-${t.id}"><span aria-hidden="true">${esc(t.icon)}</span> <b>${esc(t.actor)}</b> ${esc(t.text)}</div>`).join('') || '<span class="mute">Nothing yet</span>'}</div></section>`;
-    return `<div class="hb-side">${card}${ctl}${pub.phase === 'LOBBY' ? '' : `<div class="hb-lists" data-key="lists">${roster}${news}</div>`}</div>`;
+    return `<div class="hb-side">${bare(pub, H) ? question + scan : card + ctl}${lobby ? '' : `<div class="hb-lists" data-key="lists">${roster}${news}</div>`}</div>`;
   }
 
   // ───────────── the top bar ─────────────
@@ -288,8 +291,9 @@
       ${H.code ? `<div class="hb-room pill" aria-label="Room code ${esc(H.code)}"><span class="hb-room-l">Room</span><b class="hb-room-c">${esc(H.code)}</b></div><div class="hb-url pill">${esc(H.joinUrl().replace(/^https?:\/\//, ''))}</div>` : ''}
       ${lobby ? '' : `<div class="lv" role="group" aria-label="Level">${dots}</div>`}
       ${pub.phases && pub.phases.length && !lobby && pub.phase !== 'FINAL' ? `<ol class="hb-steps" aria-label="Steps of this level">${steps}</ol>` : '<span class="grow"></span>'}
-      ${lobby && !GL.embed ? '<nav class="hb-nav" aria-label="More pages"><a class="hb-nav-a" href="/join">📱 Join as a player</a><a class="hb-nav-a" href="/demo">🧪 One-screen preview</a></nav>' : ''}
-      ${GL.host.demo ? '<button type="button" class="hb-nav-a" data-act="demo:open">🎭 Show a phone</button>' : ''}
+      ${lobby && !GL.embed && !bare(pub, H) ? '<nav class="hb-nav" aria-label="More pages"><a class="hb-nav-a" href="/join">📱 Join as a player</a><a class="hb-nav-a" href="/demo">🧪 One-screen preview</a></nav>' : ''}
+      ${GL.host.demo && !GL.watching ? `<button type="button" class="hb-nav-a" data-act="demo:open" aria-label="Show a phone">🎭${pub.remote ? '' : ' Show a phone'}</button>` : ''}
+      ${pub.remote ? `<button type="button" class="hb-snd hb-remote${pub.remote === 'on' ? '' : ' is-asleep'}" data-act="remote:here" aria-pressed="${!!H.here}" aria-label="${H.here ? 'Hide the buttons of the game master' : 'Show the buttons of the game master here'}">🎛️</button>` : ''}
       <button type="button" class="hb-snd" data-act="board:sound" aria-pressed="${!muted}" aria-label="${muted ? 'Sound is off, turn on' : 'Sound is on, turn off'}">${muted ? '🔇' : '🔊'}</button>
       <div class="hb-watch"><span class="hb-watch-crown" aria-hidden="true"></span><div class="hb-watch-face"><span class="timer" id="tmr" data-keep></span></div></div>
     </div>`;
@@ -304,7 +308,7 @@
   GL.host.actions['board:sound'] = { click: () => void GL.sfx.toggle() };
   GL.host.pourMs = () => (B.landed ? 0 : T.land + 1400); // how long until the prices of The Sunny Bargain are on the board
   GL.host.landed = () => B.landed;
-  GL.host.market = { townBill, why, marginal, cubesOf, bars };
+  GL.host.market = { why, marginal, cubesOf, bars };
   window.addEventListener('gl:sfx', rerender);
 
   // After every drawing: start the sounds of the pouring, and give the buckets the height that is really there.

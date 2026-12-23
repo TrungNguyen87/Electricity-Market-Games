@@ -51,7 +51,7 @@ function crowded(boxes) {
   });
   return [...new Set(out)];
 }
-const CARDS = '.hf-card,.hf-job,.hf-role,.hf-plate,.hf-today,.hf-hero,.hl-rule,.hl-side,.hl-map,.hl-facts p,.hl-main,.hl-now,.pt-when li,.pt-who li,.rv-body,.gl-panel,.lv-card,.gl-btn,button';
+const CARDS = '.ct-card,.ct-foot,.hf-card,.hf-job,.hf-role,.hf-plate,.hf-today,.hf-hero,.hl-rule,.hl-side,.hl-map,.hl-facts p,.hl-main,.hl-now,.pt-when li,.pt-who li,.rv-body,.gl-panel,.lv-card,.gl-btn,button';
 
 async function page(browser, { width, height, scale = 1, theme = 'light', phone }) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce', colorScheme: theme, isMobile: phone, hasTouch: phone, locale: 'en-US', timezoneId: 'Europe/Amsterdam' });
@@ -113,12 +113,39 @@ export async function openScreen(browser, port, options = {}) {
       await press(ui);
       await wait(130);
     }
-    await p.evaluate(() => document.querySelectorAll('.hl-dark').forEach((e) => e.remove())); // "lights out" covers everything for a few seconds
+    await p.evaluate(() => document.querySelectorAll('.hl-dark, .toast').forEach((e) => e.remove())); // "lights out" covers everything for a few seconds
   };
   p.after = async ({ ui }) => {
     await p.evaluate(() => document.querySelectorAll('.hl-dark').forEach((e) => e.remove()));
     if (ui && ui.act === 'floor:qr') await press(ui); // a second press closes the big code again
   };
+  return p;
+}
+
+/** The screen of the game master, with the key in its pocket already. open = everything that can be opened is open: the players, more controls, the envelopes. */
+export async function openControl(browser, port, options = {}) {
+  const p = await page(browser, { width: 390, height: 844, ...options, phone: (options.width || 390) < 700 });
+  let socket = null;
+  await p.routeWebSocket(/\/ws/, (ws) => {
+    socket = ws;
+    ws.onMessage((m) => /control:(ask|resume)/.test(m) && ws.send(JSON.stringify({ t: 'control:ok', code: 'WATT', key: 'x' })));
+  });
+  await p.goto(`http://127.0.0.1:${port}/control/WATT`);
+  await p.waitForFunction(() => window.GL && GL.controlApp && GL.controlApp.S.key, null, { timeout: 8000 });
+  await p.addStyleTag({ content: '.is-long .ct-foot { position: static } .is-long .ct-main { padding-bottom: 12px }' }); // a picture of the whole page, with the buttons at its end
+  p.draw = async ({ pub, desk, open }) => {
+    await p.evaluate((o) => document.body.classList.toggle('is-long', o), !!open);
+    socket.send(JSON.stringify({ t: 'state', pub, me: desk }));
+    await wait(90);
+    await p.evaluate((o) => {
+      const { S, render } = GL.controlApp;
+      S.look = o && document.querySelector('[data-act="desk:look"]') ? Date.now() + 60000 : 0;
+      for (const d of document.querySelectorAll('details')) d.open = !!o;
+      render();
+    }, !!open);
+    await wait(60);
+  };
+  p.after = () => {};
   return p;
 }
 
@@ -139,7 +166,8 @@ export function lookAtPhone() {
     const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !el.closest('.gl-sr,svg,[aria-hidden="true"]');
     const say = `.${el.className} "${el.textContent.trim().slice(0, 24)}"`;
     if (text && parseFloat(css.fontSize) < 13.9) out.push(`small text ${css.fontSize} ${say}`);
-    if (el.matches('button,a,input,select') && (r.height < least || r.width < least) && !el.closest('.gl-lever')) out.push(`small button ${Math.round(r.width)}x${Math.round(r.height)} ${say}`);
+    const target = el.matches('button,a,input,select') && (el.closest('label') || el).getBoundingClientRect(); // the text next to a check box is part of the button
+    if (target && (target.height < least || target.width < least) && !el.closest('.gl-lever')) out.push(`small button ${Math.round(r.width)}x${Math.round(r.height)} ${say}`);
     if (text && css.position !== 'absolute' && el.scrollWidth > el.clientWidth + 2 && css.overflow !== 'visible' && css.display !== 'inline' && css.textOverflow !== 'ellipsis') out.push(`cut ${say}`);
     if (text && r.right > W + 1) out.push(`outside the screen ${say}`);
     const button = text && r.width > 2 && el.closest('button'); // narrower: only for screen readers

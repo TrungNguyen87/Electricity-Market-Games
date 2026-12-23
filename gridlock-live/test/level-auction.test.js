@@ -95,10 +95,12 @@ await check('only the desk of the game master can look into the envelopes, with 
   const t = auction();
   const [a] = t.homes;
   t.say(a, write({ price: 85 }));
-  const list = t.day.sealed();
+  const list = t.desk().sealed;
   assert.equal(list.length, t.day.all.length);
-  assert.deepEqual(list.find((x) => x.id === a.id), { id: a.id, name: a.name, role: 'HOUSEHOLD', human: true, own: t.me(a).day.worth, env: { price: 85, car: list.find((x) => x.id === a.id).env.car, wind: undefined, room: undefined } });
+  assert.deepEqual(list.find((x) => x.id === a.id), { id: a.id, name: a.name, role: 'HOUSEHOLD', human: true, own: t.me(a).day.worth, env: { price: 85, car: list.find((x) => x.id === a.id).env.car } });
   assert.equal(list.find((x) => x.id === t.homes[1].id).env, null);
+  while (t.day.stage === 'write') t.next();
+  assert.equal(t.desk().sealed, undefined, 'after that everybody can see them');
 });
 await check('on Monday the envelopes wait for the host, also when everybody is ready. After that they open by themselves', () => {
   const t = auction();

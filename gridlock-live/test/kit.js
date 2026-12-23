@@ -89,9 +89,15 @@ export class Table {
     return this;
   }
 
-  /** The big button of the host. */
+  /** The next step of the game. After a level that is the next level, without the four pages about real life. */
   next() {
     this.g.advance(this.now);
+    return this;
+  }
+
+  /** The big button of the game master: the same, but after a level it first turns the pages. */
+  press() {
+    this.g.press(this.now);
     return this;
   }
 
@@ -109,5 +115,10 @@ export class Table {
 
   me(p) {
     return JSON.parse(JSON.stringify(this.g.privateView(p.id, this.now)));
+  }
+
+  /** What only the screen of the game master gets. screens = how many big screens are connected. */
+  desk(screens = 1) {
+    return JSON.parse(JSON.stringify({ ...this.g.deskView(), screens }));
   }
 }

@@ -54,7 +54,7 @@ try {
   console.log('from the server to the pages');
   await check('a whole game: a page that gets only what changed always has the same state as a page that gets everything', async () => {
     const seen = new Set();
-    for (let i = 0; i < 80 && host.pub.phase !== 'FINAL'; i++) {
+    for (let i = 0; i < 110 && host.pub.phase !== 'FINAL'; i++) {
       seen.add(`${host.pub.level} ${host.pub.phase}`);
       if (host.pub.phase === 'RESULTS') {
         await until(() => phones.every((c) => c.pub.results), 'the results');

@@ -3,6 +3,7 @@
 //
 //   const phone = new Phone();   phone.show(pub, me)  -> html
 //   const big = await BigScreen.open();   big.show(pub)  -> { top, stage, side }
+//   const desk = new ControlScreen();   desk.show(pub, me)  -> { top, stage, side, more, foot }     the screen of the game master
 //   problems(html, screen.acts)  -> list of texts: "undefined" on the screen, tags that do not fit, buttons that do nothing ...
 //   phone.buttons()  -> what a player can tap now     phone.tap(button)  -> the messages that go to the server
 //   phone.tap(button, { at: [x, y] })  -> the same with a finger on that place: only fingers make double taps and stray taps
@@ -59,8 +60,12 @@ class FakeElement {
 }
 for (const name of ['removeEventListener', 'dispatchEvent', 'append', 'prepend', 'insertBefore', 'insertAdjacentHTML', 'insertAdjacentElement', 'setAttribute', 'removeAttribute', 'focus', 'blur', 'click', 'scrollIntoView', 'scrollTo']) FakeElement.prototype[name] = function () {};
 
-/** `stored` = what the browser remembers from before. `info` = what the server says about its addresses. `hostname` = what is in the address bar. */
-function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, hostname = 'localhost' } = {}) {
+const PLACES = ['root', 'conn', 'top', 'stage', 'side']; // the parts of a page that are always there
+/**
+ * `stored` = what the browser remembers from before. `info` = what the server says about its addresses. `hostname`, `pathname` = what is in the
+ * address bar. `places` = the parts of this page.
+ */
+function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, hostname = 'localhost', pathname = '/', places = PLACES } = {}) {
   const byId = new Map();
   const $ = (id) => byId.get(id) || byId.set(id, new FakeElement('div', id)).get(id);
   const listeners = {};
@@ -86,7 +91,7 @@ function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, host
   const storage = (all = {}) => { const m = new Map(Object.entries(all)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
   const document = Object.assign(new FakeElement('#document'), {
     body: new FakeElement('body'), documentElement: new FakeElement('html'), head: new FakeElement('head'), activeElement: null, hidden: false, fonts: { ready: Promise.resolve() },
-    getElementById: (id) => (['root', 'conn', 'top', 'stage', 'side'].includes(id) || byId.has(id) ? $(id) : null), createElement: (tag) => new FakeElement(tag), createElementNS: (_, tag) => new FakeElement(tag),
+    getElementById: (id) => (places.includes(id) || byId.has(id) ? $(id) : null), createElement: (tag) => new FakeElement(tag), createElementNS: (_, tag) => new FakeElement(tag),
   });
   document.querySelectorAll = (what) => document.body.querySelectorAll(what);
   const window = {
@@ -97,7 +102,7 @@ function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, host
   window.parent = { postMessage: (m) => void posted.push(m) };
   $('root').contains = () => true;
   const sandbox = {
-    window, document, location: { search, pathname: '/', hostname, origin: `http://${hostname}`, protocol: 'http:', host: hostname }, history: { replaceState() {} }, navigator: {}, localStorage: storage(stored), sessionStorage: storage(),
+    window, document, location: { search, pathname, hostname, origin: `http://${hostname}`, protocol: 'http:', host: hostname }, history: { replaceState() {} }, navigator: {}, localStorage: storage(stored), sessionStorage: storage(),
     URLSearchParams, URL, CustomEvent: class {}, WebSocket: class {}, fetch: async () => ({ json: async () => ({ lan: ['http://192.168.1.20:3000'], needsKey: false, publicUrl: '', ...info }) }), getComputedStyle: () => ({ getPropertyValue: () => '' }),
     Date: PageDate, setTimeout: (fn, ms = 0) => { time.timers.set(++time.id, { fn, at: time.now + ms }); return time.id; }, clearTimeout: (id) => void time.timers.delete(id), setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, performance,
     console: { ...console, error: (...a) => errors.push(a.map((x) => (x && x.stack) || String(x)).join(' ')) },
@@ -220,9 +225,9 @@ export class BigScreen {
   static async open({ code = 'TEST', ...world } = {}) {
     const b = new BigScreen();
     Object.assign(b, openPage('/bundle/host.js', '', ['js/morph.js'], world));
-    b.acts = new Set([...Object.keys(b.GL.host.actions), 'next', 'reset', 'pause', 'time', 'level', 'restart', 'replayRoles', 'set', 'step', 'levels', 'robots', 'kick', 'cycle', 'note', 'editurl', 'setting']);
+    b.acts = new Set([...Object.keys(b.GL.host.actions), ...b.GL.hostButtons.names]);
     for (let i = 0; i < 20 && !b.GL.wire; i++) await null; // the shell asks the server for its address first
-    b.GL.wire.onMessage({ t: 'host:ok', code, hostToken: 'x' });
+    b.GL.wire.onMessage(b.GL.watching ? { t: 'watch:ok', code } : { t: 'host:ok', code, hostToken: 'x' });
     return b;
   }
 
@@ -246,6 +251,52 @@ export class BigScreen {
    * `held` = with a key that was down already.
    */
   tap(button, { tired = false, at, held } = {}) {
+    if (!tired) this.GL.hostState.restUntil = 0;
+    this.GL.sent.length = 0;
+    tapOn(this, button, at, held);
+    return plain(this.GL.sent);
+  }
+}
+
+const DESK = ['top', 'stage', 'side', 'live', 'more', 'foot'];
+/** The screen of the game master (/control). `in: false` = the page as it opens, before the server has said anything: see server(). */
+export class ControlScreen {
+  constructor({ code = 'TEST', in: inside = true, ...world } = {}) {
+    Object.assign(this, openPage('/bundle/control.js', '', ['js/morph.js'], { pathname: `/control/${code}`, places: [...PLACES, ...DESK, 'door', 'view'], ...world }));
+    this.acts = new Set([...Object.keys(this.GL.host.actions), ...this.GL.hostButtons.names]);
+    if (inside) this.server({ t: 'control:ok', code, key: 'k' });
+  }
+
+  /** The line is open, or: the server says something. */
+  open() { this.GL.wire.onOpen(); }
+
+  server(message) { this.GL.wire.onMessage(message); }
+
+  show(pub, me) {
+    this.errors.length = 0;
+    this.server({ t: 'state', pub, me });
+    return this.html;
+  }
+
+  get html() {
+    return Object.fromEntries(DESK.map((id) => [id, this.$(id).html]));
+  }
+
+  /** The page in front of the desk: the number, or the question for the code. */
+  get door() {
+    return this.$('door').html;
+  }
+
+  buttons() {
+    return tappable(this.$('root').dataset.page === 'door' ? this.door : Object.values(this.html).join(''));
+  }
+
+  find(act, data = {}) {
+    return this.buttons().find((x) => x.act === act && Object.entries(data).every(([k, v]) => x.data[k] === String(v)));
+  }
+
+  /** Tap a button: the messages that go to the server. */
+  tap(button, { at, held, tired = false } = {}) {
     if (!tired) this.GL.hostState.restUntil = 0;
     this.GL.sent.length = 0;
     tapOn(this, button, at, held);

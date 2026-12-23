@@ -5,22 +5,24 @@
 //   npm run shoot -- phones --only "trade.*home"       only these phone screens
 //   npm run shoot -- phones --size 320x640,390x844  small and normal phones
 //   npm run shoot -- screen --class 18+9+3          the big screen with 18 homes, 9 producers and 3 guardians
+//   npm run shoot -- control --control 390x844,1280x800     the screen of the game master, on a phone and on a laptop
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from '../net.js';
 import { launchBrowser } from './lib.mjs';
 import { phones, bigScreen } from './states.mjs';
-import { openPhone, openScreen, lookAtPhone, lookAtScreen } from './draw.mjs';
+import { openPhone, openScreen, openControl, lookAtPhone, lookAtScreen } from './draw.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HELP = `
-npm run shoot -- [phones] [screen] [options]
+npm run shoot -- [phones] [screen] [control] [options]
 
-  phones | screen       only the phones, or only the big screen (default: both)
+  phones | screen | control   only the phones, the big screen, or the screen of the game master (default: all three)
   --only REGEX          only the pictures with this in their name, for example "balance.*guardian"
   --size WxH[,WxH]      size of the phone (default 390x844)
   --screen WxH[,WxH]    size of the big screen (default 1920x1080)
+  --control WxH[,WxH]   size of the screen of the game master (default 390x844)
   --class H+P+G         class on the big screen: homes, producers, guardians (default 11+5+2)
   --seed N              another game on the big screen (default 5)
   --theme light|dark    colours of the phone (default light)
@@ -34,7 +36,7 @@ if (args.includes('--help')) {
   console.log(HELP);
   process.exit(0);
 }
-const both = !args.includes('phones') && !args.includes('screen');
+const all = !['phones', 'screen', 'control'].some((x) => args.includes(x));
 const only = new RegExp(option('only', '.'));
 const out = path.resolve(option('out', path.join(HERE, 'out')));
 const scale = Number(option('scale', 1));
@@ -42,8 +44,14 @@ const [homes, producers, guardians] = option('class', '11+5+2').split('+').map(N
 const sizes = (name, standard) => option(name, standard).split(',').map((s) => s.split('x').map(Number));
 
 const jobs = [];
-if (both || args.includes('phones')) for (const [w, h] of sizes('size', '390x844')) jobs.push(...phones().map((s) => ({ ...s, kind: 'phone', w, h })));
-if (both || args.includes('screen')) for (const [w, h] of sizes('screen', '1920x1080')) jobs.push(...bigScreen({ homes, producers, guardians, seed: Number(option('seed', 5)) }).map((s) => ({ ...s, kind: 'screen', w, h })));
+if (all || args.includes('phones')) for (const [w, h] of sizes('size', '390x844')) jobs.push(...phones().map((s) => ({ ...s, kind: 'phone', w, h })));
+const game = () => bigScreen({ homes, producers, guardians, seed: Number(option('seed', 5)) });
+if (all || args.includes('screen')) for (const [w, h] of sizes('screen', '1920x1080')) jobs.push(...game().map((s) => ({ ...s, kind: 'screen', w, h })));
+if (all || args.includes('control')) {
+  // every moment twice: what is on the screen at once, and the whole page with everything open
+  const moments = game().filter((s) => !(s.ui && s.ui.act) && !/no-buttons/.test(s.name));
+  for (const [w, h] of sizes('control', '390x844')) jobs.push(...moments.flatMap((s) => [{ ...s, kind: 'control', w, h }, { ...s, name: `${s.name}-open`, open: true, kind: 'control', w, h }]));
+}
 const list = jobs.filter((s) => only.test(s.name));
 if (args.includes('--list') || !list.length) {
   console.log(list.map((s) => s.name).join('\n') || 'no picture has that name');
@@ -67,13 +75,13 @@ try {
       const { kind, w, h } = part[0];
       const dir = path.join(out, `${kind}-${w}x${h}`);
       fs.mkdirSync(dir, { recursive: true });
-      const open = kind === 'phone' ? openPhone : openScreen;
+      const open = { phone: openPhone, screen: openScreen, control: openControl }[kind];
       const page = await open(browser, server.port, { width: w, height: h, scale, theme: option('theme', 'light') });
       for (const s of part) {
         await page.draw(s);
-        const wrong = await page.evaluate(kind === 'phone' ? lookAtPhone : lookAtScreen);
+        const wrong = await page.evaluate(kind === 'screen' ? lookAtScreen : lookAtPhone);
         wrong.push(...(await page.crowded()), ...page.errors.splice(0));
-        await page.screenshot({ path: path.join(dir, `${s.name}.png`), fullPage: kind === 'phone' });
+        await page.screenshot({ path: path.join(dir, `${s.name}.png`), fullPage: kind === 'phone' || !!s.open });
         await page.after(s);
         if (wrong.length) problems.push(`${kind} ${w}x${h} ${s.name}\n      ${wrong.slice(0, 8).join('\n      ')}`);
         done++;

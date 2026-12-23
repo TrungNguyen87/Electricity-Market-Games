@@ -184,7 +184,7 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
 .hb-more summary::-webkit-details-marker { display: none; }
 .hb-more[open] summary i { transform: rotate(180deg); }
 .hb-more-body { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
-.hb-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.hb-levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .hb-levels .btn.is-on { color: #f4e3b0; text-shadow: 0 -1px 0 #000; background: linear-gradient(180deg, #2a3140, #121722); box-shadow: inset 0 0 0 2px #ffc83d, 0 0 10px rgba(255, 200, 70, .5); }
 .hb-auto { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: #cdd7f2; cursor: pointer; min-height: 44px; }
 .hb-auto input { -webkit-appearance: none; appearance: none; flex: none; width: 30px; height: 30px; border-radius: 8px; margin: 0; cursor: pointer; position: relative; background: #0f1630; box-shadow: inset 0 0 0 3px #c9a24a, inset 0 3px 6px rgba(0, 0, 0, .6); }
@@ -238,3 +238,19 @@ body.host { background: radial-gradient(circle at 38% 20%, #24365c, #0b1226 78%)
 @media (prefers-reduced-motion: reduce) {
   .hb-stage *, .hb-top * { animation: none !important; transition: none !important; }
 }
+
+/* ── when the game master has a screen of their own: only the question for everybody, and the switch in the top bar ── */
+.hb-gm.is-ask { min-height: 0; }
+.hb-gm.is-ask p { font-size: 22px; font-weight: 800; color: #5a2a0a; }
+.hb-remote { background: linear-gradient(180deg, #35d07f, #1d8a51); color: #03210f; }
+.hb-remote.is-asleep { background: var(--brass-flat); }
+.hb-remote[aria-pressed="true"] { box-shadow: 0 0 0 3px #ffc83d; }
+.hb-scan { display: grid; gap: 10px; justify-items: center; padding: 18px; border-radius: 14px; background: #fff; color: #0b1020; }
+.hb-scan img { width: 100%; max-width: 330px; aspect-ratio: 1; }
+.hb-scan b { font-size: 24px; }
+.hb-connect { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; align-items: center; }
+.hb-connect img { width: 170px; height: 170px; border-radius: 8px; background: #fff; }
+.hb-connect ol { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; font-size: 18px; line-height: 1.35; }
+.hb-connect b { overflow-wrap: anywhere; }
+/* only to look at (/screen/CODE): the tabs show where we are, but they are no buttons */
+.is-watching button:not([data-act]) { pointer-events: none; }

@@ -396,6 +396,18 @@
   /** About how many minutes a lesson with these levels takes: with talking, 5 minutes to come in, and the podium. pace = the speed of the clocks. */
   GL.minutes = (levels, pace = 1) => 5 * Math.round((8 + levels.reduce((n, l) => n + GL.LEVELS[l].minutes, 0) * (0.6 + 0.4 * pace)) / 5);
 
+  // ── What the host can choose, on the big screen and on the screen of the game master ──
+  GL.SETTINGS = {
+    lessons: [['45 min', ['market', 'auction', 'race']], ['60 min', ['market', 'auction', 'trade', 'race']], ['All', GL.ORDER]], // see docs/tutorials/README.md
+    speeds: [[1.5, 'Calm'], [1, 'Normal'], [0.7, 'Fast']],
+    checks: [ // key, name, what it does, and only when this level is played today
+      ['cards', '🃏 Secret cards', 'Play fair, play dirty, or bet on the dark'],
+      ['allHomes', '🏠 Level 1: everybody has a home', 'Robots run the plants, so all learn the prices first', 'market'],
+      ['auto', '⏩ Go on by itself', 'Off: every result waits until you go on'],
+    ],
+    robots: { HOUSEHOLD: ['cpuHousehold', 10], PRODUCER: ['cpuProducer', 10], GUARDIAN: ['cpuGuardian', 3] }, // extra robots, and the most
+  };
+
   /** Fills in what depends on the levels of today: {levels} and {solved}. */
   const SOLVED = { market: 'another price for every part of the day', auction: 'secret bids for tomorrow', balance: 'a price for this moment', trade: 'a trade just before it is urgent', race: 'help for a full cable' };
   GL.fill = (text, pub) => {

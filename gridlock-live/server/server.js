@@ -23,6 +23,7 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || APP_URL || '').trim().replace(/\/+
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 60;
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 30;
 const ROOM_TTL_MS = (Number(process.env.ROOM_TTL_HOURS) || 8) * 3600 * 1000;
+const MAX_GUESTS = 40; // pages in one room that only look, and as many that ask to control it
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -65,7 +66,10 @@ function getBundle(pathname) {
   return entry;
 }
 
-/** @type {Map<string, {game: Game, sockets: Set<any>}>} */
+/**
+ * controls = the screens of the game master in this room: secret key -> is it open? (A phone that sleeps is still open, a closed page is not.)
+ * @type {Map<string, {game: Game, sockets: Set<any>, controls: Map<string, boolean>}>}
+ */
 const rooms = new Map();
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I / L / O to avoid confusion on a projector
 
@@ -144,7 +148,8 @@ export const server = http.createServer(async (req, res) => {
     if (rule && ENGINE.includes(rule[1])) return sendFile(req, res, path.join(__dirname, rule[1]), false, headers);
     let rel = url.pathname;
     if (rel === '/' || /^\/join\/?/.test(rel)) rel = '/index.html';
-    if (rel === '/host') rel = '/host.html';
+    if (rel === '/host' || /^\/screen(\/|$)/.test(rel)) rel = '/host.html'; // /screen/CODE is the same screen, only to look at
+    if (/^\/control(\/|$)/.test(rel)) rel = '/control.html';
     if (rel === '/demo') rel = '/demo.html';
     const file = path.normalize(path.join(PUBLIC, rel));
     if (!file.startsWith(PUBLIC + path.sep) && file !== PUBLIC) {
@@ -171,7 +176,7 @@ wss.on('connection', (ws, req) => {
   ws.isAlive = true;
   ws.bucket = 40;
   ws.lastRefill = Date.now();
-  ws.ctx = null; // { room, kind: 'host' | 'player', id }
+  ws.ctx = null; // { room, kind, id }, see "who may do what"
   Object.assign(ws, { version: null, sent: 0, got: 0, has: null, did: 0, told: 0 }); // see "the state goes to the pages"
   // REQUIRED: ws emits 'error' (e.g. RangeError 1009 "Max payload size exceeded" for a frame > maxPayload, or a malformed frame)
   // and an unhandled 'error' event throws and kills the whole process, i.e. every room, from one hostile phone.
@@ -203,8 +208,16 @@ wss.on('connection', (ws, req) => {
       send(ws, { t: 'err', msg: 'Server error - please try again' });
     }
   });
-  ws.on('close', () => leave(ws));
+  ws.on('close', (code) => leave(ws, code === 1001)); // 1001 = the page was closed. When a phone falls asleep the line just stops
 });
+
+// ───────────── who may do what: ws.ctx.kind ─────────────
+//   host     the big screen: everything
+//   control  the screen of the game master, on another device or in another window: the same, except letting other devices in
+//   guest    a device that asks to be the screen of the game master. It shows a number, and can do nothing until somebody types that number on
+//            the big screen. So a student who opens /control has nothing but a number.
+//   watch    a big screen that is only there to look at (/screen/CODE)
+//   player   a phone, with a seat (id)
 
 /** This socket sits down in a room: it gets the state at the next tick. */
 function enter(ws, r, ctx) {
@@ -214,13 +227,15 @@ function enter(ws, r, ctx) {
   r.sockets.add(ws);
 }
 
-/** This socket is not in its room any more: closed, or it goes to another room. */
-function leave(ws) {
+/** This socket is not in its room any more: closed, or it goes to another room. bye = somebody closed the page. */
+function leave(ws, bye = false) {
   const c = ws.ctx;
   const r = c && rooms.get(c.room);
   ws.ctx = null;
   if (!r) return;
   r.sockets.delete(ws);
+  if (c.kind === 'control' && bye && r.controls.has(c.key) && ![...r.sockets].some((s) => s.ctx.key === c.key)) r.controls.set(c.key, false);
+  if (c.kind === 'control' || c.kind === 'host') r.game.touch(); // the other screens of the game master show who is there
   if (c.kind !== 'player') return;
   const g = r.game;
   const p = g.players.get(c.id);
@@ -239,13 +254,35 @@ function handle(ws, m) {
     if (rooms.size >= MAX_ROOMS) return send(ws, { t: 'err', fatal: true, msg: 'Server is full - try again later' });
     const code = newCode();
     const hostToken = crypto.randomBytes(16).toString('hex');
-    rooms.set(code, { game: new Game(code, hostToken), sockets: new Set() });
+    rooms.set(code, { game: new Game(code, hostToken), sockets: new Set(), controls: new Map() });
     return bindHost(ws, code, hostToken);
   }
   if (m.t === 'host:resume') {
     const r = rooms.get(String(m.code || '').toUpperCase());
     if (!r || !safeEq(m.hostToken || '', r.game.hostToken)) return send(ws, { t: 'err', fatal: true, msg: 'Room not found (server restarted?)', gone: true });
+    if (m.as === 'control') return bindControl(ws, r); // the screen of the game master in the browser of the big screen: it has the key already
     return bindHost(ws, r.game.code, r.game.hostToken);
+  }
+  // ── the screen of the game master, and screens that only look ──
+  if (['control:ask', 'control:resume', 'watch'].includes(m.t)) {
+    const code = String(m.code || '').toUpperCase().slice(0, 4);
+    const r = rooms.get(code);
+    if (!r) return send(ws, { t: 'err', fatal: true, msg: `No room "${code}". Check the code on the big screen.`, gone: true });
+    if (m.t === 'control:resume') {
+      const key = [...r.controls.keys()].find((x) => safeEq(x, m.key || ''));
+      return key ? bindControl(ws, r, key) : send(ws, { t: 'err', fatal: true, msg: 'This device does not control the game any more', gone: true });
+    }
+    leave(ws);
+    const kind = m.t === 'watch' ? 'watch' : 'guest';
+    const same = [...r.sockets].filter((s) => s.ctx.kind === kind);
+    if (same.length >= MAX_GUESTS) { // the oldest one goes: so somebody who opens a lot of pages can not keep the game master out
+      send(same[0], { t: 'err', fatal: true, msg: 'Too many screens in this room' });
+      leave(same[0]);
+    }
+    let number;
+    do number = String(crypto.randomInt(1000, 10000)); while (same.some((s) => s.ctx && s.ctx.number === number));
+    enter(ws, r, { room: code, kind, number });
+    return send(ws, kind === 'watch' ? { t: 'watch:ok', code } : { t: 'control:number', code, number });
   }
   // ── player session ──
   if (m.t === 'join') {
@@ -284,8 +321,8 @@ function handle(ws, m) {
   if (!r) return;
   const g = r.game;
 
-  if (c.kind === 'host') return hostAction(ws, g, m);
-  return playerAction(ws, g, c.id, m);
+  if (c.kind === 'host' || c.kind === 'control') return hostAction(ws, r, m);
+  return c.kind === 'player' ? playerAction(ws, g, c.id, m) : undefined;
 }
 
 function bindHost(ws, code, hostToken) {
@@ -296,13 +333,54 @@ function bindHost(ws, code, hostToken) {
   r.game.touch();
 }
 
-function hostAction(ws, g, m) {
+/** This socket becomes a screen of the game master. The key brings it back after a reload, or when the phone wakes up. */
+function bindControl(ws, r, key = crypto.randomBytes(16).toString('hex')) {
+  const { code } = r.game;
+  leave(ws);
+  r.controls.set(key, true);
+  enter(ws, r, { room: code, kind: 'control', key });
+  send(ws, { t: 'control:ok', code, key });
+  r.game.touch();
+}
+
+/** The big screen takes the game back from all other devices, or one device stops by itself. */
+function unbindControl(ws, r) {
+  for (const s of [...r.sockets].filter((x) => x.ctx.kind === 'control' && (ws.ctx.kind === 'host' || x === ws))) {
+    r.controls.delete(s.ctx.key);
+    send(s, { t: 'err', fatal: true, msg: 'This device does not control the game any more', gone: true });
+    if (s !== ws) leave(s);
+  }
+  if (ws.ctx.kind === 'host') r.controls.clear();
+  else leave(ws);
+  r.game.touch();
+}
+
+function hostAction(ws, r, m) {
+  const g = r.game;
   switch (m.t) {
     case 'h:next':
+    case 'h:skip': // after a level: not the next page, but the next level
       if (m.seen !== undefined && m.seen !== g.stepKey) break; // a double click, or the step had just ended by itself: the press was for the step before
       if (g.phase === 'LOBBY') {
         if (!g.start()) send(ws, { t: 'err', msg: `${g.missing} more ${g.missing === 1 ? 'player' : 'players'} needed. Or fill the empty chairs with robots` });
-      } else g.advance();
+      } else if (m.t === 'h:skip') g.advance();
+      else g.press();
+      break;
+    case 'h:page':
+      g.turn(m.by === undefined ? m.page : g.pageNo + m.by); // "back" sends a step: three quick clicks are three pages, also on a slow line
+      break;
+    case 'h:who':
+      g.openResults(m.id);
+      break;
+    case 'h:connect': {
+      const number = String(m.number).replace(/\D/g, '');
+      const guest = ws.ctx.kind === 'host' && [...r.sockets].find((s) => s.ctx.kind === 'guest' && s.ctx.number === number);
+      if (guest) bindControl(guest, r);
+      else send(ws, { t: 'err', msg: 'No device shows that number. Look at it again' });
+      break;
+    }
+    case 'h:disconnect':
+      unbindControl(ws, r);
       break;
     case 'h:pause':
       g.pause(!!m.v);
@@ -398,18 +476,26 @@ function sendState(ws, views) {
   ws.send(`{"t":"state","n":${++ws.sent},"did":${ws.did},"all":${all},${Object.keys(views).map((v) => `"${v}":{${text(v)}}`).join()}}`);
 }
 
+/** Is there a screen of the game master? Then the big screen needs no buttons. 'asleep' = there is one, but it says nothing now: a phone in a pocket. */
+const remote = (r) => ([...r.sockets].some((s) => s.ctx.kind === 'control') ? 'on' : [...r.controls.values()].some(Boolean) ? 'asleep' : null);
+
 function broadcast(r, to) {
   const g = r.game;
   const now = Date.now();
   const { ticker, results, ...whole } = g.publicView(now);
   const pub = inParts({ ...whole, ticker, results });
+  const kinds = (kind) => [...r.sockets].filter((s) => s.ctx.kind === kind).length;
+  const big = () => ({ pub: new Map(pub).set('remote', JSON.stringify(remote(r))) });
   // the phones: no plans of other people, only the news that comes up on a phone, and only their own result
   const slim = new Map(pub).set('ticker', JSON.stringify(ticker.filter((t) => t.kind === 'host')));
   slim.delete('plans');
   for (const ws of to) {
     if (!ws.ctx) continue;
     const { kind, id } = ws.ctx;
-    if (kind === 'host') sendState(ws, { pub });
+    if (kind === 'host') sendState(ws, big());
+    else if (kind === 'control') sendState(ws, { pub, me: inParts({ ...g.deskView(), screens: kinds('host') }) });
+    else if (kind === 'watch') sendState(ws, { pub });
+    else if (kind === 'guest') continue; // it only waits for somebody who types its number
     else if (g.players.has(id)) {
       const own = results ? new Map(slim).set('results', JSON.stringify({ [id]: results[id] })) : slim;
       sendState(ws, { pub: own, me: inParts(g.privateView(id, now)) });
@@ -454,7 +540,7 @@ setInterval(() => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n  GridLock Live is running on port ${PORT}`);
-  console.log(`  Host screen : http://localhost:${PORT}/host`);
+  console.log(`  Host screen : http://localhost:${PORT}/host     (and for the game master: /control)`);
   for (const u of lanUrls(PORT)) console.log(`  Players (LAN): ${u}`);
   if (PUBLIC_URL) console.log(`  PUBLIC_URL   : ${PUBLIC_URL}`);
   if (HOST_KEY) console.log('  Host key protection: ON');
