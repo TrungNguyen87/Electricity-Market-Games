@@ -44,7 +44,7 @@
 .yd-tab:focus-visible, .yd-btn:focus-visible, .yd-sb:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .yd-miss { font-size: .875rem; font-weight: 800; line-height: 1.1; color: #9ff3bf; } .yd-miss.st-need { color: #ffd666; } .yd-miss.st-idle { color: #d9d0ff; }
 @media (max-width: 379px) { .yd-tab .n-l { display: none; } .yd-tab .n-s { display: inline; } }
-@media (max-width: 359px) { .yd-cnt { gap: 3px; } .yd-miss { letter-spacing: -.02em; } }
+@media (max-width: 359px) { .yd-cnt { gap: 3px 1px; flex-wrap: wrap; } .yd-miss { letter-spacing: -.02em; } }
 
 /* ---------- 3. money strip + status plate ---------- */
 .yd-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; background: rgba(4, 9, 24, .5); border: 2px solid rgba(243, 220, 142, .35); }
@@ -118,11 +118,12 @@
 .yd-sp-val small { font-size: .875rem; font-weight: 800; color: #f4e3b0; }
 .yd-sp-q { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .yd-sp-q.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .yd-sp-q.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.yd-sp-q.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.yd-sp-q.c5 .is-gap, .yd-sp-q.c5 .is-done { grid-column: 1 / -1; order: -1; } /* ten plants or more: "My share" on its own row, then Off, −5, +5 and Max */
 .yd-sb.is-gap { color: #1b1204; background: radial-gradient(circle at 50% 35%, #fff2b0, #e8b93e 75%); box-shadow: inset 0 0 0 2px #7a5410, 0 0 0 2px rgba(255, 220, 110, .7); font-size: .9375rem; }
 .yd-sb { min-height: 48px; border-radius: 12px; font-size: 1.0625rem; font-weight: 900; color: #f4e3b0; touch-action: manipulation; background: radial-gradient(circle at 50% 35%, #3a4560, #121722); box-shadow: inset 0 0 0 2px #d9b45a, inset 0 0 0 3px rgba(0, 0, 0, .6), 0 2px 3px rgba(0, 0, 0, .5); }
 .yd-sb:active:not([disabled]) { transform: translateY(1px); }
 .yd-sb[disabled] { opacity: .4; cursor: not-allowed; }
+.yd-sb.is-done { opacity: 1; font-size: .9375rem; color: #9ff3bf; box-shadow: inset 0 0 0 2px #35d07f; }
 .yd-sp-main .yd-sb { font-size: 1.6rem; }
 
 /* ---------- 6. cables (green solar / blue wind / orange gas, grey when dead, red when the radar cracks them) ---------- */

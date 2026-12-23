@@ -66,6 +66,17 @@ function level1(out) {
   t.all('L1-results');
 }
 
+/** One producer for the whole town has so many gas plants that the switch becomes a stepper: with 5 homes 8 plants, with 10 homes 14 or more. */
+function manyPlants(out) {
+  for (const homes of [5, 10]) {
+    const t = new Film({ homes, producers: 1, guardians: 0, seed: 7 }, out).start(1).next().wait(1000);
+    const slot = t.me(t.plant()).share.indexOf(Math.max(...t.me(t.plant()).share));
+    t.shot(`L1-one-producer-${homes}-homes-start`, t.plant(), { producer: { slot } });
+    t.do(t.plant(), { t: 'gas', slot, n: t.me(t.plant()).share[slot] });
+    t.shot(`L1-one-producer-${homes}-homes-share`, t.plant(), { producer: { slot } });
+  }
+}
+
 function level2(out) {
   const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 11 }, out).start(2);
   const d = () => t.day;
@@ -232,7 +243,7 @@ function cards(out) {
 }
 
 /** Every phone situation, in groups that do not depend on each other. */
-export const PHONES = { lobby, level1, level2, level3, level4, cards };
+export const PHONES = { lobby, level1, manyPlants, level2, level3, level4, cards };
 export function phones(groups = Object.keys(PHONES)) {
   const out = [];
   for (const name of groups) PHONES[name](out);

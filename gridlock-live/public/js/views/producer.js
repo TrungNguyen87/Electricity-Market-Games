@@ -320,7 +320,8 @@
     const b = (val, ...rest) => button(`data-value="${val}"`, ...rest);
     const step = (by, aria) => button(`data-step="${by}"`, `${by > 0 ? '+' : '−'}${Math.abs(by) > 1 ? Math.abs(by) : ''}`, aria, by > 0 ? n >= max : n <= 0);
     const chips = [b(0, 'Off', 'Turn gas off', n <= 0)];
-    if (gap != null && n !== gap) chips.push(b(gap, `My share (${gap})`, `Your share of what the town needs: ${gap} gas bricks`, false, 'is-gap'));
+    // it stays when you are there: otherwise "Max" moves into its place, right under the finger
+    if (gap != null) chips.push(b(gap, n === gap ? 'My share ✓' : `My share (${gap})`, `Your share of what the town needs: ${gap} gas bricks`, n === gap, n === gap ? 'is-done' : 'is-gap'));
     if (max >= 10) chips.push(step(-5, 'Five gas bricks less'), step(5, 'Five gas bricks more'));
     chips.push(b(max, 'Max', 'All gas bricks on', n >= max));
     return `<div class="yd-stepper" role="group" aria-label="${esc(lab)}">
