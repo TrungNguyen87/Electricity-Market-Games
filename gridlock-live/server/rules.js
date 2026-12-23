@@ -54,6 +54,7 @@ export function scaleOf(homes, producers) {
   const [small, short, big] = [Math.max(1, r(0.5 * k)), -r(2 * k), -r(3 * k)];
   return { k, promise: Math.max(4, r(4 * k)), plant: r(k / 0.7), live: [Math.max(1, -r(2.86 * k) - small - short - big), small, short, big], trade: [r(3 * k), r(k), short, big] };
 }
+export const MIN_PLAYERS = 4; // people, or robots that the host puts at the table
 /** At least four homes (one per price tag of the Broken Promise) and two producers, and robots keep the two groups in proportion. */
 export const minHomes = (producers) => Math.max(4, Math.ceil((producers * 2) / 3));
 export const minProducers = (homes) => Math.max(2, Math.ceil(homes / 5));
@@ -70,7 +71,7 @@ export const CARDS = {
   fromRound: 1, // the first round of every level is clean
   limitShare: 0.2, // this many tricks per round, as a share of all homes and producers, is what the grid can take
   limitMin: 2,
-  bricks: 2, // a trick is about this many bricks (in the Full Cable: one pair), at the price of the moment
+  bricks: 2, // a trick is about this many bricks, at the price of the moment
   worthMin: 60, // what one trick brings always lies between these two amounts
   worthMax: 200,
   generator: 75, // rent for one round
@@ -126,20 +127,52 @@ export const TRADE = {
   boardMax: 3, // orders of one player on the board, per part of the day and side
 };
 
-// ── The Full Cable ──
-export const CABLE = {
-  offerMs: 25000, // write your secret offer (ends as soon as everybody is ready)
-  buyMs: 20000, // the Guardian buys pairs
-  lowerMs: 12000, // "Too expensive!": everybody may lower the offer once
-  testMs: 11000, // the power flows
-  costs: [20, 40, 60], // every player gets each of these once, in a random order
-  spread: 5, // small personal difference on top
-  maxOffer: 200,
+// ── The Blind Auction: three evenings ──
+export const AUCTION = {
+  writeMs: [60000, 45000, 60000], // time for the envelopes (the first evening has no clock when the host leads the game)
+  openMs: 20000, // how long the open envelopes stay on the screens in a game that moves by itself
+  windMs: 12000, // ... and the wind of the third evening
   step: 5,
-  contract: 160, // the big factory has a contract: it always helps with as many pairs as the Guardian wants, for this price per pair
-  share: 0.5, // about this share of the players on the smaller side is needed
-  trip: LIGHTS_OUT, // a tripped cable means that the lights go out
-  shouts: 1, // how often the Guardians can say "Too expensive!" in the whole level
+  max: 200, // nobody can ask more
+  // Everybody has a secret number. They are spread evenly over the group, so in every class about two of three homes can eat.
+  dinner: [90, 180], // what one brick for dinner is worth to a home
+  car: [60, 120], // ... and a brick for the car (third evening)
+  gas: [50, 95], // what one brick of gas power costs a producer
+  hungry: 30, // no dinner tonight? Then dinner is worth this much more tomorrow
+  cold: 10, // the plant did not run? Then starting it costs this much more tomorrow
+  gasShare: 0.9, // gas and the border cables together: about this many bricks per home
+  abroad: 60, // a brick from another country
+  room: 0.35, // the middle forecast for the border cable, in bricks per home (all cables together)
+  roomStep: 0.35, // the low and the high forecast lie this share of the middle away from it, at least one brick
+  tooMany: 100, // per brick that was sold but does not fit on the cable. Everybody pays that together
+  windMax: 2, // third evening: 0, 1 or 2 bricks of wind for every producer, with the same chance
+  missing: COST.import, // per brick of wind that was sold and does not come
+  spare: 20, // per brick of wind that comes and was not sold
+};
+
+// ── Rush Hour: the race for a place on the cable ──
+export const RACE = {
+  start: 2, // bricks in every battery at the beginning
+  max: 3, // more does not fit
+  keep: BATTERY_VALUE, // what a brick is worth that is still in the battery at the end
+  // The three rounds. A call is RUSH (too much demand: give a brick) or SUN (too much sun: take a brick), and `share` = how many bricks, per home and producer.
+  rounds: [
+    { slot: 1, calls: [{ kind: 'rush', share: 0.4 }] },
+    { slot: 2, calls: [{ kind: 'sun', share: 0.25 }, { kind: 'sun', share: 0.25 }] },
+    { slot: 3, calls: [{ kind: 'rush', share: 0.6 }, { kind: 'rush', share: 0.6 }, { kind: 'sun', share: 0.25 }, { kind: 'rush', share: 0.6 }] },
+  ],
+  prices: { rush: [40, 60, 80, 100, 120, 140], sun: [-40, -20, 0, 20, 40, 60] }, // what you get for your help, step by step. Below zero: you pay
+  peak: [0, 0, 0.2, 0.25, 0.33, 1], // the chance that the peak comes at the end of this step, and then the race is over
+  width: 0.3, // how far the forecast can be wrong, as a share of the bricks (at least one)
+  evening: [0.67, 1.33], // a calm or a cold evening: so many times the usual bricks in every RUSH of the evening
+  news: 2, // after this many calls of the evening everybody knows which one it is
+  heat: 0.3, // the cable can take so many missing bricks per home and producer, plus one. They add up from the second round on
+  stepMs: [4000, 3000, 3000], // how long one price stands, per round
+  forecastMs: 13000, // before every race: how much is needed, and how many places does the Guardian open?
+  resultMs: 7000, // after a race. At the end of a round the host goes on
+  factory: 200, // the big factory helps for this price per brick
+  factoryCalls: 3, // ... so many times per level, all Guardians together (at least once each)
+  factorySize: 12, // ... with one brick for every so many homes and producers
 };
 
 // ── Points: every level gives 0 to 100 points, and 40 / 60 / 80 points are 1 / 2 / 3 stars. `at` = the results that earn exactly
@@ -149,6 +182,12 @@ export const GRADES = {
     home: { zero: 0, at: [25, 55, 80] }, // % saved over both days compared with the old habit
     producer: { base: 1, passive: 30 }, // your gas bricks (sold minus idle) compared with an equal share for every producer; `base` is added on both sides, so a day without gas is not a disaster. Who never touched the plant gets `passive` at most
     guardian: { zero: 0, at: [30, 55, 80], near: 0.9, graceMs: 9000 }, // % of the time that the flag was on the busiest part of the day (90% as busy also counts; the first seconds do not count)
+  },
+  auction: {
+    // 100 points minus the euros per evening that the best envelope would have earned more (with the envelopes of all the others). Who never writes anything gets `passive` at most
+    home: { perEuro: 2, passive: 30 },
+    producer: { perEuro: 1, passive: 30 }, // one euro counts less: with a few producers the best envelope is hard to guess
+    guardian: { off: 50, passive: 30 }, // minus 50 for every step away from the right room on the cable
   },
   balance: {
     producer: { perEuro: 2, noChoice: 50 }, // 100 points minus 2 per euro per brick that the best choice would have saved; not choosing counts as €50
@@ -160,8 +199,8 @@ export const GRADES = {
     home: { zero: 0, at: [10, 40, 80] }, // euros earned by trading
     guardian: { zero: 1200, at: [900, 770, 650] }, // total spent on safety (lower is better)
   },
-  cable: {
-    player: { zero: 0, at: [1, 25, 50] }, // euros earned with offers
-    guardian: { trip: 50, spare: 10, fair: 100, perEuro: 0.5, passive: 30 }, // 100 points minus 50 per trip, 10 per pair that was not needed, and half a point per euro above €100 for an average pair. Who never pressed anything gets `passive` at most
+  race: {
+    player: { average: 60, passive: 30 }, // the average player gets 60 points, who earns twice as much gets twice as many (100 at most). Who never helped gets `passive` at most
+    guardian: { edge: 50, dark: 20, passive: 30 }, // 100 points for the right number of places, `edge` less when it is as far off as the edge of the forecast. 20 less every time the cable gets too hot
   },
 };

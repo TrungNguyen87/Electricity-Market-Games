@@ -1,4 +1,4 @@
-// The secret cards: every player chooses in every level how to earn money. This lies on top of the four levels and never changes their rules.
+// The secret cards: every player chooses in every level how to earn money. This lies on top of all levels and never changes their rules.
 //
 //   fair       play by the rules, and share the fines of everybody who gets caught
 //   dirty      every round you may play one trick: you earn `worth`, all other players pay it together. The trick is different in every level
@@ -18,8 +18,8 @@ import { clamp, sum } from './market.js';
 
 export const CARD_IDS = ['fair', 'dirty', 'generator'];
 const CLASS = 'class'; // who inspected: the id of a Guardian, or this
-/** Why the lights went out: too many tricks, not enough power (the Broken Promise), or the cable switched itself off (the Full Cable). */
-const DARK = { tricks: 'too many tricks', power: 'not enough power', cable: 'the cable switched off' };
+/** Why the lights went out: too many tricks, not enough power (the Broken Promise), or the cable switched itself off (Rush Hour). */
+const DARK = { tricks: 'too many tricks', power: 'not enough power', cable: 'the cable got too hot' };
 /** The amounts that the screens show in their texts. */
 const EUR = { rent: CARDS.generator, win: CARDS.generatorWin, loss: LIGHTS_OUT, fine: CARDS.fine, reward: CARDS.reward, wrong: CARDS.wrong, finder: CARDS.finder, clean: CARDS.clean, hush: CARDS.hush, scandal: CARDS.scandal, perPoint: BANK.perPoint };
 
@@ -102,7 +102,7 @@ export class SecretCards {
 
   /**
    * The end of a round. `price` = what one trick is worth in this round, `dark` = the reason why the lights went out without any trick
-   * (the Broken Promise and the Full Cable can do that), `missing` = how many bricks nobody could deliver. The first round of a level is clean.
+   * (the Broken Promise and Rush Hour can do that), `missing` = how many bricks nobody could deliver. The first round of a level is clean.
    */
   endRound({ round, slot = round, price, dark = null, missing = 0 }) {
     const open = this.on && round >= CARDS.fromRound;

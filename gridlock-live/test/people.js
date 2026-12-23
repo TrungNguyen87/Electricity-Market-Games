@@ -86,7 +86,8 @@ export class People {
     const act = (m) => () => g.act(a, m, now);
     if (g.phase === 'LIVE') return this.repair(a, how, d, act, now);
     if (g.phase === 'TRADE') return this.trade(a, how, d, act, now);
-    if (g.phase === 'CABLE') return this.cable(a, how, d, act, now);
+    if (g.phase === 'BID') return this.bid(a, how, d, act);
+    if (g.phase === 'RACE') return this.race(a, how, d, act, now);
     return null;
   }
 
@@ -167,14 +168,36 @@ export class People {
     return null;
   }
 
-  /** The Full Cable. */
-  cable(a, how, d, act, now) {
+  /** The Blind Auction: a bargain on the first evening. After that most people have learned what one price for everybody means. */
+  bid(a, how, d, act) {
+    if (d.stage !== 'write' || d.env.has(a.id)) return null;
+    const { rng, round } = { rng: this.rng, round: d.round };
+    if (a.role === 'GUARDIAN') return act({ kind: 'write', room: d.cables.get(a.id).evenings[round].windy ? 2 : 0 });
+    const learned = round > 0 && rng() < 0.7;
+    if (a.role === 'HOUSEHOLD') {
+      const part = { simple: learned ? 1 : 0.8, smart: round ? 1 : 0.7, greedy: 0.6 }[how];
+      return act({ kind: 'write', price: d.worth(a) * part, car: d.worth(a, 'car') * part });
+    }
+    const more = { fair: learned ? 0 : 10, clever: round ? 0 : 25, waiter: 40 }[how];
+    return act({ kind: 'write', price: d.costOf(a) + more, wind: { fair: 1, clever: rng.pick([1, 2]), waiter: 0 }[how] });
+  }
+
+  /** Rush Hour: everybody has an own idea of a good price, and is quicker in the last call. */
+  race(a, how, d, act, now) {
     const { rng } = this;
-    const cost = d.job(a) && d.job(a).cost;
-    if (d.stage === 'offer' && d.side.has(a.id) && !d.offers.has(a.id)) return act({ kind: 'offer', price: cost + ({ greedy: 60, waiter: 50 }[how] || 20 + 10 * Math.floor(rng() * 2)) });
-    if (d.stage === 'lower' && d.side.has(a.id) && d.offers.has(a.id) && d.offers.get(a.id).price > cost + 10 && rng() < 0.6) return act({ kind: 'offer', price: cost + 10 });
-    if (d.stage !== 'buy' || a.role !== 'GUARDIAN' || d.onDuty() !== a || now - d.stageAt < 3000) return null;
-    const want = d.need + (d.risk() >= 1 / 3 ? 1 : 0);
-    return d.buyWish === want ? act({ kind: 'buy' }) : act({ kind: 'wish', n: want });
+    if (a.role === 'GUARDIAN') {
+      if (d.onDuty() !== a) return null;
+      const { mid } = d.forecast();
+      const want = mid + (d.more ? 1 : -1) * Math.max(1, Math.round(d.call.width / 2));
+      if (d.stage === 'forecast' && !this.looked?.has(`${a.id}${d.at}`)) {
+        this.looked = (this.looked || new Set()).add(`${a.id}${d.at}`);
+        return act({ kind: 'places', n: want });
+      }
+      return d.stage === 'race' && d.step >= 3 && d.heat + d.free > d.limit && d.factoryLeft.get(a.id) ? act({ kind: 'factory' }) : null;
+    }
+    if (d.stage !== 'race' || d.whyNot(a)) return null;
+    const goal = { simple: 1 + ((a.idx + d.at) % 3), smart: 2, greedy: 4, fair: 1, clever: 2 + (d.at % 2), waiter: 5 }[how];
+    const last = d.at === d.calls.length - 1;
+    return d.step >= (last ? Math.min(goal, 1) : goal) || rng() < 0.03 ? act({ kind: 'help' }) : null;
   }
 }

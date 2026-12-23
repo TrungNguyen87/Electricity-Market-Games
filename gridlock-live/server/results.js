@@ -5,8 +5,9 @@
 //   score     the number that decided the points, as a short text ("76% saved")
 //   how       one line that explains the points: the sum itself, or the scale
 //   rows      [{ icon, text, note?, eur?, value?, tone? }]  eur = euros (a coin), value = plain text, tone = 'good' | 'bad'
-import { GRADES, SLOT_NAMES, SLOT_ICONS, GAS_FUEL, STANDBY, COST, NORMAL_PRICE, NAIVE, WEATHER, EMERGENCY_PRICE, BALANCE, TRADE } from './rules.js';
+import { GRADES, SLOT_NAMES, SLOT_ICONS, GAS_FUEL, STANDBY, COST, NORMAL_PRICE, NAIVE, WEATHER, EMERGENCY_PRICE, BALANCE, TRADE, RACE, AUCTION } from './rules.js';
 import { householdPlan, clamp, sum, zeros, SLOTS4 } from './market.js';
+import { EVENINGS } from './auction.js';
 import { overpaid } from './balance.js';
 import { aloneCost } from './trade.js';
 
@@ -46,8 +47,8 @@ const tone = (eur) => (eur > 0 ? 'good' : eur < 0 ? 'bad' : undefined);
 const pack = (a, r) => ({ net: netOf(a), stars: starsOf(r.points), ...r });
 
 export function results(level, L) {
-  const out = { market, balance, trade, cable }[level](L);
-  for (const g of L.guards.slice(1)) out[g.id] = { ...out[L.guards[0].id], net: netOf(g) || out[L.guards[0].id].net };
+  const out = { market, auction, balance, trade, race }[level](L);
+  for (const g of L.guards) out[g.id] = out[g.id] || { ...out[L.guards[0].id], net: netOf(g) || out[L.guards[0].id].net }; // Guardians who work in shifts have one result together
   return out;
 }
 
@@ -267,35 +268,98 @@ function trade(L) {
   return out;
 }
 
-// ───────────── The Full Cable ─────────────
-function cable(L) {
+// ───────────── The Blind Auction ─────────────
+function auction(L) {
   const out = {};
   const day = L.day;
-  const G = GRADES.cable;
-  const pairs = sum(day.rounds.map((r) => r.bought));
-  const cost = sum(day.rounds.map((r) => r.cost));
-  const avg = pairs ? Math.round(cost / pairs) : 0;
-  for (const a of [...L.hh, ...L.prod]) {
-    const st = day.st.get(a.id);
-    const rows = st.rounds.map((r, i) => ({ icon: r.icon, text: `Round ${i + 1}: ${r.offer === null ? 'no offer' : `you asked ${euro(r.offer)}`}`, note: `your own cost was ${euro(r.cost)}`, ...(r.won ? { eur: r.offer - r.cost, tone: tone(r.offer - r.cost) } : { value: r.offer === null ? '' : 'not chosen' }) }));
-    const lossy = st.rounds.some((r) => r.won && r.offer < r.cost);
-    const offered = st.rounds.some((r) => r.offer !== null);
-    const greedy = st.rounds.filter((r) => r.offer !== null && !r.won && r.offer - r.cost > 45).length;
-    out[a.id] = pack(a, { points: st.won ? Math.max(st.earned >= 0 ? 40 : 0, grade(st.earned, G.player)) : 0, score: `${euro(st.earned)} profit`, how: `Points: chosen without a loss = 40, ${euro(G.player.at[1])} profit = 60, ${euro(G.player.at[2])} = 80`, headline: st.won ? `Chosen ${times(st.won)}, ${euro(st.earned)} profit` : offered ? 'Your offers were not chosen' : 'You did not make an offer', rows,
-      tip: lossy ? 'You asked less than your own cost and lost money. Always start from your cost.' : greedy ? 'You asked a lot more than your own cost, so somebody cheaper was chosen. About €30 extra is often enough.' : st.won ? 'You got exactly what you asked. A bit more is more profit, too much and somebody else is chosen.'
-        : offered ? `Others were cheaper. A pair cost ${euro(avg)} on average, so your half of it is about ${euro(Math.round(avg / 2))}.` : 'In every round you can earn money: ask a bit more than your own cost.' });
+  const G = GRADES.auction;
+  const missed = (list) => sum(list.map((e) => e.lost)) / list.length; // euros per evening
+  const report = (a, g, list, r) => {
+    const lost = missed(list);
+    const asleep = a.human && list.every((e) => e.auto);
+    const { points, how } = minus([[g.perEuro * lost, `${g.perEuro} for every euro you missed per evening`]]);
+    out[a.id] = pack(a, { points: Math.min(asleep ? g.passive : 100, points), score: lost < 1 ? 'always the best envelope' : `${euro(Math.round(lost))} missed per evening`, how: `${how}${asleep ? `. Who never writes anything gets ${g.passive} at most` : '. Missed: what the best envelope had brought you more'}`, ...r, ...(asleep ? { headline: 'You never wrote anything' } : {}) });
+  };
+  const better = (e) => (e.lost >= 1 ? `. The best envelope: ${euro(Math.round(e.lost))} better` : ', and nothing was better');
+  for (const h of L.hh) {
+    const list = day.st.get(h.id).evenings;
+    const rows = [];
+    list.forEach((e, i) => {
+      rows.push({ icon: e.paid === null ? '🥡' : '🍽️', text: `${EVENINGS[i]}: you wrote ${euro(e.price)}${e.paid === null ? ', no brick' : ` and paid ${euro(e.paid)}`}`, note: `dinner was worth ${euro(e.worth)} to you${better(e)}`, ...(e.paid === null ? { value: 'no dinner', tone: e.lost >= 1 ? 'bad' : undefined } : { eur: e.worth - e.paid, tone: tone(e.worth - e.paid) }) });
+      if (e.car) rows.push({ icon: '🚗', text: `The car: you wrote ${euro(e.car.price)}${e.car.paid === null ? ', no brick' : ` and paid ${euro(e.car.paid)}`}`, note: `a brick for the car was worth ${euro(e.car.worth)}`, ...(e.car.paid === null ? { value: 'charge tomorrow' } : { eur: e.car.worth - e.car.paid, tone: tone(e.car.worth - e.car.paid) }) });
+    });
+    const dinners = list.filter((e) => e.paid !== null).length;
+    const shy = list.find((e, i) => i > 0 && e.paid === null && e.lost >= 1); // one price for everybody, and still too careful
+    report(h, G.home, list, { headline: dinners === list.length ? 'Dinner on all three evenings!' : `You had dinner ${times(dinners) === 'once' ? 'on one evening' : `on ${dinners} evenings`}`, rows,
+      tip: shy ? `On ${EVENINGS[shy.round]} the price was ${euro(day.results[shy.round].price)}, and dinner was worth ${euro(shy.worth)} to you. With one price for everybody you can write what it is really worth: you never pay more than the price.`
+        : list[0].lost >= 5 ? 'When you pay what you wrote, you have to guess what the others write. With one price for everybody you do not have to guess.' : 'You wrote what it is worth to you, and never more. With one price for everybody that is the best plan.' });
+  }
+  for (const p of L.prod) {
+    const list = day.st.get(p.id).evenings;
+    const rows = [];
+    list.forEach((e, i) => {
+      const own = e.sold * (e.each - e.cost);
+      rows.push({ icon: e.sold ? '🔥' : '🧊', text: `${EVENINGS[i]}: you asked ${euro(e.price)}${e.sold ? ` and got ${euro(e.each)}` : ', not sold'}`, note: `one brick of gas cost you ${euro(e.cost)}${better(e)}`, ...(e.sold ? { eur: own, tone: tone(own) } : { value: 'plant off', tone: e.lost >= 1 ? 'bad' : undefined }) });
+      if (e.wind) rows.push({ icon: '💨', text: `Wind: you sold ${e.wind.sold}, and ${e.wind.came} came`, note: e.wind.came < e.wind.sold ? `${bricks(e.wind.sold - e.wind.came)} missing × ${euro(AUCTION.missing)}` : e.wind.came > e.wind.sold ? `${bricks(e.wind.came - e.wind.sold)} to spare × ${euro(AUCTION.spare)}` : 'exactly right', eur: e.wind.sold * (e.each || day.results[i].price || 0) + e.wind.eur, tone: tone(e.wind.eur) });
+    });
+    const sold = list.filter((e) => e.sold).length;
+    const dear = list.find((e) => !e.sold && e.lost >= 1);
+    report(p, G.producer, list, { headline: sold === list.length ? 'Your plant ran every evening' : `Your plant ran ${sold ? `on ${sold} of 3 evenings` : 'on no evening at all'}`, rows,
+      tip: dear ? `On ${EVENINGS[dear.round]} you asked ${euro(dear.price)}, but your cost was only ${euro(dear.cost)}. When everybody gets the same price, asking your own cost is enough: you get the price of the auction anyway.` : 'You were cheap enough to be in, and everybody got the same price. That is how a cheap plant earns money.' });
+  }
+  for (const g of L.guards) {
+    const list = day.st.get(g.id).evenings;
+    const { to } = day.cables.get(g.id);
+    const off = sum(list.map((e) => e.off)) / list.length;
+    const asleep = g.human && list.every((e) => e.auto);
+    const { points, how } = minus([[G.guardian.off * off, `${G.guardian.off} for every step beside the right one, on average`]]);
+    const many = sum(list.map((e) => e.over));
+    out[g.id] = pack(g, { points: Math.min(asleep ? G.guardian.passive : 100, points), score: `${list.filter((e) => !e.off).length} of 3 right`, how: `${how}${asleep ? `. Who never decides gets ${G.guardian.passive} at most` : ''}`, headline: many ? `Your cable got ${bricks(many)} too many` : off ? 'Your cable was safe, but there was more room' : 'Your cable was always used exactly right!',
+      rows: list.map((e, i) => ({ icon: e.over ? '💥' : '🔌', text: `${EVENINGS[i]}: you gave ${bricks(day.rooms[e.room])}, there was room for ${day.rooms[e.real]}`, note: e.over ? `${bricks(e.over)} too many × ${euro(AUCTION.tooMany)}: everybody pays` : e.room < e.real ? 'more bricks from abroad had made power cheaper' : '', value: e.off ? '✗' : '✓', tone: e.off ? 'bad' : 'good' })),
+      tip: many ? `Too much is worse than too little: the cable to ${to} cannot carry it, and repairing that costs everybody money.` : 'A lot of wind cools a cable, so it can carry more. The real grid operators look at the weather too.' });
+  }
+  return out;
+}
+
+// ───────────── Rush Hour ─────────────
+function race(L) {
+  const out = {};
+  const day = L.day;
+  const G = GRADES.race;
+  const players = [...L.hh, ...L.prod];
+  const own = (a) => day.st.get(a.id).eur + day.stock.get(a.id) * RACE.keep;
+  const average = Math.max(1, Math.round(sum(players.map(own)) / players.length));
+  const late = day.results[day.results.length - 1];
+  for (const a of players) {
+    const { helps } = day.st.get(a.id);
+    const left = day.stock.get(a.id);
+    const rows = helps.map(({ at, price }) => {
+      const c = day.calls[at];
+      return { icon: c.kind === 'sun' ? '☀️' : '🔋', text: `${SLOT_NAMES[c.slot]}: ${c.kind === 'sun' ? 'you took a brick' : 'you gave a brick'}`, note: price < 0 ? 'you had to pay for it' : c.kind === 'sun' && !price ? 'it was free' : '', eur: price, tone: tone(price) };
+    });
+    rows.push({ icon: '🏠', text: left ? `${bricks(left)} still in your battery` : 'Your battery is empty', note: left ? `worth ${euro(RACE.keep)} each` : '', eur: left * RACE.keep, tone: left ? 'good' : undefined });
+    const eur = own(a);
+    const asleep = a.human && !helps.length;
+    const points = Math.min(asleep ? G.player.passive : 100, plain((G.player.average * eur) / average));
+    const empty = !helps.some((h) => h.at === late.at) && late.kind === 'rush' && !left;
+    out[a.id] = pack(a, { points, score: `${euro(eur)} earned`, how: asleep ? `Who never helps gets ${G.player.passive} points at most` : `Points: ${G.player.average} × ${euro(eur)} ÷ ${euro(average)} (the average player) = ${points}`,
+      headline: asleep ? 'You never helped' : eur >= average * 1.15 ? 'You used your bricks at the right moments!' : eur >= average * 0.9 ? 'You did about as well as the others' : left > 1 ? 'You waited too long' : 'You sold your bricks too cheaply', rows,
+      tip: left > 1 ? `At the end you still had ${left} bricks. At home a brick is worth ${euro(RACE.keep)}, and the last call paid up to ${euro(Math.max(late.price, RACE.keep))}. Waiting for the best price is a risk: the peak does not wait for you.`
+        : empty ? `Your battery was empty in the last call, and that one paid ${euro(late.price)}. A brick that you use now is gone later.` : 'Every brick can be used only once. The question is not if you help, but when.' });
   }
   const g = L.guards[0];
-  const spare = sum(day.rounds.map((r) => r.spare));
-  const c = G.guardian;
-  const asleep = g.human && !day.decisions; // the clock decided every time
-  const { how, ...cable } = minus([[c.trip * day.trips, `cable off ${times(day.trips)}`], [c.spare * spare, `${spare} not needed`], [c.perEuro * Math.max(0, avg - c.fair), `a pair cost ${euro(avg)}, not ${euro(c.fair)}`]]);
-  const points = Math.min(asleep ? c.passive : 100, cable.points);
-  out[g.id] = pack(g, { points, score: `${day.trips ? `cable off ${times(day.trips)}` : 'cable always on'}, ${euro(avg)} per pair`, how: `${how}${asleep ? `. Who never decides gets ${c.passive} at most` : ''}`, headline: asleep ? 'The clock decided for you' : day.trips ? `The cable switched off ${times(day.trips)}` : 'The cable held all day!',
+  const list = day.results;
+  const loss = (r) => Math.min(100, G.guardian.edge * r.off);
+  const beside = sum(list.map((r) => Math.abs(r.places - r.need))) / list.length;
+  const dark = list.filter((r) => r.dark).length;
+  const asleep = L.guards.every((x) => x.human && !day.acted.has(x.id));
+  const { points, how } = minus([[sum(list.map(loss)) / list.length, `on average ${beside.toFixed(1)} places too many or too few`], [G.guardian.dark * dark, `lights out ${times(dark)}`]]);
+  out[g.id] = pack(g, { points: Math.min(asleep ? G.guardian.passive : 100, points), score: `${list.filter((r) => r.places === r.need).length} of ${list.length} exactly right`, how: `${how}${asleep ? `. Who never decides gets ${G.guardian.passive} at most` : ''}`,
+    headline: asleep ? 'The clock decided for you' : dark ? `The cable got too hot ${times(dark)}` : 'The cable held all day!',
     rows: [
-      ...day.rounds.map((r, i) => ({ icon: SLOT_ICONS[r.slot], text: `Round ${i + 1}: ${r.bought} ${r.bought === 1 ? 'pair' : 'pairs'} bought, ${r.actual} needed`, note: `${euro(r.cost)} in total, ${euro(r.fee)} per person`, value: r.trip ? 'cable off' : r.spare ? `${r.spare} spare` : 'exact', tone: r.trip ? 'bad' : 'good' })),
-      { icon: '⚖️', text: 'Average price of a pair', value: `${euro(avg)}` },
+      ...list.map((r) => ({ icon: r.kind === 'sun' ? '☀️' : '🔌', text: `${SLOT_NAMES[r.slot]}: ${r.places} ${r.places === 1 ? 'place' : 'places'}, ${r.need} needed`, note: `${r.got} came${r.factory ? ` (${r.factory} from the factory)` : ''}${r.missing ? `, ${r.missing} missing` : r.spare ? `, ${r.spare} for nothing` : ''}`, value: r.dark ? 'lights out' : r.missing ? `heat ${r.heat} of ${day.limit}` : '✓', tone: r.dark || r.missing ? 'bad' : 'good' })),
+      { icon: '🧾', text: 'All help together', note: 'everybody pays it as a grid fee', eur: -day.bill },
     ],
-    tip: day.trips ? 'In one of the three rounds one brick more comes than forecast. One spare pair is cheaper than a dark country, until the surprise has happened.' : spare > 1 ? `${spare} pairs were not needed. After the surprise has happened you do not need a spare pair any more.` : 'Never too little, hardly ever too much. Perfect!' });
+    tip: dark ? 'Your weather station is always right: more than the middle, or less. And the factory is for the moment when nobody comes.' : 'Enough places, and not too many: help that nobody needs also has to be paid.' });
   return out;
 }
