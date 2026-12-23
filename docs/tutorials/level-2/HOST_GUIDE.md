@@ -178,5 +178,5 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 * **Only 8 minutes?** Take your time for Monday, and show only page 2 of the debrief: press **🎭 In real life ▶** two times, and then **Skip to Level 3**.
 * **Small class:** robots play the missing homes and producers. On Monday they look for a bargain, just like your students. After that most of them write their real number.
-* **Large class:** on Wednesday there are too many columns to show all names. Then ask: *"Who was just in, and who was just out?"* These two made the price, for everybody.
+* **Large class:** on Wednesday the columns are thin, and the names lie on their side. Then ask: *"Who was just in, and who was just out?"* These two made the price, for everybody.
 * **A class that knows about markets?** Press **⚙️ More controls**, then **↺ Replay**, and let the producers talk to each other first. Can they push the price up together? And who breaks the promise?

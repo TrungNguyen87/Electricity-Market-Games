@@ -39,8 +39,8 @@ export class SecretCards {
     this.armed = new Set(); // who plays the trick, or runs the generator, in this round
     this.tricks = new Map(); // id -> money per trick of this level (0 = the lights went out)
     this.runs = new Map(); // id -> numbers of the rounds in which the generator ran
-    this.rounds = []; // { round, slot, count, worth, dark, missing }: dark = null (the lights stayed on) or the reason, see DARK
-    this.tips = []; // { slot, ids }
+    this.rounds = []; // { round, name, slot, count, worth, dark, missing }: dark = null (the lights stayed on) or the reason, see DARK
+    this.tips = []; // { round, name, ids }
     this.points = new Map(); // id -> the suspect somebody points at
     this.picks = []; // { by, id, guilty, hush, caught, eur, news }: hush = the Guardian took money and kept quiet, news = and that came out
     this.stage = null; // 'point' | 'verdict' while the hunt is on
@@ -101,10 +101,11 @@ export class SecretCards {
   }
 
   /**
-   * The end of a round. `price` = what one trick is worth in this round, `dark` = the reason why the lights went out without any trick
-   * (the Broken Promise and Rush Hour can do that), `missing` = how many bricks nobody could deliver. The first round of a level is clean.
+   * The end of a round. `name` = what everybody calls this round, `price` = what one trick is worth in it, `dark` = the reason why the lights
+   * went out without any trick (the Broken Promise and Rush Hour can do that), `missing` = how many bricks nobody could deliver.
+   * The first round of a level is clean.
    */
-  endRound({ round, slot = round, price, dark = null, missing = 0 }) {
+  endRound({ round, slot = round, name = SLOT_NAMES[slot], price, dark = null, missing = 0 }) {
     const open = this.on && round >= CARDS.fromRound;
     if (open) for (const a of this.players) if (!a.human && this.robotPlays(a)) this.armed.add(a.id);
     const using = open ? [...this.armed] : [];
@@ -114,12 +115,12 @@ export class SecretCards {
     const worth = why ? 0 : worthOf(price);
     for (const id of by) this.tricks.set(id, [...this.tricksOf(id), worth]);
     for (const id of using) if (this.card.get(id) === 'generator') this.runs.set(id, [...(this.runs.get(id) || []), round]);
-    const r = { round, slot, count: by.length, worth, dark: why, missing };
+    const r = { round, name, slot, count: by.length, worth, dark: why, missing };
     this.rounds.push(r);
     const n = `${by.length} dirty ${by.length === 1 ? 'trick' : 'tricks'}`;
-    if (why === 'tricks') this.log('🌑', SLOT_NAMES[slot], `LIGHTS OUT! ${n}, and the grid can take only ${this.limit}`, 'bad', { kind: 'blackout', slot, amount: LIGHTS_OUT });
-    else if (by.length) this.log('😈', SLOT_NAMES[slot], `${n} in secret. The grid can take ${this.limit}`, 'warn', { kind: 'trick', slot, amount: by.length });
-    this.tip(slot, by);
+    if (why === 'tricks') this.log('🌑', name, `LIGHTS OUT! ${n}, and the grid can take only ${this.limit}`, 'bad', { kind: 'blackout', slot, amount: LIGHTS_OUT });
+    else if (by.length) this.log('😈', name, `${n} in secret. The grid can take ${this.limit}`, 'warn', { kind: 'trick', slot, amount: by.length });
+    this.tip(r, by);
     return r;
   }
 
@@ -132,13 +133,13 @@ export class SecretCards {
   }
 
   /** Somebody always sees something: a few names, and at least one of them played a trick in this round. */
-  tip(slot, by) {
+  tip({ round, name, slot }, by) {
     if (!by.length) return;
     const guilty = this.rng.pick(by);
     const names = clamp(Math.round(this.players.length / 5), ...CARDS.tipNames);
     const others = this.rng.shuffle(this.players.filter((a) => a.id !== guilty).map((a) => a.id)).slice(0, names - 1);
     const ids = this.rng.shuffle([guilty, ...others]);
-    this.tips.push({ slot, ids });
+    this.tips.push({ round, name, ids });
     this.log('👀', 'Tip', `at least one of them did it: ${ids.map((id) => this.actor(id).name).join(', ')}`, 'info', { kind: 'tip', slot });
   }
 
@@ -352,8 +353,8 @@ export class SecretCards {
     const humans = this.all.filter((a) => a.human);
     return {
       eur: EUR, limit: this.limit, chosen: humans.filter((a) => this.chosen.has(a.id)).length, people: humans.length,
-      rounds: this.rounds.map(({ round, slot, count, worth, dark, missing }) => ({ round, slot, count, worth, dark, missing })),
-      tips: this.tips.map((t) => ({ slot: t.slot, names: t.ids.map(name) })),
+      rounds: this.rounds.map(({ slot, ...r }) => r),
+      tips: this.tips.map((t) => ({ round: t.round, name: t.name, names: t.ids.map(name) })),
       hunt: this.stage && {
         stage: this.stage, suspects: this.suspects().map((s) => ({ ...s, name: name(s.id), role: this.actor(s.id).role, human: this.actor(s.id).human })),
         pointed: this.pointers.filter((a) => this.points.has(a.id)).length, people: this.pointers.length, fingers: this.fingers, left: this.left, guards: this.guards.map((g) => ({ id: g.id, name: g.name, human: g.human, left: this.picksLeft(g) })),

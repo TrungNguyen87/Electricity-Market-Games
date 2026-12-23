@@ -93,7 +93,7 @@ button.pt-day { touch-action: manipulation; }
 .k-gas { --ask: #ffa14a; } .k-wind { --ask: #4fe3d2; } .k-cable { --ask: #c9a2ff; }
 .pt-ask.is-me { z-index: 4; height: 7px; box-shadow: 0 0 0 2px #fff; }
 /* on the big screen the number and the name stand in the column itself */
-.pt-stairs-c .pt-who-bid { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--h); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; padding: 5px 0 6px; overflow: hidden; color: #fff; text-shadow: 0 0 4px #0b142b, 0 0 3px #0b142b, 0 1px 2px #0b142b; }
+.pt-stairs-c .pt-who-bid { position: absolute; z-index: 3; left: 0; right: 0; bottom: var(--lo); height: var(--h); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; padding: 5px 0 6px; overflow: hidden; color: #fff; text-shadow: 0 0 4px #0b142b, 0 0 3px #0b142b, 0 1px 2px #0b142b; }
 .pt-who-bid b { margin-bottom: auto; font-size: 1.25rem; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; } .pt-who-bid em { flex: 0 1 auto; min-height: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; writing-mode: vertical-rl; transform: rotate(180deg); font-style: normal; font-size: 1.2rem; line-height: 1.1; font-weight: 800; } .pt-who-bid u { text-decoration: none; font-size: 1.15rem; line-height: 1.1; }
 .is-thin .pt-who-bid b { writing-mode: vertical-rl; transform: rotate(180deg); } .is-wide .pt-who-bid em { max-width: 94%; writing-mode: horizontal-tb; transform: none; } .pt-stairs-c li.is-out .pt-who-bid { color: #c9d2e8; }
 .pt-one { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--h) - 1.5px); height: 0; margin: 0; border-top: 3px dashed #ffe27a; }

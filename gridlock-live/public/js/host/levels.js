@@ -59,7 +59,7 @@
     const c = pub.cards;
     if (!c || (pub.level === 'market' && pub.phase === 'PLAN' && pub.dayNo === 0)) return '';
     const last = hold ? null : playedRounds(pub).pop();
-    const tip = hold ? null : c.tips[c.tips.length - 1];
+    const tip = last && c.tips.find((t) => t.round === last.round); // never an old one: that is for the hunt
     const say = !last ? `The grid can take <b>${tricks(c.limit)}</b> per round. One more, and the lights go out.`
       : last.dark === 'tricks' ? `<b>Lights out!</b> ${tricks(last.count)} in the last round, and the grid can take ${c.limit}.`
       : `${last.dark ? `🌑 <b>${GL.DARK[last.dark].title}.</b> ` : ''}Last round: <b>${tricks(last.count)}</b>. The grid can take ${c.limit}.`;
@@ -333,8 +333,8 @@
     return frame(pub, {
       cls: 'hunt', icon: over ? '⚖️' : '🕵️', title: over ? 'The verdict' : 'Who played dirty?', text, bar: over ? '' : P.bar(pub.phaseStarted, pub.deadline, say),
       main: `<section class="hl-clues"><h3>What we know</h3>
-          <ul>${playedRounds(pub).map((r) => `<li data-key="cl-${r.round}"><i aria-hidden="true">${SLOT_ICON[r.slot]}</i><span><b>${tricks(r.count)}</b>${r.dark === 'tricks' ? ': lights out!' : r.dark ? `. Lights out: ${GL.DARK[r.dark].title.toLowerCase()}` : r.count ? `, €${r.worth} each` : ''}</span></li>`).join('')}</ul>
-          ${c.tips.map((t, i) => `<p class="hl-clue" data-key="ti-${i}"><b>👀 ${SLOT_ICON[t.slot]}</b> At least one of: ${esc(list(t.names))}</p>`).join('')}
+          <ul>${playedRounds(pub).map((r) => `<li data-key="cl-${r.round}"><span><b>${esc(r.name)}:</b> ${tricks(r.count)}${r.dark === 'tricks' ? ': lights out!' : r.dark ? `. Lights out: ${GL.DARK[r.dark].title.toLowerCase()}` : r.count ? `, €${r.worth} each` : ''}</span></li>`).join('')}</ul>
+          ${c.tips.map((t, i) => `<p class="hl-clue" data-key="ti-${i}">👀 <b>${esc(t.name)},</b> at least one of: ${esc(list(t.names))}</p>`).join('')}
           ${over ? `<p class="hl-clue is-end">${free ? `<b>${tricks(free)}</b> never found out.` : '<b>All tricks were found out.</b>'}${h.scandal ? ` <b>📰 And the Guardian took hush money!</b> That costs €${E.scandal}.` : ''}</p>` : ''}</section>
         <ul class="hl-board-s">${cut(suspects, 24, card)}</ul>`,
     });

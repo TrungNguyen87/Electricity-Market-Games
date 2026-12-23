@@ -156,12 +156,21 @@
     const cell = 1390 / n;
     const thin = cell < 56; // too narrow for three digits: numbers and names lie on their side
     const euro = (p) => `${cell > 76 ? '€' : ''}${p}`;
+    const px = (p) => (p / top) * 300; // the picture is at least this high on the big screen
+    /** The texts in a column stay clear of the lines: above a line at the bottom, and under a line that is close to the top. */
+    const between = (b, s) => {
+      const name = (cell > 110 ? 24 : b.name.length * 11) + 12;
+      const lines = [s && s.price, day.round ? price : null].filter((p) => p && p <= b.price);
+      const lo = Math.max(0, ...lines.filter((p) => px(p) < 40));
+      const hi = Math.min(b.price, ...lines.filter((p) => p > lo && px(b.price - p) < (thin ? 44 : 30)));
+      return px(hi - lo) > name ? { lo, hi, room: px(hi - lo) - name } : { lo: 0, hi: b.price, room: px(b.price) - name };
+    };
     const col = (_, i) => {
       const [b, s] = [bids[i], asks[i]];
       const deal = i < deals;
-      const room = b ? (b.price / top) * 300 - (cell > 110 ? 24 : b.name.length * 11) - 12 : 0; // a low column has room for the name only
+      const { lo, hi, room } = b ? between(b, s) : {}; // a low column has room for the name only
       const car = b && b.what === 'car' && room > 24;
-      return `<li class="${deal ? 'is-in' : 'is-out'}" data-key="st${i}">${b ? `<i class="pt-bid${b.id === o.me ? ' is-me' : ''}" style="--h:${h(b.price)}"></i>` : ''}${deal && !day.round ? `<i class="pt-gap" style="--lo:${h(s.price)};--h:${h(b.price - s.price)}"></i>` : ''}${s ? `<i class="pt-ask k-${s.what}${s.id === o.me ? ' is-me' : ''}" style="--h:${h(s.price)}"></i>` : ''}${b && o.names ? `<span class="pt-who-bid" style="--h:${h(b.price)}">${room - (car ? 24 : 0) > (thin ? 40 : 22) ? `<b>${euro(b.price)}</b>` : ''}<em>${esc(b.name)}</em>${car ? '<u>🚗</u>' : ''}</span>` : ''}</li>`;
+      return `<li class="${deal ? 'is-in' : 'is-out'}" data-key="st${i}">${b ? `<i class="pt-bid${b.id === o.me ? ' is-me' : ''}" style="--h:${h(b.price)}"></i>` : ''}${deal && !day.round ? `<i class="pt-gap" style="--lo:${h(s.price)};--h:${h(b.price - s.price)}"></i>` : ''}${s ? `<i class="pt-ask k-${s.what}${s.id === o.me ? ' is-me' : ''}" style="--h:${h(s.price)}"></i>` : ''}${b && o.names ? `<span class="pt-who-bid" style="--lo:${h(lo)};--h:${h(hi - lo)}">${room - (car ? 24 : 0) > (thin ? 40 : 22) ? `<b>${euro(b.price)}</b>` : ''}<em>${esc(b.name)}</em>${car ? '<u>🚗</u>' : ''}</span>` : ''}</li>`;
     };
     // bricks of the same seller lie next to each other: one label for all of them, on its side when it is narrow
     const groups = [];

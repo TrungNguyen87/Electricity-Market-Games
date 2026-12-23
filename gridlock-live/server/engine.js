@@ -749,7 +749,7 @@ export class Game {
     }
     L.days.push(day);
     const top = mk.price.indexOf(Math.max(...mk.price));
-    L.cards.endRound({ round: L.dayNo, slot: top, price: CARDS.bricks * mk.price[top] });
+    L.cards.endRound({ round: L.dayNo, name: `Day ${L.dayNo + 1}`, slot: top, price: CARDS.bricks * mk.price[top] });
     this.log('⚖️', 'Market', `day ${L.dayNo + 1} cleared. Prices: ${mk.price.map((p, i) => `${SLOT_ICONS[i]} €${p}`).join('  ')}`, 'info', { kind: 'clear', slot: top, amount: mk.price[top] });
     const imports = sum(mk.stacks.map((x) => x.import));
     if (imports) this.log('🚢', 'Market', `${imports} ${imports === 1 ? 'brick' : 'bricks'} came from abroad, for €${COST.import} each: not enough gas was offered!`, 'warn', { kind: 'clear', slot: mk.stacks.findIndex((x) => x.import > 0), amount: imports });

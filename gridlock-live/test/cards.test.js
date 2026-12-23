@@ -240,8 +240,8 @@ await check('a draw goes to who is in more tips; still a draw: the class does no
     g.c.endHunt();
     return g.c.picks.map((p) => p.id);
   };
-  assert.deepEqual(draw([{ slot: 1, ids: ['p0', 'p3'] }]), ['p0']);
-  assert.deepEqual(draw([{ slot: 1, ids: ['p0', 'p2'] }]), []);
+  assert.deepEqual(draw([{ round: 1, ids: ['p0', 'p3'] }]), ['p0']);
+  assert.deepEqual(draw([{ round: 1, ids: ['p0', 'p2'] }]), []);
 });
 await check('hush money comes out when the class inspects the same player: the cheat is caught, and the Guardian loses €300 and gets nothing', () => {
   const g = group(12);
@@ -352,7 +352,7 @@ await check('a robot Guardian inspects the one with the most tips, and listens t
   const g = group(12);
   g.gs[0].human = false;
   cheat(g, 1);
-  g.c.tips = [{ slot: 1, ids: ['p3', 'p4', 'p5'] }];
+  g.c.tips = [{ round: 1, ids: ['p3', 'p4', 'p5'] }];
   g.c.startHunt();
   g.c.point(g.players[1], 'p4');
   g.c.robotInspects();

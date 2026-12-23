@@ -250,7 +250,7 @@ export class AuctionDay {
     this.log('✉️', 'Auction', deals ? `${deals} bricks sold${this.round ? ` for €${price} each` : ''}, ${homesIn} of ${this.homes.length} homes have dinner` : 'no deals: all asks were higher than all bids', 'info', { kind: 'clear', slot: EVENING, amount: price || 0 });
     if (tooMany) this.log('🔌', 'Border cable', `${tooMany} ${tooMany === 1 ? 'brick' : 'bricks'} too many: everybody pays €${tooMany * AUCTION.tooMany} together`, 'bad', { kind: 'overload', slot: EVENING, amount: tooMany });
     this.setStage('open', now);
-    this.onRound({ round: this.round, slot: EVENING, price: CARDS.bricks * (price || 0) });
+    this.onRound({ round: this.round, name: EVENINGS[this.round], slot: EVENING, price: CARDS.bricks * (price || 0) });
   }
 
   /** The third evening: the wind blows, and the producers see what their promises are worth. */

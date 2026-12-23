@@ -25,6 +25,8 @@
     import: { icon: '🚢', color: '#ff5a5f', name: 'Import' },
   };
 
+  /** [Ann, Bob, Eve] -> "Ann, Bob and Eve" */
+  GL.names = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || '');
   GL.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   GL.eur = (n) => {
     n = Math.round(n || 0);

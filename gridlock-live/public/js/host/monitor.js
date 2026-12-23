@@ -9,12 +9,11 @@
 (function () {
   const GL = window.GL;
   const P = GL.parts;
-  const { esc, eur, SLOTS } = GL;
+  const { esc, eur, names, SLOTS } = GL;
   const sum = (l) => l.reduce((a, b) => a + b, 0);
   const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
   const S4 = [0, 1, 2, 3];
   const EVENINGS = ['Monday', 'Tuesday', 'Wednesday'];
-  const names = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || '');
   const by = (l, value) => l.slice().sort((a, b) => value(b) - value(a));
 
   // ───────────── The Sunny Bargain in euros ─────────────

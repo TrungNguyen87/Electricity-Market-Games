@@ -174,7 +174,7 @@
       const off = over || right || s.id === me.id || done(s.id) || (guard && !left);
       return `<button type="button" class="cd-who${s.id === sel ? ' is-sel' : ''}" data-act="card:point" data-id="${esc(s.id)}" data-key="who-${esc(s.id)}" aria-pressed="${s.id === sel}"${off ? ' disabled' : ''}>${role(s.role)}<span class="cd-who-t">${esc(s.name)}${s.id === me.id ? ' <em>(you)</em>' : ''}</span><span class="cd-ns">${SEEN(s.tips)}${VOTE(s.votes)}${been(s.id) ? `<span class="cd-n">${caught(pub, s.id) ? '🚨 caught' : '🔎 nothing'}</span>` : ''}</span></button>`;
     };
-    const tips = pub.cards.tips.length ? `<ul class="cd-tips">${pub.cards.tips.map((t, i) => `<li data-key="tip${i}"><b>👀 ${esc(GL.SLOTS[t.slot])}</b><span>${t.names.map((n) => `<em class="${n === nameOf(pub, sel) ? 'is-sel' : ''}">${esc(n)}</em>`).join(', ')}</span></li>`).join('')}</ul>` : '';
+    const tips = pub.cards.tips.length ? `<ul class="cd-tips">${pub.cards.tips.map((t, i) => `<li data-key="tip${i}"><b>👀 ${esc(t.name)}</b><span>${t.names.map((n) => `<em class="${n === nameOf(pub, sel) ? 'is-sel' : ''}">${esc(n)}</em>`).join(', ')}</span></li>`).join('')}</ul>` : '';
     const how = guard
       ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. ${listen ? 'First see who the others point at (👉).' : `A cheat: <span class="nb">+€${pub.cards.eur.reward}</span>. An innocent player gets €${pub.cards.eur.wrong} from you.`}` : `No inspections left. Now the class: with <b>${h.fingers} fingers</b> at one player it can inspect too.`
       : right ? 'Your suspect is caught!'

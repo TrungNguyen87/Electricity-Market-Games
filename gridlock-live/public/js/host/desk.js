@@ -118,7 +118,7 @@
         if (!h || h.stage === 'verdict') return { text: 'Results ▶', act: 'next', note };
         const busy = h.guards.filter((g) => g.human && g.left);
         const wait = clock ? '' : '. The game waits for you';
-        return { text: '⏭ End the hunt', act: 'next', calm: busy.length > 0, note: busy.length ? `⏳ ${busy.map((g) => esc(g.name)).join(' and ')} can still inspect${wait}` : h.pointed < h.people ? `👉 ${h.pointed} of ${h.people} fingers are up${wait}` : note };
+        return { text: '⏭ End the hunt', act: 'next', calm: busy.length > 0, note: busy.length ? `⏳ ${GL.names(busy.map((g) => esc(g.name)))} can still inspect${wait}` : h.pointed < h.people ? `👉 ${h.pointed} of ${h.people} fingers are up${wait}` : note };
       }
       case 'RESULTS': {
         const { PAGES } = GL.host.reveal;

@@ -237,6 +237,27 @@ await check('after a replay the big button and the phones name the level that re
   assert.doesNotMatch(html, /Your role in/);
   assert.match(html, /show the podium/);
 });
+await check('the big screen shows a clue only with the round that it is about, and in the hunt every round has its own name', () => {
+  for (const [level, names] of [['auction', ['Tuesday', 'Wednesday']], ['trade', ['Morning', 'Afternoon', 'Evening']], ['race', ['Afternoon', 'Evening']]]) {
+    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start(level);
+    for (const [id] of t.cards.card) t.cards.card.set(id, 'fair'); // no robot plays a trick, only this home, and only in the first round that counts
+    const cheater = t.homes[0];
+    assert.equal(t.say(cheater, { t: 'card', card: 'dirty' }), null);
+    const strips = new Map(); // number of the last round -> what the big screen says about it
+    while (t.g.phase !== 'HUNT') {
+      if (t.cards.rounds.length === 1) t.say(cheater, { t: 'use', on: true });
+      t.next();
+      if (t.g.phase !== 'HUNT') strips.set(t.cards.rounds.length, big.show(t.pub()).stage.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '));
+    }
+    assert.doesNotMatch(strips.get(1), /At least one of them/, level);
+    assert.match(strips.get(2), /Last round: 1 dirty trick ?\. The grid can take 2\. .* At least one of them did it/, level);
+    assert.match(strips.get(3) || 'Last round: 0 dirty tricks', /Last round: 0 dirty tricks(?!.*At least one of them)/, level);
+    const hunt = big.show(t.pub()).stage;
+    names.forEach((name, i) => assert.ok(hunt.includes(`<b>${name}:</b> ${i ? '0 dirty tricks' : '1 dirty trick'}`), `${level}: ${name}`));
+    assert.ok(hunt.includes(`<b>${names[0]},</b> at least one of:`), level);
+    assert.ok(new Phone().show(t.pub(), t.me(t.homes[1])).includes(`👀 ${names[0]}</b>`), `${level}, on the phone`);
+  }
+});
 await check('the money of the cards is a secret between you and your phone, until the podium', () => {
   const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 }).start('balance').to('LIVE');
   const cheater = t.homes[0];
