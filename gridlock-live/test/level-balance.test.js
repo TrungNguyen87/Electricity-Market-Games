@@ -1,7 +1,7 @@
 // "The Broken Promise": live balance. The most important question here: does every producer have a real choice, and does the bill
 // show exactly what was paid for, and why? (In the old version a producer always got a fine, whatever it did.)
 import { check, assert, S4, total, range, Table } from './kit.js';
-import { BALANCE, EMERGENCY_PRICE, NORMAL_PRICE, scaleOf } from '../server/rules.js';
+import { BALANCE, EMERGENCY_PRICE, NORMAL_PRICE, minHomes, minProducers, scaleOf } from '../server/rules.js';
 import { dealTags, overpaid, surprises, unitOf } from '../server/balance.js';
 import { results } from '../server/results.js';
 import { makeRng } from '../server/random.js';
@@ -153,6 +153,27 @@ await check('the Night is simple: one brick or wait. All plants together never s
   for (const variant of [0, 1]) for (const [homes, producers] of [[4, 2], [4, 6], [9, 7], [18, 9]]) for (const seed of range(5)) {
     const { deltas } = surprises(producers, scaleOf(homes, producers), variant, makeRng(seed));
     assert.ok(-total(deltas.map((x) => x[0])) > producers, `${homes}+${producers}: more bricks missing than there are plants`);
+  }
+});
+await check('every class gets the same story: no part of the day is much smaller or bigger than it should be, and the first game ends with the biggest problem', () => {
+  const HOUR = { mild: 0.86, medium: 1.36, sunny: 1.29, storm: 1.93 }; // bricks per producer and scale unit, as in balance.js
+  const kinds = [['mild', 'medium', 'sunny', 'storm'], ['medium', 'sunny', 'storm', 'mild'], ['sunny', 'mild', 'storm', 'medium']];
+  for (let producers = 2; producers <= 10; producers++) for (const homes of new Set([minHomes(producers), 2 * producers - 1, 2 * producers, 2 * producers + 1, Math.min(24, 5 * producers)])) {
+    if (homes < minHomes(producers) || producers < minProducers(homes)) continue;
+    const scale = scaleOf(homes, producers);
+    kinds.forEach((day, variant) => {
+      const { deltas } = surprises(producers, scale, variant, makeRng(homes + 7 * variant));
+      const net = range(4).map((s) => Math.abs(total(deltas.map((x) => x[s]))));
+      const text = `${homes} homes, ${producers} producers, game ${variant + 1}: ${net} bricks`;
+      day.slice(1).forEach((kind, i) => {
+        const part = net[i + 1] / (HOUR[kind] * scale.k * producers);
+        assert.ok(part > 0.74 && part < 1.35, `${text}, part ${i + 1} is ${part.toFixed(2)} of what it should be`);
+      });
+      assert.ok(net[0] > producers, `${text}: in the first part of the day the plants can not solve everything`);
+      if (!variant) assert.ok(net[3] > Math.max(...net.slice(0, 3)), `${text}: the storm is the biggest problem`);
+      assert.equal(new Set(deltas.map((x) => x.slice().sort((a, b) => a - b).join())).size, 1, `${text}: everybody gets the same four surprises`);
+      assert.ok(deltas.flat().every((x) => x >= -scale.promise), `${text}: nobody misses more than was promised`);
+    });
   }
 });
 await check('choices stay secret until everybody has chosen, and can be changed until then', () => {

@@ -24,6 +24,8 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - **The Broken Promise: your battery remembers.** Who gave a brick wants one step more for the next one (€80 becomes €100), and who took a brick gives more easily. Your phone shows the
   old and the new price tag. The Night is really simple now: every power plant can repair one brick, and together that is never enough. So there is always a call for help, for every
   class size.
+- **The Broken Promise fits every class size.** Bricks are whole numbers, so in some classes a part of the day was far too small: with 12 or 13 people the sunny Afternoon had 4 bricks too many instead of 6, and no
+  home had to help. With 9 people the storm was not bigger than the Morning. Now the game looks for the sizes that fit, and a test checks every mix of homes and producers.
 - **At least four players.** With fewer the host has to say that robots may take the empty chairs. All numbers grow with the class, from 4 to 30.
 - **Choose the levels of today** in the lobby. The screen counts the minutes: 45 minutes is enough for levels 1, 2 and 5.
 - New tricks for the secret cards (a look in the envelopes, a secret deal), and new true cases with their sources (Reliant, A2A, Enron, Beatrice).

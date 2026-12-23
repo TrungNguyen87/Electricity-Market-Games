@@ -6,8 +6,9 @@
 //
 // Everybody does one thing, and then waits 1.5 to 5 seconds. Habits:
 //   homes      simple (moves one thing at a time to the cheapest moment), smart (calculates), lazy (does nothing), greedy (waits for more money)
-//   producers  fair (makes its share), clever (looks at the prices first), waiter (hopes that the others solve it), lazy
+//   producers  fair (makes its share, and repairs all it can), clever (looks at the prices first), waiter (hopes that the others solve it), lazy
 //   guardians  calm (one decision at a time), lazy
+import { unitOf } from '../server/balance.js';
 import { bestDay } from '../server/hems.js';
 import { paidBy } from '../server/cards.js';
 import { makeRng } from '../server/random.js';
@@ -128,9 +129,10 @@ export class People {
   repair(a, how, d, act, now) {
     if (d.noClock === undefined || !d.dir || now - d.stageAt < 2500) return null;
     if (a.role === 'PRODUCER' && d.stage === 'own' && !d.choice.has(a.id)) {
-      const alone = d.fairPrice(d.need);
-      const dear = alone === null || d.prices.indexOf(alone) >= 2;
-      return act({ kind: 'choose', n: how === 'fair' ? d.max : how === 'clever' && dear ? d.max : 0 });
+      const cheap = d.homes.filter((h) => d.tagOf(h) < unitOf(d.dir)).length; // so many homes help for less than my own gas costs
+      const chance = (d.need - cheap) / (d.producers.length * d.max); // the producers together should repair the rest
+      const some = Array.from({ length: d.max }, () => this.rng() < chance).filter(Boolean).length;
+      return act({ kind: 'choose', n: { fair: d.max, clever: some }[how] || 0 });
     }
     if (d.stage === 'own' && d.canBet(a) && !d.bets.has(a.id)) return act({ kind: 'bet', price: this.rng.pick([0, ...d.prices.slice(0, 3)]) }); // almost never right at the end of the ladder
     if (d.stage !== 'help') return null;

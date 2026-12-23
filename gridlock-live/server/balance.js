@@ -20,6 +20,7 @@
 // The class knows nothing about rooms, phones or the web. Time comes in as `now` (milliseconds), money goes out through actor.ledger.
 import { BALANCE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS, SLOT_NAMES } from './rules.js';
 import { clamp, int, sum, SLOTS4, dealSurprises } from './market.js';
+import { makeRng } from './random.js';
 
 // What the four hours of a day look like for the whole country, in bricks per producer and scale unit. In three of them bricks are missing, in
 // the sunny one there are too many. They add up to the four surprises of one producer. Measured in homes that can help: mild 60%, medium 95%,
@@ -48,11 +49,40 @@ const JOBS = {
   long: [['🔋', 'Your battery has room, this is easy'], ['🚗', 'You have to plug in the car earlier'], ['🧺', 'You have to do the laundry right now'], ['🏠', 'You have to come home for it']],
 };
 
+const STEPS = [-1, 0, 1];
+const known = new Map(); // a class of this size always gets the same sizes, so they are looked for only once
+/**
+ * The four surprises that every producer gets on such a day: a big and a small surplus, a shortage and a big shortage. Sizes are whole bricks, so
+ * in some classes one part of the day would be far from its goal: hardly a problem in the Afternoon, or a storm that is not bigger than the
+ * Morning. Then other sizes are tried, each of them one brick bigger or smaller, and again from there, as long as the day comes closer to its goal.
+ */
+function sizesFor(producers, { live, k, promise }, target, least) {
+  const key = [producers, k, ...live, ...target].join();
+  if (known.has(key)) return known.get(key);
+  const goal = target.map((x) => x * k * producers);
+  const look = (sizes) => {
+    const rows = dealSurprises(producers, sizes, k, target, makeRng(1), least);
+    const total = SLOTS4.map((s) => sum(rows.map((r) => r[s])));
+    const fits = total.every((x, s) => (s ? x / goal[s] > 0.8 && x / goal[s] < 1.34 : Math.abs(x) >= least));
+    return { sizes, fits, miss: sum(total.map((x, s) => (x - goal[s]) ** 2)) + (Math.abs(total[0]) < least ? 500 : 0) };
+  };
+  const near = (sizes) => STEPS.flatMap((a) => STEPS.flatMap((b) => STEPS.flatMap((c) => STEPS.map((d) => [a, b, c, d].map((x, i) => x + sizes[i])))))
+    .filter(([more, some, short, big]) => more >= some && some > 0 && short < 0 && big <= short && -big <= promise); // nobody misses more than was promised
+  let best = look(live);
+  if (!best.fits) for (let last = null; best !== last; ) {
+    last = best;
+    best = near(last.sizes).map(look).reduce((a, b) => (b.miss < a.miss - 1e-9 ? b : a), last);
+  }
+  known.set(key, best.sizes);
+  return best.sizes;
+}
+
 /** The surprises of a whole day: deltas[producer][part of the day], in bricks. */
 export function surprises(producers, scale, variant, rng) {
   const day = DAYS[variant % DAYS.length];
   const least = producers + 1; // the first part of the day: more bricks than there are plants, see `max` in startSlot
-  return { name: day.name, deltas: dealSurprises(producers, scale.live, scale.k, day.kinds.map((x) => HOURS[x]), rng, least) };
+  const target = day.kinds.map((x) => HOURS[x]);
+  return { name: day.name, deltas: dealSurprises(producers, sizesFor(producers, scale, target, least), scale.k, target, rng, least) };
 }
 
 /**
