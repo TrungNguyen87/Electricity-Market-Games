@@ -55,13 +55,28 @@ const COUNT = {
     assert.equal(x.booked, total(d.booked));
     assert.ok(x.early.bricks > 0 && x.late.bricks > 0);
   },
-  cable(t, x) {
-    const d = t.g.L.day;
+  auction(t, x) {
+    const { results, homes, producers, st } = t.g.L.day;
     assert.equal(x.rounds.length, 3);
-    assert.equal(x.cost, total(d.rounds.map((r) => r.cost)));
-    assert.equal(x.fee, total(d.rounds.map((r) => Math.round(r.cost / t.g.L.actors.size))));
-    assert.equal(x.trips, d.rounds.filter((r) => r.trip).length);
-    assert.ok(x.pair === null || (x.pair > 0 && x.pair < 400), `a pair for €${x.pair}`);
+    const ate = (r) => homes.filter((a) => st.get(a.id).evenings[r].paid !== null).length;
+    assert.deepEqual(x.rounds.map((r) => r.dinners), range(3).map(ate));
+    assert.equal(x.dinners, total(range(3).map(ate)));
+    // on Monday every pair has its own price: what the homes paid minus what the sellers got
+    const paid = total(homes.map((a) => st.get(a.id).evenings[0].paid || 0));
+    const got = total(producers.map((a) => st.get(a.id).evenings[0]).map((e) => e.sold * e.price)) + 60 * results[0].asks.slice(0, results[0].deals).filter((s) => s.what === 'cable').length;
+    assert.equal(x.gap, paid - got);
+    const winds = producers.map((a) => st.get(a.id).evenings[2].wind);
+    assert.deepEqual(x.wind, { sold: total(winds.map((w) => w.sold)), late: total(winds.map((w) => Math.max(0, w.sold - w.came))) });
+  },
+  race(t, x) {
+    const d = t.g.L.day;
+    assert.ok(x.races.length >= 5 && x.races.length <= 7, 'after a blackout the rest of that round is not played');
+    const helps = total([...d.st.values()].map((s) => s.helps.length));
+    assert.equal(x.got, helps + x.factory);
+    assert.equal(x.bill, total([...d.st.values()].map((s) => s.eur)) + 200 * x.factory);
+    assert.equal(x.dark, x.races.filter((r) => r.dark).length);
+    assert.equal(x.fee, Math.round(x.bill / t.g.L.actors.size));
+    assert.equal(-x.fee, total(t.g.L.results[t.homes[0].id].bank.lines.filter((l) => l.k === 'fee').map((l) => l.eur)) || 0, 'the same as on the bank statement');
   },
 };
 

@@ -309,13 +309,13 @@ function auction(L) {
   }
   for (const g of L.guards) {
     const list = day.st.get(g.id).evenings;
-    const { to } = day.cables.get(g.id);
+    const { to, rooms } = day.cables.get(g.id);
     const off = sum(list.map((e) => e.off)) / list.length;
     const asleep = g.human && list.every((e) => e.auto);
     const { points, how } = minus([[G.guardian.off * off, `${G.guardian.off} for every step beside the right one, on average`]]);
     const many = sum(list.map((e) => e.over));
     out[g.id] = pack(g, { points: Math.min(asleep ? G.guardian.passive : 100, points), score: `${list.filter((e) => !e.off).length} of 3 right`, how: `${how}${asleep ? `. Who never decides gets ${G.guardian.passive} at most` : ''}`, headline: many ? `Your cable got ${bricks(many)} too many` : off ? 'Your cable was safe, but there was more room' : 'Your cable was always used exactly right!',
-      rows: list.map((e, i) => ({ icon: e.over ? '💥' : '🔌', text: `${EVENINGS[i]}: you gave ${bricks(day.rooms[e.room])}, there was room for ${day.rooms[e.real]}`, note: e.over ? `${bricks(e.over)} too many × ${euro(AUCTION.tooMany)}: everybody pays` : e.room < e.real ? 'more bricks from abroad had made power cheaper' : '', value: e.off ? '✗' : '✓', tone: e.off ? 'bad' : 'good' })),
+      rows: list.map((e, i) => ({ icon: e.over ? '💥' : '🔌', text: `${EVENINGS[i]}: you gave ${bricks(rooms[e.room])}, there was room for ${rooms[e.real]}`, note: e.over ? `${bricks(e.over)} too many × ${euro(AUCTION.tooMany)}: everybody pays` : e.room < e.real ? 'more bricks from abroad had made power cheaper' : '', value: e.off ? '✗' : '✓', tone: e.off ? 'bad' : 'good' })),
       tip: many ? `Too much is worse than too little: the cable to ${to} cannot carry it, and repairing that costs everybody money.` : 'A lot of wind cools a cable, so it can carry more. The real grid operators look at the weather too.' });
   }
   return out;

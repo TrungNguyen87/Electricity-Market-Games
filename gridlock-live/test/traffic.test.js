@@ -46,7 +46,7 @@ try {
     for (const c of phones) {
       for (const m of [
         { t: 'card', card: ['fair', 'dirty', 'generator'][i % 3] }, { t: 'use', on: true }, { t: 'sched', ev0: slot, ev1: 1, laundry: slot }, { t: 'gas', slot, n: 1 }, { t: 'flag', slot },
-        { t: 'act', kind: 'choose', n: 1 }, { t: 'act', kind: 'help', on: true },
+        { t: 'act', kind: 'choose', n: 1 }, { t: 'act', kind: 'help', on: true }, { t: 'act', kind: 'write', price: 60 + i }, { t: 'act', kind: 'places', n: i },
       ]) c.send(m);
     }
   };
@@ -64,7 +64,7 @@ try {
       await press();
     }
     assert.equal(host.pub.phase, 'FINAL');
-    assert.ok(seen.size >= 14, [...seen].join());
+    assert.ok(seen.size >= 17, [...seen].join());
     await sleep(300);
     same();
   });
@@ -111,7 +111,7 @@ try {
     slow.send(String(before));
     await news(6);
     assert.equal(got.length, before + 2, 'two on their way');
-    assert.deepEqual(got.slice(-2).map((m) => [m.all, Object.keys(m.pub), Object.keys(m.me)]), Array(2).fill([false, ['serverNow', 'settings'], []]), 'and only what changed');
+    assert.deepEqual(got.slice(-2).map((m) => [m.all, Object.keys(m.pub), Object.keys(m.me)]), Array(2).fill([false, ['serverNow', 'settings', 'seats'], []]), 'and only what changed');
     host.send({ t: 'h:setting', key: 'cpuHousehold', value: 7 });
     await sleep(200);
     slow.send(String(before + 1));

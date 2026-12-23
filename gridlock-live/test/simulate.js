@@ -55,9 +55,18 @@ try {
       if (me.role === 'HOUSEHOLD' && !x.whyBuy && s < 3 && now.orders.some((o) => o.slot === s && o.side === 'sell' && o.price <= 40 && o.pid !== me.id)) return act('take', { slot: s, side: 'buy', price: 40 });
       if (me.role === 'GUARDIAN' && !x.whyBuy && x.chance * 200 > 60 && now.orders.some((o) => o.slot === s && o.side === 'sell' && o.price <= 60)) return act('take', { slot: s, side: 'buy', price: 60 });
     }
-    if (pub.phase === 'CABLE') {
-      if (now.stage === 'offer' && day.job && !day.offer) return act('offer', { price: day.job.cost + 20 });
-      if (now.stage === 'buy' && day.onDuty) return now.wish === now.need + 1 ? act('buy') : act('wish', { n: now.need + 1 });
+    if (pub.phase === 'BID' && now.stage === 'write' && !day.mine) {
+      const part = now.round ? 1 : 0.8; // a bargain on Monday, the real number after that
+      if (me.role === 'HOUSEHOLD') return act('write', { price: day.worth * part, car: day.car });
+      if (me.role === 'PRODUCER') return act('write', { price: day.cost / part, wind: name === 'Bram' ? 2 : 1 });
+      return act('write', { room: day.windy ? 2 : 0 });
+    }
+    if (pub.phase === 'RACE') {
+      if (now.stage === 'forecast' && day.onDuty) {
+        const n = Math.max(1, now.forecast.mid + (day.more ? 1 : -1));
+        return now.places === n ? null : act('places', { n });
+      }
+      if (now.stage === 'race' && me.role !== 'GUARDIAN' && !day.no && now.step >= (name === 'Daan' ? 2 : 1)) return act('help');
     }
     return null;
   }
@@ -67,7 +76,7 @@ try {
   const wish = (c) => {
     const { pub, me } = c;
     const m = think(pub, me, c.name);
-    const key = m && JSON.stringify([m, pub.phase, pub.dayNo, pub.day && [pub.day.slot, pub.day.stage, pub.day.round, pub.day.open], me.day]);
+    const key = m && JSON.stringify([m, pub.phase, pub.dayNo, pub.day && [pub.day.slot, pub.day.stage, pub.day.round, pub.day.open, pub.day.at], me.day]);
     return m && last.get(c.name) !== key ? { m, key } : null;
   };
   const wake = (c) => {
@@ -90,6 +99,7 @@ try {
     await until(() => {
       if (there(host)) return online().every(there);
       const now = Date.now();
+      if (host.pub.day && host.pub.day.stage === 'race') return false; // a race ends by itself
       if (now - sentAt > 320 && now - pressed > 320) { // two rounds of news later
         press();
         pressed = now;
@@ -110,6 +120,17 @@ try {
     for (const c of homes) assert.ok(c.me.scores.market.points > 20, `${c.name}: ${c.me.scores.market.points} points`);
     assert.ok(host.pub.days.length === 2 && host.pub.days.every((d) => d.price.every((p) => [0, 10, 90, 100].includes(p))));
     assert.ok(homes.every((c) => c.me.hems.on), 'every home let the HEMS plan day 2');
+  });
+  await check('The Blind Auction: nobody but the game master could know what is in an envelope before they all open', async () => {
+    await on('auction', 'BID');
+    await until(() => phones.every((c) => c.me.day.mine), 'seven envelopes');
+    assert.equal(host.pub.day.stage, 'write', 'Monday waits for the host');
+    for (const c of [host, ...phones]) assert.equal(c.pub.day.lists, null, `${c.name || 'the big screen'} sees no numbers`);
+    await on('auction', 'RESULTS');
+    const { rounds, homes } = host.pub.day;
+    assert.deepEqual(rounds.map((r) => r.round), [0, 1, 2]);
+    assert.ok(rounds[1].dinners > homes / 2 && rounds[2].wind !== null, JSON.stringify(rounds));
+    for (const c of phones.slice(0, 6)) assert.ok(c.me.scores.auction.points > 40, `${c.name}: ${c.me.scores.auction.points} points`);
   });
   await check('The Broken Promise: a phone loses its connection, and comes back in the same seat', async () => {
     await on('balance', 'LIVE');
@@ -146,16 +167,18 @@ try {
     again.hostToken = host.hostToken;
     host = again;
   });
-  await check('The Full Cable: three rounds, everybody pays the grid fee, and the late player plays along', async () => {
-    await on('cable', 'RESULTS');
+  await check('Rush Hour: seven races, everybody pays the grid fee, and the late player plays along', async () => {
+    await on('race', 'RESULTS');
     assert.equal(late.me.pending, false);
-    const { rounds } = host.pub.day;
-    assert.equal(rounds.length, 3);
-    assert.ok(rounds.every((r) => r.bought >= r.need && !r.trip), `one spare pair is always enough: ${JSON.stringify(rounds)}`);
-    for (const c of phones) assert.equal(total(c.me.scores.cable.bank.lines.filter((l) => l.k === 'fee').map((l) => l.eur)), -total(rounds.map((r) => r.fee)), c.name);
+    const { results, bill } = host.pub.day;
+    assert.ok(results.length >= 5 && results.length <= 7, `${results.length} races`);
+    assert.ok(results.every((r) => r.got <= r.places && r.missing === Math.max(0, r.need - r.got)));
+    const fee = Math.round(bill / host.pub.actors.length);
+    for (const c of phones) assert.equal(total(c.me.scores.race.bank.lines.filter((l) => l.k === 'fee').map((l) => l.eur)) + fee, 0, c.name);
+    assert.ok(phones.slice(0, 6).filter((c) => c.me.day.helps.length).length >= 4, 'most people helped');
   });
   await check('the winner is the richest player, and every bank statement adds up', async () => {
-    await on('cable', 'FINAL');
+    await on('race', 'FINAL');
     await until(() => phones.every((c) => c.pub.phase === 'FINAL'), 'the podium on every phone');
     for (const c of phones) {
       assert.equal(c.me.bank, 1000 + total(Object.values(c.me.scores).flatMap((s) => s.bank.lines.map((l) => l.eur))), c.name);

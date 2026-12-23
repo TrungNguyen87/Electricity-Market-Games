@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { check, assert, LEVELS, ORDER } from './kit.js';
 import { Phone, BigScreen } from './screens.js';
 import { BUNDLES, ENGINE } from '../server/bundles.js';
-import { COST, GAS_FUEL, STANDBY, FUSE_MAX, FLAG_FEE, QUIET_MS, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, BANK, CARDS, BALANCE, TRADE, CABLE, GRADES } from '../server/rules.js';
+import { COST, GAS_FUEL, STANDBY, FUSE_MAX, FLAG_FEE, QUIET_MS, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, BANK, CARDS, BALANCE, TRADE, AUCTION, RACE, GRADES } from '../server/rules.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { GL } = new Phone();
@@ -39,9 +39,19 @@ await check('The Fix-It Shop', () => {
   says(L('trade', 'PRODUCER'), `in time for €${GAS_FUEL}`, `€${TRADE.fee} per brick`, `a brick for €${TRADE.shop}`);
   says(L('trade', 'GUARDIAN'), '0, 1, 2 and 3 bricks', `costs €${TRADE.emergency}`);
 });
-await check('The Full Cable', () => {
-  for (const role of ROLES) says(L('cable', role), `€${CABLE.contract} per pair`);
-  says(L('cable', 'GUARDIAN'), 'minus 50 when the cable switches off', '10 for every pair');
+await check('The Blind Auction', () => {
+  says(L('auction', 'HOUSEHOLD'), `worth €${AUCTION.hungry} more`);
+  says(L('auction', 'PRODUCER'), `costs you €${AUCTION.cold} more`);
+  says(L('auction', 'GUARDIAN'), `only €${AUCTION.abroad} per brick`, `One brick too many costs €${AUCTION.tooMany}`);
+  says(JSON.stringify(GL.SCRIPT.auction.BID.write[2]), `makes 0, 1 or ${AUCTION.windMax} bricks`, `do not have costs you €${AUCTION.missing}`);
+  says(JSON.stringify(GL.SCRIPT.auction.BID.wind), `pays €${AUCTION.missing} for every missing brick`, `gets €${AUCTION.spare} for every brick that is left`);
+});
+await check('Rush Hour', () => {
+  const words = ['zero', 'one', 'two', 'three', 'four'];
+  for (const role of ['HOUSEHOLD', 'PRODUCER']) says(L('race', role), `${RACE.start} bricks in your battery`);
+  says(L('race', 'GUARDIAN'), `the big factory, for €${RACE.factory} per brick`);
+  says(GL.fresh({ level: 'race', day: { round: 2 } }), `there are ${words[RACE.rounds[2].calls.length]} races`);
+  says(JSON.stringify(GL.SCRIPT.race.RACE.forecast[2]), `After ${words[RACE.news]} races you know it`);
 });
 await check('how you get points: every sentence has the numbers of the rules', () => {
   const [a1, a2, a3] = [GRADES.market.home.at, GRADES.market.guardian.at, GRADES.trade.home.at];
@@ -53,8 +63,11 @@ await check('how you get points: every sentence has the numbers of the rules', (
   says(L('trade', 'PRODUCER'), 'doing it alone = 40', `${GRADES.trade.producer.at[1]}% cheaper = 60, ${GRADES.trade.producer.at[2]}% cheaper = 80`);
   const g3 = GRADES.trade.guardian.at;
   says(L('trade', 'GUARDIAN'), `€${g3[0]} = 40 points, €${g3[1]} = 60, €${g3[2]} = 80`);
-  for (const role of ['HOUSEHOLD', 'PRODUCER']) says(L('cable', role), 'chosen without a loss = 40', `€${GRADES.cable.player.at[1]} profit = 60, €${GRADES.cable.player.at[2]} profit = 80`);
-  says(L('cable', 'GUARDIAN'), `minus ${GRADES.cable.guardian.trip} when the cable switches off`, `${GRADES.cable.guardian.spare} for every pair you did not need`, `above €${GRADES.cable.guardian.fair} for an average pair`);
+  for (const [role, k] of [['HOUSEHOLD', 'home'], ['PRODUCER', 'producer']]) says(L('auction', role), `100, minus ${GRADES.auction[k].perEuro} for every euro per evening`);
+  says(L('auction', 'GUARDIAN'), `100, minus ${GRADES.auction.guardian.off} for every step`);
+  const { average } = GRADES.race.player;
+  for (const role of ['HOUSEHOLD', 'PRODUCER']) says(L('race', role), `As much as the average player = ${average}, one third more = ${(average * 4) / 3}`);
+  says(L('race', 'GUARDIAN'), `100, minus ${GRADES.race.guardian.edge} when you were as far off`, `minus ${GRADES.race.guardian.dark} every time the lights go out`);
 });
 await check('the bank, the cards and the hunt', () => {
   assert.deepEqual({ ...GL.MONEY }, { start: BANK.start, perPoint: BANK.perPoint });
@@ -63,8 +76,8 @@ await check('the bank, the cards and the hunt', () => {
   says(GL.SCRIPT.FINAL.tip, `€${BANK.start.toLocaleString('en-US')} again`.replace(' again', ''));
 });
 await check('no other amounts are hidden in the texts', () => {
-  const rules = new Set([0, BANK.start, FLAG_FEE, STANDBY, GAS_FUEL, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS.fine, BALANCE.gas, BALANCE.off, BALANCE.bet, GRADES.cable.guardian.fair, ...GRADES.trade.home.at, ...GRADES.trade.guardian.at, ...GRADES.cable.player.at, TRADE.shop, TRADE.fee, CABLE.contract, ...Object.values(COST), ...BALANCE.prices.short, ...BALANCE.prices.long]);
-  const real = new Set([150000, 200000, 175000]); // the true stories in the debrief
+  const rules = new Set([0, BANK.start, FLAG_FEE, STANDBY, GAS_FUEL, BATTERY_VALUE, EMERGENCY_PRICE, LIGHTS_OUT, CARDS.fine, BALANCE.gas, BALANCE.off, BALANCE.bet, ...GRADES.trade.home.at, ...GRADES.trade.guardian.at, TRADE.shop, TRADE.fee, AUCTION.hungry, AUCTION.cold, AUCTION.abroad, AUCTION.tooMany, AUCTION.missing, AUCTION.spare, RACE.factory, ...Object.values(COST), ...BALANCE.prices.short, ...BALANCE.prices.long]);
+  const real = new Set([150000, 200000, 175000, 5]); // the true stories in the debrief (5 = €5 million)
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(path.join(dir, f.name)) : path.join(dir, f.name)));
   for (const file of walk(path.join(ROOT, 'public/js')).filter((f) => f.endsWith('.js'))) {
     const code = fs.readFileSync(file, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
@@ -81,7 +94,7 @@ await check('the amounts of the debrief are the ones of the rules', () => {
 
 console.log('texts: nothing is missing');
 await check('every phase has a name, on the phone and for the game master', () => {
-  for (const g of [GL, host]) for (const p of ['LOBBY', 'BRIEF', 'PLAN', 'CLEARING', 'LIVE', 'TRADE', 'CABLE', 'HUNT', 'RESULTS', 'FINAL']) assert.ok(g.PHASE[p], p);
+  for (const g of [GL, host]) for (const p of ['LOBBY', 'BRIEF', 'PLAN', 'CLEARING', 'BID', 'LIVE', 'TRADE', 'RACE', 'HUNT', 'RESULTS', 'FINAL']) assert.ok(g.PHASE[p], p);
   const full = (x, where) => {
     assert.ok(x, where);
     for (const k of ['title', 'ask', 'tip']) assert.ok(x[k], `${where}: no ${k}`);
@@ -98,7 +111,11 @@ await check('every phase has a name, on the phone and for the game master', () =
   for (const day of [0, 1]) for (const k of ['PLAN', 'CLEARING']) full(s.market[k][day], `market ${k} ${day}`);
   for (const k of ['own', 'many', 'help', 'bill', 'calm']) full(s.balance.LIVE[k], `balance ${k}`);
   full(s.trade.TRADE, 'trade TRADE');
-  for (const k of ['offer', 'buy', 'lower', 'test']) full(s.cable.CABLE[k], `cable ${k}`);
+  for (const round of [0, 1, 2]) for (const k of ['write', 'open']) full(s.auction.BID[k][round], `auction ${k} ${round}`);
+  full(s.auction.BID.wind, 'auction wind');
+  for (const round of [0, 1, 2]) full(s.race.RACE.forecast[round], `race forecast ${round}`);
+  for (const k of ['race', 'result']) full(s.race.RACE[k], `race ${k}`);
+  assert.ok(s.LAST.length > 50);
 });
 await check('the levels on the screens are the levels of the engine, in the same order and with the same names', () => {
   assert.deepEqual([...GL.ORDER], ORDER);
@@ -118,6 +135,25 @@ await check('every role knows its goal, its steps, its points and its rivals in 
       assert.ok(role === 'GUARDIAN' ? GL.TRICKS.GUARDIAN.text : GL.TRICKS[level][role].text, `trick ${level} ${role}`);
     }
   }
+});
+await check('every level says what comes before it, also when the host left a level out, and every new round says what is new', () => {
+  const base = { promise: { perSlot: 6, price: 40 }, repair: { balance: { bricks: 4, eur: 360 } } };
+  for (const level of ORDER.slice(1)) for (const before of ORDER.slice(0, ORDER.indexOf(level))) {
+    const text = GL.before({ ...base, level, levels: [before, level] });
+    if (level === 'auction' || before) assert.ok(text.length > 40 && !/undefined|NaN/.test(text), `${before} → ${level}: ${text}`);
+  }
+  assert.match(GL.before({ ...base, level: 'trade', levels: ['balance', 'trade'] }), /cost €90 per brick/);
+  assert.equal(GL.before({ ...base, level: 'market', levels: [...ORDER] }), '', 'nothing comes before the first one');
+  for (const round of [1, 2]) for (const level of ['auction', 'race']) assert.ok(GL.fresh({ level, day: { round } }).length > 30);
+  for (const level of ['auction', 'race']) assert.equal(GL.fresh({ level, day: { round: 0 } }), '', 'the first round has nothing extra');
+});
+await check('a problem has its place on a real day, and the clock of the game master knows how long a lesson is', () => {
+  assert.deepEqual([...GL.WHEN].map((w) => w.level).sort(), [...ORDER].sort());
+  const min = (...n) => GL.minutes(n.map((i) => ORDER[i - 1]));
+  assert.ok(min(1, 2, 5) <= 45, `${min(1, 2, 5)} minutes for levels 1, 2 and 5`);
+  assert.ok(min(1, 2, 4, 5) <= 60, `${min(1, 2, 4, 5)} minutes for levels 1, 2, 4 and 5`);
+  assert.ok(GL.minutes(ORDER, 1.5) > GL.minutes(ORDER, 1) && GL.minutes(ORDER, 0.7) < GL.minutes(ORDER, 1));
+  for (const levels of [ORDER, ORDER.slice(0, 1), ORDER.slice(0, 3)]) for (const text of [GL.SCRIPT.LOBBY.say[1], GL.SCRIPT.FINAL.say[1]]) assert.ok(!/[{}]|undefined/.test(GL.fill(text, { levels })), text);
 });
 await check('it is called HEMS everywhere, never "autopilot"', () => {
   assert.match(L('market', 'HOUSEHOLD'), /HEMS can help you: your Home Energy Management System/);

@@ -301,7 +301,7 @@ function hostAction(ws, g, m) {
     case 'h:next':
       if (m.seen !== undefined && m.seen !== g.stepKey) break; // a double click, or the step had just ended by itself: the press was for the step before
       if (g.phase === 'LOBBY') {
-        if (!g.start()) send(ws, { t: 'err', msg: 'Wait for at least one player to join' });
+        if (!g.start()) send(ws, { t: 'err', msg: `${g.missing} more ${g.missing === 1 ? 'player' : 'players'} needed. Or fill the empty chairs with robots` });
       } else g.advance();
       break;
     case 'h:pause':

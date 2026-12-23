@@ -12,6 +12,11 @@ const live = (size = {}) => new Table({ homes: 8, producers: 4, guardians: 1, se
 const betAll = (t, price = 0) => {
   for (const p of [...t.homes, ...t.guards]) if (t.day.canBet(t.seat(p))) assert.equal(t.say(p, act('bet', { price })), null);
 };
+/** The first part of the day is over: from now on everybody who watches can bet. */
+const second = (t) => {
+  while (t.day.slot === 0) t.next();
+  return t;
+};
 /** Play the whole day: choose(producer seat, day, table) = bricks (null = do not choose), and the homes help when their price tag is reached. */
 function playDay(t, { choose = () => 0, help = (price, tag) => price >= tag, price = true } = {}) {
   const d = t.day;
@@ -183,11 +188,14 @@ console.log('The Broken Promise: the bets');
 await check('homes, and Guardians who are not on duty, can bet on the help price. It stays a secret, and they can change it until the choices are shown', () => {
   const t = live({ guardians: 2, seed: 3 });
   const [home, other] = t.homes;
+  assert.equal(t.me(home).day.bet.can, false, 'not in the first part of the day: there everybody first sees how it works');
+  assert.match(t.say(home, act('bet', { price: 0 })), /next part of the day/);
+  second(t);
   const { prices } = t.day;
   assert.deepEqual(t.me(home).day.bet, { can: true, bet: null, won: null, wins: 0 });
   assert.match(t.say(t.plants[0], act('bet', { price: 0 })), /work to do/);
-  assert.match(t.say(t.guards[0], act('bet', { price: 0 })), /work to do/, 'the Guardian on duty moves the price itself');
-  assert.equal(t.say(t.guards[1], act('bet', { price: 0 })), null);
+  assert.match(t.say(t.guards[1], act('bet', { price: 0 })), /work to do/, 'the Guardian on duty moves the price itself');
+  assert.equal(t.say(t.guards[0], act('bet', { price: 0 })), null);
   for (const x of [1, -60, 1000, 'a', null, undefined, NaN].filter((y) => Number(y) !== 0)) assert.match(t.say(home, act('bet', { price: x })), /one of the prices/);
   assert.equal(t.say(home, act('bet', { price: prices[1] })), null);
   assert.equal(t.say(home, act('bet', { price: prices[2] })), null);
@@ -199,13 +207,16 @@ await check('homes, and Guardians who are not on duty, can bet on the help price
   assert.match(t.say(home, act('bet', { price: 0 })), /Too late/);
 });
 await check('quick producers wait ten seconds for the bets, not longer; and for nobody when all bets are in', () => {
-  const t = live({ seed: 3 });
+  const first = live({ seed: 3 });
+  first.plants.forEach((p) => first.say(p, act('choose', { n: 0 })));
+  assert.equal(first.wait(300).day.stage, 'help', 'in the first part of the day there are no bets to wait for');
+  const t = second(live({ seed: 3 }));
   t.plants.forEach((p) => t.say(p, act('choose', { n: 0 })));
   t.wait(BALANCE.betMs - 1000);
   assert.equal(t.day.stage, 'own');
   t.wait(1500);
   assert.equal(t.day.stage, 'help');
-  const q = live({ seed: 3 });
+  const q = second(live({ seed: 3 }));
   q.plants.forEach((p) => q.say(p, act('choose', { n: 0 })));
   betAll(q);
   assert.equal(q.day.stage, 'help');
@@ -220,7 +231,7 @@ await check('a good bet brings €25 in the bank and no points; a wrong one cost
     while (!d.done) {
       if (d.dir && d.stage === 'own' && !d.bets.size) {
         const options = [0, ...d.prices];
-        t.homes.forEach((p, i) => { guess.set(p.id, options[(i + d.slot) % options.length]); t.say(p, act('bet', { price: guess.get(p.id) })); });
+        if (d.slot) t.homes.forEach((p, i) => { guess.set(p.id, options[(i + d.slot) % options.length]); t.say(p, act('bet', { price: guess.get(p.id) })); });
         t.plants.forEach((p, i) => t.say(p, act('choose', { n: (i + seed) % 2 ? d.max : 0 })));
       }
       const before = d.days.length;
@@ -241,7 +252,7 @@ await check('a good bet brings €25 in the bank and no points; a wrong one cost
       good += wins.get(p.id);
     }
   }
-  assert.ok(good > 15, `${good} good bets in six games`);
+  assert.ok(good > 10, `${good} good bets in six games`);
 });
 
 console.log('The Broken Promise: the Guardian');
@@ -314,13 +325,14 @@ await check('when the host leads, the first round has no clock: it waits for the
   while (t.day.slot === 0) t.next();
   assert.ok(t.pub().deadline > t.now, 'after that the clock runs');
 });
-await check('and it has no hidden clock either: the price stands still, the bets can wait, and no emergency power is bought while the host explains', () => {
+await check('and it has no hidden clock either: the price stands still, and no emergency power is bought while the host explains', () => {
   const t = new Table({ homes: 6, producers: 3 }).start('balance').to('LIVE');
-  t.plants.forEach((p) => assert.equal(t.say(p, act('choose', { n: 0 })), null));
-  assert.equal(t.say(t.homes[0], act('bet', { price: 100 })), null);
+  t.plants.slice(1).forEach((p) => assert.equal(t.say(p, act('choose', { n: 0 })), null));
   t.wait(120000);
-  assert.equal(t.day.stage, 'own', 'five homes can still bet, and nobody hurries them');
-  t.next();
+  assert.equal(t.day.stage, 'own', 'one producer still thinks, and nobody hurries anybody');
+  assert.equal(t.say(t.plants[0], act('choose', { n: 0 })), null);
+  t.wait(300);
+  assert.equal(t.day.stage, 'help', 'all have chosen');
   const { price, gap } = t.pub().day;
   assert.ok(gap > 0);
   t.wait(120000);

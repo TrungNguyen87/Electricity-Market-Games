@@ -1,0 +1,341 @@
+// "Rush Hour": a few places, a price that climbs, a peak that nobody can see coming, and bricks that you can use only once (server/race.js).
+import { check, assert, total, range, Table, seatsOf } from './kit.js';
+import { RACE, GRADES, MIN_PLAYERS } from '../server/rules.js';
+import { RaceDay } from '../server/race.js';
+import { makeRng } from '../server/random.js';
+
+const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
+const HELP = act('help');
+const rush = (size = {}) => new Table({ homes: 5, producers: 2, guardians: 1, ...size }).start('race').to('RACE');
+const players = (t) => [...t.homes, ...t.plants];
+const purse = (t, p) => total(Object.values(t.seat(p).ledger));
+/** Go on to the start of this race (0 to 6). `helpers(at)` = how many people jump in at once in the races before it. */
+const toCall = (t, at, helpers = () => 0) => {
+  while (t.day.at < at && !t.day.done) {
+    if (t.day.stage === 'race') players(t).slice(0, helpers(t.day.at)).forEach((p) => t.say(p, HELP));
+    t.next();
+  }
+  return t;
+};
+/** The rules without a room: everybody human. */
+const day = ([homes, producers, guards], seed = 1) => {
+  const sit = (role, n) => range(n).map((i) => ({ id: role + i, name: role + i, role, human: true, ledger: { help: 0, battery: 0 } }));
+  return new RaceDay({ homes: sit('HOUSEHOLD', homes), producers: sit('PRODUCER', producers), guards: sit('GUARDIAN', guards), rng: makeRng(seed), now: 0 });
+};
+/** All seven calls, one after the other. `f(d)` runs at the start of every race. */
+const all = (d, f) => {
+  for (let n = 0; !d.done; n++) {
+    assert.ok(n < 60);
+    if (d.stage === 'race') f(d);
+    d.next(n);
+  }
+  return d;
+};
+const SIZES = range(27).map((i) => seatsOf(MIN_PLAYERS + i)); // 4 to 30 people
+
+console.log('Rush Hour: the calls for help');
+await check('one race in the morning, two in the afternoon, four in the evening: first simple, then more', () => {
+  const { plan } = rush().pub().day;
+  assert.deepEqual([0, 1, 2].map((r) => plan.filter((c) => c.round === r).map((c) => c.kind)), [['rush'], ['sun', 'sun'], ['rush', 'rush', 'sun', 'rush']]);
+});
+await check('the calls grow with the class: from 4 to 30 people about the same share of the bricks is needed', () => {
+  for (const size of SIZES) {
+    const n = size[0] + size[1];
+    const d = day(size);
+    for (const c of d.calls) {
+      const share = RACE.rounds[c.round].calls[c.i].share;
+      assert.ok(c.size >= 1 && Math.abs(c.size - share * n) <= 0.5 && c.width >= 1 && c.width <= Math.max(1, c.size), `${size}: ${c.size}`);
+    }
+    const used = (cold) => total(d.calls.filter((c) => c.kind === 'rush').map((c) => c.size * (c.round === 2 ? RACE.evening[cold] : 1)));
+    assert.ok(used(0) < RACE.start * n * 0.95, `${size}: on a calm evening there are enough bricks`);
+    assert.ok(used(1) > RACE.start * n * 1.15, `${size}: on a cold evening there are not, so somebody has to fill up in the afternoon`);
+  }
+});
+await check('the forecast is never wrong about the borders, and nobody can see the real number before the race is over', () => {
+  for (const size of [[4, 2, 1], [9, 4, 2], [18, 9, 3]]) for (const seed of range(25)) all(day(size, seed), (d) => {
+    const f = d.forecast();
+    assert.ok(f.lo <= f.mid && f.mid <= f.hi);
+    assert.ok(d.need >= f.lo && d.need <= f.hi, `${d.need} is not between ${f.lo} and ${f.hi}`);
+    const pub = d.view(0);
+    assert.equal(pub.need, undefined);
+    assert.equal(pub.result, null);
+  });
+});
+await check('a calm or a cold evening: a secret until half of the evening is over, and then everybody knows it', () => {
+  for (const seed of range(8)) {
+    const t = toCall(rush({ seed }), 3, () => 3);
+    const wide = t.pub().day.forecast;
+    assert.equal(t.pub().day.news, null);
+    toCall(t, 5, () => 7);
+    if (t.day.results.at(-1).dark) continue;
+    assert.equal(t.pub().day.news, t.day.cold ? 'cold' : 'calm');
+    toCall(t, 6, () => 7);
+    const now = t.pub().day.forecast;
+    assert.ok(now.hi - now.lo < wide.hi - wide.lo, 'now the forecast is better');
+  }
+});
+
+console.log('Rush Hour: the race');
+await check('the first race waits for the host, the others start by themselves', () => {
+  const t = rush();
+  assert.equal(t.pub().day.stageEnd, null);
+  t.wait(100000);
+  assert.equal(t.day.stage, 'forecast');
+  assert.match(t.say(t.homes[0], HELP), /Wait for the start/);
+  t.next();
+  assert.equal(t.day.stage, 'race');
+  toCall(t, 1);
+  assert.ok(t.pub().day.stageEnd > t.now);
+  t.wait(RACE.forecastMs + 300);
+  assert.equal(t.day.stage, 'race');
+});
+await check('one tap is one place, for the price of that moment, and it costs you one brick', () => {
+  const t = rush({ homes: 9, producers: 3 });
+  t.next();
+  const [a, b] = t.homes;
+  const { prices, stepMs } = t.pub().day;
+  const cash = purse(t, a);
+  assert.equal(t.say(a, HELP), null);
+  assert.equal(purse(t, a) - cash, prices[0]);
+  assert.equal(t.me(a).day.stock, RACE.start - 1);
+  assert.match(t.say(a, HELP), /have a place already/);
+  t.wait(stepMs + 150);
+  t.say(b, HELP);
+  assert.equal(t.me(b).day.eur, prices[1], 'who waits gets more');
+  assert.deepEqual(t.pub().day.taken.map((x) => [x.id, x.price]), [[a.id, prices[0]], [b.id, prices[1]]], 'everybody can see who helped');
+});
+await check('all places taken: the race is over at that moment, and who comes next is too late', () => {
+  const t = rush();
+  t.say(t.guards[0], act('places', { n: 2 }));
+  t.next();
+  const [a, b, c] = t.homes;
+  t.say(a, HELP);
+  assert.equal(t.day.stage, 'race');
+  t.say(b, HELP);
+  assert.equal(t.day.stage, 'result');
+  assert.match(t.say(c, HELP), /Too late/);
+  assert.equal(t.me(c).day.stock, RACE.start, 'and keeps the brick');
+  assert.equal(t.pub().day.result.full, true);
+});
+await check('the peak: never in the first two steps, always before the prices are at the end, and nobody can read it anywhere', () => {
+  const ends = range(6).map(() => 0);
+  for (const seed of range(200)) {
+    const d = day([4, 2, 1], seed);
+    assert.ok(!('peak' in d.view(0)) && !JSON.stringify(d.view(0)).includes('peak'));
+    ends[d.peak]++;
+  }
+  assert.deepEqual(ends.slice(0, 2), [0, 0]);
+  assert.ok(ends.slice(2).every((n) => n > 20), `the race ended after step 3, 4, 5, 6: ${ends.slice(2)}`);
+  const t = rush();
+  t.next();
+  const from = t.now;
+  t.until(() => t.day.stage === 'result');
+  const steps = Math.round((t.now - from) / RACE.stepMs[0]);
+  assert.equal(steps, t.day.results[0].step + 1);
+  assert.ok(steps >= 3 && steps <= 6);
+});
+await check('too much sun: first you pay for a brick, later you get money, and your battery fills up', () => {
+  const t = toCall(rush(), 1);
+  t.next();
+  const [a] = t.homes;
+  const cash = purse(t, a);
+  t.say(a, HELP);
+  assert.equal(purse(t, a) - cash, RACE.prices.sun[0]);
+  assert.ok(RACE.prices.sun[0] < 0);
+  assert.equal(t.me(a).day.stock, RACE.start + 1);
+});
+
+console.log('Rush Hour: your bricks go on to the next race');
+await check('an empty battery cannot help, a full one cannot take, and the phone says why', () => {
+  const t = rush({ homes: 8, producers: 4, seed: 3 });
+  const [a] = t.homes;
+  toCall(t, 1);
+  for (const at of [1, 2]) {
+    toCall(t, at);
+    t.next();
+    t.say(a, HELP);
+  }
+  assert.equal(t.me(a).day.stock, RACE.max);
+  assert.match(t.me(a).day.no, /full/);
+  t.day.stock.set(a.id, 0);
+  toCall(t, 3);
+  t.next();
+  assert.match(t.say(a, HELP), /empty/);
+  assert.equal(t.pub().day.empty, 1);
+});
+await check('what is left at the end is worth €40 per brick', () => {
+  const t = rush();
+  const [a] = t.homes;
+  const d = t.day;
+  toCall(t, 7);
+  assert.ok(d.done);
+  assert.equal(purse(t, a), RACE.start * RACE.keep);
+});
+
+console.log('Rush Hour: the cable');
+await check('in the first round a missing brick costs nothing. After that every one heats the cable, and the heat stays', () => {
+  const t = rush();
+  t.next();
+  t.next(); // nobody helped
+  assert.ok(t.day.results[0].missing > 0);
+  assert.equal(t.pub().day.heat, 0);
+  toCall(t, 1);
+  t.next();
+  t.next();
+  const { missing } = t.day.results[1];
+  assert.equal(t.pub().day.heat, missing);
+  toCall(t, 2);
+  assert.equal(t.pub().day.heat, missing, 'also in the next race');
+});
+await check('too hot: the lights go out, everybody pays, the rest of that round is over, and the next round starts cool', () => {
+  const seed = range(60).find((s) => { const d = day([5, 2, 1], s); while (d.at < 3 && !d.done) d.next(1); return d.results.some((r) => r.dark && r.round === 1 && r.at === 1); }) ?? null;
+  for (const s of seed === null ? range(20) : [seed]) {
+    const t = rush({ seed: s });
+    t.until(() => { if (t.day.stage === 'race' || t.day.stage === 'forecast' || !t.day.results.at(-1).dark) t.next(); return t.day.done || t.day.results.some((r) => r.dark); });
+    const dark = t.day.results.at(-1);
+    assert.ok(dark.dark && dark.heat > t.day.limit);
+    assert.equal(t.pub().day.heat, 0);
+    t.next();
+    assert.ok(t.day.done || t.day.round === dark.round + 1);
+    if (!t.day.done) toCall(t, 7);
+    t.to('RESULTS');
+    for (const p of [...players(t), ...t.guards]) assert.ok(t.me(p).scores.race.bank.lines.some((l) => l.k === 'dark' || /lights/i.test(l.text)), 'a line on the bank statement');
+  }
+});
+await check('when nobody helps, the lights go out in every class size. When everybody helps they never do', () => {
+  for (const size of SIZES) {
+    assert.ok(all(day(size, 4), () => {}).results.some((r) => r.dark), `${size}: nobody helped, and nothing happened`);
+    for (const seed of range(6)) {
+      const d = day(size, seed);
+      all(d, () => { d.setPlaces(99); d.places = d.forecast().hi; for (const a of d.players) if (d.stage === 'race' && !d.whyNot(a)) d.help(a, 1); });
+      const out = d.results.filter((r) => r.dark);
+      assert.ok(out.every((r) => r.round === 2 && r.at === 6), `${size}, game ${seed}: only the last race of a cold evening can go wrong: ${JSON.stringify(out.map((r) => r.at))}`);
+    }
+  }
+});
+await check('all help together is one bill, and everybody pays the same part', () => {
+  const t = rush();
+  toCall(t, 7, () => 5);
+  const { bill } = t.day;
+  assert.ok(bill > 0);
+  assert.equal(bill, total(t.day.results.map((r) => r.cost)));
+  t.to('RESULTS');
+  for (const p of [...players(t), ...t.guards]) assert.equal(t.me(p).scores.race.bank.lines.find((l) => l.k === 'fee').eur, -Math.round(bill / 8));
+});
+
+console.log('Rush Hour: the Guardian');
+await check('only the Guardian on duty opens places, from one to the edge of the forecast, and only before the race', () => {
+  const t = rush({ homes: 9, producers: 4, guardians: 2 });
+  const [g, other] = [t.day.onDuty().id === t.guards[0].id ? t.guards : [...t.guards].reverse()][0];
+  const { forecast } = t.pub().day;
+  for (const [n, want] of [[3, 3], [0, 1], [-4, 1], [999, forecast.hi], ['x', 1]]) {
+    t.say(g, act('places', { n }));
+    if (n !== 'x') assert.equal(t.pub().day.places, want, String(n));
+  }
+  assert.match(t.say(other, act('places', { n: 2 })), /on duty/);
+  assert.match(t.say(t.homes[0], act('places', { n: 2 })), /cannot do that/);
+  t.next();
+  assert.match(t.say(g, act('places', { n: 2 })), /race is on/);
+  toCall(t, 1);
+  assert.equal(t.pub().day.duty.id, other.id, 'then it is the turn of the other one');
+  assert.deepEqual([t.me(g).day.shifts, t.me(other).day.shifts], [[0, 2, 4, 6], [1, 3, 5]]);
+});
+await check('when the Guardian on duty is away, another one can do it', () => {
+  const t = rush({ homes: 9, producers: 4, guardians: 2 });
+  const g = t.guards.find((x) => x.id === t.day.onDuty().id);
+  const other = t.guards.find((x) => x !== g);
+  g.connected = false;
+  t.wait(20000);
+  assert.equal(t.say(other, act('places', { n: 2 })), null);
+  assert.equal(t.pub().day.places, 2);
+});
+await check('the weather station is always right, and only the Guardian on duty can see it', () => {
+  for (const seed of range(30)) all(day([8, 4, 2], seed), (d) => {
+    const { mid } = d.forecast();
+    if (d.need !== mid) assert.equal(d.more, d.need > mid);
+  });
+  for (const seed of range(30)) {
+    const d = day([8, 4, 2], seed);
+    while (!d.done) {
+      if (d.stage === 'forecast') assert.equal(d.places, d.forecast().mid, 'the first number of places tells nothing');
+      if (d.stage === 'race') d.players.forEach((a) => d.stage === 'race' && d.help(a, 1));
+      d.next(1);
+    }
+  }
+  const t = rush({ guardians: 2 });
+  const on = t.guards.find((x) => x.id === t.day.onDuty().id);
+  assert.equal(typeof t.me(on).day.more, 'boolean');
+  assert.equal(t.me(t.guards.find((x) => x !== on)).day.more, null);
+  assert.ok(!('more' in t.me(t.homes[0]).day) && !('more' in t.pub().day));
+});
+await check('the big factory: expensive, only during a race, only for the empty places, and three times in a level', () => {
+  const t = rush({ homes: 18, producers: 9, guardians: 1 });
+  const [g] = t.guards;
+  assert.match(t.say(g, act('factory')), /during a race/);
+  for (const at of [0, 1, 2]) {
+    toCall(t, at);
+    t.say(g, act('places', { n: 99 }));
+    t.next();
+    const before = t.day.bill;
+    t.say(g, act('factory'));
+    const { taken } = t.day;
+    assert.equal(taken.length, Math.round(27 / RACE.factorySize));
+    assert.ok(taken.every((x) => x.id === null && x.price === RACE.factory));
+    t.next();
+    assert.equal(t.day.bill - before, taken.length * RACE.factory);
+  }
+  toCall(t, 3);
+  t.next();
+  assert.match(t.say(g, act('factory')), /as often as it can/);
+  assert.match(t.say(t.homes[0], act('factory')), /cannot do that/);
+});
+
+console.log('Rush Hour: points');
+await check('who earns as much as the average player gets 60 points, and who never helps gets 30 at most', () => {
+  const t = rush({ homes: 6, producers: 3, seed: 5 });
+  const lazy = t.homes[5];
+  while (!t.day.done && t.g.phase === 'RACE') {
+    if (t.day.stage === 'race') for (const late of [0, 1]) { // half of them jump in at once, the others wait for more money
+      players(t).filter((p, i) => p !== lazy && i % 2 === late).forEach((p) => t.say(p, HELP));
+      t.wait(RACE.stepMs[0] * 2);
+    }
+    if (t.day.stage === 'race' || t.day.stage === 'forecast') t.next();
+    if (t.day.stage === 'result') t.next();
+  }
+  t.to('RESULTS');
+  const points = (p) => t.me(p).scores.race.points;
+  assert.ok(points(lazy) <= GRADES.race.player.passive);
+  const others = players(t).filter((p) => p !== lazy).map(points);
+  assert.ok(Math.min(...others) < 60 && Math.max(...others) > 60, others.join());
+  for (const p of players(t)) assert.equal(total(t.me(p).scores.race.rows.filter((r) => r.eur !== undefined).map((r) => r.eur)), t.me(p).scores.race.net, `${p.name}: the rows add up`);
+});
+await check('a Guardian who trusts the weather station does better than one who always opens the middle', () => {
+  const points = (f) => {
+    const list = range(20).flatMap((seed) => {
+      const t = rush({ seed });
+      while (t.g.phase === 'RACE') {
+        if (t.day.stage === 'forecast') {
+          const { mid } = t.pub().day.forecast;
+          t.say(t.guards[0], act('places', { n: Math.max(1, mid + f(t.me(t.guards[0]).day.more) * Math.max(1, Math.round(t.day.call.width / 2))) }));
+        }
+        if (t.day.stage === 'race') players(t).forEach((p) => t.say(p, HELP));
+        t.next();
+      }
+      return t.to('RESULTS').me(t.guards[0]).scores.race.points;
+    });
+    return total(list) / list.length;
+  };
+  const [trust, middle] = [points((more) => (more ? 1 : -1)), points(() => 0)];
+  assert.ok(trust > middle + 5, `${trust} against ${middle}`);
+});
+await check('a pause also stops a race', () => {
+  const t = rush();
+  t.next();
+  const { stepAt } = t.day;
+  t.g.pause(true, t.now);
+  t.wait(30000);
+  assert.equal(t.day.step, 0);
+  t.g.pause(false, t.now);
+  assert.equal(t.day.stepAt, stepAt + 30000);
+  assert.equal(t.day.stage, 'race');
+});

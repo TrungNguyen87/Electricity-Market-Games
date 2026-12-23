@@ -134,15 +134,15 @@ export const AUCTION = {
   windMs: 12000, // ... and the wind of the third evening
   step: 5,
   max: 200, // nobody can ask more
-  // Everybody has a secret number. They are spread evenly over the group, so in every class about two of three homes can eat.
+  // Everybody has a secret number. They are spread evenly over the group, so a class of six has the same auction as a class of thirty.
   dinner: [90, 180], // what one brick for dinner is worth to a home
   car: [60, 120], // ... and a brick for the car (third evening)
   gas: [50, 95], // what one brick of gas power costs a producer
   hungry: 30, // no dinner tonight? Then dinner is worth this much more tomorrow
   cold: 10, // the plant did not run? Then starting it costs this much more tomorrow
-  gasShare: 0.9, // gas and the border cables together: about this many bricks per home
+  supply: 0.8, // gas and the border cables together: this many bricks per home, in every class size
   abroad: 60, // a brick from another country
-  room: 0.35, // the middle forecast for the border cable, in bricks per home (all cables together)
+  room: 0.35, // ... of which about this many come over the border
   roomStep: 0.35, // the low and the high forecast lie this share of the middle away from it, at least one brick
   tooMany: 100, // per brick that was sold but does not fit on the cable. Everybody pays that together
   windMax: 2, // third evening: 0, 1 or 2 bricks of wind for every producer, with the same chance

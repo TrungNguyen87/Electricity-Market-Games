@@ -39,15 +39,21 @@ export class AuctionDay {
     this.dinner = even(homes, AUCTION.dinner);
     this.car = even(homes, AUCTION.car);
     this.gas = even(producers, AUCTION.gas);
-    // the border cables: a low, a middle and a high forecast (in bricks), and what every cable can really carry on the three evenings
-    const mid = Math.max(1, Math.round((AUCTION.room * homes.length) / guards.length));
-    const step = Math.max(1, Math.round(AUCTION.roomStep * mid));
-    this.rooms = [mid - step, mid, mid + step];
-    this.cables = new Map(guards.map((g, i) => [g.id, { to: ABROAD[i % ABROAD.length], evenings: EVENINGS.map(() => {
-      const real = rng.int(0, 2);
-      return { real, windy: real === 1 ? rng() < 0.5 : real === 2 }; // wind cools a cable, so it can carry more. This sign is always true
-    }) }]));
-    this.plant = Math.max(1, Math.round((AUCTION.gasShare * homes.length - mid * guards.length) / producers.length)); // gas bricks of every producer
+    // Gas and the border cables together: never enough for all homes. The plants make most of it, and the cables bring the rest, one cable per Guardian
+    this.plant = Math.max(1, Math.round(((AUCTION.supply - AUCTION.room) * homes.length) / producers.length)); // gas bricks of every producer
+    const abroad = Math.max(guards.length, Math.round(AUCTION.supply * homes.length) - this.plant * producers.length);
+    this.cables = new Map(guards.map((g, i) => {
+      const mid = Math.floor((abroad + i) / guards.length);
+      const step = Math.max(1, Math.round(AUCTION.roomStep * mid));
+      return [g.id, {
+        to: ABROAD[i % ABROAD.length],
+        rooms: [mid - step, mid, mid + step], // the low, the middle and the high forecast, in bricks
+        evenings: EVENINGS.map(() => { // what the cable can really carry
+          const real = rng.int(0, 2);
+          return { real, windy: real === 1 ? rng() < 0.5 : real === 2 }; // wind cools a cable, so it can carry more. This sign is always true
+        }),
+      }];
+    }));
     this.wind = rng.int(0, AUCTION.windMax); // of the third evening (secret)
     this.st = new Map(this.all.map((a) => [a.id, { extra: 0, last: null, evenings: [] }])); // extra = hungry or cold: added to the own secret number
     this.results = []; // the open envelopes of every evening
@@ -132,7 +138,7 @@ export class AuctionDay {
       } else if (a.role === 'PRODUCER') {
         add(asks, 'gas', e.price, this.plant);
         if (this.round === 2) add(asks, 'wind', COST.wind, e.wind);
-      } else add(asks, 'cable', AUCTION.abroad, this.rooms[e.room]);
+      } else add(asks, 'cable', AUCTION.abroad, this.cables.get(a.id).rooms[e.room]);
     }
     return { bids: bids.sort(dearFirst), asks: asks.sort(cheapFirst) };
   }
@@ -212,9 +218,10 @@ export class AuctionDay {
       const e = this.env.get(a.id);
       st.last = e;
       if (a.role === 'GUARDIAN') {
-        const { real, windy } = this.cables.get(a.id).evenings[this.round];
+        const { rooms, evenings } = this.cables.get(a.id);
+        const { real, windy } = evenings[this.round];
         const used = asks.slice(0, deals).filter((x) => x.id === a.id).length;
-        const many = Math.max(0, used - this.rooms[real]);
+        const many = Math.max(0, used - rooms[real]);
         over.set(a.id, many);
         st.evenings.push({ round: this.round, auto: !!e.auto, room: e.room, real, windy, used, over: many, off: Math.abs(e.room - real) });
         continue;
@@ -357,7 +364,7 @@ export class AuctionDay {
       kind: 'auction', round: this.round, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, noClock: this.noClock, slot: EVENING, evening: EVENINGS[this.round],
       ready: this.all.filter((a) => this.env.has(a.id)).map((a) => a.id), people: this.all.length, homes: this.homes.length,
       lists: open ? { bids: last.bids.map(show(last.deals)), asks: last.asks.map(show(last.deals)) } : null,
-      cables: open ? this.guards.map((g) => { const e = this.st.get(g.id).evenings[this.round]; return { id: g.id, name: g.name, to: this.cables.get(g.id).to, gave: this.rooms[e.room], real: this.rooms[e.real], over: e.over }; }) : null,
+      cables: open ? this.guards.map((g) => { const e = this.st.get(g.id).evenings[this.round]; const { to, rooms } = this.cables.get(g.id); return { id: g.id, name: g.name, to, gave: rooms[e.room], real: rooms[e.real], over: e.over }; }) : null,
       rounds: this.results.map(({ round, deals, price, high, low, dinners, gap, over, wind }) => ({ round, deals, price, high, low, dinners, gap, over, wind })), // high, low = what homes paid for a brick
       eur: { missing: AUCTION.missing, spare: AUCTION.spare, abroad: AUCTION.abroad, tooMany: AUCTION.tooMany, hungry: AUCTION.hungry, cold: AUCTION.cold },
     };
@@ -374,14 +381,15 @@ export class AuctionDay {
     if (a.role === 'HOUSEHOLD') return { ...same, worth: this.worth(a), hungry: extra, car: this.round === 2 ? this.worth(a, 'car') : null };
     if (a.role === 'PRODUCER') return { ...same, cost: this.costOf(a), cold: extra, plant: this.plant, max: AUCTION.max, windMax: this.round === 2 ? AUCTION.windMax : null };
     const others = this.lists();
-    return { ...same, to: this.cables.get(a.id).to, rooms: this.rooms, windy: this.cables.get(a.id).evenings[this.round].windy, asked: others.bids.length, offered: others.asks.filter((x) => x.id !== a.id).length };
+    const { to, rooms, evenings: signs } = this.cables.get(a.id);
+    return { ...same, to, rooms, windy: signs[this.round].windy, asked: others.bids.length, offered: others.asks.filter((x) => x.id !== a.id).length };
   }
 
   /** For the screen of the game master only: what is in the envelopes, and the secret number next to it. */
   sealed() {
     return this.all.map((a) => {
       const e = this.env.get(a.id);
-      return { id: a.id, name: a.name, role: a.role, human: a.human, ...(a.role === 'GUARDIAN' ? {} : { own: a.role === 'HOUSEHOLD' ? this.worth(a) : this.costOf(a) }), env: e ? { price: e.price, car: e.car, wind: e.wind, room: e.room === undefined ? undefined : this.rooms[e.room] } : null };
+      return { id: a.id, name: a.name, role: a.role, human: a.human, ...(a.role === 'GUARDIAN' ? {} : { own: a.role === 'HOUSEHOLD' ? this.worth(a) : this.costOf(a) }), env: e ? { price: e.price, car: e.car, wind: e.wind, room: e.room === undefined ? undefined : this.cables.get(a.id).rooms[e.room] } : null };
     });
   }
 }

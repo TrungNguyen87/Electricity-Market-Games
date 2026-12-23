@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
-import { check, assert } from './kit.js';
+import { check, assert, ORDER } from './kit.js';
 import { startServer, openRoom, until, sleep } from './net.js';
 
 const server = await startServer();
@@ -28,15 +28,40 @@ try {
     host.send({ t: 'h:setting', key: 'maxPlayers', value: 'ten' });
     host.send({ t: 'h:setting', key: 'cpuHousehold', value: 7.4 });
     await until(() => host.pub.settings.cpuHousehold === 7, 'the settings');
-    assert.deepEqual(Object.keys(host.pub.settings).sort(), ['allHomes', 'auto', 'cards', 'cpuGuardian', 'cpuHousehold', 'cpuProducer', 'maxPlayers', 'pace']);
+    assert.deepEqual(Object.keys(host.pub.settings).sort(), ['allHomes', 'auto', 'cards', 'cpuGuardian', 'cpuHousehold', 'cpuProducer', 'levels', 'maxPlayers', 'pace', 'robots']);
     assert.equal(host.pub.settings.pace, 2);
-    assert.equal(host.pub.settings.maxPlayers, 0);
+    assert.equal(host.pub.settings.maxPlayers, 4, 'the smallest room has four chairs');
     // + and − send a step. Ten quick clicks are ten, also when the big screen has not seen an answer yet, and they stop at the border
     for (let i = 0; i < 10; i++) host.send({ t: 'h:setting', key: 'cpuHousehold', by: -1 });
     for (let i = 0; i < 5; i++) host.send({ t: 'h:setting', key: 'cpuProducer', by: 1 });
     await until(() => host.pub.settings.cpuHousehold === 0 && host.pub.settings.cpuProducer === 5, 'the clicks');
     for (const [key, value] of [['pace', 1], ['maxPlayers', 30], ['cpuProducer', 0]]) host.send({ t: 'h:setting', key, value });
     await until(() => host.pub.settings.cpuProducer === 0 && host.pub.settings.maxPlayers === 30, 'the old settings');
+  });
+  await check('the levels of today: only levels that exist, always in the order of play, and never none', async () => {
+    const levels = (value) => host.send({ t: 'h:setting', key: 'levels', value });
+    levels(['race', 'market', 'race', 'cable', '__proto__', 7]);
+    await until(() => host.pub.levels.length === 2, 'two levels');
+    assert.deepEqual([host.pub.levels, host.pub.settings.levels], [['market', 'race'], ['market', 'race']]);
+    for (const x of [[], null, 'race', { 0: 'race' }, ['x'], 7]) levels(x);
+    await sleep(300);
+    assert.deepEqual(host.pub.levels, ['market', 'race'], 'nonsense changes nothing');
+    levels(ORDER);
+    await until(() => host.pub.levels.length === ORDER.length, 'all levels');
+  });
+  await check('with fewer than four people the game does not start, until the host fills the empty chairs with robots', async () => {
+    const room = await openRoom(server);
+    room.send({ t: 'h:next' });
+    await until(() => room.errors.some((e) => /^4 more players needed/.test(e.msg)), 'the answer');
+    for (const name of ['Ali', 'Bea', 'Cas']) await server.client(name).join(room.code);
+    await until(() => room.pub.missing === 1, 'three people');
+    room.send({ t: 'h:next' });
+    await until(() => room.errors.some((e) => /^1 more player needed/.test(e.msg)), 'the answer');
+    assert.equal(room.pub.phase, 'LOBBY');
+    room.send({ t: 'h:setting', key: 'robots', value: true });
+    room.send({ t: 'h:next' });
+    await until(() => room.pub.phase === 'BRIEF', 'the first level');
+    assert.ok(room.pub.actors.filter((a) => !a.human).length >= 3);
   });
   await check('a room that does not exist, and a host with the wrong key', async () => {
     const stray = await server.client('stray').open();
@@ -119,6 +144,7 @@ try {
     (await hangs('page one of Kim')).ws.close();
     await until(() => !seats().length, 'an empty lobby');
     const phone = await hangs('page two of Kim');
+    room.send({ t: 'h:setting', key: 'robots', value: true });
     room.send({ t: 'h:next' });
     await until(() => room.pub.phase === 'BRIEF', 'the first level');
     phone.ws.close();
@@ -168,7 +194,7 @@ try {
 
   console.log('hostile clients: during the game');
   await check('a phone cannot press the buttons of the host', async () => {
-    for (const m of [{ t: 'h:next' }, { t: 'h:reset' }, { t: 'h:pause', v: true }, { t: 'h:level', level: 'cable' }, { t: 'h:kick', id: B.id }, { t: 'h:note', text: 'HACK' }, { t: 'h:setting', key: 'auto', value: true }, { t: 'h:role', id: B.id, role: 'GUARDIAN' }]) A.send(m);
+    for (const m of [{ t: 'h:next' }, { t: 'h:reset' }, { t: 'h:pause', v: true }, { t: 'h:level', level: 'race' }, { t: 'h:kick', id: B.id }, { t: 'h:note', text: 'HACK' }, { t: 'h:setting', key: 'auto', value: true }, { t: 'h:role', id: B.id, role: 'GUARDIAN' }]) A.send(m);
     await sleep(350);
     assert.equal(host.pub.phase, 'PLAN');
     assert.equal(host.pub.level, 'market');

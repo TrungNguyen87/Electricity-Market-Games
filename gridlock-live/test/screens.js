@@ -27,7 +27,7 @@ class FakeElement {
 
   /** Only what the screens need: the buttons in what was drawn, and what was laid on top of the page by hand. */
   querySelectorAll(what) {
-    if (what === '[data-act]') return tappable(this.html).map((b) => ({ dataset: b.data }));
+    if (what === '[data-act]') return tappable(this.html, true).map((b) => ({ dataset: b.data }));
     return this.children.filter((c) => what[0] === '.' && c.className.split(' ').includes(what.slice(1)));
   }
 
@@ -132,14 +132,14 @@ function openPage(bundle, search = '', skip = [], { stored = {}, info = {}, host
   return { GL: window.GL, $, listeners, errors, posted, window, document, wait, over, stored: sandbox.localStorage };
 }
 
-/** The buttons in a piece of html that are not grey: [{ act, data, tag, cls, text }]. */
-export function tappable(html) {
+/** The buttons in a piece of html that are not grey (`grey` = those too): [{ act, data, tag, cls, text }]. */
+export function tappable(html, grey = false) {
   const out = [];
   for (const m of html.matchAll(/<([a-zA-Z][\w-]*)((?:[^>"]|"[^"]*")*)>/g)) {
     const [whole, tag, rest] = m;
     if (!rest.includes('data-act="')) continue;
     const attr = Object.fromEntries([...rest.matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map((m) => [m[1], m[2] === undefined ? '' : m[2]]));
-    if ('disabled' in attr) continue;
+    if ('disabled' in attr && !grey) continue;
     const data = Object.fromEntries(Object.entries(attr).filter(([k]) => k.startsWith('data-')).map(([k, v]) => [k.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase()), v]));
     const from = m.index + whole.length;
     out.push({ act: data.act, data, tag, cls: attr.class || '', text: tag === 'button' ? html.slice(from, html.indexOf('</button>', from)).replace(/<[^>]*>/g, '') : '' });
@@ -220,7 +220,7 @@ export class BigScreen {
   static async open({ code = 'TEST', ...world } = {}) {
     const b = new BigScreen();
     Object.assign(b, openPage('/bundle/host.js', '', ['js/morph.js'], world));
-    b.acts = new Set([...Object.keys(b.GL.host.actions), 'next', 'reset', 'pause', 'time', 'level', 'restart', 'replayRoles', 'set', 'step', 'kick', 'cycle', 'note', 'editurl', 'setting']);
+    b.acts = new Set([...Object.keys(b.GL.host.actions), 'next', 'reset', 'pause', 'time', 'level', 'restart', 'replayRoles', 'set', 'step', 'levels', 'robots', 'kick', 'cycle', 'note', 'editurl', 'setting']);
     for (let i = 0; i < 20 && !b.GL.wire; i++) await null; // the shell asks the server for its address first
     b.GL.wire.onMessage({ t: 'host:ok', code, hostToken: 'x' });
     return b;

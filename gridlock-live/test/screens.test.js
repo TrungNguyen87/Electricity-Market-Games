@@ -83,7 +83,7 @@ await check('a button never asks for something that is not possible: only the ru
   assert.deepEqual([...refused].filter(([no]) => !rules.test(no)), []);
 });
 await check('every action of the phone has a button somewhere', () => {
-  const rare = new Set(['join', 'house:swipe', 'tut:move', 'tut:gas', 'tut:stage', 'tut:flag', 'cable:shout', 'balance:price', 'coachoff', 'unlock']); // too rare for random fingers (the toys of the guide: see below)
+  const rare = new Set(['join', 'house:swipe', 'tut:move', 'tut:gas', 'tut:stage', 'tut:flag', 'race:factory', 'balance:price', 'coachoff', 'unlock']); // too rare for random fingers (the toys of the guide: see below)
   assert.deepEqual([...acts].filter((a) => !tapped.has(a) && !rare.has(a)), []);
 });
 
@@ -158,7 +158,7 @@ await check('the big button tells who goes on, the clock or the host, and names 
       assert.equal(/Next is the hunt/.test(card[0]), /Start the hunt/.test(b.text) || (pub.phase === 'TRADE' && pub.day.open === 3 && pub.cards.rounds.some((r) => r.count)), where);
       if (pub.phase !== 'LOBBY') {
         assert.ok(note, where);
-        if (!/^⚠️|^⏳/.test(note) && !(pub.phase === 'PLAN' && !auto) && b.act === 'next') assert.equal(/by itself/.test(note), !!pub.deadline, where);
+        if (!/^⚠️|^⏳|^✍️/.test(note) && !(pub.phase === 'PLAN' && !auto) && b.act === 'next') assert.equal(/by itself/.test(note), !!pub.deadline, where);
         says.add(note.split(' ')[0]);
       }
       const before = pub.phase;
@@ -237,7 +237,7 @@ await check('the money of the cards is a secret between you and your phone, unti
   const { side } = big.show(t.pub());
   assert.match(side, /Without the money of the secret cards/);
   assert.ok(side.includes(big.GL.eur(open)));
-  t.g.jumpToLevel('cable');
+  t.g.jumpToLevel('race');
   t.to('RESULTS').next();
   const { side: end, stage } = big.show(t.pub());
   assert.doesNotMatch(end, /Without the money/);
@@ -289,6 +289,39 @@ await check('the trading board: the big screen calls a part of the day open only
     assert.equal((stage.match(/Trading starts when/g) || []).length, words.filter((w) => w === 'opens later').length);
     t.next();
   }
+});
+await check('the lobby: too few people, then the big button sleeps and tells how many are missing. Robots or more people wake it up', () => {
+  const t = new Table({ homes: 1, producers: 1, guardians: 0, settings: { robots: false } });
+  const go = () => /<button[^>]*hb-go[^>]*>/.exec(big.show(t.pub()).side)[0];
+  assert.match(go(), / disabled/);
+  assert.match(big.html.side, /2 more players needed/);
+  const robots = () => big.buttons().find((b) => b.act === 'robots');
+  assert.deepEqual(big.tap(robots()), [{ t: 'h:setting', key: 'robots', value: true }]);
+  t.g.settings.robots = true;
+  assert.doesNotMatch(go(), / disabled/);
+  assert.deepEqual(big.tap(robots()), [{ t: 'h:setting', key: 'robots', value: false }], 'and it can be switched off again');
+  t.g.settings.robots = false;
+  t.g.addPlayer('Third');
+  assert.match(go(), / disabled/);
+  assert.match(big.html.side, /1 more player needed/);
+  t.g.addPlayer('Fourth');
+  assert.doesNotMatch(go(), / disabled/);
+  assert.equal(robots(), undefined, 'with four people the question is gone');
+});
+await check('the lobby: the host picks the levels of today, one by one or with one press for 45 or 60 minutes, and never none', () => {
+  const t = new Table({ homes: 3, producers: 2, guardians: 1 });
+  const pick = () => { big.show(t.pub()); return big.buttons().filter((b) => b.act === 'levels'); };
+  const press = (b) => { const [m] = big.tap(b); assert.deepEqual([m.t, m.key], ['h:setting', 'levels']); t.g.settings.levels = m.value; };
+  for (const b of pick()) assert.ok(b.data.v.split(',').every((l) => ORDER.includes(l)), b.data.v);
+  for (const text of ['45', '60', 'All']) {
+    press(pick().find((b) => b.text.startsWith(text)));
+    const want = { 45: 3, 60: 4, All: 5 }[text];
+    assert.equal(t.g.levels.length, want, text);
+  }
+  // switch them off one by one: the last one stays on
+  for (let n = 0; n < 12 && t.g.levels.length > 1; n++) press(pick().find((b) => b.data.v.split(',').length < t.g.levels.length && !/min|All/.test(b.text)));
+  assert.equal(t.g.levels.length, 1);
+  assert.deepEqual(pick().filter((b) => !b.data.v), []);
 });
 await check('the lobby, a late player, and a pause', () => {
   const t = new Table({ homes: 1, producers: 1, guardians: 0 });

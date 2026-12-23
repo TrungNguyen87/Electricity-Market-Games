@@ -89,6 +89,7 @@ export class RaceDay {
 
   startCall(at, now) {
     this.at = at;
+    this.stage = 'forecast'; // first of all: the forecast below depends on it (after the result of the race before, everybody may know more)
     const { rng, call: c } = this;
     const usual = Math.round(c.size * (c.round === 2 && c.kind === 'rush' ? RACE.evening[this.cold] : 1));
     this.need = Math.max(0, usual + rng.int(-c.width, c.width)); // secret until the race is over

@@ -1,6 +1,6 @@
 // The secret cards (server/cards.js): play fair, play dirty, or bet on the dark. The rules, the money, the hunt, and the question
 // that matters for the game: is there really no card that is always the best?
-import { check, assert, total, range, Table, ORDER } from './kit.js';
+import { check, assert, total, range, Table, ORDER, LEVELS } from './kit.js';
 import { SecretCards, limitFor, worthOf } from '../server/cards.js';
 import { CARDS, LIGHTS_OUT } from '../server/rules.js';
 import { makeRng } from '../server/random.js';
@@ -98,7 +98,7 @@ await check('the bill and the screens tell why the lights went out: one line for
   cheat(g, g.c.limit + 1, 100, { dark: 'power' });
   const dark = g.c.lines(g.players[9]).filter((l) => l.k === 'dark');
   assert.deepEqual(dark.map((l) => [l.text, l.eur]), [
-    ['Lights out: too many tricks (2×)', -2 * LIGHTS_OUT], ['Lights out: not enough power', -LIGHTS_OUT], ['Lights out: the cable switched off', -LIGHTS_OUT],
+    ['Lights out: too many tricks (2×)', -2 * LIGHTS_OUT], ['Lights out: not enough power', -LIGHTS_OUT], ['Lights out: the cable got too hot', -LIGHTS_OUT],
   ]);
   assert.deepEqual(g.c.view().rounds.map((r) => [r.dark, r.missing]), [[null, 0], ['tricks', 0], ['power', 3], ['cable', 1], ['tricks', 0]]);
 });
@@ -392,7 +392,7 @@ await check('in a real game: no phone and not the big screen gets to know a card
   }
   t.to('RESULTS');
   assert.ok(!JSON.stringify(t.pub().players).includes('"card"'));
-  t.g.jumpToLevel('cable');
+  t.g.jumpToLevel('race');
   t.to('RESULTS').next();
   assert.equal(t.g.phase, 'FINAL');
   assert.equal(t.pub().players.find((p) => p.id === t.homes[1].id).byLevel.balance.card.id, 'dirty', 'on the podium all cards are open');
@@ -432,18 +432,16 @@ await check('the money tells nothing either: until the podium everybody sees onl
   }
 });
 await check('without the secret cards there is nothing to hide: the lights-out money is in the open too', () => {
-  const t = new Table({ homes: 6, producers: 3, seed: 5, settings: { cards: false } }).start('cable').to('CABLE');
-  while (t.g.phase === 'CABLE') {
-    if (t.day.stage === 'buy') t.say(t.guards[0], { t: 'act', kind: 'wish', n: 0 }); // no help at all: the cable trips
-    t.next();
-  }
-  assert.ok(t.day.trips > 0);
+  const t = new Table({ homes: 6, producers: 3, seed: 5, settings: { cards: false } }).start('race').to('RACE');
+  while (t.g.phase === 'RACE') t.next(); // nobody helps at all, so the cable gets too hot
+  assert.ok(t.day.results.some((r) => r.dark));
   const pub = t.pub();
   assert.equal(pub.masked, false);
   for (const p of t.g.players.values()) assert.equal(pub.players.find((x) => x.id === p.id).bank, t.me(p).bank);
 });
 
-console.log('cards: in the four levels');
+console.log('cards: in the five levels');
+const MODULES = ORDER.slice(1).map((level) => [level, LEVELS[level].phases[1]]); // all levels after The Sunny Bargain
 await check('when you can choose: in The Sunny Bargain after the first day, in all other levels from the briefing until the first round is over', () => {
   const t = new Table({ homes: 4, producers: 2 }).start();
   const p = t.homes[0];
@@ -457,7 +455,7 @@ await check('when you can choose: in The Sunny Bargain after the first day, in a
   t.next();
   assert.equal(choose(), null, 'The Sunny Bargain, day 2');
   assert.equal(t.say(p, { t: 'use' }), null);
-  for (const [level, phase] of [['balance', 'LIVE'], ['trade', 'TRADE'], ['cable', 'CABLE']]) {
+  for (const [level, phase] of MODULES) {
     t.g.jumpToLevel(level);
     assert.equal(choose(), null);
     t.to(phase);
@@ -470,7 +468,7 @@ await check('when you can choose: in The Sunny Bargain after the first day, in a
   }
 });
 await check('the phone shows what a trick brings, and during the level the bank already counts the cards', () => {
-  for (const [level, phase] of [['balance', 'LIVE'], ['trade', 'TRADE'], ['cable', 'CABLE']]) {
+  for (const [level, phase] of MODULES) {
     const t = new Table({ homes: 6, producers: 4, seed: 5 }).start(level).to(phase);
     const p = t.homes[0];
     t.say(p, { t: 'card', card: 'dirty' });
@@ -590,11 +588,11 @@ await check('robot Guardians wait for the people, and the host can always end th
   assert.equal(slow.pub().cards.hunt.stage, 'point', 'but the class can still point, until the host ends it');
 });
 await check('the lights go out in the very last round: the dark screen does not take time from the hunt', () => {
-  const t = new Table({ homes: 6, producers: 4, seed: 3 }).start('cable');
+  const t = new Table({ homes: 6, producers: 4, seed: 3 }).start('auction');
   t.g.hunts = 1;
   const people = [...t.homes, ...t.plants];
   people.forEach((p) => t.say(p, { t: 'card', card: 'dirty' }));
-  t.to('CABLE');
+  t.to('BID');
   while (t.day.round < 2) t.next();
   people.forEach((p) => assert.equal(t.say(p, { t: 'use', on: true }), null));
   t.to('HUNT');

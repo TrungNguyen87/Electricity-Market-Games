@@ -1,9 +1,19 @@
 // The game around the levels (server/engine.js): players, roles, robots, phases, the clock, playing again, and phones that send nonsense.
 import { check, assert, total, range, Table } from './kit.js';
-import { Game, LEVELS, ORDER, DEFAULTS, BANK, TICKER_KINDS } from '../server/engine.js';
+import { Game, LEVELS, ORDER, DEFAULTS, BANK, MIN_PLAYERS, TICKER_KINDS } from '../server/engine.js';
 
 const count = (t, role) => [...t.g.players.values()].filter((p) => p.role === role).length;
 const robots = (list) => list.filter((a) => !a.human).length;
+/** Press the big button, with 150 ms between, until the podium. Returns the phases of all levels. */
+const walk = (t) => {
+  const seen = [];
+  for (let i = 0; i < 300 && t.g.phase !== 'FINAL'; i++) {
+    const at = `${t.g.level}${t.g.phase}`;
+    if (seen[seen.length - 1] !== at) seen.push(at);
+    t.wait(150).next();
+  }
+  return seen;
+};
 
 console.log('engine: the lobby');
 await check('who does not pick a role gets one: a class of 30 becomes 18 homes, 9 producers and 3 Guardians', () => {
@@ -24,12 +34,39 @@ await check('names are short, clean and different', () => {
   assert.equal(name('Maximiliaan van den Berg'), 'Maximiliaan van');
   assert.equal(name('Maximiliaan van den Berg'), 'Maximiliaan v 2');
 });
-await check('the game does not start without anybody, and starts with only robots when the host wants that', () => {
-  const g = new Game('AAAA', 'h', 1);
-  assert.equal(g.start(), false);
-  g.settings.cpuHousehold = 2;
-  assert.equal(g.start(), true);
-  assert.equal(g.phase, 'BRIEF');
+await check(`the game starts with ${MIN_PLAYERS} people. With fewer the host has to say that robots take the empty chairs`, () => {
+  for (const people of range(6)) {
+    const g = new Game('AAAA', 'h', 1);
+    range(people).forEach((i) => g.addPlayer(`P${i}`));
+    assert.equal(g.missing, Math.max(0, MIN_PLAYERS - people));
+    assert.equal(g.start(), people >= MIN_PLAYERS, `${people} people`);
+    if (people >= MIN_PLAYERS) continue;
+    assert.equal(g.phase, 'LOBBY');
+    g.settings.robots = true;
+    assert.deepEqual([g.missing, g.start(), g.phase], [0, true, 'BRIEF']);
+  }
+});
+await check('the first four people get two homes, a producer and a Guardian, and robots make the town complete', () => {
+  const t = new Table({ homes: 0, producers: 0, guardians: 0, settings: { robots: false } });
+  range(4).forEach((i) => t.g.addPlayer(`P${i}`));
+  assert.deepEqual(['HOUSEHOLD', 'PRODUCER', 'GUARDIAN'].map((r) => count(t, r)), [2, 1, 1]);
+  t.start();
+  assert.deepEqual([t.g.L.hh, t.g.L.prod, t.g.L.guards].map((l) => [l.length, robots(l)]), [[4, 2], [2, 1], [1, 0]]);
+});
+await check('the lobby knows who sits where before the game starts, also the robots', () => {
+  const t = new Table({ homes: 7, producers: 1, guardians: 0 });
+  const { seats } = t.pub();
+  t.start();
+  const of = (list) => ({ people: list.length - robots(list), robots: robots(list) });
+  assert.deepEqual(seats, { HOUSEHOLD: of(t.g.L.hh), PRODUCER: of(t.g.L.prod), GUARDIAN: of(t.g.L.guards) });
+});
+await check('a short lesson: only the levels of today are played, in the normal order, and then the podium', () => {
+  const t = new Table({ settings: { cards: false, levels: ['race', 'market'] } }).start('market');
+  assert.deepEqual(t.pub().levels, ['market', 'race']);
+  assert.deepEqual([...new Set(walk(t).map((x) => x.replace(/[A-Z]+$/, '')))], ['market', 'race']);
+  assert.equal(t.g.phase, 'FINAL');
+  assert.deepEqual(Object.keys(t.homes[0].scores), ['market', 'race']);
+  for (const levels of [[], null, 'x', ['x']]) assert.deepEqual(new Table({ settings: { levels } }).g.levels, ORDER, JSON.stringify(levels));
 });
 await check('robots fill the empty chairs: at least four homes, two producers and one Guardian, and both groups stay in proportion', () => {
   for (const [homes, producers, guardians] of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [3, 2, 1], [18, 9, 3], [0, 12, 0], [25, 0, 0], [30, 0, 0]]) {
@@ -53,16 +90,6 @@ await check('extra robots, and "everybody runs a home" in The Sunny Bargain only
 });
 
 console.log('engine: the phases');
-/** Press the big button, with 100 ms between, until the podium. */
-const walk = (t) => {
-  const seen = [];
-  for (let i = 0; i < 300 && t.g.phase !== 'FINAL'; i++) {
-    const at = `${t.g.level}${t.g.phase}`;
-    if (seen[seen.length - 1] !== at) seen.push(at);
-    t.wait(150).next();
-  }
-  return seen;
-};
 await check('the big button walks through all levels, step by step, and ends at the podium', () => {
   const t = new Table({ settings: { cards: false } }).start();
   const want = ORDER.flatMap((l) => LEVELS[l].phases.map((p) => `${l}${p}`));
@@ -73,7 +100,7 @@ await check('the big button walks through all levels, step by step, and ends at 
 await check('with the secret cards every level has a hunt, but only when somebody played a trick', () => {
   const t = new Table().start();
   const hunts = walk(t).filter((x) => x.includes('HUNT')).length;
-  assert.ok(hunts <= 4);
+  assert.ok(hunts <= ORDER.length);
   const none = new Table({ homes: 4, producers: 2, guardians: 1 }).start(); // no robots in the way: all chairs are taken
   assert.equal(walk(none).filter((x) => x.includes('HUNT')).length, 0, 'nobody played dirty, so nobody is hunted');
   assert.ok(none.g.phase === 'FINAL');
@@ -108,20 +135,24 @@ await check('after the first round the clock runs while people choose, and every
     assert.ok(two.g.deadline, 'The Broken Promise, step 2: a clock');
     two.until(() => two.day.stage === 'bill', 60000);
     assert.equal(!!two.g.deadline, auto, 'The Broken Promise: the bill');
-    const four = new Table({ settings: { auto } }).start('cable').to('CABLE');
-    while (four.day.round === 0) four.next();
-    assert.ok(four.g.deadline, 'The Full Cable, step 1: a clock');
-    four.until(() => four.day.stage === 'test', 120000);
-    assert.equal(!!four.g.deadline, auto, 'The Full Cable: the power flows');
+    const bids = new Table({ settings: { auto } }).start('auction').to('BID');
+    while (bids.day.round === 0) bids.next();
+    assert.ok(bids.g.deadline, 'The Blind Auction, step 1: a clock');
+    bids.until(() => bids.day.stage === 'open', 120000);
+    assert.equal(!!bids.g.deadline, auto, 'The Blind Auction: the open envelopes');
+    const race = new Table({ settings: { auto } }).start('race').to('RACE');
+    while (race.day.round === 0) race.next();
+    assert.ok(race.g.deadline, 'Rush Hour, step 1: a clock');
+    race.until(() => race.day.at === 2 && race.day.stage === 'result', 120000);
+    assert.equal(!!race.g.deadline, auto, 'Rush Hour: the end of the afternoon');
     if (auto) continue;
-    two.wait(100000);
-    four.wait(100000);
-    assert.deepEqual([two.day.slot, two.day.stage, four.day.round, four.day.stage], [1, 'bill', 1, 'test']);
+    for (const t of [two, bids, race]) t.wait(100000);
+    assert.deepEqual([two.day.slot, two.day.stage, bids.day.round, bids.day.stage, race.day.at, race.day.stage], [1, 'bill', 1, 'open', 2, 'result']);
   }
 });
 await check('"Go on by itself" works at any moment, also in the middle of a level or a hunt, and so does switching it off', () => {
-  const at = (t) => [t.g.phase, t.day.slot ?? t.day.round ?? t.day.open, t.day.stage, t.cards.stage].join();
-  for (const [level, phase] of [['balance', 'LIVE'], ['trade', 'TRADE'], ['cable', 'CABLE']]) {
+  const at = (t) => [t.g.phase, t.day.at ?? t.day.slot ?? t.day.round ?? t.day.open, t.day.stage, t.cards.stage].join();
+  for (const [level, phase] of ORDER.slice(1).map((l) => [l, LEVELS[l].phases[1]])) {
     const t = new Table({ homes: 4, producers: 2, settings: { cards: false } }).start(level).to(phase).wait(120000);
     const first = at(t);
     assert.equal(t.g.deadline, null, `Level ${level}: the first round waits for the host`);
@@ -285,7 +316,7 @@ await check('after a replay the results of later levels stay: the big button goe
   assert.deepEqual(Object.keys(t.homes[0].scores).sort(), ORDER.slice().sort());
 });
 await check('a level that is played again without the secret cards leaves nothing of its old cards on the podium', () => {
-  const t = new Table({ homes: 4, producers: 2 }).start('cable').to('RESULTS');
+  const t = new Table({ homes: 4, producers: 2 }).start('race').to('RESULTS');
   assert.ok(t.g.cardsPaid());
   assert.equal(t.pub().masked, true);
   t.g.settings.cards = false;
@@ -295,11 +326,11 @@ await check('a level that is played again without the secret cards leaves nothin
   assert.equal(t.next().g.cardsPaid(), null);
 });
 await check('after the podium the last level can be played again, without counting it twice', () => {
-  const t = new Table().start('cable').to('RESULTS').next();
+  const t = new Table().start(ORDER.at(-1)).to('RESULTS').next();
   assert.equal(t.g.phase, 'FINAL');
   t.g.restartLevel();
   assert.equal(t.g.phase, 'BRIEF');
-  assert.equal(t.homes[0].scores.cable, undefined);
+  assert.equal(t.homes[0].scores[ORDER.at(-1)], undefined);
 });
 await check('back to the lobby to change roles: the other results stay, and the same level comes back', () => {
   const t = new Table().start().to('RESULTS');
@@ -382,11 +413,11 @@ await check('every message with every kind of nonsense, for every role, in every
       for (const p of people) for (let j = 0; j < 24; j++) {
         const x = NONSENSE[(k += 7) % NONSENSE.length];
         const y = NONSENSE[(k += 5) % NONSENSE.length];
-        const kinds = ['choose', 'help', 'price', 'offer', 'take', 'cancel', 'gas', 'wish', 'buy', 'shout', x];
+        const kinds = ['choose', 'help', 'price', 'offer', 'take', 'cancel', 'gas', 'buy', 'dial', 'write', 'back', 'places', 'factory', x];
         const m = [
           { t: 'sched', ev0: x, ev1: y, laundry: x, bat: y }, { t: 'sched', ev0: 1, ev1: 0, laundry: 2, bat: [x, y, x, y] }, { t: 'gas', slot: x, n: y }, { t: 'hems', on: x, strategy: y }, { t: 'flag', slot: x }, { t: 'lock', v: x }, { t: 'autofit' }, { t: 'fuse:reset' },
           { t: 'card', card: x }, { t: 'use', on: x }, { t: 'point', id: x }, { t: 'inspect', id: y }, { t: x }, { t: 'act' },
-          { t: 'act', kind: kinds[k % kinds.length], n: x, price: y, slot: x, side: y, id: x }, { t: 'act', kind: kinds[(k + 3) % kinds.length], n: y, price: x, slot: j % 4, side: 'sell', id: y }, { t: 'act', kind: kinds[(k + 6) % kinds.length], n: x, price: y, slot: j % 4, side: 'buy' },
+          { t: 'act', kind: kinds[k % kinds.length], n: x, price: y, slot: x, side: y, id: x }, { t: 'act', kind: kinds[(k + 3) % kinds.length], n: y, price: x, slot: j % 4, side: 'sell', id: y }, { t: 'act', kind: kinds[(k + 6) % kinds.length], n: x, price: y, slot: j % 4, side: 'buy', car: x, wind: y, room: x },
         ][(k + j) % 17];
         const r = t.say(p, m);
         sent++;

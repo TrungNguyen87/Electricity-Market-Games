@@ -3,8 +3,13 @@
 import { check, assert, total, range, Table, ORDER } from './kit.js';
 import { People } from './people.js';
 import { BANK } from '../server/rules.js';
+import { BigScreen } from './screens.js';
 
-const PATHS = { market: /^BRIEF PLAN CLEARING PLAN CLEARING (HUNT )?RESULTS$/, balance: /^BRIEF LIVE (HUNT )?RESULTS$/, trade: /^BRIEF TRADE (HUNT )?RESULTS$/, cable: /^BRIEF CABLE (HUNT )?RESULTS$/ };
+const { GL } = await BigScreen.open();
+
+const PATHS = Object.fromEntries(Object.entries({ market: 'PLAN CLEARING PLAN CLEARING', auction: 'BID', balance: 'LIVE', trade: 'TRADE', race: 'RACE' }).map(([level, steps]) => [level, new RegExp(`^BRIEF ${steps} (HUNT )?RESULTS$`)]));
+/** How long the host reads or talks before the next press. A stage that is not here ends by itself. */
+const READ = { BRIEF: 60000, CLEARING: 30000, RESULTS: 90000, HUNT: 40000, bill: 15000, open: 30000, wind: 15000, forecast: 20000, result: 12000 };
 
 /** Every number in what the server sends has to be a real number. */
 function clean(x, path = '') {
@@ -18,15 +23,25 @@ function play([homes, producers, guardians], { seed = 1, auto = false, cards, ha
   const t = new Table({ homes, producers, guardians, seed, settings: { auto } });
   const { g } = t;
   const people = new People(g, { seed, cards, habits });
-  const out = { t, people, path: {}, scores: [], began: t.now };
-  const readFor = { BRIEF: 60000, CLEARING: 30000, RESULTS: 90000, HUNT: 40000, bill: 15000, test: 12000 }; // how long the host waits
+  const out = { t, people, path: {}, scores: [], length: {} };
+  /** Does the host press the big button now? In an automatic game only for the next level. */
+  const press = (waited) => {
+    const d = g.L.day;
+    if (['BRIEF', 'RESULTS'].includes(g.phase)) return waited > READ[g.phase];
+    if (auto) return false;
+    if (READ[g.phase]) return waited > READ[g.phase];
+    if (g.phase === 'PLAN') return t.now > g.deadline || g.humanActors().every((a) => a.locked);
+    if (g.deadline || d.stage === 'race') return false; // a clock, or a race: it ends by itself
+    if (d.stage === 'write') return waited > 60000 || (d.everybodyReady() && waited > 5000); // the first evening of the auction
+    return waited > (READ[d.stage] || 35000);
+  };
   let screen = '';
   let since = t.now;
   t.start('market');
   for (let n = 0; g.phase !== 'FINAL'; n++) {
     assert.ok(n < 20000, `stuck in ${screen}`);
     const d = g.L.day;
-    const now = `${g.level} ${g.phase} ${g.L.dayNo} ${d ? [d.slot, d.stage, d.round, d.open].join() : ''}`;
+    const now = `${g.level} ${g.phase} ${g.L.dayNo} ${d ? [d.slot, d.stage, d.round, d.open, d.at].join() : ''}`;
     if (now !== screen) {
       const list = (out.path[g.level] = out.path[g.level] || []);
       if (list[list.length - 1] !== g.phase) list.push(g.phase);
@@ -36,19 +51,16 @@ function play([homes, producers, guardians], { seed = 1, auto = false, cards, ha
       screen = now;
       since = t.now;
     }
-    const waited = t.now - since;
-    const host = ['BRIEF', 'RESULTS'].includes(g.phase) ? waited > readFor[g.phase]
-      : !auto && ((g.phase === 'CLEARING' && waited > readFor.CLEARING) || (g.phase === 'HUNT' && waited > readFor.HUNT) || (['LIVE', 'TRADE', 'CABLE'].includes(g.phase) && !g.deadline && waited > (readFor[d.stage] || 35000))
-        || (g.phase === 'PLAN' && (t.now > g.deadline || g.humanActors().every((a) => a.locked))));
-    if (host) t.next();
+    const { level } = g;
+    if (press(t.now - since)) t.next();
     people.step(t.now);
     t.wait(300);
+    out.length[level] = (out.length[level] || 0) + 300 / 60000; // minutes
   }
-  out.minutes = (t.now - out.began) / 60000;
   return out;
 }
 
-const SIZES = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [2, 0, 0], [3, 2, 1], [8, 4, 1], [5, 9, 2], [18, 9, 3]];
+const SIZES = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [2, 1, 1], [3, 2, 1], [8, 4, 1], [5, 9, 2], [18, 9, 3]]; // fewer than four people: the host asked robots to fill the chairs
 const say = (size) => `${total(size)} ${total(size) === 1 ? 'player' : 'players'} (${size.join(' + ')})`;
 
 console.log('complete games');
@@ -98,6 +110,13 @@ function recount(how, points) {
     assert.equal(points, Math.round((100 * n(m[1])) / n(m[2])), how);
     return 'right';
   }
+  m = how.match(/^Points: (\d+) × (−?)€([\d,]+) ÷ €([\d,]+) \(the average player\) = (\d+)$/);
+  if (m) {
+    const eur = (x) => Number(x.replaceAll(',', ''));
+    assert.equal(points, Math.min(100, Math.max(0, Math.round((n(m[1]) * (m[2] ? -1 : 1) * eur(m[3])) / eur(m[4])))), how);
+    assert.equal(n(m[5]), points);
+    return 'average';
+  }
   m = how.match(/^Points: .* = 40, .* = 60, .* = 80$/);
   if (m) return 'scale';
   if (/nothing went wrong/.test(how)) assert.equal(points, 100, how);
@@ -109,10 +128,21 @@ await check('everybody can check the points: the sentence under every result add
     const kind = recount(p.scores[l].how, p.scores[l].points);
     kinds[kind] = (kinds[kind] || 0) + 1;
   }
-  assert.ok(kinds.minus > 30 && kinds.share > 30 && kinds.right > 30 && kinds.scale > 60, JSON.stringify(kinds));
+  assert.ok(kinds.minus > 60 && kinds.share > 30 && kinds.right > 30 && kinds.average > 30 && kinds.scale > 60, JSON.stringify(kinds));
 });
-await check('it takes 14 to 30 minutes, without what the class says about it', () => {
-  for (const x of games) assert.ok(x.minutes > 14 && x.minutes < 30, `${say(x.size)}${x.auto ? ' automatic' : ''}: ${x.minutes.toFixed(1)} minutes`);
+await check('it takes 22 to 38 minutes, without what the class says about it', () => {
+  for (const x of games) {
+    const minutes = total(Object.values(x.length));
+    assert.ok(minutes > 22 && minutes < 38, `${say(x.size)}${x.auto ? ' automatic' : ''}: ${minutes.toFixed(1)} minutes`);
+  }
+});
+await check('the minutes in the lobby fit: about twice this, because in a real class people talk', () => {
+  for (const level of ORDER) {
+    const real = games.filter((x) => !x.auto && total(x.size) > 3).map((x) => x.length[level]);
+    const average = total(real) / real.length;
+    const { minutes } = GL.LEVELS[level];
+    assert.ok(minutes > average * 1.4 && minutes < average * 2.6, `${level}: ${average.toFixed(1)} minutes, and the lobby says ${minutes}`);
+  }
 });
 await check('sensible people hardly ever get a "no" from the game, and always for a good reason', () => {
   const no = games.flatMap((x) => x.people.refused);

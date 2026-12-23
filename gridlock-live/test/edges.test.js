@@ -119,7 +119,7 @@ await check('a double tap is one tap for everything that costs or brings money: 
   });
   assert.deepEqual(sent, [1, 1, 1]);
 });
-await check('every stepper counts every tap: gas, the battery, the wish of the Guardian, and the + of the lobby and the clock', () => {
+await check('every stepper counts every tap: gas, the battery, a bid, the places of the Guardian, and the + of the lobby and the clock', () => {
   const quick = (n, hand, act, data) => {
     hand.phone.wait(1000);
     let sent = 0;
@@ -148,21 +148,26 @@ await check('every stepper counts every tap: gas, the battery, the wish of the G
   quick(4, new Hand(t, t.plants[0]), 'yard:gas', { step: 1 }); // one producer has many gas plants, so there is a + and a −
   assert.equal(t.me(t.plants[0]).gas[3], 4);
   quick(4, new Hand(t, t.homes[0]), 'house:batCycle');
-  t.to('CABLE', 'cable');
-  t.next();
-  assert.equal(t.day.stage, 'buy');
-  assert.equal(t.day.need, 3);
-  quick(3, new Hand(t, t.guards[0]), 'cable:wish', { step: -1 });
-  assert.equal(t.pub().day.wish, 0);
+  t.to('BID', 'auction');
+  const home = new Hand(t, t.homes[0]);
+  const { price } = t.me(t.homes[0]).day.start;
+  quick(3, home, 'auction:dial', { what: 'price', step: 5 });
+  assert.equal(t.me(t.homes[0]).day.start.price, price + 15);
+  t.to('RACE', 'race');
+  assert.equal(t.day.stage, 'forecast');
+  assert.equal(t.day.places, 4);
+  quick(3, new Hand(t, t.guards[0]), 'race:places', { step: -1 });
+  assert.equal(t.pub().day.places, 1);
 });
 /** A phone on a slow line: the server hears every tap at once, but the phone hears the answers one by one, and only when the test says so. */
 class SlowHand extends Hand {
   late = [];
 
+  /** Every button of a stepper has its own place, like on a real screen. */
   tapNow(act, data, ms = 110) {
     const b = this.phone.find(act, data);
     assert.ok(b, `no button ${act} ${JSON.stringify(data || {})}`);
-    for (const m of this.phone.tap(b, { at: [data && data.step < 0 ? 60 : 300, 300] })) assert.equal(this.t.say(this.player, m), null, JSON.stringify(m));
+    for (const m of this.phone.tap(b, { at: [180 + (data && data.step ? Math.sign(data.step) * (Math.abs(data.step) > 5 ? 140 : 75) : 0), 300] })) assert.equal(this.t.say(this.player, m), null, JSON.stringify(m));
     this.late.push([this.t.pub(), this.t.me(this.player), this.phone.said]);
     this.phone.wait(ms);
   }
@@ -221,28 +226,41 @@ await check('a slow line: the second change of a home keeps the first one, also 
   home.hearAll();
   assert.deepEqual(phone.over('toast'), []);
 });
-await check('a slow line: the number of the Guardian moves at once, so from zero + + − is one', () => {
-  const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 }).to('CABLE', 'cable');
-  t.next();
+await check('a slow line: the number of the Guardian moves at once, so from one + + − is two', () => {
+  const t = new Table({ homes: 8, producers: 1, guardians: 1, seed: 3 }).to('RACE', 'race');
   const guard = new SlowHand(t, t.guards[0]);
-  const shown = () => Number(/<b data-key="w\d+">(\d+)/.exec(guard.phone.html)[1]);
-  for (let n = t.day.need; n > 0; n--) guard.tapNow('cable:wish', { step: -1 }, 900);
-  assert.deepEqual([shown(), guard.phone.find('cable:wish', { step: -1 })], [0, undefined]);
+  const shown = () => Number(/<b data-key="n\d+">(\d+)/.exec(guard.phone.html)[1]);
+  for (let n = t.day.places; n > 1; n--) guard.tapNow('race:places', { step: -1 }, 900);
+  assert.deepEqual([shown(), guard.phone.find('race:places', { step: -1 })], [1, undefined]);
   guard.hear();
-  assert.equal(shown(), 0, 'an old answer does not push it back');
-  for (const step of [1, 1, -1]) guard.tapNow('cable:wish', { step });
-  assert.deepEqual([shown(), t.pub().day.wish], [1, 1]);
-  assert.match(guard.phone.html, /Buy 1 pair/);
+  assert.equal(shown(), 1, 'an old answer does not push it back');
+  for (const step of [1, 1, -1]) guard.tapNow('race:places', { step });
+  assert.deepEqual([shown(), t.pub().day.places], [2, 2]);
   guard.hearAll();
-  assert.equal(shown(), 1);
+  assert.equal(shown(), 2);
+});
+await check('a slow line: the number on the dial of an envelope moves at once, and the envelope holds the last one', () => {
+  const t = new Table({ homes: 8, producers: 2, guardians: 1, seed: 3 }).to('BID', 'auction');
+  const home = new SlowHand(t, t.homes[0]);
+  const shown = () => Number(/<b data-key="price\d+">€(\d+)/.exec(home.phone.html)[1]);
+  const from = shown();
+  for (const step of [-20, -5, -5, 5]) home.tapNow('auction:dial', { what: 'price', step });
+  assert.equal(shown(), from - 25);
+  home.hear();
+  assert.equal(shown(), from - 25, 'an old answer does not push it back');
+  home.phone.wait(1000);
+  home.tapNow('auction:write');
+  home.hearAll();
+  assert.equal(t.me(t.homes[0]).day.mine.price, from - 25);
+  assert.match(home.phone.html, /Your envelope is closed/);
 });
 await check('five quick taps on + are five steps, and a tap that closes something does not press what was behind it', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('cable').to('CABLE');
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('auction').to('BID');
   const home = new Hand(t, t.homes[0]);
-  const price = () => Number(/data-key="w(\d+)"/.exec(home.phone.html)[1]);
+  const price = () => Number(/data-key="price(\d+)"/.exec(home.phone.html)[1]);
   const start = price();
   for (let i = 0; i < 5; i++) {
-    home.tap('cable:price', { step: 5 });
+    home.tap('auction:dial', { what: 'price', step: 5 });
     home.phone.wait(90);
   }
   assert.equal(price(), start + 25);
@@ -251,23 +269,33 @@ await check('five quick taps on + are five steps, and a tap that closes somethin
   home.phone.wait(500);
   home.phone.tap(home.phone.find('card:close'), HERE);
   home.phone.wait(150);
-  assert.deepEqual(home.phone.tap(home.phone.find('cable:offer'), HERE), [], 'the second tap lands on "Hand in"');
+  assert.deepEqual(home.phone.tap(home.phone.find('auction:write'), HERE), [], 'the second tap lands on "Close my envelope"');
   home.phone.wait(150);
-  assert.deepEqual(home.phone.tap(home.phone.find('cable:offer'), HERE), [], 'and so does the third');
-  assert.equal(home.phone.tap(home.phone.find('cable:offer'), { at: [120, 400] }).length, 1, 'a tap on another place is another tap');
+  assert.deepEqual(home.phone.tap(home.phone.find('auction:write'), HERE), [], 'and so does the third');
+  assert.equal(home.phone.tap(home.phone.find('auction:write'), { at: [120, 400] }).length, 1, 'a tap on another place is another tap');
 });
 await check('a tap that was on its way when a new step came does not press a new button', () => {
-  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('cable').to('CABLE');
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('race').to('RACE');
   const guard = new Hand(t, t.guards[0]);
   t.next();
-  assert.equal(t.day.stage, 'buy');
+  assert.equal(t.day.stage, 'race');
   guard.look();
-  const buttons = guard.phone.buttons().filter((b) => /^cable:/.test(b.act));
-  assert.ok(buttons.length >= 2);
-  for (const b of buttons) assert.deepEqual(guard.phone.tap(b, HERE), [], b.act);
+  const factory = guard.phone.find('race:factory');
+  assert.deepEqual(guard.phone.tap(factory, HERE), [], 'the factory costs a lot, and this button was not there a moment ago');
   guard.phone.wait(450);
-  assert.equal(guard.phone.tap(guard.phone.find('cable:shout'), HERE).length, 1);
-  assert.equal(guard.phone.tap(guard.phone.find('cable:shout')).length, 1, 'and a keyboard never taps by accident');
+  assert.equal(guard.phone.tap(factory, HERE).length, 1);
+  assert.equal(guard.phone.tap(factory).length, 1, 'and a keyboard never taps by accident');
+});
+await check('Rush Hour: the button was on the screen before the start, asleep. So the first tap counts, also right after the start', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('race').to('RACE');
+  const [home, plant] = [new Hand(t, t.homes[0]), new Hand(t, t.plants[0])];
+  assert.equal(home.phone.find('race:help'), undefined, 'asleep');
+  assert.match(home.phone.html, /data-act="race:help"[^>]* disabled/);
+  t.next();
+  for (const hand of [home, plant]) {
+    hand.look();
+    assert.deepEqual(hand.phone.tap(hand.phone.find('race:help'), HERE), [{ t: 'act', kind: 'help' }]);
+  }
 });
 await check('the Fix-It Shop: a tap on a price that has just gone does not buy for the new price, and the phone tells why', () => {
   const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('trade').to('TRADE');
@@ -479,7 +507,7 @@ await check('somebody who comes in during the last level is not promised a next 
   const t = new Table({ homes: 3, producers: 2, guardians: 1 }).start('market').to('PLAN');
   const early = new Hand(t, t.g.addPlayer('Early', 'PRODUCER'));
   assert.match(early.phone.html, /at the start of the next level/);
-  t.to('CABLE', 'cable');
+  t.to('RACE', 'race');
   const late = new Hand(t, t.g.addPlayer('Late', 'PRODUCER'));
   assert.doesNotMatch(late.phone.html, /next level/);
   assert.match(late.phone.html, /You came in at the end of the game/);
@@ -568,21 +596,17 @@ await check('the sheet of the card and your suspect do not come back in the next
   assert.ok(phone.find('card:point'), 'the hunt of the Fix-It Shop');
   assert.equal(phone.find('card:inspect'), undefined, 'nobody is chosen yet');
 });
-await check('the Full Cable: the price on the wheel goes in by itself when the time is up, once, but not during a pause', () => {
-  for (const [paused, slower] of [[false, 0], [false, 200], [true, 0]]) {
-    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('cable').to('CABLE');
-    t.until(() => (t.day.round === 1 && t.day.stage === 'offer') || !t.next(), 9e5);
-    const hand = new Hand(t, t.homes[0]);
-    const { phone } = hand;
-    phone.tap(phone.find('cable:price', { step: 5 }), HERE);
-    if (paused) t.g.pause(true, t.now);
-    // one message is slower than the others: the clock of the phone is a little behind after that
-    phone.show({ ...t.pub(), serverNow: t.now - slower }, t.me(t.homes[0]));
-    phone.posted.length = 0;
-    phone.wait(t.day.stageEnd - t.now + 2000);
-    const sent = phone.posted.filter((m) => m.glSim === 'act').map((m) => m.msg.kind);
-    assert.deepEqual(sent, paused ? [] : ['offer'], JSON.stringify({ paused, slower }));
-  }
+await check('The Blind Auction: the number on the dial counts when the time is up, also when nobody closed the envelope', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('auction').to('BID');
+  t.next().next();
+  assert.deepEqual([t.day.round, t.day.stage, t.g.deadline > t.now], [1, 'write', true], 'the second evening has a clock');
+  const home = new Hand(t, t.homes[0]);
+  home.tap('auction:dial', { what: 'price', step: 20 });
+  const { price } = t.me(t.homes[0]).day.start;
+  t.wait(t.g.deadline - t.now + 300);
+  const evening = t.me(t.homes[0]).day.evenings[1];
+  assert.deepEqual([evening.price, evening.auto], [price, false]);
+  assert.equal(t.me(t.homes[1]).day.evenings[1].auto, true, 'this one never touched the dial');
 });
 await check('a button that opens by itself opens, also when one message was slower than the others', () => {
   const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('balance').to('LIVE');
