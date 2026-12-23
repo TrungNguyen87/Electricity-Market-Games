@@ -38,7 +38,7 @@
 | 2 | [Day 1: plan by hand](#step2) | ⏭ Close the market | 1½ min, or longer if you want |
 | 3 | [The bill of day 1, and the secret cards](#step3) | Day 2 ▶ | 1½ min |
 | 4 | [Day 2: with HEMS](#step4) | ⏭ Close the market | 1 min |
-| 5 | The bill of day 2 | 🕵️ Start the hunt ▶, or Results ▶ when nobody played dirty | ½ min |
+| 5 | [The bill of day 2](#step5) | 🕵️ Start the hunt ▶, or Results ▶ when nobody played dirty | ½ min |
 | 6 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty | ⏭ End the hunt, then Results ▶ | 1½ min |
 | 7 | [Results and real life](#step7) | 🎭 In real life ▶, four pages, and then the next level ▶ | 1 to 5 min |
 
@@ -111,6 +111,17 @@ The weather is different, but yesterday's plan is still in place. So at the begi
 * Ask: *"Every HEMS wants the cheapest hour. Is that a problem?"*
 * Watch the news on the right. The homes move one by one, and the price stays low. A HEMS stays away from a bucket that is full, even when that bucket looks cheaper.
 * Let one student read the sentence *"Why not the Afternoon at €0?"* on the phone aloud.
+
+<a id="step5"></a>
+
+### Step 5 · The bill of day 2
+
+The same page as yesterday, with more bars below each other: the old habit, *yesterday's plan* in the weather of today, the homes with a HEMS, and the homes that still planned by hand.
+
+**What you do**
+
+* Compare the last two bars: *"The same day, the same weather. Why is one of them so much shorter?"*
+* Do not compare day 1 with day 2. The weather was different, and with other weather everything has another price. The big screen says so too.
 
 <a id="step7"></a>
 

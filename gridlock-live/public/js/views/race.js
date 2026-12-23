@@ -23,7 +23,7 @@
   function clock(day) {
     if (day.stage === 'race') {
       const next = day.prices[day.step + 1];
-      return P.bar(day.stepAt, day.stepAt + day.stepMs, next === undefined ? 'This is the last price' : `Next price: ${P.priceText(next)}, if there is no peak`);
+      return P.bar(day.stepAt, day.stepAt + day.stepMs, next === undefined ? 'This is the last price' : `Next price: ${P.priceText(next)}${day.risk[day.step] ? ', if there is no peak' : ''}`);
     }
     if (day.stage === 'forecast') return P.bar(day.stageAt, day.stageEnd, day.stageEnd ? 'The race starts in' : 'No clock now: the host starts the race');
     return P.bar(day.stageAt, day.stageEnd, day.stageEnd ? 'Next race' : 'Look at the result · the host goes on');

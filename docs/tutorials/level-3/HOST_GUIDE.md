@@ -61,7 +61,7 @@ Every part of the day has three steps. Explain each of them in the Night. (The p
 2. The needle and the bricks: how big is the problem of the whole country?
 3. All producers: how many bricks they are missing (or have too many). A ✓ means: this one has chosen. *What* they chose is secret.
 4. The choice of every producer: €90 for sure, or the help price that nobody knows yet. Below it: how many people have placed a bet.
-5. The four parts of the day.
+5. The four parts of the day. *Waited: €60* means: who waited for help there paid €60 per brick.
 6. Your button. You need it only when somebody forgets to choose.
 
 **You say:** *"Producers, you promised this power. Own gas costs €90, that is certain. Or you wait for help. Look at the bottom of your phone: what would help cost?"* And to the homes: *"Look at your own price tag. So much does it cost you to give one brick back."*
@@ -88,7 +88,7 @@ Every part of the day has three steps. Explain each of them in the Night. (The p
 4. How many homes helped, for which price, and how many bets were right.
 5. Your button. The bill waits for you.
 
-**You do:** let one producer read the bill on the phone aloud. Most important are the lines *What if?* and *the best choice*. This is where the students learn that they do **not** always get a bill: [this table](./PLAYER_GUIDE.md#bill) explains when you pay and when you get money.
+**You do:** let one producer read the bill on the phone aloud. Most important are the lines *What if?* and *the best choice*. (The game counts with the help price that would have come out with that other choice. One brick of gas more, and one home less has to help.) This is where the students learn that they do **not** always get a bill: [this table](./PLAYER_GUIDE.md#bill) explains when you pay and when you get money.
 
 <a id="clock"></a>
 

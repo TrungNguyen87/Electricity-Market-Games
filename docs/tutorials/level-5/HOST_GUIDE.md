@@ -12,7 +12,7 @@
 | 👥 **Who does what** | 🛡️ The Guardian is *responsible* for the cable. 🏠 ⚡ Everybody in the region with a brick, or with room for one, *can help*. 🏭 A big factory is the *last way out*. All of you together *pay*, with a grid fee |
 | ⚔️ **The conflict** | Everybody hopes that somebody else goes first. If you wait, the price goes up. If you wait too long, the places are gone |
 | ⏱️ **Time** | About 11 minutes, or 8 when you show only one page of the debrief |
-| 🪜 **What every round adds** | 🌅 **Morning:** one race, and you start it. No tricks, and missing bricks do not count yet. ☀️ **Afternoon:** the other way round, too much *sun*. The clock starts the races, every missing brick makes the cable hotter, and tricks are possible. 🌆 **Evening:** four races. It can be a calm evening or a cold one, and nobody knows |
+| 🪜 **What every round adds** | 🌅 **Morning:** one race, and you start it. No tricks, and missing bricks do not count yet. ☀️ **Afternoon:** the other way round, too much *sun*. Every missing brick makes the cable hotter, and tricks are possible. 🌆 **Evening:** four races, one of them with too much *wind*. It can be a calm evening or a cold one, and nobody knows |
 | 💡 **To remember** | You can use a brick only once. So the question is not *if* you help, but *when*. |
 
 **After this level your students can**
@@ -37,8 +37,8 @@
 |---|---|---|---|
 | 1 | Briefing, and everybody picks a secret card | ▶ Start the level | 1 to 2 min |
 | 2 | [Morning: one race, to learn it](#morning) | ▶ Start the race, and then Afternoon ▶ | 1½ min |
-| 3 | [Afternoon: too much sun](#afternoon) | Evening ▶ | 1 min |
-| 4 | [Evening: four races](#evening) | Next race ▶, once, in the middle | 2 min |
+| 3 | [Afternoon: too much sun](#afternoon) | ▶ Start the race, and at the end Evening ▶ | 1 min |
+| 4 | [Evening: four races](#evening) | ▶ Start the race, and in the middle once Next race ▶ | 2 min |
 | 5 | [The hunt](../SECRET_CARDS.md#say), only when somebody played dirty | 🕵️ Start the hunt ▶, ⏭ End the hunt, Results ▶ | 1 min |
 | 6 | [Results and real life](#results) | 🎭 In real life ▶, four pages, and then The podium ▶ | 1 to 4 min |
 
@@ -46,7 +46,7 @@
 
 | Step | When does it go on? |
 |---|---|
-| 📡 1 · The forecast | **Morning:** never, you start the race. After that: after 13 seconds |
+| 📡 1 · The forecast | **The first race of the Morning, of the Afternoon and of the Evening:** never. Something is new there, so you tell it first, and then you start the race. The other races start after 13 seconds |
 | 🏁 2 · The race | When all places are taken, or when the peak comes. That takes 24 seconds at most in the Morning, and 18 seconds at most after that. **Do not press the button:** then the peak comes at that moment |
 | 🌡️ 3 · The result | At the end of the Morning, the Afternoon and the Evening: never, it waits for you. It also waits after the second race of the Evening, when everybody hears if it is calm or cold. Between the other races it goes on after 7 seconds |
 
@@ -66,11 +66,11 @@ Do you want to talk at another moment? Press **⏸ Pause**. Nobody can tap then.
 2. **The heat.** How many bricks can still be missing? One more, and the cable switches itself off. This starts to count in the Afternoon.
 3. What the class has: the bricks in all batteries together, how many batteries are empty, and what all help of today cost.
 4. **The places.** Only so many people can help. The Guardian on duty decides that.
-5. **The prices**, step by step, and the chance that the peak comes there. The first two are safe.
+5. **The prices**, step by step. Under every price stands the chance that it comes, as long as there are places. The first three are sure.
 6. All races of the day. ✓ = there was enough help. −1 = one brick was missing.
-7. Your button. In the Morning the race waits for it.
+7. Your button. The first race of every part of the day waits for it.
 
-**You say:** *"You have two bricks, for the whole day. What you give now, you do not have tonight. The price starts at €40 and goes up. Who taps first has a place, for the price of that moment. But from €80 on the peak can come at any moment. Then it is over, and who waited gets nothing."*
+**You say:** *"You have two bricks, for the whole day. What you give now, you do not have tonight. The price starts at €40 and goes up. Who taps first has a place, for the price of that moment. €60 and €80 will certainly come, if there are still places. After that the peak can come at any moment. Then it is over, and who waited gets nothing."*
 
 Does everybody look at the phone? Then press **▶ Start the race**.
 
@@ -79,14 +79,14 @@ Does everybody look at the phone? Then press **▶ Start the race**.
 1. The clock, with the next price.
 2. The price of this moment.
 3. The places. Who has one, and for how much?
-4. The price steps, and the chance that it ends.
+4. The price steps, and how sure they are, seen from now.
 5. Your button is grey, because the race ends by itself.
 
 **You say nothing now.** Watch the faces.
 
 ![The result of a race on the big screen, with numbers 1 to 5](./img/screen-result.webp)
 
-1. **What was needed, minus what came.** In the Morning a missing brick does not count yet.
+1. **The sum.** Needed minus came = missing. Or, when more people came than needed: came minus needed = too many. In the Morning a missing brick does not count yet.
 2. Who helped, and for how much.
 3. The heat of the cable.
 4. What still comes today.
@@ -102,7 +102,9 @@ Does everybody look at the phone? Then press **▶ Start the race**.
 
 ### Step 3 · Afternoon: too much sun
 
-Now it is the other way round. All solar panels give power, and nobody uses it. So the cable is full again, and somebody has to **take** a brick. First you have to pay for it (€40, and then €20), then it is free, and later you even get money for it.
+Now it is the other way round. All solar panels give power, and nobody uses it. So the cable is full again, and somebody has to **take** a brick. At the first two prices you pay for it (€40 and €20), at the third one it is free, and after that you even get money for it.
+
+This race waits for you too. Talk first, and then press **▶ Start the race**.
 
 **You say:** *"Who has room in the battery? A brick that you take now is a brick that you can sell tonight. Is that worth €20 to you?"* And: *"From now on the cable remembers every brick that is missing."*
 
@@ -112,7 +114,7 @@ Now it is the other way round. All solar panels give power, and nobody uses it. 
 
 ### Step 4 · Evening: four races
 
-Everybody comes home, and everybody wants power: demand, demand, sun, demand. **Is it a calm evening or a cold one?** On a cold evening the cable needs two times as much help. Nobody knows which one it is. After the second race the big screen tells it, and the game waits for you.
+Everybody comes home, and everybody wants power: demand, demand, **wind**, demand. (In the third race it is dark, but the wind parks make too much power. So there you take a brick again, just like in the Afternoon.) You start the first race, and then they follow each other. **Is it a calm evening or a cold one?** On a cold evening the cable needs two times as much help. Nobody knows which one it is. After the second race the big screen tells it, and the game waits for you.
 
 | Homes and producers in the game | 6 | 10 | 18 | 27 |
 |---|---|---|---|---|
@@ -146,12 +148,12 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 | Morning: the last price | about €65 | about €65 | about €80 |
 | Afternoon: the last price | you pay €20, or it is free | the same | the same |
 | Evening: the last price of a race | €75 to €85 | €85 to €110 | €85 to €110 |
-| The cable gets too hot | in 1 of 10 games | in 3 of 10 games | in 4 of 10 games |
+| The cable gets too hot | in 1 of 10 games | in 3 of 10 games | in 4 or 5 of 10 games |
 | Everybody pays for all help together | about €115 | about €110 | about €100 |
 
 * **The simulated people are calmer than your students.** In a class where everybody waits for a high price, the cable gets too hot more than once. Let it happen. Then ask: *"How many bricks were still in the batteries?"*
 * **Who does well?** Who taps at €60 or €80. At €40 you get no more than a brick is worth anyway. From €100 on you are mostly too late.
-* **In the Afternoon nobody wants to pay.** So the first two prices often go by. At €0 many people tap at the same moment.
+* **In the Afternoon nobody wants to pay.** So the first two prices often go by. At €0 many people tap at the same moment. Paying €20 is mostly wise, because a brick brings €60 or more in the Evening.
 * **The factory** is nearly never needed. When a Guardian calls it, it costs €200 per brick, and everybody pays that.
 * **Dirty cards.** There are two rounds for tricks: the Afternoon and the Evening. Here the lights can go out for two reasons: too many tricks, or a cable that is too hot. In both cases no trick pays.
 
@@ -181,7 +183,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 |---|---|
 | Nobody taps | In the Morning that is fine: it does not count yet. Ask: *"What did you wait for?"* |
 | "I tapped, but I have no place!" | Somebody was faster, or the peak came at that moment. The laptop decides who was first |
-| "My battery is empty" | Then this player cannot give a brick. In a race with too much sun the battery can be filled again |
+| "My battery is empty" | Then this player cannot give a brick. In a race with too much sun or wind the battery can be filled again |
 | "There is no room for more" | A battery holds 3 bricks. First give one, then you can take one |
 | The Guardian does nothing | Then the middle of the forecast counts. That is not bad, but the weather station knows better |
 | "The Guardian opened too few places!" | Good moment to ask the Guardian why. The forecast was not exact, and nobody knew the real number |

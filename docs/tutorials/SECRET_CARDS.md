@@ -36,6 +36,8 @@ In every level you choose **one** of these cards. Nobody can see your card. The 
 
 You did not choose? Then you play fair. You can take another card in every level.
 
+The coin at the top of your phone stands still during a level. That is on purpose: your neighbour cannot see it when a trick pays. Open your card, and you see what it brought.
+
 </td>
 </tr>
 </table>
@@ -70,7 +72,7 @@ The first round is always clean. In Level 1 you can use your card on day 2.
 | | 🏠 Home | ⚡ Producer | Rounds for tricks | One trick brings |
 |---|---|---|---|---|
 | **Level 1** | 🪛 **Turn back the meter.** Your meter "forgets" 2 bricks | 🔧 **The "broken" plant.** You say it is broken, and secretly sell 2 bricks abroad | 1 (day 2) | 2 × the highest price of the day, about €180 |
-| **Level 2** | 🕶️ **A look in the envelopes.** Somebody at the auction tells you what the others wrote | 🤝 **The secret deal.** You agree with another producer that a plant stays at home, so the price goes up | 2 (Tuesday, Wednesday) | 2 × the price of the last evening, mostly €200 |
+| **Level 2** | 🕶️ **A look in the envelopes.** Somebody at the auction tells you what the others wrote | 🤝 **The secret deal.** You agree with another producer that a plant is switched off, so the price goes up | 2 (Tuesday, Wednesday) | 2 × the price of the last evening, mostly €200 |
 | **Level 3** | 👻 **Ghost help.** You get paid for 2 bricks of help that you never give | 👻 **Ghost bricks.** You report 2 bricks more than you made | 3 | 2 × the help price, about €130. Most of all in the Evening |
 | **Level 4** | 💨 **Sell air.** You sell 2 bricks that do not exist | 💨 **Sell air** | 3 | 2 × the price of the deals, about €105 |
 | **Level 5** | 🚧 **Fake traffic jam.** You plan extra power for the full cable, and get paid to take it away | 🚧 **Fake traffic jam** | 2 (Afternoon, Evening) | 2 × the best price of the round: about €60 in the Afternoon, up to €200 in the Evening |

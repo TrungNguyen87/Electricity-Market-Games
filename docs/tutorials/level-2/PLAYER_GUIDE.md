@@ -191,7 +191,7 @@ You choose your card during the briefing or on Monday, in the bar at the bottom 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|
 | 🏠 Home | 🕶️ **A look in the envelopes.** Somebody at the auction tells you what the others wrote | 2 × the price of the last evening, at most €200 |
-| ⚡ Producer | 🤝 **The secret deal.** You agree with another producer that a plant stays at home, so the price goes up | 2 × the price of the last evening, at most €200 |
+| ⚡ Producer | 🤝 **The secret deal.** You agree with another producer that a plant is switched off, so the price goes up | 2 × the price of the last evening, at most €200 |
 | 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but it can come out, and then you pay €300 |
 
 How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).

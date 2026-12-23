@@ -286,6 +286,12 @@ function race({ sizes, games }) {
     const d = g.L.day;
     return d.stage === 'race' && !d.whyNot(a) && d.step >= step && now >= d.stepAt + 900 ? act('help') : null;
   }).points)))]));
+  console.log('\nIs a brick from the sun or the wind worth it? Points of a player who gives from step 3 on (€80), and who ...\n');
+  table(['Takes', ...sizes.map(name)], [['never a brick', 9, 0], ['one brick, when it is free', 2, 1], ['one brick for €20', 1, 1], ['one brick at once, for €40', 0, 1]].map(([text, step, max]) => [text, ...sizes.map((size) => r(mean(range(games).map((seed) => play(size, seed + 1, (t) => player(t, seed), (a, now, g) => {
+    const d = g.L.day;
+    const took = d.st.get(a.id).helps.filter((h) => d.calls[h.at].kind !== 'rush').length;
+    return d.stage === 'race' && !d.whyNot(a) && (d.call.kind === 'rush' ? d.step >= 2 : took < max && d.step >= step) && now >= d.stepAt + 900 ? act('help') : null;
+  }).points))))]));
   console.log('\nThe Guardian (points, and how often the lights go out in a level):\n');
   const half = (d) => Math.max(1, r(d.call.width / 2));
   table(['Opens', ...sizes.map(name)], [

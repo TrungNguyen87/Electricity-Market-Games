@@ -101,8 +101,8 @@ Is there **too much** power? Then it works the same, with other numbers. Switchi
 ### Step 3: your bill
 
 1. **Every line says what you pay for.** Here: you sold 6 bricks yesterday (+€240). Today 5 of them were missing. You started 1 brick of gas (−€90). The other 4 came from people who helped, and the help price was €80 (4 × €80 = −€320). Together: **−€170**.
-2. **What if?** This is what every other choice would have brought you. The star is the best one.
-3. **Your lesson.** The help was cheap this time: €80 is less than €90. So waiting would have been €10 better.
+2. **What if?** This is what every other choice would have brought you. The star is the best one. The game counts with the help price that would have come out *then*. Start 0, for example: one more home had to help, and that one wanted €100. So you would have paid €100 for all 5 bricks.
+3. **Your lesson.** Here it was the best choice. Was another choice better? Then it says which one, and how much that would have saved you.
 
 **A red number is not a bad score.** You cannot change the weather, and you do not lose points for it. Only the difference with the best choice counts. All producers get the same four surprises, only in a different order.
 
@@ -193,7 +193,7 @@ The producers now choose in secret. You guess what they will do. In the Night yo
 | 60% of the times | ★★ | 60 |
 | 80% of the times | ★★★ | 80 |
 
-*Right* means: you helped when the price was high enough for you, and you did not help when it was too low. Who never helps, although it was possible, gets no points. All homes get the same four price tags, only in a different order. So nobody is lucky.
+*Right* means: you helped when the price was high enough for you, and you did not help when it was too low. There is one exception: when there is **no emergency power left**, helping is always right. Without your brick the lights go out, and that costs you €100. Who never helps, although it was possible, gets no points. All homes get the same four price tags, only in a different order. So nobody is lucky.
 
 ---
 

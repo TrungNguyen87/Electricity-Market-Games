@@ -9,7 +9,7 @@
 |---|---|
 | 🎯 **Your goal** | 🏠 ⚡ Home and producer: use your few bricks at the moment when they bring you the most. 🛡️ Guardian: get exactly enough help, so the cable stays cool |
 | ⏱️ **Time** | Seven races: one in the Morning, two in the Afternoon, four in the Evening. A price stands for 4 seconds in the Morning, and for 3 seconds after that |
-| 🪜 **New in every round** | ☀️ **Afternoon:** too much *sun*, so now you *take* a brick. Every missing brick makes the cable hotter. And you can use your secret card. 🌆 **Evening:** a calm or a cold evening? Nobody knows |
+| 🪜 **New in every round** | ☀️ **Afternoon:** too much *sun*, so now you *take* a brick. Every missing brick makes the cable hotter. And you can use your secret card. 🌆 **Evening:** a calm or a cold evening? Nobody knows. And one race has too much *wind* |
 | ⚔️ **Against you** | 🏠 ⚡ Everybody who still has a brick. 🛡️ The helpers: they hope for a higher price, so they wait |
 | 🏦 **Money** | Every point is worth €5. What you earn with your bricks decides how many points you get. All help together is paid by everybody, as a grid fee |
 
@@ -20,12 +20,12 @@
 1. You have **2 bricks in your battery, for the whole day**. There is room for 3. What you give now, you do not have tonight.
 2. Before every race there is a **forecast**: *our cable needs 4 to 7 bricks of help*. The Guardian opens a number of **places**. One place is one brick.
 3. Then the price goes up, step by step. **One tap, and you have a place, for the price of that moment.** Others can get more or less for the same brick.
-4. The race is over when **all places are taken**, or when the **peak** comes. The first two prices are safe. After that it can end at every step. Who did not tap gets nothing.
+4. The race is over when **all places are taken**, or when the **peak** comes. The first three prices are sure, as long as there are places. After that the peak can come at every step. Who did not tap gets nothing.
 5. There are two kinds of races:
 
-   | | 🔌 Too much demand | ☀️ Too much sun |
+   | | 🔌 Too much demand | ☀️ Too much sun, or 💨 too much wind |
    |---|---|---|
-   | What do you do? | You **give** a brick | You **take** a brick |
+   | What do you do? | You **give** a brick | You **take** a brick. You can sell it later today |
    | The prices | You get €40, €60, €80, €100, €120, €140 | You pay €40, you pay €20, it is free, you get €20, €40, €60 |
 6. **Every brick that is missing makes the cable hotter**, from the Afternoon on. Too hot? Then the cable switches itself off. The lights go out, everybody loses €100, and the rest of this round does not happen.
 
@@ -47,10 +47,10 @@ In this level homes and producers do the same.
 
 ### Before the race
 
-1. **All races of today.** What comes later? In a race with 🔌 you give a brick, in a race with ☀️ you take one. A red number: so many bricks were missing.
+1. **All races of today.** What comes later? In a race with 🔌 you give a brick, in a race with ☀️ or 💨 you take one. A red number: so many bricks were missing.
 2. **The forecast.** How much help does the cable need?
 3. **The open places.** Here only 5 players can help.
-4. **The prices**, with the chance that the peak comes there. At €80 it ends 1 time in 5, at €100 1 time in 4, at €120 1 time in 3.
+4. **The prices.** Under every price you see how sure it is that this price comes, as long as there are places: €40, €60 and €80 are sure, €100 comes 4 times out of 5, €120 3 times out of 5, and €140 2 times out of 5.
 5. **Your battery**, how many races are still coming, and what you earned until now. A brick that is left at the end of the day is worth €40.
 6. **The cable.** How hot is it, and how many bricks can still be missing?
 
@@ -83,7 +83,7 @@ In this level homes and producers do the same.
 * Tap when the price is good enough for you. €60 or €80 is mostly better than waiting for €140: from €100 on you are mostly too late.
 * €40 is not much. A brick that you keep is worth €40 too.
 * Are the places going fast? Then do not wait for the next price.
-* **Too much sun?** Is your battery not full, then take a brick. Paying €20 now is fine, if you can sell that brick for €80 tonight.
+* **Too much sun or wind?** Is your battery not full, then take a brick. Paying €20 now is fine, if you can sell that brick for €60 or €80 later. After the last race you cannot sell any more.
 
 </td>
 </tr>
@@ -200,7 +200,7 @@ You choose your card during the briefing or in the Morning, in the bar at the bo
 
 | Role | The dirty trick in this level | What it brings |
 |---|---|---|
-| 🏠 Home and ⚡ producer | 🚧 **Fake traffic jam.** You plan extra power for the full cable. Then you get paid for taking it away again | 2 × the best price of that round. That is mostly €60 in the Afternoon, and up to €200 in the Evening |
+| 🏠 Home and ⚡ producer | 🚧 **Fake traffic jam.** You plan extra power for the full cable. Then you get paid for taking it away again | 2 × the best price that a player got in the last race of that round. That is mostly €60 in the Afternoon, and up to €200 in the Evening |
 | 🛡️ Guardian | 🤫 **Hush money.** You find a cheat, and keep quiet | €200, but it can come out, and then you pay €300 |
 
 **Watch out:** here the lights can also go out because the cable gets too hot. Then no trick pays. And who rented a generator wins.
@@ -211,7 +211,7 @@ How it works, and how you get caught: [The secret cards](../SECRET_CARDS.md).
 
 ## What is this in real life?
 
-* It is called grid congestion, in Dutch **netcongestie**. On a sunny afternoon there is too much solar power for the cable. On a winter evening, between 16:00 and 21:00, everybody wants power at the same time.
+* It is called grid congestion, in Dutch **netcongestie**. On a sunny or a windy day there is too much power for the cable. On a winter evening, between 16:00 and 21:00, everybody wants power at the same time.
 * The **grid operator** of your region has to solve it: Liander, Enexis, Stedin and others. For the high voltage that is TenneT.
 * It pays companies to use less, or to make more, at the right moment. Most of that is agreed in a contract long before. For a surprise there is an open call, on the platform **GOPACS**. We all pay for it, in the grid costs on the energy bill.
 * **There is no race in real life.** The grid operator takes the cheapest offers that really help. But there *is* a long queue: thousands of companies are waiting for a new or a bigger connection. New cables take years.

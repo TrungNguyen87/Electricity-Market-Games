@@ -110,7 +110,7 @@ Your battery holds 1 brick now, and there is room for 1 more. You are a trader t
 2. **Buy** in a part of the day with many spare bricks: the Afternoon.
 3. **Sell** in a part of the day with many missing bricks: the Morning and the Evening.
 4. You can plan ahead: buy for the Afternoon, and at the same time sell for the Evening.
-5. Does nobody take your card? Change the price.
+5. Does nobody take your card? Tap on it on the board to take it back, and choose another price.
 
 **What is expected of you**
 
@@ -129,7 +129,7 @@ Your battery holds 1 brick now, and there is room for 1 more. You are a trader t
 | €40 | ★★ | 60 |
 | €80 | ★★★ | 80 |
 
-**Tip:** a brick that is still in your battery at the end of the day is worth €40. So never sell your last brick for less than €40, and do not buy one for more than €40 when you cannot sell it any more.
+**Tip:** a brick that is still in your battery at the end of the day is worth €40. So never sell your last brick for less than €40, and do not buy one for more than €40 when you cannot sell it any more. In the Evening the big button tells you if the price is more or less than that.
 
 ---
 
@@ -157,7 +157,7 @@ Something can always break down. There are four sealed envelopes, one for every 
 1. Look at 2: what is the next brick worth?
 2. Is there an offer that costs less? Buy it. Does it cost more? Then do not.
 3. After every brick the calculation changes: the second one is worth less than the first one.
-4. After every envelope you know more. Is the 3 gone? Then you need less.
+4. After every envelope you know more. Is the 3 gone? Then you need less. In the Evening only one envelope is left, so then you know exactly how many bricks will break down.
 
 **What is expected of you**
 

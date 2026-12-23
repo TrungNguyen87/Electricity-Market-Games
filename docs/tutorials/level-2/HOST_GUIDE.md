@@ -90,7 +90,7 @@ Everybody has the same secret number as yesterday. Only who had no dinner is hun
 
 ![The open envelopes of Tuesday, with one price for everybody, and numbers 1 to 3](./img/screen-one-price.webp)
 
-1. **The one price**, for everybody who is in. It is the place where the two staircases meet.
+1. **The one price**, for everybody who is in. It is the place where the two staircases meet. The sentence at the top says who made it: here Eva, who sold the last brick and asked €90.
 2. The same facts as yesterday. There are more homes with dinner now.
 3. Compare Monday with Tuesday.
 
@@ -102,7 +102,7 @@ Everybody has the same secret number as yesterday. Only who had no dinner is hun
 
 Two new things. Every producer can also sell **wind**, 0, 1 or 2 bricks. But the wind only blows after the auction, and every number has the same chance. And every home wants a **second brick**, for the car.
 
-**You say:** *"You sell today, the wind blows tomorrow. A brick that you sold and do not have costs you €100."*
+**You say:** *"You sell now, but the wind comes later tonight. A brick that you sold and do not have costs you €100."*
 
 The envelopes open, and there is a price. Now stop for a moment, and let the class guess: 0, 1 or 2 bricks? Then press **💨 Let the wind blow ▶**.
 

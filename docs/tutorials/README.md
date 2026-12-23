@@ -65,7 +65,7 @@ The first round is there to understand the idea: no clock that ends it, and no t
 
 ![The podium at the end of the game](./img/screen-podium.webp)
 
-1. The richest three, with the cards that they played.
+1. The richest three. The small pictures are the cards that they played, one for every level. Below the total: what the levels brought, and what the cards brought or cost.
 2. What every card paid in this class, on average.
 3. The prizes.
 4. All other players.
