@@ -35,6 +35,8 @@ Why, and how it was tested: [Review and redesign](docs/GAME_REVIEW_AND_REDESIGN.
 - **A weak Wi-Fi.** A phone gets only what changed, and always the newest state of the game. Before, a phone with a slow line fell further and further behind: 17
   seconds after half a minute in a class of 30. A whole class now needs less than 2 Mbit/s.
 - **Cheap phones and old laptops.** The house of Level 1 and the clock bar no longer keep the processor busy when nothing happens.
+- **Security.** The package `ws`, which carries all messages, had a known fault: one hostile client could fill the memory of a server on the internet. It is
+  updated. So run `npm install` once more when you already had the game.
 - **A pause** stops everything, in every level and in the hunt.
 - **A message of the host** (📣 Announce) now really comes up on every phone.
 - Many smaller things: the yardstick for the bill, the price of an empty evening, robots that made prices jump, and luck of the seat.

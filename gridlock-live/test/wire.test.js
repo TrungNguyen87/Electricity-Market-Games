@@ -1,4 +1,5 @@
 // Clients that try to break the game, over real connections with a real server: nobody can crash it, cheat outside the rules, or see a secret.
+import net from 'node:net';
 import { check, assert } from './kit.js';
 import { startServer, openRoom, until, sleep } from './net.js';
 
@@ -124,6 +125,23 @@ try {
     C.send(JSON.stringify({ t: 'sched', ev0: 1, ev1: 2, laundry: 0, bat: new Array(5000).fill(1) }));
     await until(() => C.closed !== null, 'the connection to close');
     assert.equal(C.closed, 1009);
+    assert.ok(await server.alive(), server.errors);
+    assert.ok([host, ...phones].every((c) => c.closed === null));
+  });
+  await check('a connection that keeps asking "are you there?" and never reads the answers is closed, before the answers fill the memory', async () => {
+    const line = net.connect(server.port, '127.0.0.1');
+    let closed = false;
+    line.on('error', () => {}).on('close', () => (closed = true));
+    line.write('GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n');
+    await new Promise((done) => line.once('data', done));
+    line.pause();
+    const pings = Buffer.concat(Array(2000).fill(Buffer.from([0x89, 0xfd, 0, 0, 0, 0, ...Array(125).fill(65)])));
+    for (let i = 0; i < 50 && !closed; i++) {
+      line.write(pings);
+      await sleep(20);
+    }
+    line.destroy();
+    assert.ok(closed, 'the installed package "ws" is too old (before 8.23.0): run npm install');
     assert.ok(await server.alive(), server.errors);
     assert.ok([host, ...phones].every((c) => c.closed === null));
   });

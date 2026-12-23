@@ -131,6 +131,7 @@ Small protections:
 * **A dead connection** (`GL.connect` in `common.js`). Every 8 seconds a phone asks: are you there? No answer within 7 seconds, or within 2.5 seconds after the phone was unlocked: then it hangs up, connects again, and takes its own seat. A tap without a connection does not get lost in silence: the phone says so.
 * **One phone, one seat** (`join` in `server.js`). Every page has a secret number, and sends it along with *Join*. Does the answer never arrive, because the Wi-Fi stands still, then the phone asks again and the server recognises the page: the same seat. What the old connection still says after that does not count.
 * **A slow phone** (`morph.js`, `fx.js`). Only what is different is drawn again. Something that keeps moving may only shift, turn, grow or fade, because the graphics chip does that (`content.test.js` checks it). The dots that flow along a wire can not, so they take eight small steps per second instead of sixty.
+* **A hostile client** (`server.js`). A message is at most 4 kB, and more than 30 messages per second are thrown away. Somebody who keeps asking the package `ws` for a sign of life, and never reads the answers, loses the connection (version 8.23 or newer): otherwise the waiting answers fill the memory of the server.
 
 ---
 

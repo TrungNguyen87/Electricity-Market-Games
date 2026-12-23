@@ -39,6 +39,8 @@ cd Electricity-Market-Games/gridlock-live
 npm install
 ```
 
+Do you already have the game? Then get the newest files with `git pull`, and run `npm install` again: the packages get repairs too.
+
 ## Step 2: start the game
 
 ```bash

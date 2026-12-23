@@ -325,6 +325,9 @@ the hunt. The ones that a class would have noticed:
 | A double tap on the picture *LIGHTS OUT!* bought a brick for €120 | The picture goes away, and nothing else happens |
 | A tap while the phone was reconnecting got lost without a word | The phone says that there is no connection |
 
+Installing a fresh copy of the game showed one more: a known fault in the package `ws`, which carries all messages. One hostile client could fill the memory of
+the server, from 69 MB to 1.4 GB in four seconds. That is a risk with a public address. The package is updated, and a test watches over it.
+
 ## 4.5 What still has to be tried
 
 **Not tested yet: a real class.** Simulated players do not laugh, do not whisper and do not get bored. Things to watch in the first real lesson:
