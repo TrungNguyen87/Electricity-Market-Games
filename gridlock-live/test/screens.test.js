@@ -293,6 +293,21 @@ await check('three Guardians and two days in The Sunny Bargain: one has the flag
   t.to('PLAN');
   for (const html of says()) assert.doesNotMatch(html, /tomorrow it is your turn/);
 });
+await check('day 1 went wrong, because too many bricks were in a cheap part of the day: then the game master gets another question, but not before the bricks have landed', () => {
+  for (const crowd of [false, true]) {
+    const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 3 }).start('market').to('PLAN');
+    // all cars in the afternoon, or one part in the morning
+    for (const h of t.homes) t.say(h, { t: 'sched', ...(crowd ? { ev0: 2, ev1: 2, laundry: 1 } : { ev0: 1, ev1: 2, laundry: 3 }), bat: [0, 0, 0, -1] });
+    big.show(t.pub());
+    t.next();
+    assert.equal(t.g.phase, 'CLEARING');
+    assert.equal(t.pub().market.price.slice(0, 3).some((p) => p >= 90), crowd, String(t.pub().market.price));
+    const title = (pub) => big.show(pub).side.match(/Day 1 is sold(: one too many)?/)[1] || '';
+    assert.equal(title(t.pub()), '', 'the bricks are still falling');
+    big.wait(9000);
+    assert.equal(title(t.pub()), crowd ? ': one too many' : '');
+  }
+});
 await check('the call for help: while bricks are missing the big button is not golden, and tells what stopping costs', () => {
   const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 3 }).start('balance').to('LIVE');
   t.until(() => t.day.stage === 'own' && t.day.dir < 0, 400000);

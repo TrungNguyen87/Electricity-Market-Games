@@ -89,7 +89,7 @@ Does everybody look at the phone? Then press **▶ Start the race**.
 ![The result of a race on the big screen, with numbers 1 to 5](./img/screen-result.webp)
 
 1. **The sum.** Needed minus came = missing. Or, when more people came than needed: came minus needed = too many. In the Morning a missing brick does not count yet.
-2. Who helped, and for how much. Were there too many hands at the last price? Then the text on top says it: *At €80 there were 5 hands for 3 places, so the dice decided.*
+2. Who helped, and for how much. Were there too many hands at the last price? Then the text on top says it: *At €100 there were 5 hands for 2 places, so the dice decided.*
 3. The heat of the cable.
 4. What still comes today.
 5. Your button.
@@ -97,7 +97,7 @@ Does everybody look at the phone? Then press **▶ Start the race**.
 **You ask**
 
 * *"Who gave a brick for €40? And who got more, for the same brick?"*
-* *"Who waited, and got nothing?"* And when the dice decided: *"Everybody wanted €80. What could you do better next time?"* (Go in one price earlier.)
+* *"Who waited, and got nothing?"* And when the dice decided: *"Everybody wanted €100. What could you do better next time?"* (Go in one price earlier.)
 * *"Why did nobody want to be the first?"*
 
 <a id="afternoon"></a>

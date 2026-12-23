@@ -307,7 +307,7 @@
       cls: `race at-${d.stage}`, icon: GL.TROUBLE[d.call.kind].icon, title: `${SLOTS[d.slot]}: ${GL.TROUBLE[d.call.kind].name}`, text: raceText(d), fresh: d.stage === 'forecast' && !d.call.i,
       steps: P.steps(RACE_STEPS, at, 'is-big'), bar,
       main: `<section class="hl-map">${P.region(d, { cls: 'is-big' })}${P.heat(d, 'is-big')}
-          <div class="hl-facts">${fact(d.town, `${d.town === 1 ? 'brick' : 'bricks'} left in all batteries`)}${rush ? fact(d.empty, `of ${d.people} are empty`) : fact(d.full, `of ${d.people} are full`)}${fact(eur(d.bill), 'for all help today')}</div></section>
+          <div class="hl-facts">${fact(d.town, `${d.town === 1 ? 'brick' : 'bricks'} left in all batteries`)}${rush ? fact(d.empty, `of ${d.people} ${d.empty === 1 ? 'is' : 'are'} empty`) : fact(d.full, `of ${d.people} ${d.full === 1 ? 'is' : 'are'} full`)}${fact(eur(d.bill), 'for all help today')}</div></section>
         <section class="hl-side" data-key="ra-${d.at}-${d.stage}">${raceSide(pub, d)}</section>`,
       foot: P.plan(d, 'is-big'),
     });

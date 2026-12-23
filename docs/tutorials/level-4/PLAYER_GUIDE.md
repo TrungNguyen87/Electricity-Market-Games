@@ -146,7 +146,7 @@ Something can always break down. There are four sealed envelopes, one for every 
 <td width="350" valign="top"><img src="./img/guardian-board.webp" width="340" alt="The phone of a Guardian at the trading board, with numbers 1 to 5"></td>
 <td valign="top">
 
-1. **The envelopes.** When a gate closes, one envelope is opened. In the picture it was the 3. So 0, 1 and 2 can still come.
+1. **The envelopes.** When a gate closes, one envelope is opened. In the picture it was the 2. So 0, 1 and 3 can still come.
 2. **What is one brick in advance worth?** The chance that you need it × €200. Here: 67% × €200 = €133.
 3. **Buy now**: the best price on the board.
 4. **Or ask for your own price**, and wait.

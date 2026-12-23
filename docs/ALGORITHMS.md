@@ -1179,7 +1179,7 @@ The chance in the Broken Promise is (problem − homes with one of the two lowes
 If a player loses the connection:
 
 * the plan and the card stay as they are, and the player can come back to the same seat;
-* where the others need this player, a robot takes the decisions until the player is back: for everybody in the Broken Promise, and for the Guardian in every level. In the Blind Auction the dial counts as it stands, and nobody waits for that player;
+* where the others need this player, a robot takes the decisions until the player is back: for everybody in the Broken Promise, and for the Guardian in all other levels except the Blind Auction. There the dial counts as it stands, and nobody waits for that player;
 * a robot can earn no more than 30 points for a phone that was off the whole level ([chapter 8](#8-points-stars-and-money)).
 
 ---

@@ -79,7 +79,7 @@ The students see their own goal and three steps on their phones. Give them half 
 
 **What you do**
 
-* Point at a bucket when its price jumps. *"Who did that?"*
+* Point at a bucket when its price jumps. *"Who did that?"* In the picture one brick too many is enough: the price of the Afternoon jumps from €0 to €100, and an average home would pay more than with the old habit.
 * Read the news aloud, for example when somebody trips a fuse.
 * In the last 12 seconds nobody can make power more expensive any more. So nobody can spoil it for the others in the last second.
 * Time is up? Press **⏭ Close the market**. Do they need more time? Press **+30 s**.
@@ -100,6 +100,7 @@ The students see their own goal and three steps on their phones. Give them half 
 **What you do**
 
 * Ask one of the cheapest homes what they did.
+* Did day 1 go wrong, with one brick too many in a cheap part of the day? Then your card has another question: *"Everybody went where it was cheap. Who was one too many, and who paid for it?"* It is nobody's fault, and it is the best start for day 2.
 * Everybody now picks a **secret card** in the yellow bar at the bottom of the phone: play fair, play dirty, or bet on the dark. Nobody tells which one. Read the purple text on your card aloud, and wait until most of them have chosen. Tell them that they also have to *press the button* on day 2, or the card does nothing. What to say word for word: [The secret cards](../SECRET_CARDS.md#say).
 * No time for this? Switch off **🃏 Secret cards** in the lobby, before you start.
 
@@ -157,7 +158,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 About half of the bill with a HEMS is the flag of the Guardian. Without a flag it is €40.
 
-* **Day 1.** Most homes run to the Afternoon. It fills up, and sometimes the price jumps to €90 or €100. The Evening stays expensive, because not everybody uses the battery.
+* **Day 1 goes well, or it goes wrong.** Most homes run to the Afternoon, and it fills up. In most classes there is just enough sun and wind, and an average home pays €110 to €130. But one brick too many is enough: then a gas plant has to start there too, and an average home pays about €320, *more* than with the old habit. That happens in one of ten classes of 6 students, and in three or four of ten bigger classes. The numbers in the table are the average of all classes. The Evening always stays expensive, because not everybody uses the battery.
 * **Day 2.** With a HEMS the homes spread themselves within about 10 seconds. Then the town needs hardly any gas. Producers who leave their plant on lose money. That is not a mistake in the game: homes with batteries really do make gas plants less busy.
 * **Homes that do nothing** pay about as much as with the old habit, or even more, and get 0 points.
 * **The Guardian** is busy on day 1. A flag that works moves the crowd, so an active Guardian plants it about ten times. On day 2 the homes settle down quickly, and once or twice is enough.

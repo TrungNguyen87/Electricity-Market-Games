@@ -56,6 +56,8 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
   your laptop. Nobody types a number. Chrome and Edge put every window in the right place; in another browser you drag one of them. The page also tells how to
   give the laptop and the projector different pictures. It works the other way round too: the control screen can open the big screen, and open it again.
 - Or lead the game **from your phone** or a tablet, with a number of four digits.
+- **Your card knows when day 1 went wrong.** In three or four of ten classes one brick too many makes the first sunny day more expensive than the old habit. Then the
+  card asks: *"Everybody went where it was cheap. Who was one too many, and who paid for it?"*
 - A button for full screen.
 - `/screen/ABCD` shows the big screen without buttons, for a second projector or an online class.
 - The four pages after a level come one by one, and the names of players with something to tell are on the control screen.

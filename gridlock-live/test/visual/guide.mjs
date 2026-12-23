@@ -27,6 +27,16 @@ if (args.some((a, i) => a !== '--list' && a !== '--only' && (at < 0 || i !== at 
   process.exit(args.includes('--help') ? 0 : 1);
 }
 
+// The classes on the pictures of the big screen: 11 homes, 5 producers and 2 Guardians. For every level a class in which it goes as usual: day 1 by hand is
+// cheaper than the old habit, the lights stay on, on Wednesday somebody sold too much wind, there are tips to talk about, and in Rush Hour the dice have to decide.
+const SEEDS = { 'level-4': 31, 'level-5': 11 };
+const classes = new Map();
+const screens = ({ to }) => {
+  const seed = SEEDS[(/level-\d/.exec(to) || [])[0]] || 44;
+  if (!classes.has(seed)) classes.set(seed, new Map(bigScreen({ seed }).map((s) => [s.name, s])));
+  return classes.get(seed);
+};
+
 // to     the file: level-1/home-plan becomes docs/tutorials/level-1/img/home-plan.webp, and screenshots/x becomes docs/screenshots/x.webp
 // of     a situation of states.mjs
 // marks  what gets a number, in the order of the text. On a phone picture the number stands in the margin next to it. { on } = the number stands on it.
@@ -170,7 +180,7 @@ async function shootScreen(page, job, state) {
 }
 
 async function shootControl(page, job, { pub, desk }) {
-  await page.draw({ pub, desk: { ...desk, idle: desk.busy.slice(0, job.idle || 0) } });
+  await page.draw({ pub, desk: { ...desk, idle: desk.busy && desk.busy.slice(0, job.idle || 0) } });
   await page.evaluate(() => { GL.controlApp.S.slow = true; GL.controlApp.render(); }); // the step began more than 20 seconds ago
   const marks = await page.evaluate(find, marksOf(job.marks));
   const foot = await page.evaluate(() => document.querySelector('.ct-foot').getBoundingClientRect().top);
@@ -253,12 +263,12 @@ const save = async (page, to, png) => {
 async function run(list, states, kind) {
   const jobs = list.filter((j) => only.test(j.to));
   if (!jobs.length) return;
-  const all = new Map(states().map((s) => [s.name, s]));
   const small = kind === 'phone' || kind === 'control';
   const [open, shoot, size] = KINDS[kind];
   const page = await open(browser, server.port, size);
   const desk = await (await browser.newContext({ deviceScaleFactor: size.scale })).newPage();
   for (const job of jobs) {
+    const all = states(job);
     const state = all.get(job.of);
     if (!state) {
       problems.push(`${job.to}: there is no situation ${job.of}`);
@@ -277,12 +287,13 @@ async function run(list, states, kind) {
 }
 
 try {
-  await run(PHONE, phones, 'phone');
-  await run(SCREEN, () => bigScreen(), 'screen');
-  await run(CONTROL, () => bigScreen(), 'control');
-  await run(LAPTOP, () => bigScreen(), 'laptop');
+  const phone = new Map(phones().map((s) => [s.name, s]));
+  await run(PHONE, () => phone, 'phone');
+  await run(SCREEN, screens, 'screen');
+  await run(CONTROL, screens, 'control');
+  await run(LAPTOP, screens, 'laptop');
   for (const job of PAIR.filter((j) => only.test(j.to))) {
-    const state = bigScreen().find((s) => s.name === job.of);
+    const state = screens(job).get(job.of);
     const shots = [];
     for (const [open, size, change] of [[openControl, { width: 1240, height: 775 }, {}], [openScreen, { width: 1920, height: 1080 }, { remote: 'on' }]]) {
       const page = await open(browser, server.port, size);

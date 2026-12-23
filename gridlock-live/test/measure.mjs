@@ -495,7 +495,7 @@ async function expect({ sizes, games }) {
       evening(total(size), { seed: 9000 + k * 17 + total(size), crowd: k + 1, after: (g) => {
         const pub = g.publicView();
         const bills = g.level === 'trade' ? g.L.prod.map((p) => g.L.results[p.id].rows) : [];
-        seen[g.level].push({ ...numbers(pub), alone: mean(bills.map((x) => -x.find((y) => y.icon === '🧍').eur)), repair: mean(bills.map((x) => -total(x.filter((y) => SUNS.includes(y.icon)).map((y) => y.eur)))), day: pub.day, people: pub.actors.length, producers: pub.actors.filter((a) => a.role === 'PRODUCER').length });
+        seen[g.level].push({ ...numbers(pub), days: pub.days, alone: mean(bills.map((x) => -x.find((y) => y.icon === '🧍').eur)), repair: mean(bills.map((x) => -total(x.filter((y) => SUNS.includes(y.icon)).map((y) => y.eur)))), day: pub.day, people: pub.actors.length, producers: pub.actors.filter((a) => a.role === 'PRODUCER').length });
         dark[g.level].push(g.L.cards.rounds.filter((x) => x.dark === 'tricks').length);
       } });
     }
@@ -507,10 +507,13 @@ async function expect({ sizes, games }) {
   };
   const of = (list, f) => mean(list.map(f).filter((x) => Number.isFinite(x)));
   const share = (list, f) => `${r(100 * mean(list.map((x) => (f(x) ? 1 : 0))))}%`;
+  // Gas or import outside the evening: there one more brick made the whole bucket expensive.
+  const full = (x) => x.days[0].stacks.slice(0, 3).some((s) => s.gas.acc + s.import > 0);
   const tricks = (id) => ['Lights out because of too many tricks, times per level', (l, x) => mean(x.dark[id]).toFixed(1)];
   rows('market', [
     ['An average home would pay with the old habit', (l) => l[0].bills.map((_, d) => eur(of(l, (x) => x.bills[d].old))).join(' and ')],
     ['Day 1, planned by hand', (l) => eur(of(l, (x) => x.bills[0].now))],
+    ['Day 1, too many bricks in one cheap part of the day: how often, and what an average home pays then (and in all other classes)', (l) => `${share(l, full)}, ${eur(of(l.filter(full), (x) => x.bills[0].now))} (${eur(of(l.filter((x) => !full(x)), (x) => x.bills[0].now))})`],
     ['Day 2, homes with a HEMS', (l) => eur(of(l, (x) => x.auto.n && x.auto.bill))],
     ['Day 2, homes without', (l) => eur(of(l, (x) => (x.hand.n ? x.hand.bill : NaN)))],
     ['Gas and import, both days (with the old habit)', (l) => `${r(of(l, (x) => x.gas))} (${r(of(l, (x) => x.gasHabit))}) bricks`], tricks('market')]);

@@ -20,6 +20,9 @@
   /** The prices of The Sunny Bargain are on the board. */
   const landed = () => !GL.host.landed || GL.host.landed();
 
+  /** The bill of day 1: in a cheap part of the day sun and wind were used up, so every brick there was expensive too. */
+  const crowded = (pub) => pub.phase === 'CLEARING' && pub.dayNo === 0 && landed() && pub.market.price.slice(0, 3).some((p) => p >= GL.COST.gas);
+
   /** After this step the level is over. */
   function lastStep(pub) {
     const d = pub.day;
@@ -61,7 +64,7 @@
     if (!s) return null;
     if (pub.phase === 'RESULTS') return pub.todo ? s : { ...s, tip: X.LAST };
     if (s.first && !(pub.repair && pub.repair.balance)) return { ...s, say: s.first };
-    if (Array.isArray(s)) return s[pub.dayNo]; // The Sunny Bargain: another text for every day
+    if (Array.isArray(s)) return crowded(pub) ? s[0].full : s[pub.dayNo]; // The Sunny Bargain: another text for every day
     if (pub.phase === 'TRADE') return s.news && d.news && d.news.lines.length ? { ...s, ask: s.news } : s;
     if (pub.phase === 'LIVE') return d.dir === 0 ? s.calm : d.dir > 0 && d.stage === 'own' ? s.many : s[d.stage];
     const step = s.title || !d ? s : s[d.stage];

@@ -321,7 +321,7 @@ A third test reader had only one goal: earn more than is fair, alone or with fri
 | **The list of players gave every cheat away.** Few points but a lot of money: that is somebody who plays dirty | The right card for 92 to 100% of the players, after every level | The big screen and the other phones show the money without the cards. The rest comes on the podium |
 | **Honest Guardians lost money in the hunt.** An inspection of an innocent player cost €50, and about two in three were innocent | Doing nothing was the best strategy | €25. One cheat makes up for two mistakes |
 
-When the game had five levels, another reader tried the same again. That one found nine holes, and all of them are closed:
+When the game had five levels, another reader tried the same again. That one found nine holes. They are closed now, or the guide explains them to everybody:
 
 | What was found | How bad was it? | Now |
 |---|---|---|
@@ -331,6 +331,7 @@ When the game had five levels, another reader tried the same again. That one fou
 | **A phone that was off did better than a player** in The Broken Promise, because a robot played | Up to 98 points for nothing | 30 points at most when the phone was off the whole level, and fewer points for every part that you miss |
 | **Who came late won nearly as often** as who was there from the start | 9 to 11% against 14% in a class of 10 | A level that you miss brings €150, that is 30 points. One level late: 6%. Two levels late: 0% |
 | **Some chairs were better.** The third Guardian had hardly any work, and the last producer never got the gas brick that was left over | Up to 16 points | The work and the bricks go round |
+| **"Bad luck costs no points" was not on the screen.** On Wednesday in Level 2 a producer can lose money on wind that never came. The points look at the average over all kinds of wind, but no screen said that | Not unfair, but not clear | The bill on the phone says it |
 | **The first evening race gave the evening away.** Who knew the forecast could calculate if it was a cold evening | A few points | It is still possible, for who looks well at the numbers. The guide for players says it now, so everybody can do it |
 
 Also tried, and no problem: price agreements in Level 4 (even a complete side of the cable earns less with an agreement than without), friends who pass money to each other on the board in Level 3, homes in Level 2 who refuse to help, and changes in the last second of Level 1.

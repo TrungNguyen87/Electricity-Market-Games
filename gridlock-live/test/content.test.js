@@ -114,6 +114,7 @@ await check('every phase has a name, on the phone and for the game master', () =
   assert.equal(new Set(ORDER.flatMap((level) => talk.ask[level])).size, 4 * ORDER.length, 'every page of the debrief has its own question');
   for (const level of ORDER) for (const k of ['BRIEF', 'RESULTS']) full(s[level][k], `${level} ${k}`);
   for (const day of [0, 1]) for (const k of ['PLAN', 'CLEARING']) full(s.market[k][day], `market ${k} ${day}`);
+  full(s.market.CLEARING[0].full, 'market: too many bricks in a cheap part of day 1');
   for (const k of ['own', 'many', 'help', 'bill', 'calm']) full(s.balance.LIVE[k], `balance ${k}`);
   full(s.trade.TRADE, 'trade TRADE');
   for (const round of [0, 1, 2]) for (const k of ['write', 'open']) full(s.auction.BID[k][round], `auction ${k} ${round}`);

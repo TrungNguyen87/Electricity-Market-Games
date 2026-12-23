@@ -71,7 +71,7 @@
 
 1. What happened: bricks sold, homes with dinner, and the money for the trader. Did a Guardian let in too much? Then you see that here in red.
 2. **The two staircases.** Blue goes down: what the homes wrote, from high to low. Below it the bricks go up, from cheap to expensive: purple from another country, orange from a gas plant. As long as blue is higher, there is a deal. The yellow part in between goes to the trader.
-3. The three evenings, with the prices of Monday: here from €85 to €145, for exactly the same brick.
+3. The three evenings, with the prices of Monday: here from €105 to €140, for exactly the same brick.
 4. Your button.
 
 **You ask**
@@ -90,11 +90,11 @@ Everybody has the same secret number as yesterday. Only who had no dinner is hun
 
 ![The open envelopes of Tuesday, with one price for everybody, and numbers 1 to 3](./img/screen-one-price.webp)
 
-1. **The one price**, for everybody who is in. It is the place where the two staircases meet. The sentence at the top says who made it: here Eva, who sold the last brick and asked €90.
+1. **The one price**, for everybody who is in. It is the place where the two staircases meet. The sentence at the top says who made it: here Omar, who sold the last brick and asked €110.
 2. The same facts as yesterday. There are more homes with dinner now.
 3. Compare Monday with Tuesday.
 
-**You ask:** *"You wrote €160 and you pay €90. Was that a mistake?"* No. With one price your number only decides *if* you are in. It does not decide what you pay. This is the most important minute of the level.
+**You ask:** *"You wrote €175 and you pay €110. Was that a mistake?"* No. With one price your number only decides *if* you are in. It does not decide what you pay. This is the most important minute of the level.
 
 <a id="wednesday"></a>
 
