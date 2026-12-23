@@ -127,7 +127,7 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
   of the day. Now it only says so to a producer who had gas left while power came from abroad.
 - A secret card that you open at a moment when it does not work says when it works again (*before the next race starts*). Before, the button was gone, and nothing said why.
 - "NEW: you can bet on the help price" also stood on the phones of producers, who cannot bet. Now it says that *homes* can.
-- The podium of a class of 25 to 27 people with long names was 8 pixels too high.
+- The podium of a class of 25 to 29 people with long names was a little too high, and so was the call for help in The Broken Promise.
 
 **Documents**
 
