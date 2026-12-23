@@ -70,7 +70,8 @@ const COUNT = {
   },
   race(t, x) {
     const d = t.g.L.day;
-    assert.ok(x.races.length >= 5 && x.races.length <= 7, 'after a blackout the rest of that round is not played');
+    assert.equal(x.races.length, d.results.length);
+    assert.ok(x.races.length === 7 || x.dark, 'only a blackout makes the evening shorter: the rest of that round is not played');
     const helps = total([...d.st.values()].map((s) => s.helps.length));
     assert.equal(x.got, helps + x.factory);
     const given = [...d.st.values()].flatMap((s) => s.helps).filter((h) => d.calls[h.at].kind === 'rush');

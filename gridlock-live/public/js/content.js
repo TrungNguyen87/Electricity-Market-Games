@@ -32,7 +32,7 @@
     goal: 'Use your few bricks at the moment when they bring you the most.',
     steps: [
       'You have 2 bricks in your battery, for the whole day. What you give now, you do not have tonight.',
-      'There are only a few places, and the price for your help goes up step by step. One tap, and you have a place for the price of that moment.',
+      'There are only a few places. The price for your help goes up step by step: tap when it is good enough for you. Too many hands at one price? Then the dice decide.',
       'Do not wait too long: all places can be taken. And nobody knows when the peak comes. Then the race is over, and you get nothing.',
     ],
     points: 'Points: what you earn, compared with the others. As much as the average player = 70, half as much = 35.',
@@ -194,7 +194,7 @@
       icon: '😈', name: 'Play dirty',
       text: (E, trick) => trick.text,
       plus: (E) => `Caught? All that money back, and a fine of €${E.fine}.`,
-      guard: (E) => `A cheat pays you €${E.hush}. It comes out one time in three, or when the class looks there too, and then you pay €${E.scandal}.`,
+      guard: (E) => `A cheat pays you €${E.hush}. It comes out one time in three, when the class looks there too, or when the same cheat pays you again. Then you pay €${E.scandal}.`,
     },
     generator: { icon: '🛢️', name: 'Bet on the dark', text: (E) => `Rent a generator, €${E.rent} per round.`, plus: (E) => `Lights out? You earn €${E.win}, and everybody else loses €${E.loss}.` },
   };
@@ -396,15 +396,15 @@
       BRIEF: { say: ['There is enough power in the country. But everything for our region goes through one cable, and that cable is full.', 'You have a few bricks for the whole day. What you give now, you do not have tonight.'], ask: 'Would you help in the morning, or keep your bricks for the evening?', tip: 'The first round is one race, to learn it. You start it with the big button. After that it goes fast.' },
       RACE: {
         forecast: [ // a text for every race: before the first one of a part of the day the game waits, before the others there are a few seconds
-          [{ title: 'Before the race', say: ['The Guardian opens a few places. When the race starts, the price for your help goes up step by step. One tap, and you have a place for the price of that moment.', 'But the peak can come at any moment. Then it is over, and who waited gets nothing.'], ask: 'How long do you dare to wait?', tip: 'Does everybody look at the phone? Then start the race with the big button.' }],
+          [{ title: 'Before the race', say: ['The Guardian opens a few places. When the race starts, the price for your help goes up step by step. Is it good enough for you? Then tap, and you are in for that price.', 'Too many hands at one price? Then the dice decide, not the fastest finger.', 'But the peak can come at any moment. Then it is over, and who waited gets nothing.'], ask: 'How long do you dare to wait?', tip: 'Does everybody look at the phone? Then start the race with the big button.' }],
           [{ title: 'Too much sun', say: ['Now it is the other way round. Take a brick into your battery, and sell it this evening. At the first prices you pay for it, then it is free, and at the last prices you even get money.', 'And from now on the cable remembers every brick that is missing: it gets hotter.'], ask: 'How many bricks do we have together? And how many do we need tonight?', tip: 'Take your time: this race waits for the big button. The second one follows by itself.' },
             { title: 'The second race with sun', say: ['The same again, with new places. Is your battery full? Then you can only watch.'], ask: 'Who still has room in the battery?', tip: SOON }],
-          [{ title: 'The evening', say: ['Everybody comes home, and everybody wants power. It can be a calm evening or a cold one, and nobody knows. After two races you know it.', 'Too hot? Then the cable switches off, and the evening is over for everybody.'], ask: 'Who still has bricks? And who has nothing left?', tip: 'You start the first race with the big button. After that they follow each other. Do you want to talk in between? Press Pause.' },
-            { title: 'The second race of the evening', say: ['New places, and the price starts low again. After this race we know it: a calm evening, or a cold one.'], ask: 'Do you give your brick now, or do you keep it for a cold evening?', tip: SOON },
+          [{ title: 'The evening', say: ['Everybody comes home, and everybody wants power. It can be a calm evening or a cold one. After two races you hear which one.', 'Too hot? Then the cable switches off, and the evening is over for everybody.'], ask: 'Who still has bricks? And who has nothing left?', tip: 'You start the first race with the big button. After that they follow each other. Do you want to talk in between? Press Pause.' },
+            { title: 'The second race of the evening', say: ['New places, and the price starts low again. After this race everybody hears it: a calm evening, or a cold one.'], ask: 'How many bricks did the first race need? What does that tell you about this evening?', tip: SOON },
             { title: 'Suddenly too much wind', say: ['Now there is too much power again. Take a brick into your battery: in the last race you can sell it.'], ask: 'Who has an empty battery? This is your chance.', tip: SOON },
             { title: 'The last race', say: ['The last chance to sell a brick. What you still have after this race is worth only €40.'], ask: 'How hot is the cable? And how many bricks do we have together?', tip: SOON }],
         ],
-        race: { title: 'The race is on!', say: ['Is the price good enough for you? Then tap. All places taken? Then you are too late.'], ask: 'Who goes first?', tip: 'Say nothing now, and watch the faces.' },
+        race: { title: 'The race is on!', say: ['Is the price good enough for you? Then tap. A moment later the places are given, and then the next price comes.'], ask: 'Who goes first?', tip: 'Say nothing now, and watch the faces.' },
         result: { title: 'Was it enough?', say: ['What was needed, minus what came: so many bricks are missing. From the second round on, every missing brick makes the cable hotter.'], ask: 'Who waited, and got more? Who waited, and got nothing?', tip: 'All places taken, and still not enough? Then ask the Guardian: why not more places? At the end of a round the game waits for you.' },
       },
       RESULTS: { say: ['A brick can be used only once. So the question is not if you help, but when.'], ask: 'When would you charge your car, if the cable in your street was full?', tip: 'First the big button shows how this works in real life.' },

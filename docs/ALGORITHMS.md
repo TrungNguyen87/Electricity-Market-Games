@@ -785,7 +785,9 @@ Everybody (homes and producers) starts with 2 bricks. There is room for 3.
 | Afternoon | 2 × ☀️ sun | Too much sun: **take** a brick, so there is room on the cable | 0.25 each |
 | Evening | 🔌 rush, 🔌 rush, 💨 wind, 🔌 rush | Give, give, take, give | 0.6 for every rush, 0.25 for the wind |
 
-**The evening is calm or cold**, with the same chance. On a calm evening every rush needs two thirds of the usual number, on a cold one a third more. Everybody knows which one it is after the second call, and not before. So how many bricks does the class have, and how many does it need?
+**The evening is calm or cold**, with the same chance. On a calm evening every rush needs two thirds of the usual number, on a cold one a third more. The screens tell which one it is after the second call. Who looks at the numbers knows it earlier: when the first call needed more than the middle of the forecast it is a cold evening, and when it needed less it is a calm one. That is always right. Only when it needed exactly the middle (never to 1 out of 3 times, it depends on the size of the class) you still have to wait. The card of the game master asks the class about it.
+
+So how many bricks does the class have, and how many does it need?
 
 | Homes + producers | 6 | 10 | 18 | 27 |
 |---|---|---|---|---|
@@ -810,10 +812,10 @@ The Guardian has one advantage: a weather station that says *more than the middl
 
 | The Guardian opens | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
 |---|---|---|---|
-| **what the weather station says:** the middle, and a bit more or less | 68, 0.2× | 68, 0.3× | 67, 0.4× |
-| always the middle | 45, 0.3× | 43, 0.4× | 46, 0.4× |
-| always the most | 36, 0.0× | 33, 0.2× | 28, 0.4× |
-| always the least | 20, 1.0× | 21, 0.9× | 16, 1.0× |
+| **what the weather station says:** the middle, and a bit more or less | 70, 0.2× | 67, 0.3× | 68, 0.4× |
+| always the middle | 46, 0.2× | 46, 0.3× | 46, 0.5× |
+| always the most | 37, 0.1× | 33, 0.2× | 26, 0.4× |
+| always the least | 19, 1.1× | 20, 0.9× | 18, 1.0× |
 
 (Points of the Guardian, and how often the lights go out in one level.)
 
@@ -821,9 +823,20 @@ Several Guardians take turns, one call each.
 
 ## 6.3 The race
 
-`race.js` · `tick`, `help`, `finish`
+`race.js` · `callPrice`, `help`, `give`, `finish`
 
-The price starts low and goes up, one step every 3 seconds (4 seconds in the Morning). One tap, and you have a place **for the price of that moment**. No bidding, no thinking twice. The race is over when all places are taken, or when the **peak** comes. Nobody knows when that is:
+The price starts low and goes up, one step every 3 seconds (4 seconds in the Morning). Every step works like a real auctioneer:
+
+1. **Time to tap** (2 seconds, in the Morning 2.7). Who wants this price taps once: the hand goes up. Nobody can see how many hands there are.
+2. **The places are given.** Every hand gets a place for the price of that moment. Are there more hands than places? Then the **dice** decide, and the race is over. Did the
+   Guardian call the factory? It comes after the hands.
+3. **Everybody sees who is in** (1 second, in the Morning 1.3), and then the next price comes.
+
+So the question is *at which price* you tap, and never *how fast*. In the first version who tapped first had the place. We measured what that does: the same plan, once with a finger that
+needs 0.3 seconds after a new price and once with one that needs 2.5 seconds. The fast finger earned 13 to 27 points more. Now a tap after 0.2 seconds and a tap after 1.8 seconds earn the
+same (90 games per number, for 6, 13 and 30 people: the difference is 0, with a margin of 2 points).
+
+The race is over when all places are taken, or when the **peak** comes. Nobody knows when that is:
 
 | Step | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
@@ -863,24 +876,24 @@ What is a good moment? Points of one player who always waits for the same step, 
 
 | Gives (or takes) a brick | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
 |---|---|---|---|
-| at once, for the first price (€40) | 42 | 42 | 39 |
-| from step 2 on (€60) | 84 | 94 | 95 |
-| from step 3 on (€80) | 80 | 82 | 83 |
-| from step 4 on (€100) | 53 | 53 | 59 |
-| from step 5 on (€120) | 39 | 43 | 46 |
-| from step 6 on (€140) | 36 | 37 | 37 |
-| never | 30 | 30 | 30 |
+| at once, for the first price (€40) | 41 | 40 | 37 |
+| from step 2 on (€60) | 83 | 91 | 92 |
+| from step 3 on (€80) | 83 | 88 | 93 |
+| from step 4 on (€100) | 58 | 66 | 68 |
+| from step 5 on (€120) | 42 | 46 | 46 |
+| from step 6 on (€140) | 36 | 34 | 37 |
+| never | 29 | 30 | 30 |
 
 **Is it worth it to take a brick from the sun or the wind?** Yes, because you can sell it again in the evening. Points of a player who gives a brick from €80 on, and who ...
 
 | Takes | 3 homes, 2 producers, 1 Guardian | 8 + 4 + 1 | 18 + 9 + 3 |
 |---|---|---|---|
-| never a brick | 63 | 73 | 73 |
-| one brick, when it is free | 78 | 82 | 83 |
-| one brick for €20 | 77 | 88 | 92 |
-| one brick at once, for €40 | 71 | 81 | 85 |
+| never a brick | 61 | 70 | 70 |
+| one brick, when it is free | 79 | 88 | 92 |
+| one brick for €20 | 78 | 90 | 92 |
+| one brick at once, for €40 | 73 | 83 | 84 |
 
-In a large class it is even wise to pay a little: who waits until it is free often finds no place any more.
+Paying €20 and waiting until it is free bring the same. Who waits pays nothing, but does not always get a place.
 
 Too early brings little, too late brings nothing. The best step is in the middle, and it moves: if all others wait, you should be early. If all others are early, the places are gone and you should be even earlier, or keep your brick for the next call.
 
@@ -960,7 +973,14 @@ After "nothing found" all fingers at that player are free again. So who does not
 
 Without the class, hush money comes out one time in three, and then the Guardian pays €300 as well.
 
-**Why can the class inspect?** Without this rule a Guardian could protect a friend. We simulated that: a cheat with a friend who is the Guardian won 70 to 75% of all games. With this rule it is 7% in a class of 13 and 17% in a class of 30.
+**The same cheat pays the same Guardian again?** Then it always comes out, whatever the dice say: the newspaper finds it, the Guardian pays €300, and the cheat is caught. The game remembers for the whole evening who paid whom. (A level that is played again does not count twice.) The Guardian is warned: the suspect has the mark *paid you before*.
+
+**Why can the class inspect, and why does the second time come out?** Without these two rules a Guardian and a friend could make a team. Everything below comes from complete simulated games, and a fair player would win 0 to 9% of them.
+
+| The team | Without the rule | With the rule |
+|---|---|---|
+| The Guardian finds "nothing" at a friend who cheats in every level | The friend wins 70 to 75% | The class can inspect: 2% (class of 10) to 17% (class of 20 and more) |
+| A dirty Guardian finds two friends in every level and gets €200 hush money each time | The Guardian wins 73, 90, 93, 80, 60 and 77% in a class of 6, 10, 13, 16, 20 and 30 | The second time comes out: 9 to 25%, also when the team uses every friend only once |
 
 The hunt ends when no inspection is left and everybody has pointed, when the time is up, or when the host ends it. After the last inspection of a Guardian the class still has 12 seconds. A robot Guardian is always honest. It waits until everybody has pointed, but not longer than 24 seconds (40 seconds in the first hunt, which has no clock), and then takes the
 player who was named in the most tips. If that is a draw, the one with the most fingers.

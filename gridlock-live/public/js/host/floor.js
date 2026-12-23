@@ -203,7 +203,7 @@
     const quiet = played.find((x) => x.card && x.card.hush && x.card.hush.length); // a Guardian with the dirty card: nobody could know this until now
     // the place in the list of the whole evening, and the place now that the money of the cards is counted
     const jump = best(all.map((p) => ({ p, from: GL.placeWithout(all, p.id), to: rank(p) })).filter((x) => x.from > x.to), (x) => x.from - x.to);
-    const awards = [...ofRole, jump ? award('🎭', 'Biggest surprise', jump.p, `from place ${jump.from} to place ${jump.to}`) : '', quiet ? award('🤫', 'The secret of the hunt', quiet.p, `kept quiet about ${esc(quiet.card.hush[0])} in Level ${quiet.no}`) : '', honest ? award('😇', 'Richest honest player', honest, `always fair, ${eur(honest.bank)}`) : '', crook ? award('😈', 'Most secret tricks', crook.p, `${plural(crook.n, 'dirty trick')} never found out`) : ''].join('');
+    const awards = [...ofRole, jump ? award('🎭', 'Biggest surprise', jump.p, `from place ${jump.from} to place ${jump.to}`) : '', quiet ? award('🤫', 'The secret of the hunt', quiet.p, `kept quiet about ${esc(quiet.card.hush[0].name)} in Level ${quiet.no}`) : '', honest ? award('😇', 'Richest honest player', honest, `always fair, ${eur(honest.bank)}`) : '', crook ? award('😈', 'Most secret tricks', crook.p, `${plural(crook.n, 'dirty trick')} never found out`) : ''].join('');
 
     const kinds = Object.entries(pub.paid || {}).map(([id, x]) => ({ id, ...x })).filter((x) => x.n);
     const top = Math.max(...kinds.map((x) => x.avg));

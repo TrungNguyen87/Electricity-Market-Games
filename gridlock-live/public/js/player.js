@@ -199,6 +199,13 @@
     const at = playing && pub.day ? `${pub.phase}:${roundOf(pub.day)}` : null;
     if (at && S.prevSlot && at !== S.prevSlot && GL.fx && GL.fx.haptic) GL.fx.haptic('alarm');
     S.prevSlot = at;
+    // Rush Hour: the places are given a moment after your tap. Do you have one?
+    const place = pub.phase === 'RACE' && me.day && me.day.in ? pub.day.at : null;
+    if (place !== null && S.prevPlace !== undefined && place !== S.prevPlace) {
+      if (GL.sfx) GL.sfx.play('coin');
+      if (GL.fx && GL.fx.haptic) GL.fx.haptic('coin');
+    }
+    S.prevPlace = place;
   }
 
   /** Returns the number of the message, for ctx.done(number). false: there is no connection now, so nothing was sent. */

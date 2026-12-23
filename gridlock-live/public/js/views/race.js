@@ -4,7 +4,8 @@
 //   GL.actions['race:help' | 'race:places' {step} | 'race:factory']
 //   ctx.ui.taps = [{ k, by }]: taps on the stepper of the Guardian that the server has not answered yet
 //
-// During a race there is one big button, always in the same place: it helps for the price of this moment.
+// During a race there is one big button, always in the same place: your hand goes up for the price of this moment. When the time to tap is over the
+// places are given, and the button sleeps until the next price.
 (function () {
   const GL = window.GL;
   const { esc, eur, signed, SLOTS } = GL;
@@ -19,12 +20,14 @@
   const plus = (n) => (Math.round(n) ? signed(n) : '€0');
   const places = (n) => `${n} ${n === 1 ? 'place' : 'places'}`;
 
-  /** The clock on top: until the start, then until the next price, then until the next race. */
+  /** The price after this one. Nothing = this is the last one. */
+  const next = (day) => (day.prices[day.step + 1] === undefined ? '' : P.priceText(day.prices[day.step + 1]));
+  const ifNoPeak = (day) => (day.risk[day.step] ? 'if there is no peak' : '');
+
+  /** The clock on top: until the start, then for every price the time to tap and the time until the next one, then until the next race. */
   function clock(day) {
-    if (day.stage === 'race') {
-      const next = day.prices[day.step + 1];
-      return P.bar(day.stepAt, day.stepAt + day.stepMs, next === undefined ? 'This is the last price' : `Next price: ${P.priceText(next)}${day.risk[day.step] ? ', if there is no peak' : ''}`);
-    }
+    if (day.stage === 'race' && day.open) return P.bar(day.stepAt, day.stepAt + day.tapMs, 'Time to tap for this price');
+    if (day.stage === 'race') return P.bar(day.stepAt + day.tapMs, day.stepAt + day.stepMs, next(day) ? `Next price: ${next(day)}${ifNoPeak(day) && `, ${ifNoPeak(day)}`}` : 'That was the last price');
     if (day.stage === 'forecast') return P.bar(day.stageAt, day.stageEnd, day.stageEnd ? 'The race starts in' : 'No clock now: the host starts the race');
     return P.bar(day.stageAt, day.stageEnd, day.stageEnd ? 'Next race' : 'Look at the result · the host goes on');
   }
@@ -91,25 +94,29 @@
       const ready = `<button type="button" class="lv-go is-race" data-act="race:help" data-key="help" disabled><b>Get ready!</b><span>first price: ${rush ? `you get ${eur(first)}` : `you pay ${eur(-first)}`}</span></button>`;
       return page(ctx, card(title(day), `${say(GL.TROUBLE[day.call.kind].face, forecastText(day))}${news(day)}
           <p class="lv-open"><b>${day.places}</b><span>${day.places === 1 ? 'place is' : 'places are'} open for ${bricks(day.places)}${rush ? '' : ` of ${day.call.kind}`}.<br>${rush ? 'You <b>give</b> a brick and get money.' : `You <b>take</b> a brick, and you can sell it ${day.round < 2 ? 'this evening' : 'in the last race'}. At the first prices you pay for it, at the last ones you even get money.`}</span></p>
-          ${P.rungs(day)}${day.at < 2 ? '<p class="lv-mute">Under every price: the chance that it comes. The peak can come first, or all places are taken. Then the race is over.</p>' : ''}${can || ready}`)
+          ${P.rungs(day)}${day.at < 2 ? '<p class="lv-mute">Under every price: the chance that it comes, because the peak can come first. Too many hands at one price? Then the dice decide, not the fastest finger.</p>' : ''}${can || ready}`)
         + card('Your battery', `${battery(ctx)}<p class="lv-mute">A brick that you still have at the end of the day is worth <b>${eur(day.keep)}</b>.</p>`) + (day.counts ? card('The cable', heat) : ''));
     }
     if (day.stage === 'race') {
       const price = day.prices[day.step];
       const free = day.places - day.taken.length;
       const risk = day.risk[day.step];
-      const deal = rush ? `Give a brick: +${eur(price)}` : price < 0 ? `Take a brick, pay ${eur(-price)}` : price ? `Take a brick, get ${eur(price)}` : 'Take a brick for free';
+      const deal = price ? `${rush ? 'Give' : 'Take'} a brick: ${signed(price)}` : 'Take a brick for free';
       const button = mine ? `<div class="lv-joined">${say('✅', `<b>You have a place!</b> ${rush ? `You gave a brick for ${eur(mine.price)}.` : mine.price < 0 ? `You took a brick and paid ${eur(-mine.price)}.` : `You took a brick${mine.price ? ` and got ${eur(mine.price)}` : ' for free'}.`}`, 'good')}</div>`
+        : me.hand ? `<div class="lv-joined">${say('✋', '<b>Your hand is up!</b> The places are given in a moment.', 'wait')}</div>`
         : me.no ? `<button type="button" class="lv-go is-race" data-act="race:help" data-key="help" disabled><b>${esc(me.no)}</b><span>${rush ? 'you cannot help in this race' : 'there is no room for more'}</span></button>`
+        : !day.open ? `<button type="button" class="lv-go is-race" data-act="race:help" data-key="help" disabled><b>${next(day) ? `Next price: ${next(day)}` : 'Too late'}</b><span>${next(day) ? ifNoPeak(day) || 'in a moment' : 'that was the last price'}</span></button>`
           : `<button type="button" class="lv-go is-race" data-act="race:help" data-key="help"><b>${deal}</b><span>${free} of ${places(day.places)} left</span></button>`;
-      return page(ctx, card(rush ? 'Who gives a brick?' : 'Who takes a brick?', `<div class="lv-price is-call"><span>${rush || price >= 0 ? 'You get' : 'You pay'}</span><b data-key="p${price}">${price ? eur(Math.abs(price)) : '€0'}</b></div>
+      return page(ctx, card(rush ? 'Who gives a brick?' : 'Who takes a brick?', `<div class="lv-price is-call${day.open ? '' : ' is-over'}"><span>${rush || price >= 0 ? 'You get' : 'You pay'}</span><b data-key="p${price}">${price ? eur(Math.abs(price)) : '€0'}</b></div>
           ${button}${slots(ctx)}
           ${say(risk ? '🎲' : '👍', risk >= 1 ? 'The peak comes <b>now</b>: this is the last price.' : risk ? `Chance that the peak comes before the next price: <b>${Math.round(risk * 100)}%</b>.` : 'The next price will certainly come, if there are still places.')}
           ${battery(ctx)}`) + (day.counts ? card('The cable', heat) : ''));
     }
     const own = mine ? row(rush ? '🔋' : '☀️', rush ? 'You gave a brick' : 'You took a brick', plus(mine.price), mine.price < 0 ? 'bad' : 'good') : row('🧍', !rush ? 'You took no brick' : me.stock ? 'You kept your bricks' : 'Your battery was empty', '€0');
     const missed = !mine && !me.no && day.result.got && day.result.price > day.keep ? `<p class="lv-mute">The best price in this race was <b>${eur(day.result.price)}</b>.</p>` : '';
-    return page(ctx, card(day.result.dark ? 'Lights out' : day.result.missing ? 'Not enough help' : 'The cable is safe', `${verdict(day)}<ul class="lv-rows">${own}</ul>${missed}${battery(ctx)}${news(day)}${K.moneyNote()}`)
+    const { lots } = day.result;
+    const dice = me.lost ? say('🎲', `${P.lots(lots)}. The dice chose others.`, 'bad') : lots && mine && mine.price === lots.price ? say('🎲', `${P.lots(lots)}. <b>The dice chose you!</b>`) : '';
+    return page(ctx, card(day.result.dark ? 'Lights out' : day.result.missing ? 'Not enough help' : 'The cable is safe', `${verdict(day)}${dice}<ul class="lv-rows">${own}</ul>${missed}${battery(ctx)}${news(day)}${K.moneyNote()}`)
       + (day.counts ? card('The cable', heat) : ''));
   }
 
@@ -142,10 +149,12 @@
         + card('The cable', heat));
     }
     if (day.stage === 'race') {
+      const price = day.prices[day.step];
       const free = day.places - day.taken.length;
       const size = Math.min(day.factory.size, free);
-      const factory = !me.onDuty ? '' : `<button type="button" class="lv-go is-gas" data-act="race:factory" data-key="factory"${me.factoryLeft ? '' : ' disabled'}><b>🏭 Call the factory: ${bricks(size)}</b><span>${me.factoryLeft ? `${eur(day.factory.price)}${GL.each(size)}, and you can do this ${me.factoryLeft === 1 ? 'once' : `${me.factoryLeft} times`}` : 'it already helped as often as it can'}</span></button>`;
-      return page(ctx, off + card(`${free ? `Still ${bricks(free)} to go` : 'All places are taken'}`, `<div class="lv-price is-call"><span>${rush ? 'You offer for a brick' : 'You pay who takes a brick'}</span><b data-key="p${day.step}">${P.priceText(day.prices[day.step])}</b></div>
+      const factory = !me.onDuty ? '' : me.coming ? '<button type="button" class="lv-go is-gas" data-act="race:factory" data-key="factory" disabled><b>🏭 The factory is coming</b><span>first the hands that are up</span></button>'
+        : `<button type="button" class="lv-go is-gas" data-act="race:factory" data-key="factory"${me.factoryLeft ? '' : ' disabled'}><b>🏭 Call the factory: ${bricks(size)}</b><span>${me.factoryLeft ? `${eur(day.factory.price)}${GL.each(size)}, and you can do this ${me.factoryLeft === 1 ? 'once' : `${me.factoryLeft} times`}` : 'it already helped as often as it can'}</span></button>`;
+      return page(ctx, off + card(`${free ? `Still ${bricks(free)} to go` : 'All places are taken'}`, `<div class="lv-price is-call${day.open ? '' : ' is-over'}"><span>${rush ? 'You offer for a brick' : price < 0 ? 'Who takes a brick pays' : 'Who takes a brick gets'}</span><b data-key="p${day.step}">€${Math.abs(price)}</b></div>
           ${slots(ctx)}${factory}<p class="lv-mute">The price goes up by itself. When the peak comes, every empty place can be a missing brick.</p>`)
         + card('The cable', heat));
     }
@@ -159,8 +168,8 @@
   const act = (GL.actions = GL.actions || {});
   act['race:help'] = (d, ctx) => {
     ctx.send({ t: 'act', kind: 'help' });
-    ctx.sfx.play('coin');
-    ctx.fx.haptic('coin');
+    ctx.sfx.play('whoosh'); // your hand goes up: the place comes a moment later, or it does not come
+    ctx.fx.haptic('tap');
     return false;
   };
   act['race:places'] = (d, ctx) => {

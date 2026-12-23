@@ -20,7 +20,7 @@ import { AuctionDay } from './auction.js';
 import { PromiseDay } from './balance.js';
 import { TradingDay } from './trade.js';
 import { RaceDay } from './race.js';
-import { CARD_IDS, SecretCards, worthOf } from './cards.js';
+import { CARD_IDS, SecretCards, paidBy, worthOf } from './cards.js';
 import { results, netOf, habitOf, repairCost } from './results.js';
 
 export * from './rules.js';
@@ -230,6 +230,7 @@ export class Game {
     this.L.cards = new SecretCards({
       players: [...hh, ...prod], guards, on: !!this.settings.cards, log: (...args) => this.log(...args),
       rng: makeRng(this.seed + dice * 1009 + (this.plays[level] || 0) * 7907 + 13), // its own dice: the cards never change the day itself
+      paid: [...this.players.values()].flatMap((p) => Object.values(p.scores).flatMap((s) => s.card.hush.map((x) => paidBy(p.id, x.id)))),
     });
     if (level === 'market') this.newDay(0);
     this.phase = 'BRIEF';
@@ -918,7 +919,7 @@ export class Game {
       lines.push(...extra);
       r.bank = { lines, eur: sum(lines.map((l) => l.eur)), secret: sum(extra.filter((l) => l.secret).map((l) => l.eur)) };
       // open on the podium only: the card, and for a Guardian who kept quiet about somebody: about whom
-      r.card = { id: L.cards.card.get(id), eur: sum(extra.map((l) => l.eur)), tricks: L.cards.tricksOf(id).length, caught: L.cards.caught(id), hush: L.cards.picks.filter((x) => x.by === id && x.hush).map((x) => L.cards.actor(x.id).name) };
+      r.card = { id: L.cards.card.get(id), eur: sum(extra.map((l) => l.eur)), tricks: L.cards.tricksOf(id).length, caught: L.cards.caught(id), hush: L.cards.picks.filter((x) => x.by === id && x.hush).map((x) => ({ id: x.id, name: L.cards.actor(x.id).name })) };
       const p = this.players.get(id);
       if (p) p.scores[this.level] = { ...r, role: L.actors.get(id).role };
     }

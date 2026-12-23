@@ -133,7 +133,7 @@
 
   /** One inspection. `by` = the Guardian, or nobody: then the class did it. */
   function verdict(p, i) {
-    return `<li class="${p.caught ? 'is-caught' : ''}" data-key="vd-${i}"><i aria-hidden="true">${p.caught ? '🚨' : '🔎'}</i><span><b>${esc(p.name)}</b>${p.caught ? ` is caught${p.by ? '' : ' by the class'}! ${tricks(p.tricks)}.` : p.by ? ': nothing found.' : ': the class found nothing.'}</span>${p.caught ? `<b class="t-bad">${euro(-p.eur)}</b>` : ''}</li>`;
+    return `<li class="${p.caught ? 'is-caught' : ''}" data-key="vd-${i}"><i aria-hidden="true">${p.caught ? '🚨' : '🔎'}</i><span><b>${esc(p.name)}</b>${p.caught ? ` is caught${p.by ? '' : p.paper ? ' by the newspaper' : ' by the class'}! ${tricks(p.tricks)}.` : p.by ? ': nothing found.' : ': the class found nothing.'}</span>${p.caught ? `<b class="t-bad">${euro(-p.eur)}</b>` : ''}</li>`;
   }
 
   /** Your own part in the hunt. Only you can see it. */
@@ -146,6 +146,7 @@
       caught: ['good', '🕵️', `You caught ${p.name}, and you get €${E.reward}.`],
       hush: p.news ? ['bad', '📰', `${p.name} paid you €${E.hush}, but it is in the newspaper, and you pay €${E.scandal}.`] : ['good', '🤫', `${p.name} is a cheat, and pays you €${E.hush}. Nobody knows.`],
       exposed: ['bad', '📰', `The class caught ${p.name}. Now everybody knows about you: no hush money, and you pay €${E.scandal}.`],
+      again: ['bad', '📰', `${p.name} paid you for the second time, and now it is in the newspaper: no hush money, and you pay €${E.scandal}.`],
       innocent: ['bad', '🙈', `${p.name} did nothing wrong, so you pay €${E.wrong}.`],
     })[p.result]);
     if (m.inspected === 'caught') out.push(['bad', '🚨', 'You are caught. All your trick money is gone, and you pay the fine.']);
@@ -173,14 +174,16 @@
     const right = !guard && caught(pub, me.cards.pointed);
     const cleared = h.picks.filter((p) => !p.caught && p.id !== me.id).pop(); // all fingers that pointed here are free again
     const sel = guard ? (ui.pick && !done(ui.pick) ? ui.pick : null) : me.cards.pointed;
+    const quiet = guard && me.cards.card === 'dirty'; // this Guardian keeps quiet for money
+    const again = (id) => quiet && !over && me.cards.paid.includes(id); // ... but a second time with the same cheat comes out
     const role = (r) => GL.art.meeple(GL.ROLE[r].color, { size: 's' });
     const tile = (s) => {
       const off = over || right || s.id === me.id || done(s.id) || (guard && !left);
-      return `<button type="button" class="cd-who${s.id === sel ? ' is-sel' : ''}" data-act="card:point" data-id="${esc(s.id)}" data-key="who-${esc(s.id)}" aria-pressed="${s.id === sel}"${off ? ' disabled' : ''}>${role(s.role)}<span class="cd-who-t">${esc(s.name)}${s.id === me.id ? ' <em>(you)</em>' : ''}</span><span class="cd-ns">${SEEN(s.tips)}${VOTE(s.votes)}${been(s.id) ? `<span class="cd-n">${caught(pub, s.id) ? '🚨 caught' : '🔎 nothing'}</span>` : ''}</span></button>`;
+      return `<button type="button" class="cd-who${s.id === sel ? ' is-sel' : ''}" data-act="card:point" data-id="${esc(s.id)}" data-key="who-${esc(s.id)}" aria-pressed="${s.id === sel}"${off ? ' disabled' : ''}>${role(s.role)}<span class="cd-who-t">${esc(s.name)}${s.id === me.id ? ' <em>(you)</em>' : ''}</span><span class="cd-ns">${SEEN(s.tips)}${VOTE(s.votes)}${been(s.id) ? `<span class="cd-n">${caught(pub, s.id) ? '🚨 caught' : '🔎 nothing'}</span>` : again(s.id) ? '<span class="cd-n">🤫 paid you before</span>' : ''}</span></button>`;
     };
     const tips = pub.cards.tips.length ? `<ul class="cd-tips">${pub.cards.tips.map((t, i) => `<li data-key="tip${i}"><b>👀 ${esc(t.name)}</b><span>${t.names.map((n) => `<em class="${n === nameOf(pub, sel) ? 'is-sel' : ''}">${esc(n)}</em>`).join(', ')}</span></li>`).join('')}</ul>` : '';
     const how = guard
-      ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. ${listen ? 'First see who the others point at (👉).' : `A cheat: <span class="nb">+€${pub.cards.eur.reward}</span>. An innocent player gets €${pub.cards.eur.wrong} from you.`}` : `No inspections left. Now the class: with <b>${h.fingers} fingers</b> at one player it can inspect too.`
+      ? left ? `You have <b>${left} ${left === 1 ? 'inspection' : 'inspections'}</b>. ${listen ? 'First see who the others point at (👉).' : `A cheat: <span class="nb">+€${quiet ? pub.cards.eur.hush : pub.cards.eur.reward}</span>. An innocent player gets €${pub.cards.eur.wrong} from you.`}` : `No inspections left. Now the class: with <b>${h.fingers} fingers</b> at one player it can inspect too.`
       : right ? 'Your suspect is caught!'
         : cleared && !me.cards.pointed ? `Nothing found at <b>${esc(cleared.name)}</b>. Point again. You do not believe it? Then point at ${esc(cleared.name)} once more.`
           : `Point at your suspect. Is that one caught? Then you earn €${pub.cards.eur.finder}. With <b>${h.fingers} fingers</b> at one player, the class inspects too.`;
@@ -190,7 +193,7 @@
         ${h.picks.length ? `<ul class="cd-verdicts">${h.picks.map(verdict).join('')}</ul>` : ''}${h.scandal ? '<p class="cd-say is-bad"><i aria-hidden="true">📰</i><span>In the newspaper: a Guardian took hush money!</span></p>' : ''}
         ${mine(ctx)}`, { cls: 'navy lv-card', title: over ? 'The hunt is over' : guard ? 'Who will you inspect?' : 'Who did it?' })}
       ${over ? '' : panel(`${tips ? `<p class="cd-lead">In every tip, <b>at least one</b> of the names is right.</p>${tips}` : ''}<div class="cd-whos">${h.suspects.map(tile).join('')}</div>`, { cls: 'navy lv-card', title: 'Suspects' })}
-      ${guard && left && !over ? `<div class="cd-go-wrap"><button type="button" class="cd-use is-go" data-act="card:inspect"${sel && !listen ? '' : ' disabled'}><b>${listen ? 'You can inspect in a moment…' : sel ? `Inspect ${esc(nameOf(pub, sel))}` : 'Tap on a suspect'}</b></button></div>` : ''}
+      ${guard && left && !over ? `<div class="cd-go-wrap"><button type="button" class="cd-use is-go" data-act="card:inspect"${sel && !listen ? '' : ' disabled'}><b>${listen ? 'You can inspect in a moment…' : sel ? `Inspect ${esc(nameOf(pub, sel))}` : 'Tap on a suspect'}</b>${sel && again(sel) ? '<small>paid you before: a second time comes out</small>' : ''}</button></div>` : ''}
       ${over ? K.waiting('Next: your result…') : ''}
     </div>`);
   }

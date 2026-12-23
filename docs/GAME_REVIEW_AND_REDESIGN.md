@@ -180,12 +180,12 @@ This is a *game of chicken*: waiting is smart as long as the others do not wait 
 There is enough power, but the cable to our region is full. Everybody has two bricks in the battery and room for three. **A brick can be used only once.**
 
 1. **The forecast (13 s).** *4 to 8 bricks are needed.* The Guardian opens a number of places.
-2. **The race.** The price for help goes up: €40, €60, €80 … €140. One tap, and you have a place for the price of that moment. It is over when all places are taken, or when the peak comes. Nobody knows when that is.
+2. **The race.** The price for help goes up: €40, €60, €80 … €140. Every price works like a real auctioneer: who wants it taps, then the places are given, and then the next price comes. More hands than places? Then the dice decide. It is over when all places are taken, or when the peak comes. Nobody knows when that is.
 3. **The result.** Every missing brick heats the cable, and the heat stays. Too hot? Then the cable switches off and everybody loses €100.
 
 * **Morning:** one race, to learn it. Nothing can break.
 * **Afternoon:** the other way round. Too much sun, so who *takes* a brick helps, and fills the battery for the evening.
-* **Evening:** four races in a row. It can be calm or cold, and nobody knows which. On a cold evening every brick is needed.
+* **Evening:** four races in a row. It can be calm or cold. The screens tell it after two races, and who looks well at the numbers knows it after one. On a cold evening every brick is needed.
 
 A brick that is left at the end is worth €40. So there is always the question: now, or later?
 
@@ -215,7 +215,7 @@ riding and supervision, with a true case per level.
 | **Level 2** | Who writes a bit more takes your dinner | Who asks a bit less takes your place | Homes want many bricks from abroad, producers want none |
 | **Level 3** | Other homes may help first | Other producers: do they repair, or wait like me? | Homes want a high price, producers a low one, and time runs |
 | **Level 4** | Other batteries are faster | Other producers need the same bricks at the same moment | Buys on the same board as the producers |
-| **Level 5** | Who taps first has the place. Who waits gets more, or nothing | The same | Everybody waits for a higher price while the cable gets hotter |
+| **Level 5** | The same few places. Who goes in early gets less, who waits gets more, or nothing | The same | Everybody waits for a higher price while the cable gets hotter |
 | **Always** | The cheats, the generators and the Guardian | | |
 
 ## 3.9 Who does what
@@ -271,6 +271,7 @@ A lesson of 45 minutes is too short for five levels. In the lobby the host choos
 | More inspections per Guardian | The same, and there was less to discuss before an inspection |
 | Rush Hour starts with the bricks that you kept in Level 4 | Clever traders sell everything, so 80 to 100% of the homes would start with an empty battery |
 | A race with a price that goes up every second | That is a test of fast fingers. A slow reader was never in. Now a step takes 3 or 4 seconds, and the first two are always safe |
+| Who taps first has the place | Still a test of fast fingers: the same plan with a finger that was 2 seconds faster earned 13 to 27 points more. Now all hands at one price are equal, and the dice decide when there are too many |
 | An evening in Rush Hour of which everybody knows the size | Then even a greedy class was nearly always safe, and nobody had to think about later |
 | In the Blind Auction, the pair meets in the middle | Nobody asks where the difference goes. With a trader in between the whole class asks it |
 
@@ -315,7 +316,7 @@ A third test reader had only one goal: earn more than is fair, alone or with fri
 |---|---|---|
 | **The Guardian was too rich.** The flag in Level 1 gave 95 points to a Guardian who looked at the screen once every 20 seconds, and catching a cheat paid €100 | Guardians are 8 to 10% of the class, but won 42 to 60% of all games | Stricter borders for the flag, and €50 for a cheat. Guardians win 11% of the games in a class of 30, 14% with 20 and 24% with 13 |
 | **Who joined first sold more gas.** The brick that was left over always went to the first producers | In a class of 30: 100 points for the first producer, 47 for the last | Another producer is first in every part of the day. In a class of 30 all seats get 91 to 100 points |
-| **A Guardian could protect a friend.** The friend cheated in every level, and the Guardian found "nothing" | The friend won 70 to 75% of all games | The class can inspect a player itself, and then the hush money comes out. The friend wins 7 to 17% |
+| **A Guardian could protect a friend.** The friend cheated in every level, and the Guardian found "nothing" | The friend won 70 to 75% of all games | The class can inspect a player itself, and then the hush money comes out. The friend wins 2 to 17% |
 | **A tripped fuse was sabotage.** The bricks of that home disappeared from the town, the neighbours moved into the free room, and then the old plan came back | Every other home lost about 35 points | The plan of before keeps counting while the power is off |
 | **The list of players gave every cheat away.** Few points but a lot of money: that is somebody who plays dirty | The right card for 92 to 100% of the players, after every level | The big screen and the other phones show the money without the cards. The rest comes on the podium |
 | **Honest Guardians lost money in the hunt.** An inspection of an innocent player cost €50, and about two in three were innocent | Doing nothing was the best strategy | €25. One cheat makes up for two mistakes |
@@ -428,7 +429,7 @@ The second step, also in December 2026.
 * **The Full Cable is gone.** It had secret offers *and* a full cable. With a blind auction and a race it would repeat both. The best parts moved: secret numbers to Level 2, the factory with a contract and the grid fee to Level 5.
 * **The auction comes second, not first.** In Level 1 there is a price for everybody, and nobody asks why. In Level 2 the class finds out where it comes from. And the wind that is sold on Wednesday is the promise that breaks in Level 3.
 * **The race is the last level.** It is about using something only once, and that is easier to understand when everybody knows what a brick is worth.
-* **A race may not be won by the fastest finger.** The first two prices are always safe, a step takes 3 or 4 seconds, and the best moment is in the middle. What counts is *when*, not *how fast*.
+* **A race may not be won by the fastest finger.** The first two prices are always safe, there is time to tap at every price, all hands at one price have the same chance, and the best moment is in the middle. What counts is *when*, not *how fast*.
 * **"I cannot do it again later" needs a hard border.** Everybody has two bricks and room for three. On a cold evening the class needs all of them.
 * **Blind means blind.** While everybody writes, the big screen shows closed envelopes, and nothing else. The game master can have a quick look, but only on the control screen.
 * **Three levels are enough for one lesson.** The levels 1, 2 and 5 are a complete story in 45 minutes: *when do we use it, who gets it, and does it fit?*

@@ -169,6 +169,7 @@ export const RACE = {
   news: 2, // after this many calls of the evening everybody knows which one it is
   heat: 0.3, // the cable can take so many missing bricks per home and producer, plus one. They add up from the second round on
   stepMs: [4000, 3000, 3000], // how long one price stands, per round
+  tapMs: [2700, 2000, 2000], // ... of which this first part to tap. Then the places are given (more hands than places: the dice decide), and everybody sees who is in
   forecastMs: 13000, // before every race: how much is needed, and how many places does the Guardian open? The first race of every round waits for the host (without a host: twice this time)
   resultMs: 7000, // after a race. At the end of a round the host goes on
   factory: 200, // the big factory helps for this price per brick

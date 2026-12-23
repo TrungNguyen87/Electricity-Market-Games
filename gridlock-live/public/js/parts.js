@@ -212,6 +212,9 @@
   }
 
   /** What you get at every step: below zero you have to pay. */
+  const atPrice = (p) => (p ? priceText(p) : '€0'); // in a sentence: "at €0", and not "at free"
+  /** Rush Hour: more hands than places at the last price. l = { price, hands, places }. */
+  const lots = (l) => `At ${atPrice(l.price)} there were <b>${l.hands} hands for ${l.places} ${l.places === 1 ? 'place' : 'places'}</b>`;
   const priceText = (p) => (p < 0 ? `−€${-p}` : p ? `€${p}` : 'free');
   /** Under every price: the chance that it comes, seen from now, if there are still places. day.risk = the chance that the peak comes at the end of a step. */
   function rungs(day, cls = '') {
@@ -267,5 +270,5 @@
     return `<div class="pt-weather"><b>Day ${pub.dayNo + 1} of 2</b><span>${pub.weather.icon} ${esc(pub.weather.name)}</span>${extra}</div>`;
   }
 
-  GL.parts = { days, steps, bar, tickBars, hz: hzText, hzDial, tray, ladder, stairs, region, heat, rungs, plan, shared, fresh, priceText, who, when, weather, skyArt, bricks, sym };
+  GL.parts = { days, steps, bar, tickBars, hz: hzText, hzDial, tray, ladder, stairs, region, heat, rungs, plan, shared, fresh, priceText, atPrice, lots, who, when, weather, skyArt, bricks, sym };
 })();

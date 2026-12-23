@@ -1,7 +1,7 @@
 // The secret cards (server/cards.js): play fair, play dirty, or bet on the dark. The rules, the money, the hunt, and the question
 // that matters for the game: is there really no card that is always the best?
 import { check, assert, total, range, Table, ORDER, LEVELS } from './kit.js';
-import { SecretCards, limitFor, worthOf } from '../server/cards.js';
+import { SecretCards, limitFor, paidBy, worthOf } from '../server/cards.js';
 import { CARDS, LIGHTS_OUT } from '../server/rules.js';
 import { makeRng } from '../server/random.js';
 import { Phone, BigScreen, ControlScreen } from './screens.js';
@@ -289,6 +289,59 @@ await check('hush money comes out when the class inspects the same player: the c
   assert.equal(g.c.viewFor(g.players[0]).inspected, 'caught');
   assert.equal(g.c.viewFor(g.gs[0]).picks[0].result, 'exposed');
   assert.equal(g.c.view().hunt.scandal, true);
+});
+await check('the same cheat pays the same Guardian again: then everything comes out, as if the class had found it', () => {
+  for (const seed of range(20)) {
+    const g = group(12, 2, { seed });
+    g.c.paid = new Set([paidBy('g0', 'p0')]); // in an earlier level
+    cheat(g, 2, 100);
+    g.gs.forEach((x) => g.c.choose(x, 'dirty'));
+    assert.deepEqual(g.gs.map((x) => g.c.viewFor(x).paid), [['p0'], []], 'only this Guardian knows it');
+    assert.deepEqual(g.c.viewFor(g.players[0]).paid, []);
+    g.c.startHunt();
+    g.c.inspect(g.gs[0], 'p0');
+    g.c.inspect(g.gs[1], 'p1');
+    assert.deepEqual(g.c.view().hunt.picks.map((p) => p.caught), [false, false], 'until the end of the hunt nobody else knows');
+    g.c.endHunt();
+    assert.deepEqual([line(g.c, g.gs[0], 'hush'), line(g.c, g.gs[0], 'scandal'), line(g.c, g.gs[0], 'reward')], [0, -CARDS.scandal, 0]);
+    assert.deepEqual([line(g.c, g.players[0], 'hush'), line(g.c, g.players[0], 'caught')], [0, -100 - CARDS.fine]);
+    assert.equal(g.c.viewFor(g.gs[0]).picks[0].result, 'again');
+    assert.deepEqual(g.c.view().hunt.picks.filter((p) => p.caught).map((p) => [p.name, p.by, p.paper]), [['P0', null, true]]);
+    assert.equal(line(g.c, g.gs[1], 'hush'), CARDS.hush, 'for the other Guardian it was the first time');
+    assert.equal(g.c.caught('p1'), false);
+  }
+  const fair = group(12);
+  fair.c.paid = new Set([paidBy('g0', 'p0')]);
+  cheat(fair, 1, 100);
+  fair.c.startHunt();
+  fair.c.inspect(fair.gs[0], 'p0');
+  fair.c.endHunt();
+  assert.deepEqual([line(fair.c, fair.gs[0], 'reward'), line(fair.c, fair.gs[0], 'scandal')], [CARDS.reward, 0], 'an honest Guardian just catches a cheat');
+});
+await check('the game remembers who paid whom, the phone of that Guardian warns, and a level that is played again does not count twice', () => {
+  const t = new Table({ homes: 6, producers: 3, guardians: 1, seed: 5 });
+  const [friend, guard] = [t.homes[0], t.guards[0]];
+  const text = (p) => new Phone().show(t.pub(), t.me(p)).replace(/<[^>]+>/g, ' ');
+  const level = (id, warned) => {
+    if (id === 'auction') t.start(id);
+    t.say(guard, { t: 'card', card: 'dirty' });
+    t.say(friend, { t: 'card', card: 'dirty' });
+    while (t.g.trickRound() !== 1) t.next();
+    assert.equal(t.say(friend, { t: 'use' }), null);
+    t.to('HUNT').wait(CARDS.listenMs + 1000);
+    assert.deepEqual(t.me(guard).cards.paid, warned ? [friend.id] : []);
+    assert.equal(/paid you before/.test(text(guard)), warned, `${id}: on the phone of the Guardian`);
+    assert.ok(!/paid you before/.test(text(friend)));
+    assert.equal(t.say(guard, { t: 'inspect', id: friend.id }), null);
+    t.next();
+    assert.equal(t.cards.caught(friend.id), warned);
+    t.to('RESULTS');
+  };
+  level('auction', false);
+  t.g.restartLevel();
+  level('the same level again', false);
+  t.g.setupLevel('balance');
+  level('balance', true);
 });
 await check('a Guardian who protects a friend does not help him much: the class still finds him', () => {
   let found = 0;

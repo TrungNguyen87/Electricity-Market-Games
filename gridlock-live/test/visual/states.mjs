@@ -205,6 +205,8 @@ function race(out) {
       help(t.home());
       t.wait(150);
       if (d().stage === 'race') all(`${name()}-race`);
+      t.until(() => d().stage !== 'race' || !d().open, 5000); // now the places are given
+      if (d().stage === 'race') all(`${name()}-given`);
     }
     t.until(() => d().stage === 'result', 60000).wait(150);
     all(`${name()}-result`);
@@ -234,6 +236,15 @@ function wind(out) {
     t.next().wait(300);
   }
   t.to('RESULTS').all('race-results-good');
+}
+
+/** Five hands for two places: the dice choose. */
+function dice(out) {
+  const t = new Film({ homes: 5, producers: 3, guardians: 1, seed: 5 }, out).start('race').next().wait(300);
+  t.do(t.guard(), act('places', { n: 2 })).next().wait(400);
+  t.homes.forEach((p) => t.say(p, act('help')));
+  t.until(() => t.day.stage === 'result', 5000).wait(150);
+  for (const p of t.homes.slice(0, 5)) t.shot(`race-1dice-${t.me(p).day.lost ? 'lost' : 'won'}-home`, p);
 }
 
 /** The money, the secret cards, the hunt and the help window. */
@@ -320,7 +331,7 @@ function dark(out) {
 }
 
 /** Every phone situation, in groups that do not depend on each other. */
-export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, wind, cards, dark };
+export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, wind, dice, cards, dark };
 export function phones(groups = Object.keys(PHONES)) {
   const out = [];
   for (const name of groups) PHONES[name](out);

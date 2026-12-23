@@ -6,8 +6,9 @@
 //   sun, wind   too much power for our cable: take a brick into your battery, and sell it later
 // The stages of a call:
 //   forecast   about how many bricks are needed? The Guardian opens a number of places
-//   race       every few seconds the price for your help gets better. One tap, and you have a place for the price of that moment, until all
-//              places are taken. But the peak comes at an unknown moment, and then the race is over
+//   race       every few seconds the price for your help gets better, like an auctioneer: he calls a price, who wants it taps (a hand goes up),
+//              he gives the places, and then he calls the next price. More hands than places? Then the dice decide, so what counts is when
+//              you tap, not how fast. All places taken: the race is over. But the peak comes at an unknown moment, and ends the race too
 //   result     from the second round on every missing brick heats the cable. Too hot: the lights go out, and this round is over
 // What a round leaves behind: the bricks in the batteries, and the heat of the cable. A calm or a cold evening: nobody knows that before the
 // evening is halfway.
@@ -21,7 +22,7 @@ const TROUBLE = { rush: ['🔌', 'demand'], sun: ['☀️', 'sun'], wind: ['💨
 export class RaceDay {
   constructor({ homes, producers, guards, rng, log = () => {}, onRound = () => {}, now, pace = 1, handheld = false }) {
     Object.assign(this, { homes, producers, guards, rng, log, onRound, handheld });
-    this.ms = { forecast: RACE.forecastMs * pace, result: RACE.resultMs * pace, step: RACE.stepMs.map((x) => x * Math.min(1.5, pace)) };
+    this.ms = { forecast: RACE.forecastMs * pace, result: RACE.resultMs * pace, step: RACE.stepMs.map((x) => x * Math.min(1.5, pace)), tap: RACE.tapMs.map((x) => x * Math.min(1.5, pace)) };
     this.players = [...homes, ...producers];
     const n = this.players.length;
     this.stock = new Map(this.players.map((a) => [a.id, RACE.start]));
@@ -99,11 +100,15 @@ export class RaceDay {
     this.more = this.need === mid ? rng() < 0.5 : this.need > mid; // what the Guardian sees on the weather station: it is always right
     this.places = mid;
     this.taken = []; // { id, name, role, step, price }; id null = the factory
+    this.hands = []; // who tapped at this price
+    this.lots = null; // more hands than places: { price, hands, places, lost: [ids] }. After that the race is over
+    this.caller = null; // the Guardian who called the factory at this price: it comes after the hands
     this.step = 0;
+    this.open = false; // time to tap for this price?
     this.peak = RACE.peak.findIndex((chance) => rng() < chance); // the last step before the peak (secret)
     // when does every robot jump in? The last call of the day is the last chance, so then nobody waits long
     const lastChance = at === this.calls.length - 1;
-    this.bots = new Map(this.players.map((a) => [a.id, { step: rng.pick(lastChance ? [0, 1, 1, 2, 2, 3] : c.kind !== 'rush' ? [1, 2, 2, 3, 3] : this.stock.get(a.id) === RACE.max ? [0, 1, 2, 2, 3] : [1, 2, 2, 3, 3, 4]), wait: rng.int(300, 2600) }]));
+    this.bots = new Map(this.players.map((a) => [a.id, { step: rng.pick(lastChance ? [0, 1, 1, 2, 2, 3] : c.kind !== 'rush' ? [1, 2, 2, 3, 3] : this.stock.get(a.id) === RACE.max ? [0, 1, 2, 2, 3] : [1, 2, 2, 3, 3, 4]), wait: rng.int(300, 1800) }]));
     this.setStage('forecast', now);
     const f = this.forecast();
     const [icon, what] = TROUBLE[c.kind];
@@ -116,7 +121,13 @@ export class RaceDay {
     if (stage === 'race') this.stageEnd = null; // nobody knows when it ends: the clock on the screens is the price
     else if (stage === 'forecast') this.stageEnd = this.noClock ? null : now + this.ms.forecast * (this.call.i ? 1 : 2);
     else this.stageEnd = this.handheld && this.waits ? null : now + this.ms.result;
-    if (stage === 'race') this.stepAt = now;
+    if (stage === 'race') this.callPrice(0, now);
+  }
+
+  callPrice(step, now) {
+    this.step = step;
+    this.stepAt = now;
+    this.open = true;
   }
 
   /** After this result the host goes on: the end of a round, the weather news, or a dark region. The other calls follow each other quickly. */
@@ -135,6 +146,10 @@ export class RaceDay {
     return this.ms.step[this.round];
   }
 
+  get tapMs() {
+    return this.ms.tap[this.round];
+  }
+
   /** What you get for your help at this moment. */
   get price() {
     return RACE.prices[this.call.kind][this.step];
@@ -142,6 +157,23 @@ export class RaceDay {
 
   get free() {
     return this.places - this.taken.length;
+  }
+
+  /** Is the time to tap over? Then the places are given first, also when somebody taps before the next tick of the clock. */
+  settle(now) {
+    if (this.stage === 'race' && this.open && now >= this.stepAt + this.tapMs) this.give(now);
+  }
+
+  /** Who put a hand up gets a place, and the dice choose when there are too many. The factory takes what is left. */
+  give(now) {
+    const hands = this.rng.shuffle(this.hands);
+    this.open = false;
+    this.hands = [];
+    const { free: places, price } = this;
+    if (hands.length > places) this.lots = { price, hands: hands.length, places, lost: hands.slice(places).map((a) => a.id) };
+    for (const a of hands.slice(0, places)) this.join(a, now);
+    if (this.caller && this.stage === 'race') this.factoryComes(this.caller, now);
+    this.caller = null;
   }
 
   /** The race is over: all places are taken, or the peak is here. */
@@ -157,7 +189,7 @@ export class RaceDay {
     this.bill += cost;
     this.results.push({
       at: this.at, round: c.round, slot: c.slot, kind: c.kind, places: this.places, need: this.need, got, missing, spare: Math.max(0, got - this.need), full: !this.free, cost, step: this.step, duty: this.onDuty().id,
-      price: paid.length ? Math.max(...paid) : 0, off: Math.abs(this.places - this.need) / this.edge, factory: this.taken.filter((x) => !x.id).length, heat: this.heat, dark, taken: this.taken,
+      price: paid.length ? Math.max(...paid) : 0, off: Math.abs(this.places - this.need) / this.edge, factory: this.taken.filter((x) => !x.id).length, heat: this.heat, dark, taken: this.taken, lots: this.lots,
     });
     this.log(dark ? '🌑' : missing ? '🌡️' : '✅', SLOT_NAMES[c.slot], dark ? 'the cable is too hot and switches off!' : missing ? `${missing} ${missing === 1 ? 'brick' : 'bricks'} missing${counts ? ': the cable gets hotter' : ''}` : 'enough help: the cable is safe', dark ? 'bad' : missing ? 'warn' : 'good', { kind: dark ? 'burst' : missing ? 'info' : 'restore', slot: c.slot, amount: missing });
     const over = c.last || dark;
@@ -183,8 +215,10 @@ export class RaceDay {
   /** The host pressed "next": finish the current step right now. */
   next(now) {
     if (this.stage === 'forecast') this.setStage('race', now);
-    else if (this.stage === 'race') this.finish(now);
-    else this.goOn(now);
+    else if (this.stage === 'race') {
+      this.give(now); // whose hand is up is still in
+      if (this.stage === 'race') this.finish(now);
+    } else this.goOn(now);
   }
 
   /** Extra lines for the bank. */
@@ -196,16 +230,14 @@ export class RaceDay {
   // ───────────── time ─────────────
   tick(now) {
     if (this.done) return false;
-    const stamp = () => [this.at, this.stage, this.step, this.taken.length, this.places].join();
+    const stamp = () => [this.at, this.stage, this.step, this.open, this.taken.length, this.places].join();
     const before = stamp();
     if (this.stage === 'race') {
+      this.settle(now);
       this.robots(now);
       if (this.stage === 'race' && now >= this.stepAt + this.stepMs) {
         if (this.step === this.peak) this.finish(now);
-        else {
-          this.step++;
-          this.stepAt = now;
-        }
+        else this.callPrice(this.step + 1, now);
       }
     } else {
       this.robotGuard(now);
@@ -236,19 +268,33 @@ export class RaceDay {
     return err;
   }
 
-  /** Why can this player not help now? null = it is possible. */
+  /** Why can this player not help in this race? null = it is possible. */
   whyNot(a) {
     if (!this.stock.has(a.id)) return 'You cannot do that';
     if (this.taken.some((x) => x.id === a.id)) return 'You have a place already';
+    if (this.hands.includes(a)) return 'Your hand is up already';
     if (this.call.kind === 'rush' && !this.stock.get(a.id)) return 'Your battery is empty';
     if (this.call.kind !== 'rush' && this.stock.get(a.id) >= RACE.max) return 'Your battery is full';
     return null;
   }
 
+  /** Is this the moment to tap for this player? */
+  canTap(a, now = this.stepAt) {
+    return this.stage === 'race' && this.open && now < this.stepAt + this.tapMs && !this.whyNot(a);
+  }
+
   help(a, now) {
+    this.settle(now);
     if (this.stage !== 'race') return this.stage === 'forecast' ? 'Wait for the start' : 'Too late: this race is over';
     const no = this.whyNot(a);
     if (no) return no;
+    if (!this.open) return RACE.peak[this.step] < 1 ? 'Too late for this price. Wait for the next one' : 'Too late: that was the last price';
+    this.hands.push(a);
+    return null;
+  }
+
+  /** A place, for the price of this moment. */
+  join(a, now) {
     const { price } = this;
     this.stock.set(a.id, this.stock.get(a.id) + (this.call.kind === 'rush' ? -1 : 1));
     a.ledger.help += price;
@@ -256,7 +302,6 @@ export class RaceDay {
     st.eur += price;
     st.helps.push({ at: this.at, price });
     this.take({ id: a.id, name: a.name, role: a.role, human: a.human }, price, now);
-    return null;
   }
 
   take(who, price, now) {
@@ -273,13 +318,20 @@ export class RaceDay {
 
   /** The big factory switches off a machine: expensive, and it works only a few times. */
   callFactory(a, now) {
+    this.settle(now);
     if (this.stage !== 'race') return 'You can only do that during a race';
     if (!this.factoryLeft.get(a.id)) return 'The factory already helped as often as it can';
+    if (this.caller) return 'The factory is coming already';
+    if (this.open) this.caller = a; // first the hands that are up
+    else this.factoryComes(a, now);
+    return null;
+  }
+
+  factoryComes(a, now) {
     this.factoryLeft.set(a.id, this.factoryLeft.get(a.id) - 1);
     const n = Math.min(this.factorySize, this.free);
     this.log('🏭', a.name, `calls the big factory: ${n} ${n === 1 ? 'brick' : 'bricks'} for €${RACE.factory} each`, 'warn', { kind: 'reserve', slot: this.call.slot, amount: n });
     for (let i = 0; i < n; i++) this.take({ id: null, name: 'Factory', role: null }, RACE.factory, now);
-    return null;
   }
 
   // ───────────── robots ─────────────
@@ -287,11 +339,11 @@ export class RaceDay {
     for (const a of this.players) {
       if (this.stage !== 'race') return;
       const plan = this.bots.get(a.id);
-      if (!a.human && (this.step > plan.step || (this.step === plan.step && now >= this.stepAt + plan.wait)) && !this.whyNot(a)) this.help(a, now);
+      if (!a.human && (this.step > plan.step || (this.step === plan.step && now >= this.stepAt + plan.wait)) && this.canTap(a, now)) this.help(a, now);
     }
     // a robot Guardian calls the factory when the price is high, places are empty, and the cable would get too hot
     const g = this.onDuty();
-    if (this.stage === 'race' && (!g.human || g.away) && this.step >= 3 && this.round > 0 && this.heat + this.free > this.limit && this.factoryLeft.get(g.id) && now >= this.stepAt + 1500) this.callFactory(g, now);
+    if (this.stage === 'race' && !this.open && (!g.human || g.away) && this.step >= 3 && this.round > 0 && this.heat + this.free > this.limit && this.factoryLeft.get(g.id)) this.callFactory(g, now);
   }
 
   /** A robot Guardian trusts the weather station. */
@@ -308,9 +360,9 @@ export class RaceDay {
     return null;
   }
 
-  /** For the screen of the game master only: how many bricks does everybody have left? The class only knows how many there are together. */
+  /** For the screen of the game master only: how many bricks does everybody have left (the class only knows how many there are together), and who had no luck? */
   forHost() {
-    return { stock: this.players.map((a) => ({ id: a.id, n: this.stock.get(a.id) })) };
+    return { stock: this.players.map((a) => ({ id: a.id, n: this.stock.get(a.id) })), lost: this.stage === 'result' && this.lots ? this.lots.lost : [] };
   }
 
   view() {
@@ -320,20 +372,21 @@ export class RaceDay {
     const last = this.results[this.results.length - 1];
     return {
       kind: 'race', round: c.round, at: this.at, stage: this.stage, stageAt: this.stageAt, stageEnd: this.stageEnd, noClock: this.noClock, slot: c.slot, call: { kind: c.kind, i: c.i, last: c.last }, forecast: this.forecast(), places: this.places, waits: this.stage === 'result' && this.waits,
-      taken: this.taken.map(({ id, name, role, human, price }) => ({ id, name, role, human, price })), prices: RACE.prices[c.kind], step: race ? this.step : null, stepAt: race ? this.stepAt : null, stepMs: this.stepMs, risk: RACE.peak,
+      taken: this.taken.map(({ id, name, role, human, price }) => ({ id, name, role, human, price })), prices: RACE.prices[c.kind], step: race ? this.step : null, stepAt: race ? this.stepAt : null, stepMs: this.stepMs, tapMs: this.tapMs, open: race && this.open, risk: RACE.peak,
       plan: this.calls.map((x) => ({ round: x.round, slot: x.slot, kind: x.kind, size: this.forecast(x).mid })), news: this.news ? (this.cold ? 'cold' : 'calm') : null,
       heat: this.heat, limit: this.limit, counts: c.round > 0, town: sum([...this.stock.values()]), empty: this.players.filter((a) => !this.stock.get(a.id)).length, full: this.players.filter((a) => this.stock.get(a.id) >= RACE.max).length, people: this.players.length, max: RACE.max, keep: RACE.keep,
       duty: { id: g.id, name: g.name, human: g.human }, factory: { price: RACE.factory, size: this.factorySize, left: this.factoryLeft.get(g.id) }, bill: this.bill, limitHit: this.results.filter((r) => r.dark).length,
-      result: this.stage === 'result' ? { ...last, taken: undefined } : null, results: this.results.map(({ at, round, slot, kind, places, need, got, missing, spare, full, cost, price, heat, dark, factory }) => ({ at, round, slot, kind, places, need, got, missing, spare, full, cost, price, heat, dark, factory })),
+      result: this.stage === 'result' ? { ...last, taken: undefined, lots: last.lots && { ...last.lots, lost: undefined } } : null, results: this.results.map(({ at, round, slot, kind, places, need, got, missing, spare, full, cost, price, heat, dark, factory }) => ({ at, round, slot, kind, places, need, got, missing, spare, full, cost, price, heat, dark, factory })),
     };
   }
 
   viewFor(a) {
     if (!this.stock.has(a.id)) {
       const duty = a === this.onDuty();
-      return { onDuty: duty, more: duty && this.stage === 'forecast' ? this.more : null, factoryLeft: this.factoryLeft.get(a.id), shifts: this.calls.map((_, i) => i).filter((i) => this.onDuty(i) === a) };
+      return { onDuty: duty, more: duty && this.stage === 'forecast' ? this.more : null, factoryLeft: this.factoryLeft.get(a.id), coming: this.caller === a, shifts: this.calls.map((_, i) => i).filter((i) => this.onDuty(i) === a) };
     }
     const st = this.st.get(a.id);
-    return { stock: this.stock.get(a.id), eur: st.eur, helps: st.helps, in: this.taken.some((x) => x.id === a.id), no: this.whyNot(a) };
+    // hand = your hand is up, and nobody knows yet if you get a place. lost = the dice chose others, in the race that is over now
+    return { stock: this.stock.get(a.id), eur: st.eur, helps: st.helps, in: this.taken.some((x) => x.id === a.id), hand: this.hands.includes(a), lost: this.stage === 'result' && !!this.lots && this.lots.lost.includes(a.id), no: this.whyNot(a) };
   }
 }

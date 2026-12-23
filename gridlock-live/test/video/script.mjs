@@ -246,9 +246,10 @@ export const CHAPTERS = [
     await f.press();
     await f.say(`Go! The price goes up: ${euro(first)}, ${euro(second)}, ${euro(third)} ... But the places are **limited**.`, async () => {
       await f.ring('screen', '.hl-side');
-      await f.wait(1.6);
+      await f.wait(1);
       f.play('Daan', { t: 'act', kind: 'help' });
-      await f.wait(2.6);
+      await f.until('the second price', () => f.day.step >= 1);
+      await f.wait(0.6);
       f.play('Fatima', { t: 'act', kind: 'help' });
     });
     await f.say('Tap early, and you are in. Wait, and you get more. **Or nothing!**', async () => {
@@ -266,7 +267,7 @@ export const CHAPTERS = [
       for (let i = 0; f.day.round < 2; i++) { // in both races of the Afternoon one brick is missing
         if (i > 20) throw new Error('the Evening never came');
         const n = f.day.stage === 'race' ? f.day.need - 1 : 0;
-        for (const a of f.day.players.filter((x) => !f.day.whyNot(x)).slice(0, n)) f.play(a.name, { t: 'act', kind: 'help' });
+        for (const a of f.day.players.filter((x) => f.day.canTap(x)).slice(0, n)) f.play(a.name, { t: 'act', kind: 'help' });
         await f.press();
       }
       await f.see('screen');

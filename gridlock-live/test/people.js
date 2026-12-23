@@ -9,6 +9,7 @@
 //   producers  fair (makes its share), clever (looks at the prices first), waiter (hopes that the others solve it), lazy
 //   guardians  calm (one decision at a time), lazy
 import { bestDay } from '../server/hems.js';
+import { paidBy } from '../server/cards.js';
 import { makeRng } from '../server/random.js';
 import { FLAG_FEE, TRADE } from '../server/rules.js';
 
@@ -59,7 +60,7 @@ export class People {
       return () => g.chooseCard(a, card);
     }
     if (g.phase === 'HUNT' && c.stage === 'point') {
-      const list = c.suspects().filter((x) => x.id !== a.id && !c.picks.some((p) => p.id === x.id));
+      const list = c.suspects().filter((x) => x.id !== a.id && !c.picks.some((p) => p.id === x.id) && !(c.card.get(a.id) === 'dirty' && c.paid.has(paidBy(a.id, x.id))));
       if (a.role === 'GUARDIAN') return list.length && c.picksLeft(a) && now > Math.max(g.phaseStarted + 7000, g.inspectAt) ? () => g.inspect(a, list[0].id, now) : null;
       if (!list.length || c.points.has(a.id)) return null;
       // most people follow the tips, and the crowd when that is a draw; some have their own idea
@@ -195,7 +196,7 @@ export class People {
       }
       return d.stage === 'race' && d.step >= 3 && d.heat + d.free > d.limit && d.factoryLeft.get(a.id) ? act({ kind: 'factory' }) : null;
     }
-    if (d.stage !== 'race' || d.whyNot(a)) return null;
+    if (!d.canTap(a, now)) return null;
     const goal = { simple: 1 + ((a.idx + d.at) % 3), smart: 2, greedy: 4, fair: 1, clever: 2 + (d.at % 2), waiter: 5 }[how];
     const last = d.at === d.calls.length - 1;
     return d.step >= (last ? Math.min(goal, 1) : goal) || rng() < 0.03 ? act({ kind: 'help' }) : null;

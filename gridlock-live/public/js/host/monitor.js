@@ -164,7 +164,7 @@
       const title = `${SLOTS[d.slot]}: ${GL.TROUBLE[d.call.kind].name}`;
       if (d.stage === 'forecast') return { title, count: { n: d.places, text: `${d.places === 1 ? 'place' : 'places'}, chosen by ${esc(d.duty.name)}` }, facts: [fact('🔮', `Needed: <b>${d.forecast.lo === d.forecast.hi ? d.forecast.lo : `${d.forecast.lo} to ${d.forecast.hi}`}</b> bricks`), bricks, heat] };
       if (d.stage === 'race') return { title, count: { n: d.taken.length, of: d.places, text: 'places are taken' }, facts: [fact('💶', `The price is <b>${P.priceText(d.prices[d.step])}</b>. ${d.risk[d.step] >= 1 ? 'This is the last price' : d.risk[d.step] ? `Chance that the peak comes before the next price: ${Math.round(d.risk[d.step] * 100)}%` : 'The next price will certainly come, if there are still places'}`), bricks, heat] };
-      return { title: `${SLOTS[d.slot]}: the result`, facts: [r.dark ? fact('🌑', `Lights out: ${P.bricks(r.missing)} missing`, 'bad') : r.missing ? fact('⚠️', `<b>${P.bricks(r.missing)} missing</b> of ${r.need}`, 'warn') : fact('✅', `${r.need} needed, ${r.got} came`, 'good'), bricks, heat] };
+      return { title: `${SLOTS[d.slot]}: the result`, facts: [r.dark ? fact('🌑', `Lights out: ${P.bricks(r.missing)} missing`, 'bad') : r.missing ? fact('⚠️', `<b>${P.bricks(r.missing)} missing</b> of ${r.need}`, 'warn') : fact('✅', `${r.need} needed, ${r.got} came`, 'good'), ...(r.lots ? [fact('🎲', `${P.lots(r.lots)}: the dice decided`)] : []), bricks, heat] };
     },
     HUNT(pub) {
       const h = pub.cards.hunt;
@@ -303,8 +303,9 @@
       if (d.stage !== 'result') return [];
       const rush = d.call.kind === 'rush';
       const won = d.taken.filter((x) => x.id);
-      const idle = by((me.stock || []).filter((x) => (rush ? x.n : x.n < d.max) && !won.some((w) => w.id === x.id)), (x) => (rush ? x.n : -x.n)).map((x) => ({ ...x, name: nameOf(pub, x.id) }));
-      return [[won, (x) => `was the first: ${P.priceText(x.price)}`], [won.slice(1).reverse(), (x) => `waited the longest, and was still in: ${P.priceText(x.price)}`], [idle, (x) => (rush ? `did not come, and still has ${P.bricks(x.n)}` : 'did not come, and has room for a brick')]];
+      const lost = (me.lost || []).map((id) => ({ id, name: nameOf(pub, id) }));
+      const idle = by((me.stock || []).filter((x) => (rush ? x.n : x.n < d.max) && ![...won, ...lost].some((w) => w.id === x.id)), (x) => (rush ? x.n : -x.n)).map((x) => ({ ...x, name: nameOf(pub, x.id) }));
+      return [[lost, () => `also tapped at ${P.atPrice(d.result.lots.price)}, but the dice chose others. Earlier next time?`], [won, (x) => `was one of the first: ${P.priceText(x.price)}`], [won.slice(1).reverse(), (x) => `waited the longest, and was still in: ${P.priceText(x.price)}`], [idle, (x) => (rush ? `did not come, and still has ${P.bricks(x.n)}` : 'did not come, and has room for a brick')]];
     },
     HUNT(pub) {
       const h = pub.cards.hunt;

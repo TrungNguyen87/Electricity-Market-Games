@@ -8,8 +8,8 @@
 | | In this level |
 |---|---|
 | 🎯 **Your goal** | 🏠 ⚡ Home and producer: use your few bricks at the moment when they bring you the most. 🛡️ Guardian: get exactly enough help, so the cable stays cool |
-| ⏱️ **Time** | Seven races: one in the Morning, two in the Afternoon, four in the Evening. A price stands for 4 seconds in the Morning, and for 3 seconds after that |
-| 🪜 **New in every round** | ☀️ **Afternoon:** too much *sun*, so now you *take* a brick. Every missing brick makes the cable hotter. And you can use your secret card. 🌆 **Evening:** a calm or a cold evening? Nobody knows. And one race has too much *wind* |
+| ⏱️ **Time** | Seven races: one in the Morning, two in the Afternoon, four in the Evening. A new price comes every 4 seconds in the Morning, and every 3 seconds after that. You have about 2 seconds to tap |
+| 🪜 **New in every round** | ☀️ **Afternoon:** too much *sun*, so now you *take* a brick. Every missing brick makes the cable hotter. And you can use your secret card. 🌆 **Evening:** will it be calm or cold? You hear it after two races. And one race has too much *wind* |
 | ⚔️ **Against you** | 🏠 ⚡ Everybody who still has a brick. 🛡️ The helpers: they hope for a higher price, so they wait |
 | 🏦 **Money** | Every point is worth €5. What you earn with your bricks decides how many points you get. All help together is paid by everybody, as a grid fee |
 
@@ -19,7 +19,7 @@
 
 1. You have **2 bricks in your battery, for the whole day**. There is room for 3. What you give now, you do not have tonight.
 2. Before every race there is a **forecast**: *our cable needs 4 to 7 bricks of help*. The Guardian opens a number of **places**. One place is one brick.
-3. Then the price goes up, step by step. **One tap, and you have a place, for the price of that moment.** Others can get more or less for the same brick.
+3. Then the price goes up, step by step. Is it good enough for you? **Then tap: your hand goes up. A moment later the places are given, for that price.** Are there more hands than places? Then **the dice decide**. A fast finger does not help. Others can get more or less for the same brick.
 4. The race is over when **all places are taken**, or when the **peak** comes. The first three prices are sure, as long as there are places. After that the peak can come at every step. Who did not tap gets nothing.
 5. There are two kinds of races:
 
@@ -71,9 +71,9 @@ In this level homes and producers do the same.
 
 ### The race
 
-1. **The clock**, and the next price.
+1. **The clock.** First the time to tap for this price, and then the time until the next price.
 2. **The price now.**
-3. **The button.** One tap, and you have a place. You cannot take it back.
+3. **The button.** One tap, and your hand is up. You cannot take it back.
 4. **The places.** A circle that is filled is a place that is gone.
 5. **How sure is the next price?**
 6. **Your battery.**
@@ -82,7 +82,7 @@ In this level homes and producers do the same.
 
 * Tap when the price is good enough for you. €60 or €80 is mostly better than waiting for €140: from €100 on you are mostly too late.
 * €40 is not much. A brick that you keep is worth €40 too.
-* Are the places going fast? Then do not wait for the next price.
+* Are the places going fast? Then do not wait for the next price. When many of you want the same price, only a few of you get a place. Go in one price earlier than the crowd.
 * **Too much sun or wind?** Is your battery not full, then take a brick. Paying €20 now is fine, if you can sell that brick for €60 or €80 later. After the last race you cannot sell any more.
 
 </td>
@@ -101,7 +101,7 @@ In this level homes and producers do the same.
 3. **Your battery**, and all the money that you earned today.
 4. **The cable.** Here it is nearly too hot.
 
-**Keep something for the evening, but not everything.** On a cold evening the cable needs two times as much help as on a calm one. Then every brick is wanted. On a calm evening half of all bricks or more stays at home, for €40 each.
+**Keep something for the evening, but not everything.** On a cold evening the cable needs two times as much help as on a calm one. Then every brick is wanted. On a calm evening half of all bricks or more stays at home, for €40 each. **A hint:** look how many bricks the first race of the evening needed. More than the middle of the forecast? Then it is a cold evening. Less? Then it is a calm one.
 
 </td>
 </tr>

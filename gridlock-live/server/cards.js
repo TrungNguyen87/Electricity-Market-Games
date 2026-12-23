@@ -8,7 +8,8 @@
 // from then on everybody watches: no more cards in this level. So a few friends cannot make every round dark for the one with the generator.
 // Nobody can see who plays what, but after every round with tricks there is a tip: a few names, and at least one of them did it. When the
 // level is over everybody can point at a suspect, and the Guardians inspect. A Guardian with the dirty card keeps quiet for money. When many
-// fingers point at the same player the class inspects that one itself, so a Guardian cannot protect a friend.
+// fingers point at the same player the class inspects that one itself, so a Guardian cannot protect a friend. And when the same cheat pays the
+// same Guardian for the second time in a game, everything comes out: friends cannot collect their money in one bank.
 //
 // In game theory: the tricks are a game of chicken for many players, the inspection is an inspection game, and the generator is a bet
 // against the group. docs/ALGORITHMS.md has the numbers, and shows by simulation that no card is always the best.
@@ -18,7 +19,10 @@ import { BANK, CARDS, LIGHTS_OUT, SLOT_NAMES } from './rules.js';
 import { clamp, sum } from './market.js';
 
 export const CARD_IDS = ['fair', 'dirty', 'generator'];
-const CLASS = 'class'; // who inspected: the id of a Guardian, or this
+const CLASS = 'class'; // who found it: the id of a Guardian, the class, or the newspaper
+const PAPER = 'paper';
+/** A Guardian who was paid by a cheat, as one word. */
+export const paidBy = (guard, cheat) => `${guard}<${cheat}`;
 /** Why the lights went out: too many tricks, not enough power (the Broken Promise), or the cable switched itself off (Rush Hour). */
 const DARK = { tricks: 'too many tricks', power: 'not enough power', cable: 'the cable got too hot' };
 /** The amounts that the screens show in their texts. */
@@ -31,8 +35,9 @@ export const limitFor = (n) => Math.max(CARDS.limitMin, Math.round(n * CARDS.lim
 export const worthOf = (price) => Math.round(clamp(price, CARDS.worthMin, CARDS.worthMax));
 
 export class SecretCards {
-  constructor({ players, guards, rng, log = () => {}, on = true }) {
-    Object.assign(this, { players, guards, rng, log, on });
+  /** paid = who paid hush money to whom in the other levels of this game (see paidBy). */
+  constructor({ players, guards, rng, log = () => {}, on = true, paid = [] }) {
+    Object.assign(this, { players, guards, rng, log, on, paid: new Set(paid) });
     this.all = [...players, ...guards];
     this.limit = limitFor(players.length);
     this.card = new Map(this.all.map((a) => [a.id, 'fair']));
@@ -224,15 +229,15 @@ export class SecretCards {
     return null;
   }
 
-  /** An inspection by a Guardian, or by the class. All tricks come out, unless a Guardian with the dirty card keeps quiet about them. */
-  visit(g, id) {
+  /** An inspection by a Guardian (`g`), by the class or by the newspaper. All tricks come out, unless a Guardian with the dirty card keeps quiet about them. */
+  visit(g, id, by = g ? g.id : CLASS) {
     const earned = this.tricksOf(id);
     const guilty = earned.length > 0;
     const hush = guilty && !!g && this.card.get(g.id) === 'dirty';
     const caught = guilty && !hush;
-    this.picks.push({ by: g ? g.id : CLASS, id, guilty, hush, caught, eur: caught ? sum(earned) + CARDS.fine : 0, news: false });
+    this.picks.push({ by, id, guilty, hush, caught, eur: caught ? sum(earned) + CARDS.fine : 0, news: false });
     const name = this.actor(id).name;
-    if (caught) this.log('🚨', name, `CAUGHT${g ? '' : ' by the class'}: ${earned.length} dirty ${earned.length === 1 ? 'trick' : 'tricks'}. All that money back, and a fine of €${CARDS.fine}`, 'good', { kind: 'caught', amount: sum(earned) + CARDS.fine });
+    if (caught) this.log('🚨', name, `CAUGHT${{ [CLASS]: ' by the class', [PAPER]: ' by the newspaper' }[by] || ''}: ${earned.length} dirty ${earned.length === 1 ? 'trick' : 'tricks'}. All that money back, and a fine of €${CARDS.fine}`, 'good', { kind: 'caught', amount: sum(earned) + CARDS.fine });
     else this.log('🔎', g ? g.name : 'The class', `inspected ${name}: nothing found`, 'info', { kind: 'info' });
   }
 
@@ -247,6 +252,14 @@ export class SecretCards {
     const paid = this.picks.find((p) => p.id === top.id && p.hush);
     if (paid) Object.assign(paid, { hush: false, news: true });
     this.visit(null, top.id);
+  }
+
+  /** The same cheat paid the same Guardian before, in another level. Now somebody notices: the same as when the class finds it. */
+  secondTime() {
+    for (const p of this.picks.filter((x) => x.hush && this.paid.has(paidBy(x.by, x.id)))) {
+      Object.assign(p, { hush: false, news: true });
+      this.visit(null, p.id, PAPER);
+    }
   }
 
   /** A robot Guardian (or one who is away) takes the suspect with the most tips; the crowd decides when that is a draw. */
@@ -266,6 +279,7 @@ export class SecretCards {
     if (this.stage !== 'point') return;
     while (this.robotInspects());
     this.classInspects();
+    this.secondTime();
     this.stage = 'verdict';
     const secret = this.picks.filter((p) => p.hush);
     if (secret.length && this.rng() < CARDS.scandalChance) for (const p of secret) p.news = true;
@@ -361,7 +375,7 @@ export class SecretCards {
         stage: this.stage, suspects: this.suspects().map((s) => ({ ...s, name: name(s.id), role: this.actor(s.id).role, human: this.actor(s.id).human })),
         pointed: this.pointers.filter((a) => this.points.has(a.id)).length, people: this.pointers.length, fingers: this.fingers, left: this.left, guards: this.guards.map((g) => ({ id: g.id, name: g.name, human: g.human, left: this.picksLeft(g) })),
         // "nothing found" can also be hush money: nobody can tell, until the class inspects the same player
-        picks: this.picks.map((p) => ({ by: p.by === CLASS ? null : name(p.by), id: p.id, name: name(p.id), caught: p.caught, tricks: p.caught ? this.tricksOf(p.id).length : 0, eur: p.eur })), scandal: this.scandal,
+        picks: this.picks.map((p) => ({ by: p.by === CLASS || p.by === PAPER ? null : name(p.by), paper: p.by === PAPER, id: p.id, name: name(p.id), caught: p.caught, tricks: p.caught ? this.tricksOf(p.id).length : 0, eur: p.eur })), scandal: this.scandal,
       },
     };
   }
@@ -372,7 +386,8 @@ export class SecretCards {
       card: this.card.get(a.id), chosen: this.chosen.has(a.id), armed: this.armed.has(a.id), tricks: this.tricksOf(a.id), runs: this.runsOf(a.id), cost: this.costOf(a.id), share: this.card.get(a.id) === 'fair' ? this.share : 0,
       pointed: this.points.get(a.id) || null, accused: this.accusedBy(a.id), left: this.isGuard(a) ? this.picksLeft(a) : 0,
       inspected: mine.some((p) => p.caught) ? 'caught' : mine.some((p) => p.hush) ? 'hush' : mine.length ? 'innocent' : null, visits: mine.length,
-      picks: this.picks.filter((p) => p.by === a.id).map((p) => ({ id: p.id, name: this.actor(p.id).name, result: p.caught ? 'caught' : p.hush ? 'hush' : p.news ? 'exposed' : 'innocent', news: p.news })),
+      picks: this.picks.filter((p) => p.by === a.id).map((p) => ({ id: p.id, name: this.actor(p.id).name, result: p.caught ? 'caught' : p.hush ? 'hush' : !p.news ? 'innocent' : this.picks.some((x) => x.by === PAPER && x.id === p.id) ? 'again' : 'exposed', news: p.news })),
+      paid: this.isGuard(a) ? this.players.filter((x) => this.paid.has(paidBy(a.id, x.id))).map((x) => x.id) : [], // who paid this Guardian before: only for the own phone
     };
   }
 

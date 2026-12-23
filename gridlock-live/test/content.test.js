@@ -52,8 +52,8 @@ await check('Rush Hour', () => {
   says(L('race', 'GUARDIAN'), `the big factory, for €${RACE.factory} per brick`);
   says(GL.fresh({ level: 'race', day: { round: 2 } }), `there are ${words[RACE.rounds[2].calls.length]} races`);
   const evening = GL.SCRIPT.race.RACE.forecast[2];
-  says(evening[0].say.join(' '), `After ${words[RACE.news]} races you know it`);
-  says(evening[RACE.news - 1].say.join(' '), 'After this race we know it');
+  says(evening[0].say.join(' '), `After ${words[RACE.news]} races you hear which one`);
+  says(evening[RACE.news - 1].say.join(' '), 'After this race everybody hears it');
   says(evening[3].say.join(' '), `is worth only €${RACE.keep}`);
   assert.equal(RACE.rounds[2].calls[2].kind, 'wind');
   says(evening[2].title, 'wind');

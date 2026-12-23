@@ -169,10 +169,10 @@ Did somebody play a trick in this level? Then there is a hunt before the results
 | | 😇 You play fair | 😈 You take hush money |
 |---|---|---|
 | You inspect a cheat | **+€50**, and everybody sees "caught!" | **+€200** from the cheat. Everybody sees "nothing found" |
-| It comes out | – | **−€300**. That happens one time in three. And always when the class inspects the same player: then you do not get the €200 either |
+| It comes out | – | **−€300**. That happens one time in three. And **always** when the class inspects the same player, or when the *same* cheat pays you a second time in this game: then you do not get the €200 either, and the cheat is caught |
 | You inspect an innocent player | −€25, for that player | −€25, for that player |
 
-At the podium everybody will see who kept quiet about whom.
+So hush money from one friend works only once. Your phone warns you with 🤫 *paid you before*. At the podium everybody will see who kept quiet about whom.
 
 <table>
 <tr>

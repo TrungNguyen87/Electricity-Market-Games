@@ -263,8 +263,8 @@
     const known = d.at > 1;
     if (d.stage === 'forecast') return kind === 'rush' ? `<b>Everybody uses power at the same moment${known ? '.' : ', and our cable is full.'}</b> ${known ? 'Our cable' : 'It'} needs help: ${about(d.forecast)}.${known ? '' : ' Nobody knows exactly how many.'}`
       : `<b>${GL.TROUBLE[kind].why}</b> Somebody here has to use it: ${about(d.forecast)}.`;
-    if (d.stage === 'race') return `<b>Who taps first has the place.</b> ${known ? 'At every step the peak can come.' : 'The price goes up step by step. But at every step the peak can come, and then the race is over.'}`;
-    const why = r.full ? 'All places are taken.' : '<b>The peak is here!</b>';
+    if (d.stage === 'race') return `<b>Is the price good enough for you? Then tap.</b> Too many hands? Then the dice decide. From the ${['first', 'second', 'third', 'fourth'][d.risk.findIndex((x) => x > 0)]} price on the peak can come${known ? '.' : ', and then the race is over.'}`;
+    const why = r.lots ? `${P.lots(r.lots)}, so the dice decided.` : r.full ? 'All places are taken.' : '<b>The peak is here!</b>';
     if (r.dark) return `${why} ${bricks(r.missing)} missing, and the cable was too hot already. <b>It switched itself off.</b>`;
     if (r.missing) return `${why} ${bricks(r.need)} needed, and ${r.got || 'none'} came. <b>${bricks(r.missing)} missing:</b> ${d.counts ? 'the cable gets hotter.' : 'from the next round on that makes the cable hotter.'}`;
     return `${why} ${bricks(r.need)} needed, and ${r.got} came. <b>The cable is safe.</b>${r.spare ? ` ${bricks(r.spare)} more than needed${r.cost > 0 ? ': that costs money for nothing' : ''}.` : ''}`;
@@ -286,7 +286,7 @@
     const weather = sky ? `<p class="hl-news is-${d.news}">${sky.icon} <b>${sky.title}</b> ${sky.text}</p>` : '';
     if (d.stage === 'forecast') return `${weather}<p class="hl-count"><b>${d.places}</b><span>${d.places === 1 ? 'place is' : 'places are'} open<br>${esc(d.duty.name)} decides this</span></p>
         <p class="hl-note">${rush ? 'Every place is one brick that somebody <b>gives</b>. You get the price of the moment when you tap.' : `Every place is one brick that somebody <b>takes</b>, and can sell ${d.round < 2 ? 'this evening' : 'in the last race'}. At the first prices you pay for it, at the last ones you even get money.`}</p>${P.rungs(d, 'is-big')}${d.at < 2 ? '<p class="hl-chance">Under every price: the chance that it comes, if there are still places</p>' : ''}`;
-    if (d.stage === 'race') return `<p class="hl-price"><span>${rush ? 'Who gives a brick now gets' : d.prices[d.step] < 0 ? 'Who takes a brick now pays' : 'Who takes a brick now gets'}</span><b data-key="rp${d.step}">€${Math.abs(d.prices[d.step])}</b></p>${seats(d)}${P.rungs(d, 'is-big')}`;
+    if (d.stage === 'race') return `<p class="hl-price${d.open ? '' : ' is-over'}"><span>${!d.open ? 'The places for this price are given' : rush ? 'Who gives a brick now gets' : d.prices[d.step] < 0 ? 'Who takes a brick now pays' : 'Who takes a brick now gets'}</span><b data-key="rp${d.step}">€${Math.abs(d.prices[d.step])}</b></p>${seats(d)}${P.rungs(d, 'is-big')}`;
     const tile = (big, text, cls) => `<p class="${cls}"><b>${big}</b><span>${text}</span></p>`;
     const [need, came] = [tile(r.need, 'needed', ''), tile(r.got, 'came', '')];
     const cost = r.cost > 0 ? `This help costs <b>${eur(r.cost)}</b>. Everybody pays that together.` : !r.got ? 'Nobody came, so nobody gets money.' : r.cost ? `The helpers paid <b>${eur(-r.cost)}</b> for these bricks. That makes the grid fee lower for everybody.` : 'This help was free.';
@@ -300,7 +300,8 @@
     const at = { forecast: 0, race: 1, result: 2 }[d.stage];
     const rush = d.call.kind === 'rush';
     const next = d.stage === 'race' ? d.prices[d.step + 1] : undefined;
-    const bar = d.stage === 'race' ? P.bar(d.stepAt, d.stepAt + d.stepMs, next === undefined ? 'This is the last price' : `Next price: ${P.priceText(next)}`)
+    const bar = d.stage === 'race' && d.open ? P.bar(d.stepAt, d.stepAt + d.tapMs, 'Time to tap for this price')
+      : d.stage === 'race' ? P.bar(d.stepAt + d.tapMs, d.stepAt + d.stepMs, next === undefined ? 'That was the last price' : `Next price: ${P.priceText(next)}`)
       : d.stage === 'forecast' && !d.stageEnd ? P.bar(d.stageAt, null, 'No clock now: the host starts the race. But it counts!') : barOf(d, d.stage === 'forecast' ? 'The race starts in' : d.stageEnd ? 'The next race' : 'The result');
     return frame(pub, {
       cls: `race at-${d.stage}`, icon: GL.TROUBLE[d.call.kind].icon, title: `${SLOTS[d.slot]}: ${GL.TROUBLE[d.call.kind].name}`, text: raceText(d), fresh: d.stage === 'forecast' && !d.call.i,

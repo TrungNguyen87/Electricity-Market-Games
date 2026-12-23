@@ -22,6 +22,12 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - **Too many tricks, and the cards are over for this level.** The lights go out, and from then on everybody watches: no more tricks and no more generators until the
   next level. Before, three friends in a class of ten could make *every* round dark for the one of them with the generator, and that friend won nearly nine games
   out of ten. All screens say it, and the guide tells the host what to ask.
+- **Hush money from the same cheat comes out the second time.** A Guardian could find the same friend in every level and get €200 each time: the two of them with one
+  more friend won six to nine games out of ten. Now the newspaper finds it when the same cheat pays the same Guardian again. The phone of the Guardian warns: *paid you
+  before*.
+- **Rush Hour is not a race for the fastest finger any more.** Every price works like a real auctioneer: about 2 seconds to tap, then the places are given, and then
+  the next price comes. More hands than places? Then the dice decide, and all screens say it. Before, the same plan with a finger that was 2 seconds faster earned 13 to
+  27 points more. Now it makes no difference.
 
 **Every number tells where it comes from**
 

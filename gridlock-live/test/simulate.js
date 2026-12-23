@@ -66,7 +66,7 @@ try {
         const n = Math.max(1, now.forecast.mid + (day.more ? 1 : -1));
         return now.places === n ? null : act('places', { n });
       }
-      if (now.stage === 'race' && me.role !== 'GUARDIAN' && !day.no && now.step >= (name === 'Daan' ? 2 : 1)) return act('help');
+      if (now.stage === 'race' && now.open && me.role !== 'GUARDIAN' && !day.no && now.step >= (name === 'Daan' ? 2 : 1)) return act('help');
     }
     return null;
   }

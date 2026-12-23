@@ -137,7 +137,7 @@ const PHASES = {
       }
       return now.stage === 'race' && day.factoryLeft && now.step >= 3 && now.taken.length < now.places ? on('race:factory') : null;
     }
-    if (now.stage !== 'race' || day.in || day.no || now.taken.length >= now.places) return null;
+    if (now.stage !== 'race' || !now.open || day.no) return null;
     return now.prices[now.step] >= (now.call.kind === 'rush' ? p.from : 0) ? on('race:help') : null;
   },
 };

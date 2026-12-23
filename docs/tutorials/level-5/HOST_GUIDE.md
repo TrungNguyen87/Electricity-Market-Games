@@ -6,13 +6,13 @@
 
 | | Level 5 |
 |---|---|
-| 📖 **The story** | There is enough power in the country. But all power for our region goes through **one cable**, and that cable is full. A few people can help. Who taps first, has the place |
+| 📖 **The story** | There is enough power in the country. But all power for our region goes through **one cable**, and that cable is full. A few people can help, and there are only a few places. When do you go in? |
 | ❗ **The problem** | There are only a few places, the price goes up, and nobody knows when the peak comes. And a brick that you give now, you do not have tonight |
 | 🏛️ **The real market** | The full grid. In Dutch: *netcongestie* |
 | 👥 **Who does what** | 🛡️ The Guardian is *responsible* for the cable. 🏠 ⚡ Everybody in the region with a brick, or with room for one, *can help*. 🏭 A big factory is the *last way out*. All of you together *pay*, with a grid fee |
 | ⚔️ **The conflict** | Everybody hopes that somebody else goes first. If you wait, the price goes up. If you wait too long, the places are gone |
 | ⏱️ **Time** | About 11 minutes, or 8 when you show only one page of the debrief |
-| 🪜 **What every round adds** | 🌅 **Morning:** one race, and you start it. No tricks, and missing bricks do not count yet. ☀️ **Afternoon:** the other way round, too much *sun*. Every missing brick makes the cable hotter, and tricks are possible. 🌆 **Evening:** four races, one of them with too much *wind*. It can be a calm evening or a cold one, and nobody knows |
+| 🪜 **What every round adds** | 🌅 **Morning:** one race, and you start it. No tricks, and missing bricks do not count yet. ☀️ **Afternoon:** the other way round, too much *sun*. Every missing brick makes the cable hotter, and tricks are possible. 🌆 **Evening:** four races, one of them with too much *wind*. It can be a calm evening or a cold one, and that is a surprise |
 | 💡 **To remember** | You can use a brick only once. So the question is not *if* you help, but *when*. |
 
 **After this level your students can**
@@ -26,7 +26,9 @@
 
 ## Before you start
 
-* **Everybody needs the phone in the hand.** This is the fastest level: a price stands for 3 or 4 seconds.
+* **Everybody needs the phone in the hand.** This is the fastest level: every 3 or 4 seconds there is a new price.
+* **It is no game for fast fingers.** Think of an auctioneer: he calls a price, who wants it puts a hand up, he gives the places, and only then he calls the next price.
+  There are about 2 seconds to tap. Are there more hands than places? Then the dice decide.
 * Homes and producers have the *same job* here: a battery with 2 bricks for the whole day, and room for 3. That makes it easy to explain.
 * What is left from one round is the start of the next one: the bricks in your battery, and the heat of the cable.
 * It is the last level of the game, and after it comes the podium. So this is the last chance to become rich.
@@ -70,14 +72,14 @@ Do you want to talk at another moment? Press **⏸ Pause**. Nobody can tap then.
 6. All races of the day. ✓ = there was enough help. −1 = one brick was missing.
 7. Your button. The first race of every part of the day waits for it.
 
-**You say:** *"You have two bricks, for the whole day. What you give now, you do not have tonight. The price starts at €40 and goes up. Who taps first has a place, for the price of that moment. €60 and €80 will certainly come, if there are still places. After that the peak can come at any moment. Then it is over, and who waited gets nothing."*
+**You say:** *"You have two bricks, for the whole day. What you give now, you do not have tonight. The price starts at €40 and goes up. Is it good enough for you? Then tap, and you are in for that price. Too many hands at one price? Then the dice decide, not the fastest finger. €60 and €80 will certainly come, if there are still places. After that the peak can come at any moment. Then it is over, and who waited gets nothing."*
 
 Does everybody look at the phone? Then press **▶ Start the race**.
 
 ![The big screen during a race, with numbers 1 to 5](./img/screen-race.webp)
 
-1. The clock, with the next price.
-2. The price of this moment.
+1. The clock: first the time to tap for this price, and then the time until the next price.
+2. The price of this moment. It turns grey when the places are given.
 3. The places. Who has one, and for how much?
 4. The price steps, and how sure they are, seen from now.
 5. Your button is grey, because the race ends by itself.
@@ -87,7 +89,7 @@ Does everybody look at the phone? Then press **▶ Start the race**.
 ![The result of a race on the big screen, with numbers 1 to 5](./img/screen-result.webp)
 
 1. **The sum.** Needed minus came = missing. Or, when more people came than needed: came minus needed = too many. In the Morning a missing brick does not count yet.
-2. Who helped, and for how much.
+2. Who helped, and for how much. Were there too many hands at the last price? Then the text on top says it: *At €80 there were 5 hands for 3 places, so the dice decided.*
 3. The heat of the cable.
 4. What still comes today.
 5. Your button.
@@ -95,7 +97,7 @@ Does everybody look at the phone? Then press **▶ Start the race**.
 **You ask**
 
 * *"Who gave a brick for €40? And who got more, for the same brick?"*
-* *"Who waited, and got nothing?"*
+* *"Who waited, and got nothing?"* And when the dice decided: *"Everybody wanted €80. What could you do better next time?"* (Go in one price earlier.)
 * *"Why did nobody want to be the first?"*
 
 <a id="afternoon"></a>
@@ -114,7 +116,7 @@ This race waits for you too. Talk first, and then press **▶ Start the race**.
 
 ### Step 4 · Evening: four races
 
-Everybody comes home, and everybody wants power: demand, demand, **wind**, demand. (In the third race it is dark, but the wind parks make too much power. So there you take a brick again, just like in the Afternoon.) You start the first race, and then they follow each other. **Is it a calm evening or a cold one?** On a cold evening the cable needs two times as much help. Nobody knows which one it is. After the second race the big screen tells it, and the game waits for you.
+Everybody comes home, and everybody wants power: demand, demand, **wind**, demand. (In the third race it is dark, but the wind parks make too much power. So there you take a brick again, just like in the Afternoon.) You start the first race, and then they follow each other. **Is it a calm evening or a cold one?** On a cold evening the cable needs two times as much help. After the second race the big screen tells which one it is, and the game waits for you. Who pays attention knows it one race earlier. How many bricks did the *first* race need? More than the middle of the forecast means a cold evening, less means a calm one. Your card asks the class that question.
 
 Before every race your card has *one or two sentences* to read aloud. The next race starts after 13 seconds. Is that too fast? Press **⏸ Pause**.
 
@@ -184,7 +186,7 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 | What happens | What you do |
 |---|---|
 | Nobody taps | In the Morning that is fine: it does not count yet. Ask: *"What did you wait for?"* |
-| "I tapped, but I have no place!" | Somebody was faster, or the peak came at that moment. The laptop decides who was first |
+| "I tapped, but I have no place!" | At that price there were more hands than places, and the dice chose others. The phone says how many hands there were. Tapping faster does not help: go in one price earlier |
 | "My battery is empty" | Then this player cannot give a brick. In a race with too much sun or wind the battery can be filled again |
 | "There is no room for more" | A battery holds 3 bricks. First give one, then you can take one |
 | The Guardian does nothing | Then the middle of the forecast counts. That is not bad, but the weather station knows better |

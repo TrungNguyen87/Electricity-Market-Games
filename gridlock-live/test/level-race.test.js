@@ -3,13 +3,15 @@ import { check, assert, total, range, Table, seatsOf } from './kit.js';
 import { RACE, GRADES, MIN_PLAYERS } from '../server/rules.js';
 import { RaceDay } from '../server/race.js';
 import { makeRng } from '../server/random.js';
-import { Phone, BigScreen } from './screens.js';
+import { Phone, BigScreen, ControlScreen } from './screens.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
 const HELP = act('help');
 const rush = (size = {}) => new Table({ homes: 5, producers: 2, guardians: 1, ...size }).start('race').to('RACE');
 const players = (t) => [...t.homes, ...t.plants];
 const purse = (t, p) => total(Object.values(t.seat(p).ledger));
+/** The time to tap for this price is over, and the places are given. */
+const hear = (t) => t.until(() => t.day.stage !== 'race' || !t.day.open);
 /** Go on to the start of this race (0 to 6). `helpers(at)` = how many people jump in at once in the races before it. */
 const toCall = (t, at, helpers = () => 0) => {
   while (t.day.at < at && !t.day.done) {
@@ -198,14 +200,19 @@ await check('one tap is one place, for the price of that moment, and it costs yo
   const t = rush({ homes: 9, producers: 3 });
   t.next();
   const [a, b] = t.homes;
-  const { prices, stepMs } = t.pub().day;
+  const { prices, stepMs, tapMs } = t.pub().day;
   const cash = purse(t, a);
   assert.equal(t.say(a, HELP), null);
+  assert.match(t.say(a, HELP), /hand is up already/);
+  assert.deepEqual([purse(t, a) - cash, t.me(a).day.hand, t.pub().day.taken.length], [0, true, 0], 'first everybody can tap, and then the places are given');
+  hear(t);
   assert.equal(purse(t, a) - cash, prices[0]);
   assert.equal(t.me(a).day.stock, RACE.start - 1);
   assert.match(t.say(a, HELP), /have a place already/);
-  t.wait(stepMs + 150);
+  assert.match(t.say(b, HELP), /Too late for this price. Wait for the next one/);
+  t.wait(stepMs - tapMs);
   t.say(b, HELP);
+  hear(t);
   assert.equal(t.me(b).day.eur, prices[1], 'who waits gets more');
   assert.deepEqual(t.pub().day.taken.map((x) => [x.id, x.price]), [[a.id, prices[0]], [b.id, prices[1]]], 'everybody can see who helped');
 });
@@ -215,12 +222,127 @@ await check('all places taken: the race is over at that moment, and who comes ne
   t.next();
   const [a, b, c] = t.homes;
   t.say(a, HELP);
+  hear(t);
   assert.equal(t.day.stage, 'race');
+  t.until(() => t.day.open);
   t.say(b, HELP);
+  assert.equal(t.day.stage, 'race', 'first everybody has time to tap');
+  hear(t);
   assert.equal(t.day.stage, 'result');
   assert.match(t.say(c, HELP), /Too late/);
   assert.equal(t.me(c).day.stock, RACE.start, 'and keeps the brick');
   assert.equal(t.pub().day.result.full, true);
+});
+await check('not the fastest finger: all hands at one price are equal, and the dice decide', () => {
+  const wins = { fast: 0, slow: 0 };
+  const games = 400;
+  for (const seed of range(games)) {
+    const t = rush({ homes: 6, seed });
+    t.say(t.guards[0], act('places', { n: 2 }));
+    t.next();
+    const [fast, x, y, slow, late] = t.homes;
+    const { tapMs } = t.pub().day;
+    t.say(fast, HELP);
+    t.wait(150);
+    [x, y].forEach((p) => t.say(p, HELP));
+    t.wait(tapMs - 450);
+    assert.equal(t.say(slow, HELP), null, 'just in time');
+    assert.deepEqual([t.pub().day.taken.length, JSON.stringify(t.pub()).includes('"hand')], [0, false], 'nobody can see how many hands there are');
+    hear(t);
+    assert.deepEqual([t.day.stage, t.pub().day.taken.length], ['result', 2]);
+    assert.match(t.say(late, HELP), /Too late/);
+    assert.equal(JSON.stringify(t.pub().day.result.lots), '{"price":40,"hands":4,"places":2}');
+    const lost = [fast, x, y, slow].filter((p) => t.me(p).day.lost);
+    assert.deepEqual([lost.length, lost.map((p) => t.me(p).day.stock)], [2, [RACE.start, RACE.start]], 'no place: you keep your brick');
+    assert.deepEqual([...t.desk().lost].sort(), lost.map((p) => p.id).sort());
+    if (t.me(fast).day.in) wins.fast++;
+    if (t.me(slow).day.in) wins.slow++;
+  }
+  for (const n of Object.values(wins)) assert.ok(Math.abs(n / games - 0.5) < 0.09, JSON.stringify(wins));
+});
+await check('who taps just after the time to tap is too late, also before the next tick of the server. And at the last price the phone does not talk about a next one', () => {
+  const t = rush({ homes: 6 });
+  t.say(t.guards[0], act('places', { n: 2 }));
+  t.next();
+  const [a, b, c] = t.homes;
+  const { stepAt, tapMs } = t.pub().day;
+  [a, b].forEach((p) => t.say(p, HELP));
+  assert.match(t.g.play(t.seat(c), HELP, stepAt + tapMs), /Too late: this race is over/);
+  assert.deepEqual([a, b, c].map((p) => t.me(p).day.in), [true, true, false]);
+  const says = new Set();
+  for (const seed of range(12)) {
+    const q = rush({ homes: 6, seed });
+    q.next();
+    for (let i = 0; q.day.stage === 'race'; i++) {
+      assert.ok(i < 400);
+      const { open, step, prices } = q.pub().day;
+      const button = /data-act="race:help".*?<\/button>/s.exec(new Phone().show(q.pub(), q.me(q.homes[0])))[0].replace(/<[^>]+>/g, ' ');
+      const lastOne = step === prices.length - 1;
+      if (open) assert.match(button, /Give a brick/);
+      else assert.match(button, lastOne ? /Too late +that was the last price/ : new RegExp(`Next price: €${prices[step + 1]} +${RACE.peak[step] ? 'if there is no peak' : 'in a moment'}`));
+      if (!open) assert.match(q.say(q.homes[0], HELP), lastOne ? /that was the last price/ : /Wait for the next one/);
+      says.add(`${open ? 'open' : 'shut'} ${step}`);
+      q.wait(150);
+    }
+  }
+  assert.equal(says.size, 12, [...says].join());
+});
+await check('the phones, the big screen and the control screen say it when the dice decided, and only then', async () => {
+  const [screen, desk] = [await BigScreen.open(), new ControlScreen()];
+  const words = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+  for (const places of [2, 4]) for (const at of [0, 1]) {
+    const t = toCall(rush({ homes: 6, seed: 4 }), at);
+    t.say(t.guards[at % t.guards.length], act('places', { n: places }));
+    t.next();
+    const hands = t.homes.slice(0, 4);
+    hands.forEach((p) => t.say(p, HELP));
+    assert.match(words(new Phone().show(t.pub(), t.me(hands[0]))), /Your hand is up! The places are given in a moment/);
+    const n = t.day.places; // the Guardian cannot open more than the edge of the forecast
+    hear(t);
+    if (t.day.stage === 'race') t.next();
+    const dice = n < 4;
+    const says = new RegExp(`At ${at ? '−€40' : '€40'} there were 4 hands for ${n} places?`);
+    assert.equal(says.test(words(screen.show(t.pub()).stage)), dice, `big screen, ${n} places`);
+    const control = words(Object.values(desk.show(t.pub(), t.desk())).join(' '));
+    assert.equal(says.test(control), dice, 'control screen');
+    for (const p of hands) {
+      const html = words(new Phone().show(t.pub(), t.me(p)));
+      assert.equal(/The dice chose (you|others)/.exec(html)?.[1], dice ? (t.me(p).day.in ? 'you' : 'others') : undefined);
+    }
+    assert.doesNotMatch(words(new Phone().show(t.pub(), t.me(t.homes[5]))), /dice/, 'who did not tap');
+    assert.equal(/also tapped at (€40|−€40), but the dice chose others/.test(control), dice, 'whom to ask');
+  }
+});
+await check('hands and the factory at the same moment: first the hands, and a factory that nobody needs any more is not used up', () => {
+  for (const [people, comes] of [[2, 1], [4, 0]]) {
+    const t = rush({ homes: 18, producers: 6, guardians: 1 });
+    const [g] = t.guards;
+    t.say(g, act('places', { n: 3 }));
+    t.next();
+    assert.equal(t.say(g, act('factory')), null);
+    t.homes.slice(0, people).forEach((p) => t.say(p, HELP));
+    hear(t);
+    assert.deepEqual([t.day.taken.filter((x) => x.id).length, t.day.taken.filter((x) => !x.id).length], [3 - comes, comes]);
+    assert.equal(t.me(g).day.factoryLeft, RACE.factoryCalls - comes);
+  }
+});
+await check('the host ends the race while hands are up: they are still in. And a pause does not make the moment shorter', () => {
+  const t = rush();
+  t.next();
+  t.say(t.homes[0], HELP);
+  t.next();
+  assert.deepEqual([t.day.stage, t.pub().day.taken.length], ['result', 1]);
+  toCall(t, 1);
+  t.next();
+  t.say(t.homes[1], HELP);
+  t.g.pause(true, t.now);
+  t.wait(20000);
+  assert.equal(t.me(t.homes[1]).day.hand, true);
+  t.g.pause(false, t.now);
+  assert.equal(t.say(t.homes[2], HELP), null);
+  assert.equal(t.me(t.homes[2]).day.hand, true, 'still time to tap');
+  hear(t);
+  assert.deepEqual([t.homes[1], t.homes[2]].map((p) => t.me(p).day.in || t.me(p).day.lost), [true, true]);
 });
 await check('the peak: never in the first two steps, always before the prices are at the end, and nobody can read it anywhere', () => {
   const ends = range(6).map(() => 0);
@@ -245,6 +367,7 @@ await check('too much sun: first you pay for a brick, later you get money, and y
   const [a] = t.homes;
   const cash = purse(t, a);
   t.say(a, HELP);
+  hear(t);
   assert.equal(purse(t, a) - cash, RACE.prices.sun[0]);
   assert.ok(RACE.prices.sun[0] < 0);
   assert.equal(t.me(a).day.stock, RACE.start + 1);
@@ -312,7 +435,7 @@ await check('when nobody helps, the lights go out in every class size. When ever
     assert.ok(all(day(size, 4), () => {}).results.some((r) => r.dark), `${size}: nobody helped, and nothing happened`);
     for (const seed of range(6)) {
       const d = day(size, seed);
-      all(d, () => { d.setPlaces(99); d.places = d.forecast().hi; for (const a of d.players) if (d.stage === 'race' && !d.whyNot(a)) d.help(a, 1); });
+      all(d, () => { d.setPlaces(99); d.places = d.forecast().hi; for (const a of d.players) if (d.canTap(a)) d.help(a, 1); });
       const out = d.results.filter((r) => r.dark);
       assert.ok(out.every((r) => r.round === 2 && r.at === 6), `${size}, game ${seed}: only the last race of a cold evening can go wrong: ${JSON.stringify(out.map((r) => r.at))}`);
     }
@@ -382,7 +505,9 @@ await check('the big factory: expensive, only during a race, only for the empty 
     t.say(g, act('places', { n: 99 }));
     t.next();
     const before = t.day.bill;
-    t.say(g, act('factory'));
+    assert.equal(t.say(g, act('factory')), null);
+    assert.match(t.say(g, act('factory')), /is coming already/);
+    hear(t);
     const { taken } = t.day;
     assert.equal(taken.length, Math.round(27 / RACE.factorySize));
     assert.ok(taken.every((x) => x.id === null && x.price === RACE.factory));
