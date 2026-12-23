@@ -2,63 +2,12 @@
 // producers (every euro for a helper is paid by a producer) and the Guardian in between (patience against the clock). A good conflict has no
 // strategy that is always the best. That is what this file measures, with complete days in classes of different sizes.
 import { check, assert, total, range, Table } from './kit.js';
+import { promise as play, PLANT, human } from './measure.mjs';
 import { BALANCE, LIGHTS_OUT } from '../server/rules.js';
-import { unitOf } from '../server/balance.js';
 import { makeRng } from '../server/random.js';
 
 const act = (kind, more = {}) => ({ t: 'act', kind, ...more });
-const helpful = (t, d, p) => d.price >= d.tagOf(t.seat(p)); // joins at once when the price is good enough
-/** People need 1.5 to 4.5 seconds to see the new price and to decide. */
-const human = () => {
-  const seen = new Map();
-  const rng = makeRng(99);
-  return (t, d, p) => {
-    if (!helpful(t, d, p)) return false;
-    const key = `${t.g.code}${d.dayName}${d.slot}${p.id}`;
-    if (!seen.has(key)) seen.set(key, t.now + 1500 + rng() * 3000);
-    return t.now >= seen.get(key);
-  };
-};
-
-/**
- * Plays The Broken Promise `days` times. First producer: `me`, the others: `rest` (both: (day, rng) -> bricks). Returns the averages:
- * points and euros of the first producer, euros per home and per producer (with what lights out costs), blackouts, points of the Guardian.
- */
-function play({ homes = 12, producers = 6, me, rest = me, help = helpful, days = 12, guard = null }) {
-  const out = { points: 0, eur: 0, homes: 0, producers: 0, blackouts: 0, guardian: 0 };
-  for (const seed of range(days)) {
-    const rng = makeRng(seed * 31 + 7);
-    const t = new Table({ homes, producers, guardians: guard ? 1 : 0, seed, settings: { auto: true, cards: false } }).start('balance').to('LIVE');
-    const d = t.day;
-    for (let n = 0; !d.done && n < 5000; n++) {
-      if (d.dir && d.stage === 'own') for (const p of t.plants) if (d.stage === 'own' && !d.choice.has(p.id)) t.say(p, act('choose', { n: (p === t.plants[0] ? me : rest)(d, rng) }));
-      if (d.stage === 'help') for (const p of t.homes) if (d.stage === 'help' && !d.helps.some((h) => h.id === p.id) && help(t, d, p)) t.say(p, act('help'));
-      if (guard && d.stage === 'help' && guard(d, t.now)) t.say(t.guards[0], act('price'));
-      t.wait(450);
-    }
-    assert.ok(d.done, 'the day ends');
-    t.until(() => t.g.phase === 'RESULTS');
-    const r = t.g.L.results;
-    const lost = (p) => total(r[p.id].bank.lines.filter((l) => l.k === 'dark').map((l) => l.eur));
-    const mean = (list) => total(list.map((p) => r[p.id].net + lost(p))) / list.length / days;
-    out.points += r[t.plants[0].id].points / days;
-    out.eur += r[t.plants[0].id].net / days;
-    out.homes += mean(t.homes);
-    out.producers += mean(t.plants);
-    out.blackouts += d.blackouts / days;
-    if (guard) out.guardian += r[t.guards[0].id].points / days;
-  }
-  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v * 10) / 10]));
-}
-const own = (d) => d.max;
-const wait = () => 0;
-const coin = (d, rng) => range(d.max).filter(() => rng() < 0.5).length;
-/** What will help cost when the others start half of what they can? More than my own generator: start it. */
-const think = (d) => {
-  const rest = Math.max(0, Math.round(d.need - 0.5 * (d.producers.length - 1) * d.max));
-  const price = rest ? d.fairPrice(rest) ?? 150 : d.prices[0];
-  return price > unitOf(d.dir) ? d.max : 0;
-};
+const { own, wait, coin, think } = PLANT;
 const say = (x) => `${Math.round(x.points)} points and €${Math.round(x.eur)}`;
 
 console.log('The Broken Promise: producers against each other');

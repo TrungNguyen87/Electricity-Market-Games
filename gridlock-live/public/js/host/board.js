@@ -135,7 +135,7 @@
     // while people plan: how many cheap places are left? The phones use the same words
     const room = st.solar.off + st.wind.off - demand[s];
     const places = final || room < 0 ? '' : room ? `${room} cheap left` : `full: next €${PRICE.gas}`;
-    const cover = !landed ? '&nbsp;' : places ? places : st.import && final ? `🚢 ${st.import}<span class="hb-cov-t"> from abroad</span>` : short ? `⚠ +${short}<span class="hb-cov-t"> gas needed</span>` : '✔<span class="hb-cov-t"> covered</span>';
+    const cover = !landed ? '&nbsp;' : places ? places : st.import && final ? `🚢 ${st.import} from abroad` : short ? `⚠ ${short} missing` : '✔ covered';
     return `<div class="hb-col m-${mg}${peak ? ' is-peak' : ''}" ${K('col')}>
       <div class="hb-colhd">${A.icon(['night', 'morning', 'afternoon', 'evening'][s], { size: 28 })}<span>${SLOTS[s]}</span></div>
       <div class="hb-cylwrap" ${K('wrap')}>${peak ? `<span class="hb-peak" ${K('peak')}>most expensive</span>` : ''}

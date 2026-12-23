@@ -1,17 +1,16 @@
 # GridLock Live: show it, do not explain it
 
 **What we learned:** long videos with a voice were hard to follow. Tapping yourself, plus short visual help, worked much better.
-So the rule is: **show, do not lecture.** Show a phone on the big screen for half a minute, and then let the class play.
+So the rule is: **show, do not lecture.** Show one minute, and then let the class play.
 
-> The recorded videos (`npm run record`, scenes in `gridlock-live/test/video/scenes/`) show the game **before** the redesign of December 2026.
-> Do not use them with the new game. Nothing is lost for a class: everything below works without a video.
+There are two ways to show it. Both use the real game.
 
 ---
 
-## The best way: "🎭 Show a phone" on the big screen
+## 1. "🎭 Show a phone" on the big screen
 
-The button is in the top bar of the big screen, in every level. It opens a real phone with a practice game behind it. Nobody in the real game
-notices it, and the clock stands still while it is open.
+The best way when you like to explain it yourself. The button is in the top bar of the big screen, in every level. It opens a real phone with a
+practice game behind it. Nobody in the real game notices it, and the clock stands still while it is open.
 
 1. Click **🎭 Show a phone**.
 2. Pick a role (home, producer, Guardian) and a level.
@@ -26,19 +25,31 @@ notices it, and the clock stands still while it is open.
 
 Every student also has help on the phone itself: the **?** at the top shows the goal, a small exercise to try, the money rules, and who does what.
 
-## If you still want to record a clip
+## 2. The instruction video, one chapter at a time
 
-Keep it under 45 seconds, one action and one result per clip, and readable without sound.
+`npm run video` (in `gridlock-live/`) makes the video from the game as it is now, in `docs/videos/`. It takes about two times as long as the video
+itself, and you can do something else meanwhile. What you need for it: [test/video/README.md](../gridlock-live/test/video/README.md).
 
-| Clip | Length | Show | Words on the screen |
-|---|---|---|---|
-| Home | 35 s | Afternoon → car and laundry → "full" → battery in the evening | `Cheap, until it is full` · `Never more than 3 bricks` |
-| Producer | 30 s | The town needs gas → more gas ready → sold; one too many → not used | `Sold +€20` · `Not used −€20` |
-| Guardian | 30 s | Busiest part → flag → the crowd moves → flag moves too | `Follow the crowd` |
-| Secret card | 40 s | Choose "Play dirty" → use the trick → the hunt → caught | `One cheat gets rich` · `Too many: lights out` |
+**Do not show the complete video at the start of the lesson.** Nobody remembers level 5 after eight minutes. Show one chapter right before you
+play that part:
 
-Checklist:
-1. Phone and big screen next to each other, so that everybody sees what one tap does.
-2. Make every tap visible.
-3. Use the words of the game (bricks, fuse, flag, promise, gate, cable), and no market terms. Those come after the level, behind the curtain.
-4. Use the real game, with the texts of this moment: `npm run play` shows how a script can tap through a complete game.
+| Chapter | About | Show it |
+|---|---|---|
+| Start | the big screen, the phone, the three roles, the money | while people join, or before the lesson |
+| Level 1 · The Sunny Bargain | the last brick makes the price; car, gas and flag; the HEMS | at the briefing of level 1 |
+| Level 2 · The Blind Auction | closed envelopes; one price for everybody; selling wind | at the briefing of level 2 |
+| Level 3 · The Broken Promise | bricks are missing; the price of help goes up; lights out | at the briefing of level 3 |
+| Level 4 · The Fix-It Shop | red and green bricks; buy and sell before the gate closes | at the briefing of level 4 |
+| Level 5 · Rush Hour | one full cable, a few places, a price that goes up | at the briefing of level 5 |
+| The secret cards | fair, dirty or the dark; the hunt; the podium | only when you play with the cards |
+| For the game master | lead the game from your own phone | for you, not for the class |
+
+Every line of the voice is also in the picture, so it works without sound. The subtitles (`.srt`) can be translated.
+
+The names of the chapters do not say what the levels are called in the real market. That stays a surprise for after the level, on the big screen
+and in the video.
+
+## When the game changes
+
+The story of the video is a script that plays the real game. `npm test` plays that script too. So when a button or a rule changes, the test says
+which line of the video does not fit any more. Change that line in `gridlock-live/test/video/script.mjs`, and run `npm run video` again.

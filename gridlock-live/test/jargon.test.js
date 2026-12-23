@@ -1,6 +1,5 @@
-// "Zero jargon at the start" lint (contract rule 11, docs/UI_V2_ARCHITECTURE.md).
-// Every in-play string literal in the client must be free of real-market jargon. The real names live ONLY in public/js/host/reveal.js
-// (curtain-pull + concept cards), which is exempt. We scan string VALUES (not property keys such as `GOPACS:` or `phase === 'INTRADAY'`).
+// The real names of the markets are a surprise: they come after a level. So no text of the game may have them, except host/reveal.js, which shows them.
+// The words of the instruction video count too. We look at the values of all texts in the code, not at names in the code such as `phase === 'TRADE'`.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,17 +8,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const EXEMPT = new Set(['js/host/reveal.js']);
 
-// Hard ban: must never appear in a text-like literal.
-const HARD = [
-  /\bEPEX\b/i, /\bETPA\b/i, /\bBRP\b/, /balance responsible/i, /merit[- ]order/i, /imbalance settlement/i, /redispatch/i,
+const BANNED = [
+  /\bEPEX\b/i, /\bETPA\b/i, /\bBRP\b/, /balance responsible/i, /merit[- ]order/i, /imbalance/i, /redispatch/i, /\bGOPACS\b/i, /\bintraday\b/i,
   /congestion management/i, /\bFCR\b/, /\baFRR\b/i, /\bIDCONS\b/, /unit commitment/i, /marginal clearing/i, /regeltoestand/i,
   /day[- ]ahead/i, /aggregator/i, /netcongestie/i,
-];
-// Conditional: allowed only in the exact shapes the spec uses.
-const COND = [
-  { re: /\bintraday\b/i, ok: /\(\s*intraday\s*\)/i, why: 'Intraday may only appear as a small parenthetical, e.g. "Fix-It Bazaar (Intraday)"' },
-  { re: /\bGOPACS\b/, ok: /bounty/i, why: 'GOPACS may only appear on the cable bounty label' },
-  { re: /\bimbalance\b/i, ok: /^$/, why: 'say "out of balance" / "short" / "long" instead of "imbalance"' },
 ];
 
 /** Extract string-literal VALUES (' " `, template text only) from JS source, skipping comments and regex-ish noise. */
@@ -76,29 +68,26 @@ function walk(dir, acc = []) {
   return acc;
 }
 
-let failed = 0;
 const report = [];
-for (const file of walk(path.join(ROOT, 'js'))) {
+const story = path.join(ROOT, '..', 'test', 'video', 'script.mjs');
+for (const file of [...walk(path.join(ROOT, 'js')), story]) {
   const rel = path.relative(ROOT, file).split(path.sep).join('/');
   if (EXEMPT.has(rel)) continue;
-  const lits = literals(fs.readFileSync(file, 'utf8')).filter(textLike);
-  for (const s of lits) {
-    for (const re of HARD) if (re.test(s)) report.push(`${rel}: banned term ${re} in "${s.trim().slice(0, 90)}"`);
-    for (const c of COND) if (c.re.test(s) && !c.ok.test(s)) report.push(`${rel}: ${c.why} — in "${s.trim().slice(0, 90)}"`);
+  for (const s of literals(fs.readFileSync(file, 'utf8')).filter(textLike)) {
+    for (const re of BANNED) if (re.test(s)) report.push(`${rel}: ${re} in "${s.trim().slice(0, 90)}"`);
   }
 }
 
-// The scanner itself must work (guards against it silently matching nothing).
+// The search itself must work (else it finds nothing, and nobody notices).
 const probe1 = literals("const a = 'x y', b = `t${f('q r')}u`; // 'no'\n/* \"no\" */").filter(Boolean).sort();
 assert.deepEqual(probe1, ['q r', 't', 'u', 'x y']);
 const probe = literals(`x('EPEX is fun'); // EPEX in a comment`).filter(textLike);
 assert.equal(probe.length, 1, 'scanner finds real literals and ignores comments');
 
 if (report.length) {
-  console.error(`  ✗ jargon lint: ${report.length} in-play string(s) contain market jargon (real names belong in js/host/reveal.js only)`);
-  for (const r of report) console.error('     - ' + r);
-  failed = 1;
+  console.error(`  ✗ ${report.length} texts have the real name of a market before the level is over (those belong in host/reveal.js only)`);
+  for (const r of report) console.error(`     - ${r}`);
+  process.exitCode = 1;
 } else {
-  console.log('  ✓ jargon lint: no market jargon in any in-play string literal (reveal.js exempt)');
+  console.log('  ✓ no real market name in any text of the game or of the video, except in reveal.js');
 }
-if (failed) process.exitCode = 1;

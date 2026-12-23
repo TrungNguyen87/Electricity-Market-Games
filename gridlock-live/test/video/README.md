@@ -1,134 +1,70 @@
-# Tutorial video director
+# The instruction video
 
-> **The scenes in `scenes/` show the game as it was before the redesign of December 2026** (Levels 2, 3 and 4 were completely different, and
-> there were no secret cards). The tool itself still works; a new video needs new scenes. Start with `scenes/_template.mjs`, and look at
-> `test/visual/play.mjs` for the buttons of the new game. For a class, "🎭 Show a phone" on the big screen and the tutorials in
-> `docs/tutorials/` do the same job.
+`npm run video` makes the instruction video: eight chapters of about one minute, with a voice, subtitles and chapter marks. It starts the real
+game, taps on real buttons and films that. So after a change in the game you make the video again with one command.
 
-Records the six captioned tutorial videos of GridLock Live (`docs/videos/`). It plays the **real game**: a real server, real
-Chromium pages and a few hidden WebSocket players, filmed as one 1920x1080 "stage" page. There is no text-to-speech on the build
-machine, so every video carries **burned-in captions**; an `.srt` per video and `docs/videos/narration.md` (one spoken sentence or
-two per chapter) are written next to it so a human can add a voice-over later.
-
-```
-cd gridlock-live
-npm run record                          # all six videos -> docs/videos/   (about 3 minutes of real time per minute of video)
-npm run record -- --only 03             # one scene (id, slug or "03-household"); several: --only 01,03
-npm run record -- --only 03 --fast      # dry run: no video, every pause 5x shorter; checks that the scene script still works (~40 s)
-node test/video/record.mjs --help
-```
-
-**Record ONE thing at a time.** Filming is real time and the machine has few CPUs: a second browser or a test run in parallel makes
-frames stutter. (`record.mjs` prints the frames per second it really received; the five-second windows should stay above ~25.)
-
-## Options
-
-| option | meaning |
+| You want | Command (in `gridlock-live/`) |
 |---|---|
-| `--only 01,03` | scenes to record (ids, slugs, `smoke` = `scenes/_template.mjs`) |
-| `--out DIR` | output folder (default `docs/videos`) |
-| `--size 1920x1080` | encoded size. The stage is always filmed at 1920x1080; `1600x900` makes smaller files but also smaller UI text |
-| `--crf 29`, `--preset slow`, `--fps 25` | x264 settings (the defaults keep every file around 4-9 MB with readable 14 px phone text) |
-| `--recorder cdp\|playwright` | `cdp` (default): Chrome screencast, JPEG q90 frames encoded offline at a constant 25 fps. `playwright`: `context.recordVideo` (VP8, about 1 Mbit/s, noticeably blurrier); with it `--keep-webm` keeps the `.webm` beside the mp4 |
-| `--keep-frames` | keep the JPEG frames in the scratch folder |
-| `--snaps` | `d.snap('name')` in a scene saves a PNG of the whole stage (debugging, mostly with `--fast`) |
-| `--scratch DIR` | scratch folder (default `$TMPDIR/gridlock-video-scratch`) |
-| `--port N` | fixed server port (default random 4300-4899) |
+| everything, in `docs/videos/` | `npm run video` |
+| only some chapters, and the complete video again | `npm run video -- --only auction,race` |
+| a quick look at a change: one picture of every line, no film | `npm run video -- --check` |
+| no voice, only the words in the picture | `npm run video -- --voice no` |
+| another voice, or a slower one | `npm run video -- --voice en_US-ljspeech-high --speed 1.3` |
 
-Outputs per scene `NN-slug`: `.mp4` (H.264, yuv420p, +faststart), `.srt`, `-poster.jpg`, and one shared `manifest.json`
-(`[{file, title, durationSec, sizeMB, chapters:[{t, caption, narration}], ...}]`) and `narration.md`. Re-recording one scene only
-replaces that scene's entry.
+You get `gridlock-live.mp4` (the complete video) and one file per chapter, all with subtitles in a file with the same name (`.srt`). `docs/videos/`
+is not in git, because the files are big.
 
-## How it works
+## What you need, once
 
-```
-record.mjs     CLI. For every scene: start a throw-away server, open a browser context, run the scene, encode, write srt/poster/manifest
-director.mjs   The Director API a scene is written against (below), the screencast recorder, ffmpeg/ffprobe, srt writer
-stage.mjs      The stage page (HTML string): backdrop, name chip, caption bar, title/end cards, iframes for the app, panels, terminal, finger
-inject.mjs     Helpers injected into EVERY frame: tap ripple, spotlight ring, "trouble" watchdog (Reconnecting banner, error cards)
-layouts.mjs    host(...) / phone(...) device boxes + a safe-area check (the caption bar owns the bottom 150 px)
-align.mjs      After encoding: snaps every chapter / .srt cue to the caption change that is really in the mp4 (also a CLI: node test/video/align.mjs [--check])
-manifest.mjs   manifest.json + narration.md writer (shared by record.mjs and align.mjs)
-kit.mjs        Scene toolbox: freezeTimers, press, joinPhone, quickJoin, addBots, quietTo, keepLive, captureNpmStart ...
-bots.mjs       Hidden players: plain `ws` clients that speak the game protocol (plans, gas, offers, buys, assists ...)
-scenes/*.mjs   One file per video
+1. Playwright with Chromium, as for all tools in [test/visual](../visual/README.md).
+2. For the voice, and for `ffmpeg` if your computer does not have it: a folder `.venv-video` in the root of the repository.
+
+```bash
+python -m venv .venv-video
 ```
 
-* **Every phone is on its own origin** (`127.0.0.2`, `.3`, ...; the host is `127.0.0.1`) so each phone has its own `localStorage`
-  identity. The server listens on `0.0.0.0`, so all of them resolve to the same process. The server runs with
-  `PUBLIC_URL=http://192.168.1.20:3000`, so the host screen and the QR code show a realistic classroom address; the phones' fake
-  address bar says the same.
-* **The Game Master really presses the host's buttons** (`[data-act="next"]`, `+30 s`, Pause, the Level buttons ...) with a real
-  mouse click, so what you see is what the game does. Between the interesting presses a scene may use `quietTo()` /
-  `hostSend()` (raw protocol messages) to get to the next state quickly: say so in the caption only when it matters.
-* **Timing is deterministic.** `freezeTimers()` turns auto-advance off and makes every timer long; `keepLive()` keeps pushing a
-  LIVE slot's deadline out (a slot with a shortage lasts 60 s, a balanced one only 4 s). Scenes wait on real state
-  (`d.phase()`, `d.until()`), never on fixed sleeps, and then add a deliberate reading pause (`d.beat()`).
-* **Host dialogs are in-page** (`#gl-modal`: "Jump to Level n?", "Back to lobby?", the Announce text box). They render on screen, so a scene
-  films them for real: press the button, then `kit.confirmDialog(d)` (or `d.tap('host', '#gl-modal-ok')`); for Announce first
-  `d.type('host', '#gl-modal-in', text)`. `kit.quietLevel(d, n)` jumps level and confirms in the same tick so the dialog is never filmed.
-* **Captions** are shown at least 3 s (about 1 s + 1 s per 18 characters, max 8 s). `**word**` is highlighted gold, `==word==`
-  green. Start times are recorded relative to the first frame and become the `.srt` and the chapter list.
-* **`npm start` is real**: `captureNpmStart()` runs the genuine `npm start` on a free port, grabs its output, and only rewrites the
-  port and the LAN address to `3000` / `192.168.1.20` before typing it into the terminal panel.
+```bash
+.venv-video/bin/python -m pip install piper-tts imageio-ffmpeg
+```
 
-## Director API (what a scene calls)
+On Windows the second command starts with `.venv-video\Scripts\python`. The first time, the voice itself is downloaded (about 110 MB). After that
+everything works without the internet: no text of yours goes to a website. Without this folder you get a video without a voice.
+
+## The story is in one file
+
+`script.mjs` is the only file that you change for other words or another chapter. One line of the story looks like this:
 
 ```js
-export default {
-  id: '07', slug: 'my-scene', title: '...', subtitle: '...', chip: 'Tutorial 07 · ...', next: 'name of the next video',
-  steps: 12,            // how many numbered captions the scene shows (checked: a mismatch is reported)
-  posterAt: 30,         // second used for the poster JPG
-  intro: '...', outro: '...',   // narration of the title card and the end card
-  async run(d) { ... }
-};
+await f.see('screen', 'sanne');                                        // the big screen and the phone of Sanne are in the picture
+await f.say('She writes a lower number, and closes her **envelope**.', async () => {   // the words, and what happens meanwhile
+  await f.tap('sanne', on('auction:write'));
+});
 ```
 
-| call | what it does |
+- One line = one thing that you see. At most 112 letters. Words between `**` are gold.
+- Numbers come from `server/rules.js`, and names of levels from the game. Never type them.
+- What the players need only later is behind a title card: `f.card({ title: 'The second evening' }, async () => { ... })`. Nobody sees that work.
+- A story needs a certain situation, for example *Bram misses bricks in the Night*. `fits` in `f.room({ level, fits })` says that, and the tool
+  looks for a game that starts like that.
+
+**The story can not get old without anybody noticing.** `npm test` plays it on the real game in less than a second, without a browser
+(`test/video.test.js`). When a button has another name, a level gets another rule or a new level has no chapter, that test fails.
+
+## The files
+
+| | |
 |---|---|
-| `d.layout([host(x, y, 'mid', scale, label), phone('p1', x, y, scale, label, {bar:'<b>192.168.1.20:3000</b>', hidden:true})])` | place devices (viewport size x scale); calling it again slides them to the new place |
-| `d.title({ setup })` | 3 s title card; `setup()` runs behind it (start the server, load pages, hidden players) |
-| `d.startServer()`, `d.load('host', '/host')`, `d.load('p1', '/')` | the throw-away server and the app frames |
-| `d.caption(text, { narration, min })` | next numbered caption. The previous one always stays long enough to be read |
-| `d.tap(id, selector, { caption, narration, pre, post })` | scroll into view, spotlight ring, finger glides over, real click, ripple |
-| `d.type(id, selector, text)` / `d.slide(id, selector, value)` / `d.drag(...)` | typing like a person / dragging a range input |
-| `d.spot(id, selector, {ms})` / `d.spotArea(id, selector, {ms})` | ring around an element / around the union of the elements (an area) |
-| `d.phase('PLAN', {level})`, `d.until(id, fn, arg)`, `d.hostPub()`, `d.phoneState(id)` | wait on / read real game state |
-| `d.show(id, bool)`, `d.tag(id, text)`, `d.hideCoach('p1')`, `d.panel(...)`, `d.beat(sec)`, `d.interval(ms, fn)`, `d.snap(name)` | stage helpers |
-| `d.bot(name, role)` / `kit.addBots(d, [[name, role], ...])` | hidden players (`bot.send({t:'sched', ...})`, `bot.S.pub`, `bot.S.me`) |
-| `d.end()` | 3 s end card with "Next: ..." |
+| `script.mjs` | the story: eight chapters |
+| `film.mjs` | the words of the story: `see`, `say`, `tap`, `ring`, `press`, `card` ... |
+| `camera.mjs` | plays the story in Chromium, and films it |
+| `dry.mjs` | plays the story without a browser, for the test and before every filming |
+| `stage.html` | the page around the game: devices, words, finger, ring, title cards |
+| `voice.mjs`, `voice.py` | the voice (Piper), and the sound track |
+| `make.mjs` | the command |
 
-Protocol messages the bots can send (see `server/server.js`): `sched` (`ev0 ev1 laundry bat[4] hems`), `gas` (`slot n`), `autofit`,
-`predict`, `lock`, `list` (`slot price`), `buy` (`id`), `prebuy`, `bounty` (`v`), `gop` (`slot`), `assist`, `reserve`.
+How the camera works: Chromium gives a picture for every change on the page, with its time (about 50 per second when something moves). The class
+plays along with the scripted people of `test/people.js`. The time behind a title card is cut out. The sounds of the game are written down at the
+moment that they play, and are put under the voice later.
 
-## Adding a scene
-
-1. Copy `scenes/_template.mjs` to `scenes/07-my-scene.mjs` (files are loaded in name order; `id` decides the title-card dots, and
-   the number of dots is the number of non-`_` scenes).
-2. Pick a layout from `layouts.mjs`. Keep everything above y = 926 (the director reports a device that leaves the safe area).
-3. Start the room behind the title card (`d.title({ setup })`), put the camera moves in `run()`.
-4. `node test/video/record.mjs --only 07 --fast --snaps --scratch /tmp/x` until it passes, look at the PNGs in `/tmp/x/07-*/`,
-   then record it for real and look at frames with ffmpeg:
-   `ffmpeg -ss 42 -i docs/videos/07-my-scene.mp4 -frames:v 1 f.png`.
-5. Update the "next" line of the previous scene so the end cards chain.
-
-## Things to know
-
-* **Chapter times are measured on the finished video.** The director notes a chapter time with `Date.now()`, but the encoded timeline comes from the
-  screencast frame stamps; on a loaded machine the two drift apart (up to ~1 s per 2 minutes). So `Director.encode()` runs `align.mjs`
-  (looks at the caption bar of the mp4, finds every caption change, snaps each chapter to it) before it writes the `.srt` and the manifest.
-  `node test/video/align.mjs --check` prints the corrections still needed for the videos in `docs/videos` (about 0 after a recording; drop `--check` to fix older files in place).
-* **Known game-side name leaks, hidden in the filmed frames only.** `server/engine.js` logs "Day-ahead cleared." and uses the real grid operator
-  name (`TenneT`) as the speaker of every live-grid line in the news tape and the cause-and-effect list; the in-play jargon lint only reads client
-  string literals, so it does not see them. `inject.mjs` rewrites them to "cleared." / "Grid desk" in every app frame (never inside the reveal
-  card, where real names belong). Fix it in the engine and the rewrite becomes a no-op.
-* The Game Master card scrolls inside its frame (the tip is below the fold in the briefing); the videos hide scrollbars, so scenes scroll it
-  explicitly and say so in the caption.
-
-* Region (East/West) alternates with the player index (0 = East). In the cable scenes the hidden players are chosen so that a
-  West producer curtails and East households inject; see `scenes/05-guardian.mjs` and `06-...`.
-* Level 4 always adds robot households and producers if fewer than 2 humans play those roles.
-* The recorder only films what changes; a very static scene shows low "delivered fps" in the report. That is not a problem: the
-  encoder re-times the frames to a constant 25 fps.
-* A scene that fails writes `snap-failure.png` (only with `--snaps`) and the run exits with code 1; issues found by the watchdog
-  ("Reconnecting...", error cards, console errors, a click that had to bypass a covering element) are listed per scene.
+The voice is *Cori* of [Piper](https://github.com/OHF-Voice/piper1-gpl), made from recordings in the public domain. `READ` in `voice.mjs` has the
+words that an English voice reads in a wrong way, such as the name *Sanne*.

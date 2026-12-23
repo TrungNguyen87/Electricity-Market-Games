@@ -196,7 +196,7 @@
     return sfx.muted;
   };
 
-  // test hook: render one voice offline and report {peak, rms, seconds} (peak must stay well below 1.0)
+  // for tools (test/video): one voice as samples, without playing it, with {peak, rms, seconds} (peak must stay well below 1.0)
   sfx._render = function (name) {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!OAC || !VOICES[name]) return Promise.resolve(null);
@@ -216,7 +216,7 @@
           sq += d[i] * d[i];
           if (a > 0.002) last = i;
         }
-        return { peak: +peak.toFixed(3), rms: +Math.sqrt(sq / d.length).toFixed(4), seconds: +(last / rate).toFixed(2) };
+        return { peak: +peak.toFixed(3), rms: +Math.sqrt(sq / d.length).toFixed(4), seconds: +(last / rate).toFixed(2), rate, samples: d.slice(0, last + 1) };
       });
     } catch (e) {
       return Promise.resolve(null);

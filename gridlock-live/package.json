@@ -16,7 +16,8 @@
     "shoot": "node test/visual/shoot.mjs",
     "wifi": "node test/visual/wifi.mjs",
     "guide": "node test/visual/guide.mjs",
-    "record": "node test/video/record.mjs"
+    "measure": "node test/measure.mjs",
+    "video": "node test/video/make.mjs"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

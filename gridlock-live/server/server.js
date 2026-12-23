@@ -70,7 +70,7 @@ function getBundle(pathname) {
  * controls = the screens of the game master in this room: secret key -> is it open? (A phone that sleeps is still open, a closed page is not.)
  * @type {Map<string, {game: Game, sockets: Set<any>, controls: Map<string, boolean>}>}
  */
-const rooms = new Map();
+export const rooms = new Map(); // also for the video tool, which plays along in the same process
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I / L / O to avoid confusion on a projector
 
 function newCode() {
