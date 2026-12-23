@@ -289,7 +289,8 @@
     const parts = [];
     if (!s.tricks && !dirty.n) parts.push('Nobody cheated.');
     else if (fair.n && dirty.n) parts.push(dirty.avg > fair.avg ? `This time cheating paid: ${eur(dirty.avg - fair.avg)} more than playing fair. The others paid for it.` : `This time cheating did not pay: ${dirty.avg === fair.avg ? 'just as much as' : `${eur(fair.avg - dirty.avg)} less than`} playing fair.`);
-    if (s.honest) parts.push(`The tricks cost every honest player <b>${eur(s.honest)}</b>${s.collapses ? `: the lights went out ${times(s.collapses)}` : ''}.`);
+    const rest = s.honest - (s.over ? pub.cards.eur.loss : 0);
+    if (s.honest) parts.push(`The tricks cost every honest player <b>${eur(s.honest)}</b>${!s.over ? '' : rest ? `: ${eur(pub.cards.eur.loss)} when the lights went out, and ${eur(rest)} for the tricks before that` : ', because the lights went out'}.`);
     if (dirty.n) parts.push(s.caught ? `${many(s.caught, 'cheat was', 'cheats were')} caught.` : 'Nobody was caught.');
     parts.push('<small>These are the homes and the producers, without the Guardians.</small>');
     return { list, best: best && best.id, verdict: parts.join(' ') };

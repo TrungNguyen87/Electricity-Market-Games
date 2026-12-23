@@ -4,10 +4,11 @@
 //   dirty      every round you may play one trick: you earn `worth`, all other players pay it together. The trick is different in every level
 //   generator  every round you may rent a generator. When the lights go out it earns money, while everybody else loses money
 //
-// The grid can take only so many tricks in one round. One more, and the lights go out: nobody earns anything with a trick, and everybody
-// pays. Nobody can see who plays what, but after every round with tricks there is a tip: a few names, and at least one of them did it. When
-// the level is over everybody can point at a suspect, and the Guardians inspect. A Guardian with the dirty card keeps quiet for money. When
-// many fingers point at the same player the class inspects that one itself, so a Guardian cannot protect a friend.
+// The grid can take only so many tricks in one round. One more, and the lights go out: nobody earns anything with a trick, everybody pays, and
+// from then on everybody watches: no more cards in this level. So a few friends cannot make every round dark for the one with the generator.
+// Nobody can see who plays what, but after every round with tricks there is a tip: a few names, and at least one of them did it. When the
+// level is over everybody can point at a suspect, and the Guardians inspect. A Guardian with the dirty card keeps quiet for money. When many
+// fingers point at the same player the class inspects that one itself, so a Guardian cannot protect a friend.
 //
 // In game theory: the tricks are a game of chicken for many players, the inspection is an inspection game, and the generator is a bet
 // against the group. docs/ALGORITHMS.md has the numbers, and shows by simulation that no card is always the best.
@@ -93,6 +94,7 @@ export class SecretCards {
 
   /** Use your card in this round (or take it back): play the trick, or start the generator. */
   use(a, on) {
+    if (this.over) return 'The lights went out: no more cards in this level';
     if (this.card.get(a.id) === 'fair') return 'You play fair: there is nothing to use';
     if (this.isGuard(a) && this.card.get(a.id) === 'dirty') return 'Your card works during the hunt';
     if (on) this.armed.add(a.id);
@@ -103,10 +105,10 @@ export class SecretCards {
   /**
    * The end of a round. `name` = what everybody calls this round, `price` = what one trick is worth in it, `dark` = the reason why the lights
    * went out without any trick (the Broken Promise and Rush Hour can do that), `missing` = how many bricks nobody could deliver.
-   * The first round of a level is clean.
+   * The first round of a level is clean, and so are all rounds after a collapse.
    */
   endRound({ round, slot = round, name = SLOT_NAMES[slot], price, dark = null, missing = 0 }) {
-    const open = this.on && round >= CARDS.fromRound;
+    const open = this.on && round >= CARDS.fromRound && !this.over;
     if (open) for (const a of this.players) if (!a.human && this.robotPlays(a)) this.armed.add(a.id);
     const using = open ? [...this.armed] : [];
     const by = using.filter((id) => this.card.get(id) === 'dirty');
@@ -172,7 +174,7 @@ export class SecretCards {
   /** How often one Guardian may inspect. */
   get perGuard() {
     const n = Math.max(1, Math.round(this.players.length / CARDS.peoplePerPick / this.guards.length));
-    return this.collapses ? n * CARDS.afterCollapse : n;
+    return this.over ? n * CARDS.afterCollapse : n;
   }
 
   picksLeft(g) {
@@ -280,9 +282,9 @@ export class SecretCards {
     return this.rounds.filter((r) => r.dark).length;
   }
 
-  /** How often dirty tricks made the lights go out. */
-  get collapses() {
-    return this.rounds.filter((r) => r.dark === 'tricks').length;
+  /** Dirty tricks made the lights go out. Now everybody watches: for the rest of this level nobody can use a card any more. */
+  get over() {
+    return this.rounds.some((r) => r.dark === 'tricks');
   }
 
   /** What the tricks of all others cost somebody: everybody else pays a trick together. */
@@ -352,7 +354,7 @@ export class SecretCards {
     const name = (id) => this.actor(id).name;
     const humans = this.all.filter((a) => a.human);
     return {
-      eur: EUR, limit: this.limit, chosen: humans.filter((a) => this.chosen.has(a.id)).length, people: humans.length,
+      eur: EUR, limit: this.limit, over: this.over, chosen: humans.filter((a) => this.chosen.has(a.id)).length, people: humans.length,
       rounds: this.rounds.map(({ slot, ...r }) => r),
       tips: this.tips.map((t) => ({ round: t.round, name: t.name, names: t.ids.map(name) })),
       hunt: this.stage && {
@@ -383,9 +385,9 @@ export class SecretCards {
     }));
     const damage = sum(this.rounds.map((r) => r.count * r.worth));
     return {
-      by, tricks: this.trickCount, dark: this.darkCount, collapses: this.collapses, caught: this.picks.filter((p) => p.caught).length, damage,
+      by, tricks: this.trickCount, dark: this.darkCount, over: this.over, caught: this.picks.filter((p) => p.caught).length, damage,
       // what all tricks together cost somebody who never played one: the bill of the tricks, and the lights that went out because of them
-      honest: Math.round(damage / Math.max(1, this.all.length - 1)) + this.collapses * LIGHTS_OUT,
+      honest: Math.round(damage / Math.max(1, this.all.length - 1)) + (this.over ? LIGHTS_OUT : 0),
     };
   }
 }

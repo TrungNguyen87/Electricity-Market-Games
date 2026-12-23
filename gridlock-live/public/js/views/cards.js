@@ -22,9 +22,9 @@
   const nameOf = (pub, id) => (pub.cards.hunt.suspects.find((s) => s.id === id) || {}).name || '';
   const caught = (pub, id) => pub.cards.hunt.picks.some((p) => p.id === id && p.caught);
 
-  /** One place per trick that the grid can take, and what was played in the last round. */
+  /** One place per trick that the grid can take, and what was played in the last round (of very many tricks only the first ones). */
   function meter(count, limit) {
-    const n = Math.max(count, limit);
+    const n = Math.min(limit + 7, Math.max(count, limit));
     return `<span class="cd-meter${count > limit ? ' is-over' : ''}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < count ? 'is-on' : ''}${i >= limit ? ' is-over' : ''}"></i>`).join('')}</span>`;
   }
 
@@ -42,16 +42,17 @@
   }
   const swap = (m) => `<div class="cd-swap" role="radiogroup" aria-label="Take another card">${['fair', 'dirty', 'generator'].map((id) => `<button type="button" role="radio" aria-checked="${m.card === id}" class="${m.card === id ? 'is-sel' : ''}" data-act="card:pick" data-card="${id}"><i aria-hidden="true">${GL.CARDS[id].icon}</i>${GL.CARDS[id].name}</button>`).join('')}</div>`;
   const options = (ctx) => `<div class="cd-opts" role="radiogroup" aria-label="Your secret card">${['fair', 'dirty', 'generator'].map((id) => option(ctx, id)).join('')}</div>`;
-  const danger = (pub) => `<p class="cd-danger"><i aria-hidden="true">⚠️</i><span>The grid can take <b>${tricks(pub.cards.limit)}</b> per round, from all players together. One more, and the lights go out: no trick pays, and everybody loses €${pub.cards.eur.loss}. Also who plays fair.</span></p>`;
+  const danger = (pub) => `<p class="cd-danger"><i aria-hidden="true">⚠️</i><span>The grid can take <b>${tricks(pub.cards.limit)}</b> per round, from all players together. One more, and the lights go out: no trick pays, and everybody loses €${pub.cards.eur.loss}, also who plays fair. Then the cards are over for this level.</span></p>`;
 
   // ───────────── the bar and the sheet ─────────────
-  const lastRound = (pub) => pub.cards.rounds.filter((r) => r.round > 0).pop();
+  const lastRound = (pub) => GL.cardRounds(pub).pop();
   const roundKey = (pub) => `${pub.level}:${pub.cards.round}`;
 
   /** What everybody knows: the tricks of the last round. `full` = in the open sheet, where there is room to explain the limit. */
   function status(pub, full) {
     const last = lastRound(pub);
-    const { limit } = pub.cards;
+    const { limit, over } = pub.cards;
+    if (over) return full ? `Lights out: ${tricks(last.count)} in one round, and the grid can take ${limit}. Now everybody watches.` : 'Lights out: no more cards in this level';
     if (!last) return `The grid can take ${tricks(limit)} per round${full ? ', from all players together. One more, and the lights go out.' : ''}`;
     if (last.dark && last.dark !== 'tricks') return `Last round: lights out, ${tricks(last.count)}`;
     return `${last.dark ? 'Lights out!' : 'Last round:'} ${tricks(last.count)}${full ? ` from all players together. The grid can take ${limit}.` : `, limit ${limit}`}`;
@@ -73,6 +74,7 @@
     const t = trickOf(ctx);
     const btn = (cls, text, small, attrs = `data-act="card:use" data-on="${m.armed ? 0 : 1}"`) => `<button type="button" class="cd-use ${cls}" ${attrs}><b>${text}</b><small>${small}</small></button>`;
     const busy = `data-act="card:busy"`;
+    if (pub.cards.over && (m.card === 'generator' || (m.card === 'dirty' && !isGuard(ctx)))) return `<p class="cd-lead"><b>No more cards in this level.</b> Too many tricks made the lights go out. Now everybody watches, so ${m.card === 'dirty' ? 'you cannot play a trick any more' : 'nobody rents out a generator any more'}.</p>`;
     const wait = `<p class="cd-lead"><b>${pub.level === 'market' ? 'You can use it on day 2.' : 'The first round is clean.'}</b> ${pub.level === 'market' ? 'Then open' : 'After that: open'} this bar and press the button${pub.level === 'market' ? '' : ', in every round'}.</p>`;
     if (m.card === 'dirty' && isGuard(ctx)) return `<p class="cd-lead">${esc(t.text)} You use this card in the hunt, when the level is over.</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
     if (m.card === 'fair') return `<p class="cd-lead">${esc(isGuard(ctx) ? c.guard(E) : `${c.text(E)} ${c.plus(E)}`)}</p>${m.canUse ? btn('is-calm', 'Look busy', 'so nobody can see your card', busy) : ''}`;
@@ -269,10 +271,11 @@
     const run = me.cards.runs[me.cards.runs.length - 1] === true;
     const E = pub.cards.eur;
     const why = GL.DARK[r.dark];
+    const after = GL.afterDark(pub, r);
     const el = document.createElement('div');
     el.className = `cd-dark${run ? ' is-run' : ''}`;
     el.setAttribute('role', 'alert');
-    el.innerHTML = `<div><i aria-hidden="true">${run ? '🛢️' : '🌑'}</i><b>LIGHTS OUT!</b><strong>${esc(why.title)}</strong><span>${esc(why.text(r, pub.cards.limit))}</span><em>${run ? `Your generator runs: +€${E.win}` : `You lose €${E.loss}`}</em></div>`;
+    el.innerHTML = `<div><i aria-hidden="true">${run ? '🛢️' : '🌑'}</i><b>LIGHTS OUT!</b><strong>${esc(why.title)}</strong><span>${esc(why.text(r, pub.cards.limit))}</span><em>${run ? `Your generator runs: +€${E.win}` : `You lose €${E.loss}`}</em>${after ? `<span>${after}</span>` : ''}</div>`;
     el.addEventListener('click', () => el.remove());
     const show = () => {
       clearTimeout(timer);

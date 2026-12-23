@@ -76,7 +76,7 @@
     const card = (id) => { const x = GL.CARDS[id]; return `<li><span class="cd-face is-${id}" aria-hidden="true">${x.icon}</span><span><b>${x.name}</b>${esc(x.text(c.eur, trick))} ${esc(guard && x.guard ? x.guard(c.eur) : x.plus(c.eur))}</span></li>`; };
     return `<p class="tut-lead">Everybody starts with <b>${eur(GL.MONEY.start)}</b>. After ${GL.fill('{levels}', ctx.pub)} the richest player wins.</p>
       <p class="tut-lead">${esc(M.points)} You get 0 to 100 points per level, and every point is worth <b>${eur(GL.MONEY.perPoint)}</b>. 40, 60 and 80 points are 1, 2 and 3 stars.</p>
-      ${c ? `<ul class="tut-cards">${['fair', 'dirty', 'generator'].map(card).join('')}</ul><p class="tut-lead">The grid can take <b>${c.limit} dirty tricks</b> per round. One more, and the lights go out for everybody.</p>` : ''}`;
+      ${c ? `<ul class="tut-cards">${['fair', 'dirty', 'generator'].map(card).join('')}</ul><p class="tut-lead">The grid can take <b>${c.limit} dirty tricks</b> per round. One more, and the lights go out for everybody. Then the cards are over for that level.</p>` : ''}`;
   }
 
   const who = (ctx) => `${GL.parts.who(levelOf(ctx))}<h3 class="tut-h">When does this happen in real life?</h3>${GL.parts.when(levelOf(ctx))}`;

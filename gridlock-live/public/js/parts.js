@@ -151,9 +151,11 @@
     const { bids, asks } = day.lists;
     const { deals, price } = day.rounds[day.round];
     const n = Math.min(44, Math.max(bids.length, asks.length)); // the last ones are far away from any deal
-    const top = Math.ceil(Math.max(100, ...bids.concat(asks).map((x) => x.price)) / 20) * 20;
-    const h = (p) => `${((p / top) * 100).toFixed(1)}%`;
     const cell = 1390 / n;
+    // on the big screen the legend is in the picture, at the top right: no line may run through it
+    const corner = o.cls === 'is-big' ? [...bids, ...asks].filter((x) => Math.max(bids.indexOf(x), asks.indexOf(x)) >= n - Math.ceil(430 / cell)).concat(day.round && price ? { price } : []) : [];
+    const top = Math.ceil(Math.max(100, ...bids.concat(asks).map((x) => x.price), ...corner.map((x) => x.price / 0.86)) / 20) * 20;
+    const h = (p) => `${((p / top) * 100).toFixed(1)}%`;
     const thin = cell < 56; // too narrow for three digits: numbers and names lie on their side
     const euro = (p) => `${cell > 76 ? '€' : ''}${p}`;
     const px = (p) => (p / top) * 300; // the picture is at least this high on the big screen

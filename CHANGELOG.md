@@ -19,6 +19,9 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - **At least four players.** With fewer the host has to say that robots may take the empty chairs. All numbers grow with the class, from 4 to 30.
 - **Choose the levels of today** in the lobby. The screen counts the minutes: 45 minutes is enough for levels 1, 2 and 5.
 - New tricks for the secret cards (a look in the envelopes, a secret deal), and new true cases with their sources (Reliant, A2A, Enron, Beatrice).
+- **Too many tricks, and the cards are over for this level.** The lights go out, and from then on everybody watches: no more tricks and no more generators until the
+  next level. Before, three friends in a class of ten could make *every* round dark for the one of them with the generator, and that friend won nearly nine games
+  out of ten. All screens say it, and the guide tells the host what to ask.
 
 **Every number tells where it comes from**
 
@@ -63,10 +66,12 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 
 - **The big screen fits for every class from 4 to 30 people.** In some classes a long list of trades, envelopes, places or players went under the edge.
   `npm run shoot -- screen --class all` now looks at every screen for every size. Long names (16 letters) fit too, and the hunt shows every suspect.
+- **No chair is better than another one.** In The Sunny Bargain a town that plans well needs one brick of gas, and the same producer always sold it. Now the dice say
+  who. In a class of six the two producers had 73 and 89 points, and now they have 82 and 81. The dice also deal who gets which kind of day in levels 3 and 4.
 - The top bar stays on one line, also with a long internet address.
 - Rush Hour: the news about a cold or a calm evening said "the next races" when only one of them was left, and it stayed after the last race.
 - The hint "the lights went out" stayed on the screen of the host during the next round.
-- In a big class the prices in the staircases of the auction touched each other.
+- In a big class the prices in the staircases of the auction touched each other, and in a small class the line of an expensive gas plant ran through the legend.
 - On a small laptop the right side of the big screen was narrower than on a projector, and three buttons were cut off. Now it is the same picture on every screen.
 - A button of the secret card moved 20 pixels when the text above it changed.
 - The Fix-It Shop started with "same promises, same problem", also for a class that did not play The Broken Promise. It now has a first sentence for them.

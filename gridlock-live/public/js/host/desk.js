@@ -55,7 +55,7 @@
     if (page) return page;
     // too many tricks in this round: that comes instead of the normal text
     const last = pub.cards && pub.cards.rounds[pub.cards.rounds.length - 1];
-    if (last && last.dark === 'tricks' && last.round === shown(pub)) return X.COLLAPSE;
+    if (last && last.dark === 'tricks' && last.round === shown(pub)) return GL.afterDark(pub, last) ? { ...X.COLLAPSE, say: [...X.COLLAPSE.say, X.COLLAPSE.more] } : X.COLLAPSE;
     const d = pub.day;
     const s = X[pub.level][pub.phase];
     if (!s) return null;

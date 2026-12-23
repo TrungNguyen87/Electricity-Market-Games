@@ -355,12 +355,15 @@ The phone shows an **equal share**: the gas that is needed at this moment, divid
 four parts* fills it in, but the plans of the homes keep changing, so you have to look again. Robot producers always offer exactly their equal share.
 
 **Who gets the bricks that are left over?** (`turns`) With 10 bricks and 4 producers everybody gets 2, and 2 bricks are left. They go to the producers who sold the least gas on the day before, and every part
-of the day starts with somebody else. In an earlier version they always went to the players who joined first. Points per seat, in the order of joining, 9 producers and 18 homes:
+of the day starts with somebody else. The dice say who is the first one. That is important: a town that plans well needs only one brick of gas in two days, and in an earlier version the same chair always sold it.
+Points per seat, in the order of joining, 9 producers and 18 homes (160 games):
 
 | | 1st | 2nd | 3rd | 4th | 5th | 6th | 7th | 8th | 9th |
 |---|---|---|---|---|---|---|---|---|---|
-| Before | 100 | 100 | 100 | 100 | 94 | 65 | 52 | 47 | 47 |
-| **Now** | 96 | 96 | 94 | 94 | 94 | 91 | 100 | 99 | 96 |
+| First version: who joined first | 100 | 100 | 100 | 100 | 94 | 65 | 52 | 47 | 47 |
+| **Now** | 93 | 92 | 94 | 94 | 94 | 94 | 93 | 94 | 94 |
+
+With two producers it was 73 and 89 points, and now it is 82 and 81.
 
 ## 2.7 The flag of the Guardian
 
@@ -547,7 +550,8 @@ The day in the first game is mild, medium, too much, storm. If you play the leve
 
 **How the surprises are dealt.** There are 24 orders for four surprises. Start with a random order for every producer. Then, one producer after the other, try all 24 orders and keep the one that brings the
 country closest to the goal. Repeat until nobody can improve. Do this from 24 random starts and take the best. (This is called *local search with restarts*.) "Closest" is the sum of the squared
-differences, and a part of the day that goes in the wrong direction gets a very large penalty.
+differences, and a part of the day that goes in the wrong direction gets a very large penalty. At the end the rows are shuffled: who may choose first gets other orders than who chooses last, and no chair
+may be better than another one.
 
 Example with 4 producers (8 homes):
 

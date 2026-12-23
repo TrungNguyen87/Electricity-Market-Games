@@ -183,6 +183,17 @@ await check('a brick that is left over does not always go to who joined first: a
     assert.ok(Math.min(...points) >= 80, `points, in the order of joining: ${points}`);
   }
 });
+await check('a town that plans well needs one brick of gas. The dice say who sells it, so in many games every chair gets it about as often', () => {
+  for (const producers of [2, 3, 5, 9]) {
+    const first = S4.map(() => Array(producers).fill(0));
+    const games = producers * 20;
+    for (let seed = 1; seed <= games; seed++) {
+      const { g, plants } = plan(seed, { homes: producers * 2, producers });
+      for (const s of S4) first[s][plants.findIndex((p) => p.id === g.turns(s)[0].id)]++;
+    }
+    for (const s of S4) assert.deepEqual(first[s], Array(producers).fill(20), `${producers} producers, part ${s}: ${first[s]}`);
+  }
+});
 
 console.log('The Sunny Bargain: the Guardian and the last seconds');
 await check('the flag costs €20 per brick, and a second tap takes it away', () => {

@@ -125,7 +125,8 @@ export async function openScreen(browser, port, options = {}) {
       await press(ui);
       await wait(130);
     }
-    await p.evaluate(() => document.querySelectorAll('.hl-dark, .toast').forEach((e) => e.remove())); // "lights out" covers everything for a few seconds
+    if (ui && ui.dark) return wait(1000); // a picture of "lights out" itself
+    await p.evaluate(() => document.querySelectorAll('.hl-dark, .toast').forEach((e) => e.remove())); // it covers everything for a few seconds
   };
   p.after = async ({ ui }) => {
     await p.evaluate(() => document.querySelectorAll('.hl-dark').forEach((e) => e.remove()));

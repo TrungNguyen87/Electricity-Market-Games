@@ -206,6 +206,15 @@
     power: { title: 'Not enough power', text: (r) => `${many(r.missing, 'brick')} missing. Too few homes helped, and the emergency power was used up.` },
     cable: { title: 'The cable got too hot', text: (r) => `${many(r.missing, 'brick')} of help missing in the last race. That was too much for our cable, and it switched itself off.` },
   };
+  const LAST_ROUND = { market: 1, auction: 2, balance: 3, trade: 3, race: 2 }; // the first round is number 0
+  /** After too many tricks the cards are over. What everybody has to know about that, or '' when this was the last round of the level anyway. */
+  GL.afterDark = (pub, r) => (r.dark === 'tricks' && r.round < LAST_ROUND[pub.level] ? 'Now everybody watches: no more cards in this level.' : '');
+  /** The rounds in which somebody could use a card: not the first one, which is clean, and none after too many tricks. */
+  GL.cardRounds = (pub) => {
+    const list = pub.cards.rounds.filter((r) => r.round > 0);
+    const end = list.findIndex((r) => r.dark === 'tricks');
+    return end < 0 ? list : list.slice(0, end + 1);
+  };
 
   // ── Who does what: { k, icon, label, text }, on every briefing and next to the host's stage ──
   GL.WHO = {
@@ -313,7 +322,7 @@
       hunt: 'Next is the hunt: who played dirty? Everybody needs the phone, and silence first.',
     },
     // instead of the normal text, with the result of a round where dirty tricks made the lights go out
-    COLLAPSE: { title: 'The lights went out!', say: ['Too many of you played dirty at the same time. No trick paid, and everybody lost €100.', 'One cheat gets rich. When everybody cheats, everybody is poor.'], ask: 'Who thought: the others will play fair, so I can do it?', tip: 'Do not ask who did it. Ask what you could agree on together, and who would keep that promise.' },
+    COLLAPSE: { title: 'The lights went out!', say: ['Too many of you played dirty at the same time. No trick paid, and everybody lost €100.', 'One cheat gets rich. When everybody cheats, everybody is poor.'], ask: 'Who thought: the others will play fair, so I can do it?', tip: 'Do not ask who did it. Ask what you could agree on together, and who would keep that promise.', more: 'From now on everybody watches. No more secret cards in this level.' },
     HUNT: {
       point: {
         title: 'The hunt',

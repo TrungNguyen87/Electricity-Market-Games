@@ -4,7 +4,7 @@ import { check, assert, total, range, Table, ORDER, LEVELS } from './kit.js';
 import { SecretCards, limitFor, worthOf } from '../server/cards.js';
 import { CARDS, LIGHTS_OUT } from '../server/rules.js';
 import { makeRng } from '../server/random.js';
-import { Phone } from './screens.js';
+import { Phone, BigScreen, ControlScreen } from './screens.js';
 
 /** A table with only cards: n homes and producers, and some Guardians. */
 function group(n, guards = 1, { seed = 1, human = true } = {}) {
@@ -87,21 +87,54 @@ await check('a blackout that nobody caused with a trick also counts: tricks brin
   g.c.endRound({ round: 0, price: 100 });
   g.c.use(g.players[9], true);
   const r = cheat(g, 1, 100, { dark: 'power' });
-  assert.deepEqual([r.dark, r.worth, g.c.collapses, g.c.darkCount], ['power', 0, 0, 1]);
+  assert.deepEqual([r.dark, r.worth, g.c.darkCount], ['power', 0, 1]);
   assert.equal(line(g.c, g.players[9], 'runs'), CARDS.generatorWin);
   assert.equal(line(g.c, g.players[1], 'dark'), -LIGHTS_OUT);
+  assert.equal(g.c.over, false, 'and the cards go on: nobody did this');
+  assert.equal(cheat(g, 1, 100).count, 1);
+});
+await check('too many tricks: from then on everybody watches, and nobody can use a card any more in this level', () => {
+  const g = group(14);
+  const gen = g.players[13];
+  g.c.choose(gen, 'generator');
+  cheat(g, g.c.limit, 100);
+  assert.equal(g.c.over, false);
+  g.c.use(gen, true);
+  cheat(g, g.c.limit + 1, 100);
+  assert.deepEqual([g.c.over, g.c.view().over, g.c.runsOf(gen.id)], [true, true, [true]]);
+  const before = g.all.map((a) => eur(g.c, a));
+  for (const p of [g.players[0], gen]) assert.match(g.c.use(p, true), /no more cards in this level/);
+  const quiet = g.c.endRound({ round: 3, price: 200 });
+  assert.deepEqual([quiet.count, quiet.dark, g.c.tips.length], [0, null, 2]);
+  assert.deepEqual(g.all.map((a) => eur(g.c, a)), before, 'a round in which the cards cost nothing');
+  g.c.endRound({ round: 4, price: 200, dark: 'cable' });
+  const lost = (a) => total(g.c.lines(a).filter((l) => l.k === 'dark').map((l) => l.eur));
+  assert.ok(g.all.every((a) => lost(a) === (a === gen ? -LIGHTS_OUT : -2 * LIGHTS_OUT)), 'the lights can still go out for another reason, and then no generator runs');
+});
+await check('robots stop too after too many tricks', () => {
+  let dark = 0;
+  for (const seed of range(60)) {
+    const g = group(20, 1, { seed, human: false });
+    g.players.forEach((p) => g.c.card.set(p.id, 'dirty'));
+    range(8).forEach((round) => g.c.endRound({ round, price: 100 }));
+    const at = g.c.rounds.findIndex((r) => r.dark);
+    if (at < 0) continue;
+    dark++;
+    assert.ok(g.c.rounds.slice(at + 1).every((r) => !r.count && !r.dark));
+  }
+  assert.ok(dark > 50);
 });
 await check('the bill and the screens tell why the lights went out: one line for every reason', () => {
   const g = group(10);
-  cheat(g, g.c.limit + 1);
   cheat(g, 0, 100, { dark: 'power', missing: 3 });
   cheat(g, 0, 100, { dark: 'cable', missing: 1 });
   cheat(g, g.c.limit + 1, 100, { dark: 'power' });
+  g.c.endRound({ round: 4, price: 100, dark: 'power', missing: 2 });
   const dark = g.c.lines(g.players[9]).filter((l) => l.k === 'dark');
   assert.deepEqual(dark.map((l) => [l.text, l.eur]), [
-    ['Lights out: too many tricks (2×)', -2 * LIGHTS_OUT], ['Lights out: not enough power', -LIGHTS_OUT], ['Lights out: the cable got too hot', -LIGHTS_OUT],
+    ['Lights out: too many tricks', -LIGHTS_OUT], ['Lights out: not enough power (2×)', -2 * LIGHTS_OUT], ['Lights out: the cable got too hot', -LIGHTS_OUT],
   ]);
-  assert.deepEqual(g.c.view().rounds.map((r) => [r.dark, r.missing]), [[null, 0], ['tricks', 0], ['power', 3], ['cable', 1], ['tricks', 0]]);
+  assert.deepEqual(g.c.view().rounds.map((r) => [r.dark, r.missing]), [[null, 0], ['power', 3], ['cable', 1], ['tricks', 0], ['power', 2]]);
 });
 await check('what the tricks cost somebody who never played one: the share in every trick, and the nights without light', () => {
   const g = group(11);
@@ -125,8 +158,8 @@ await check('after every round with tricks there is one tip: four or five names,
     const g = group(n, 1, { seed });
     cheat(g, 0);
     assert.equal(g.c.tips.length, 0, 'no trick, no tip');
-    cheat(g, 1 + (seed % (g.c.limit + 1)));
     cheat(g, 1);
+    cheat(g, 1 + (seed % (g.c.limit + 1))); // also when the lights go out
     assert.equal(g.c.tips.length, 2);
     for (const tip of g.c.tips) {
       assert.ok(tip.ids.length >= 4 && tip.ids.length <= 5 && tip.ids.length < n && new Set(tip.ids).size === tip.ids.length);
@@ -486,6 +519,56 @@ await check('the card shows what a trick brings. The coin at the top of every ph
       t.next();
     }
     assert.ok([p, rent].every((x) => t.me(x).bank !== 1000), 'then the money comes');
+  }
+});
+await check('a few friends cannot make every round dark for the one with the generator: once per level, and every screen says that the cards are over', async () => {
+  const big = await BigScreen.open();
+  for (const [level, phase] of MODULES) {
+    const t = new Table({ homes: 6, producers: 4, guardians: 1, seed: 5 }).start(level).to(phase);
+    const phone = new Phone();
+    const desk = new ControlScreen();
+    const [boss, fair, ...rest] = t.homes;
+    const friends = [...rest, ...t.plants].slice(0, t.cards.limit + 1);
+    t.say(boss, { t: 'card', card: 'generator' });
+    friends.forEach((p) => t.say(p, { t: 'card', card: 'dirty' }));
+    const answers = new Set();
+    let [quiet, said] = [0, false];
+    for (let i = 0; t.g.phase === phase; i++) {
+      assert.ok(i < 200);
+      for (const p of [boss, ...friends]) answers.add(t.say(p, { t: 'use', on: true }));
+      const pub = t.pub();
+      const collapse = desk.show(pub, t.desk()).stage.includes('No more secret cards in this level');
+      said = said || collapse;
+      if (t.cards.over && t.g.phase === phase) {
+        assert.equal(t.me(friends[0]).cards.canUse, false);
+        const ui = new Phone();
+        assert.match(ui.show(pub, t.me(fair)), /Lights out: no more cards in this level/, `${level}: the bar of somebody who plays fair`);
+        ui.tap(ui.find('card:toggle'));
+        assert.match(ui.show(pub, t.me(fair)), /Now everybody watches/, `${level}: the open card`);
+        for (const [p, why] of [[friends[0], /you cannot play a trick any more/], [boss, /nobody rents out a generator any more/]]) {
+          const x = new Phone();
+          x.show(pub, t.me(p));
+          x.tap(x.find('card:toggle'));
+          const html = x.show(pub, t.me(p));
+          assert.match(html, why, level);
+          assert.ok(!x.find('card:use'), 'no button that does nothing');
+        }
+        assert.match(big.show(pub).stage, /Lights out!<\/b> \d dirty tricks, the grid can take \d\. No more cards in this level/, `${level}: the big screen`);
+        const choosing = phase === 'TRADE' || ['write', 'own', 'help', 'forecast', 'race'].includes(pub.day.stage);
+        const text = Object.values(desk.html).join('');
+        assert.equal(/Too many tricks: <b>no more cards<\/b> in this level/.test(text), choosing, `${level} ${pub.day.stage}: the control screen`);
+        assert.equal(/Lights out!<\/b> \d dirty tricks, the grid can take \d/.test(text), t.cards.rounds.at(-1).dark === 'tricks', `${level}: how many there were`);
+        quiet++;
+      }
+      phone.show(pub, t.me(fair));
+      assert.deepEqual(phone.errors, []);
+      t.next();
+    }
+    const dark = t.cards.rounds.filter((r) => r.dark === 'tricks');
+    assert.deepEqual(dark.map((r) => r.round), [1], `${level}: dark once, in the first round in which a card can be used`);
+    assert.ok(said && quiet > 1, `${level}: the game master tells it`);
+    assert.ok([...answers].some((x) => /no more cards in this level/.test(x)), `${level}: ${[...answers]}`);
+    assert.equal(total(t.cards.lines(t.g.L.actors.get(boss.id)).filter((l) => ['rent', 'runs'].includes(l.k)).map((l) => l.eur)), CARDS.generatorWin - CARDS.generator, `${level}: one win for the generator`);
   }
 });
 /** A hunt in the Fix-It Shop for one dirty trick of the first home. */

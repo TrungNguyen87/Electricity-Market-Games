@@ -94,6 +94,7 @@ export function fleetFor(homes, weather = 0) {
  * Deal out the surprises: every producer gets the same `sizes`, one per part of the day, in an order that brings the country as close as
  * possible to `target` (bricks per scale unit and producer, one number per part of the day). So every class size tells the same story.
  * How: start with random orders, let one producer after the other take the order that fits best, until nobody can improve; best of 24 tries.
+ * The first ones who may choose get other orders than the last ones, so at the end the rows are shuffled: no chair is better than another one.
  */
 export function dealSurprises(producers, sizes, k, target, rng) {
   const orders = [];
@@ -116,7 +117,7 @@ export function dealSurprises(producers, sizes, k, target, rng) {
     }
     if (!best || miss < best.miss - 1e-9) best = { miss, rows };
   }
-  return best.rows.map((r) => r.slice());
+  return rng.shuffle(best.rows.map((r) => r.slice()));
 }
 
 /** Pro-rata allocation with largest-remainder rounding. items: [{key, units}] */

@@ -27,7 +27,7 @@ In every level you choose **one** of these cards. Nobody can see your card. The 
 1. 😇 **Play fair.** No tricks, so no fine. When cheats are caught, all fair players share their money. Does nobody play dirty in the whole level? Then everybody gets €50.
 2. 😈 **Play dirty.** In every round you can play one trick. That brings €60 to €200 each time. The other players pay it together. But you can get caught.
 3. 🛢️ **Bet on the dark.** You rent a generator, for €75 per round. Do the lights go out in that round? Then *you* earn €100, and everybody else loses €100.
-4. **The limit.** The grid can take only a few dirty tricks in one round. One more, and the lights go out.
+4. **The limit.** The grid can take only a few dirty tricks in one round. One more, and the lights go out. Then the cards are over for this level.
 
 **When do you choose?**
 
@@ -102,9 +102,10 @@ The grid can take **one trick for every five homes and producers**, and always a
 * no trick pays in this round;
 * everybody loses €100, also who played fair;
 * who rented a generator earns €100;
+* **the cards are over for this level**: now everybody watches, so nobody can play a trick or rent a generator any more. In the next level you choose a new card;
 * the Guardians can inspect twice as many players in the hunt.
 
-The lights can also go out for another reason: in Level 3 when there is not enough help, and in Level 5 when the cable gets too hot. Then no trick pays either. Your phone always tells you why.
+The lights can also go out for another reason: in Level 3 when there is not enough help, and in Level 5 when the cable gets too hot. Then no trick pays either, but the cards go on. Your phone always tells you why.
 
 </td>
 </tr>
@@ -221,7 +222,7 @@ The other tricks stay secret. You see them at the podium, when all masks come of
 |---|---|---|
 | **1** | **−€200 or worse.** Your name is in every tip, so the class finds you | up to +€25 |
 | **3 or 4** | **+€45 to +€185.** Now it is hard to find you | €0 to −€30 |
-| **5 or more** | **−€235 to −€360.** The lights go out in every round | −€135 to −€260 |
+| **5 or more** | **−€125 to −€180.** The lights go out, and your card is worth nothing any more | −€30 to −€85 |
 
 So cheating pays best when *some* players cheat, but not too many. And nobody knows how many there are…
 
@@ -271,6 +272,10 @@ Three reasons are possible, and they need different talks:
 | **Too many dirty tricks** | More cheats than the grid can take | *"Who thought that the others would stop?"* |
 | **Not enough power** (Level 3) | Too few homes helped, and the emergency power was used up | *"What could we have done one minute earlier?"* |
 | **The cable got too hot** (Level 5) | Too many bricks were missing, race after race | *"How many bricks were still in the batteries?"* |
+
+After too many tricks the cards are over for this level: all screens say it. Tricks can come back in the next level, because then everybody chooses a new card.
+
+**Do the lights go out in every level?** Maybe it is a plan. A few friends can play dirty on purpose, for the one of them who has the generator. Ask the class: *"Who earns money when it is dark? And what can you do about it?"* There is an answer: rent a generator too, in the first round in which that is possible. When many people do that, the plan of the friends brings nothing.
 
 **The hunt.** In the first hunt there is no clock, so you can explain it. Later hunts take 40 seconds.
 
@@ -341,6 +346,7 @@ Switch them off with **🃏 Secret cards** in the lobby. You can only do that be
 | "I am innocent, and everybody points at me" | In every tip at least one name is right, but the other names are not. If you are inspected, you get €25 |
 | "The Guardian lies!" | That is possible. Point at the same player again. With enough fingers the class inspects too, and then the truth comes out |
 | "Why did my trick bring nothing?" | There was one trick too many, so the lights went out. Then no trick pays |
+| "Why can I not use my card any more?" | Too many tricks made the lights go out in this level. Now everybody watches. In the next level you choose a new card |
 | "I forgot to press the button" | The card does nothing by itself. You have to press in every round |
 | "Can we agree that nobody cheats?" | Of course. That is a real solution, and it is worth €50 for everybody. But how do you know that everybody keeps the agreement? |
 | "Is this allowed in real life?" | No. See the next table |

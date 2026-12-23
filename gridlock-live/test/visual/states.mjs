@@ -135,6 +135,7 @@ function trade(out) {
   const all = (name) => (t.all(name), t.shot(`${name}-producer2`, t.plant(1)));
   t.all('trade-brief');
   t.next().wait(300);
+  t.plants.sort((a, b) => d().pos(t.seat(a), 1) - d().pos(t.seat(b), 1)); // plant() = who misses the most bricks in the Morning: the dice decide who that is
   all('trade-1night-start');
   t.do(t.plant(), act('offer', { slot: 0, side: d().pos(t.seat(t.plant()), 0) < 0 ? 'buy' : 'sell', price: 60 }));
   t.do(t.home(1), act('offer', { slot: 0, side: 'buy', price: 40 })).do(t.home(2), act('offer', { slot: 0, side: 'sell', price: 80 })).wait(600);
@@ -301,8 +302,25 @@ function cards(out) {
   t.shot('final-guardian', t.guard());
 }
 
+/** Too many dirty tricks: the lights go out, and the cards are over for the rest of the level. */
+function dark(out) {
+  const t = new Film({ homes: 6, producers: 4, guardians: 1, seed: 5 }, out).start('trade');
+  const open = { cards: { open: true } };
+  const cheats = [t.home(0), t.home(1), t.plant(0), t.plant(1)];
+  for (const p of cheats) t.do(p, { t: 'card', card: 'dirty' });
+  t.do(t.home(2), { t: 'card', card: 'generator' }).do(t.home(3), { t: 'card', card: 'fair' }).do(t.guard(), { t: 'card', card: 'dirty' });
+  t.to('TRADE').next().wait(300).shot('dark-1before', t.home(3)); // a phone shows "Lights out" only when it saw the round before
+  for (const p of [...cheats, t.home(2)]) t.do(p, { t: 'use', on: true });
+  t.next().wait(300).shot('dark-2lights-out-home', t.home(3));
+  t.shot('dark-3after-bar', t.home(3));
+  t.shot('dark-3after-fair', t.home(3), open);
+  t.shot('dark-3after-dirty', t.home(0), open);
+  t.shot('dark-3after-generator', t.home(2), open);
+  t.shot('dark-3after-guardian', t.guard(), open);
+}
+
 /** Every phone situation, in groups that do not depend on each other. */
-export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, wind, cards };
+export const PHONES = { lobby, market, manyPlants, auction, balance, trade, race, wind, cards, dark };
 export function phones(groups = Object.keys(PHONES)) {
   const out = [];
   for (const name of groups) PHONES[name](out);
@@ -459,5 +477,23 @@ export function bigScreen({ homes = 11, producers = 5, guardians = 2, seed = 5, 
   debrief('race');
   t.next();
   shot('final');
+  blackout({ homes, producers, guardians, seed }, out);
   return out;
+}
+
+/** The same class in the second level: everybody plays dirty on Tuesday. "Lights out", what the game master says about it, and the evening after it. */
+function blackout(size, out) {
+  const t = new Table(size).start('auction');
+  const shot = (name, ui) => out.push({ name, ui, pub: { ...copy(t.pub()), remote: null }, desk: { ...copy(t.g.deskView()), screens: 1 } });
+  const all = [...t.homes, ...t.plants];
+  for (const p of all) t.say(p, { t: 'card', card: 'dirty' });
+  t.to('BID').next().next().wait(500);
+  shot('dark-tuesday-write'); // the big screen only goes dark when it saw the moment before
+  for (const p of all) t.say(p, { t: 'use', on: true });
+  t.next().wait(1500);
+  if (!t.cards.over) return; // a very small class with only a few people in it
+  shot('dark-tuesday-lights-out', { dark: true });
+  shot('dark-tuesday-open', { wait: 4000 });
+  t.next().wait(4000);
+  shot('dark-wednesday-write');
 }

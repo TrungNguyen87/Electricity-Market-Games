@@ -572,7 +572,7 @@ export class Game {
 
   /** The round in which a card can be used now, or null. */
   trickRound() {
-    if (!this.L || !this.L.cards.on) return null;
+    if (!this.L || !this.L.cards.on || this.L.cards.over) return null;
     const { day, dayNo } = this.L;
     const r = this.phase === 'PLAN' ? dayNo : DAY[this.phase] && day ? day.roundNow : null;
     return r !== null && r >= CARDS.fromRound ? r : null;
@@ -591,7 +591,8 @@ export class Game {
 
   useCard(a, on) {
     if (this.paused) return 'The game is paused';
-    return this.trickRound() === null ? 'Not now' : this.L.cards.use(a, !!on);
+    const c = this.L && this.L.cards;
+    return !c || (!c.over && this.trickRound() === null) ? 'Not now' : c.use(a, !!on);
   }
 
   pointAt(a, id, now = Date.now()) {
@@ -833,13 +834,15 @@ export class Game {
 
   /**
    * The producers in the order in which they get a brick that is left over: first who sold the least gas on the days before, and then every
-   * part of the day starts with somebody else. Otherwise the first ones who joined the game always sell more than the last ones.
+   * part of the day starts with somebody else. The dice say who is the first one: a town that plans well needs one brick of gas in two days,
+   * and that one must not always go to the same chair.
    */
   turns(s) {
     const { prod, days, dayNo } = this.L;
     const n = prod.length;
+    const first = this.seed + (this.plays[this.level] || 0) + Math.floor((s * n) / 4);
     const sold = (a) => sum(days.slice(0, dayNo).map((d) => sum(d.market.acc[a.id].gas)));
-    return prod.map((a, i) => ({ a, sold: sold(a), turn: (i - Math.floor((s * n) / 4) + n) % n })).sort((x, y) => x.sold - y.sold || x.turn - y.turn).map((x) => x.a);
+    return prod.map((a, i) => ({ a, sold: sold(a), turn: (i + n - (first % n)) % n })).sort((x, y) => x.sold - y.sold || x.turn - y.turn).map((x) => x.a);
   }
 
   /** An equal share of the gas that the plans of this moment need; `turns` tells who takes the rest. When everybody does this it is exactly enough. */

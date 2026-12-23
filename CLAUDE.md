@@ -51,6 +51,8 @@ the start file for Google AI Studio).
 - What the host can say and what the big button does: `public/js/host/desk.js`. Who is busy, who did not touch the phone yet, whom to ask, and what the class sees now
   (in words): `monitor.js`. Two windows on one computer, and a copy of the big screen: `windows.js`. Both screens of the host use them. A phone as control screen: `remote.js`.
 - The podium can come at any moment (`finish` in `engine.js`): only levels with a result count.
+- Secret cards (`cards.js`): too many tricks in one round → lights out, and the cards are over for the rest of that level (`cards.over`). Darkness by a hot cable or
+  too little help does not end them.
 - All texts of the game are in `public/js/content.js`; real life is in `public/js/host/reveal.js`, with sources in `docs/DUTCH_MARKET_RESEARCH.md`.
 - Time is always a parameter (`now`), so tests play a complete game on a fake clock.
 

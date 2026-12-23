@@ -48,21 +48,20 @@
   }
 
   // ───────────── the grid and the secret cards ─────────────
-  /** One place for every trick that the grid can take in one round, and what was played in the last round. */
+  /** One place for every trick that the grid can take in one round, and what was played in the last round (of very many tricks only the first ones). */
   function meter(count, limit) {
-    return `<span class="hl-meter${count > limit ? ' is-over' : ''}" role="img" aria-label="${tricks(count)}, the grid can take ${limit}">${Array.from({ length: Math.max(count, limit) }, (_, i) => `<i class="${i < count ? 'is-on' : ''}${i >= limit ? ' is-over' : ''}"></i>`).join('')}</span>`;
+    return `<span class="hl-meter${count > limit ? ' is-over' : ''}" role="img" aria-label="${tricks(count)}, the grid can take ${limit}">${Array.from({ length: Math.min(limit + 7, Math.max(count, limit)) }, (_, i) => `<i class="${i < count ? 'is-on' : ''}${i >= limit ? ' is-over' : ''}"></i>`).join('')}</span>`;
   }
-  const playedRounds = (pub) => pub.cards.rounds.filter((r) => r.round > 0);
   const letters = (tips) => tips.flatMap((t) => t.names).join('').length; // long names need smaller letters
 
   /** hold = the prices are still on their way, so do not tell yet what the cards did. */
   function gridStrip(pub, hold = false) {
     const c = pub.cards;
     if (!c || (pub.level === 'market' && pub.phase === 'PLAN' && pub.dayNo === 0)) return '';
-    const last = hold ? null : playedRounds(pub).pop();
-    const tip = last && c.tips.find((t) => t.round === last.round); // never an old one: that is for the hunt
+    const last = hold ? null : GL.cardRounds(pub).pop();
+    const tip = last && last === c.rounds[c.rounds.length - 1] && c.tips.find((t) => t.round === last.round); // never an old one: that is for the hunt
     const say = !last ? `The grid can take <b>${tricks(c.limit)}</b> per round. One more, and the lights go out.`
-      : last.dark === 'tricks' ? `<b>Lights out!</b> ${tricks(last.count)} in the last round, and the grid can take ${c.limit}.`
+      : last.dark === 'tricks' ? `<b>Lights out!</b> ${tricks(last.count)}, the grid can take ${c.limit}.${GL.afterDark(pub, last) ? ' No more cards in this level.' : ''}`
       : `${last.dark ? `🌑 <b>${GL.DARK[last.dark].title}.</b> ` : ''}Last round: <b>${tricks(last.count)}</b>. The grid can take ${c.limit}.`;
     return `<section class="hl-grid${last && last.dark ? ' is-dark' : ''}" aria-label="Secret cards and the grid">
       ${meter(last ? last.count : 0, c.limit)}<p>${say}</p>
@@ -339,7 +338,7 @@
     return frame(pub, {
       cls: 'hunt', icon: over ? '⚖️' : '🕵️', title: over ? 'The verdict' : 'Who played dirty?', text, bar: over ? '' : P.bar(pub.phaseStarted, pub.deadline, say),
       main: `<section class="hl-clues${letters(c.tips) > 120 ? ' is-long' : ''}"><h3>What we know</h3>
-          <ul>${playedRounds(pub).map((r) => `<li data-key="cl-${r.round}"><span><b>${esc(r.name)}:</b> ${tricks(r.count)}${r.dark === 'tricks' ? ': lights out!' : r.dark ? `. Lights out: ${GL.DARK[r.dark].title.toLowerCase()}` : r.count ? `, €${r.worth} each` : ''}</span></li>`).join('')}</ul>
+          <ul>${GL.cardRounds(pub).map((r) => `<li data-key="cl-${r.round}"><span><b>${esc(r.name)}:</b> ${tricks(r.count)}${r.dark === 'tricks' ? ': lights out!' : r.dark ? `. Lights out: ${GL.DARK[r.dark].title.toLowerCase()}` : r.count ? `, €${r.worth} each` : ''}</span></li>`).join('')}</ul>
           ${c.tips.map((t, i) => `<p class="hl-clue" data-key="ti-${i}">👀 <b>${esc(t.name)},</b> at least one of: ${esc(list(t.names))}</p>`).join('')}
           ${over ? `<p class="hl-clue is-end">${free ? `<b>${tricks(free)}</b> never found out.` : '<b>All tricks were found out.</b>'}${h.scandal ? ` <b>📰 And the Guardian took hush money!</b> That costs €${E.scandal}.` : ''}</p>` : ''}</section>
         <ul class="hl-board-s${suspects.length > 20 ? ' is-many is-crowd' : suspects.length > 12 ? ' is-many' : ''}">${suspects.map(card).join('')}</ul>`,
@@ -355,7 +354,7 @@
     const el = document.createElement('div');
     el.className = 'hl-dark';
     el.setAttribute('role', 'alert');
-    el.innerHTML = `<div><i aria-hidden="true">🌑</i><b>LIGHTS OUT!</b><h2>${esc(D.title)}</h2><p>${esc(D.text(round, c && c.limit))}</p><em>Everybody loses €${c ? c.eur.loss : 100}</em>${c ? `<p>${round.count ? 'No dirty trick pays this round. ' : ''}Who bet on the dark earns €${c.eur.win}.</p>` : ''}</div>`;
+    el.innerHTML = `<div><i aria-hidden="true">🌑</i><b>LIGHTS OUT!</b><h2>${esc(D.title)}</h2><p>${esc(D.text(round, c && c.limit))}</p><em>Everybody loses €${c ? c.eur.loss : 100}</em>${c ? `<p>${round.count ? 'No dirty trick pays this round. ' : ''}Who bet on the dark earns €${c.eur.win}. ${GL.afterDark(pub, round)}</p>` : ''}</div>`;
     el.addEventListener('click', () => el.remove());
     document.body.appendChild(el);
     GL.sfx.play('alarm');

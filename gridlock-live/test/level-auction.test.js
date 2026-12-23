@@ -283,6 +283,32 @@ await check('no brick, and still no better number: the phone says what stood in 
   }
   assert.ok(seen.home > 5 && seen.producer > 2, JSON.stringify(seen));
 });
+await check('the big screen: no line runs through the legend at the top right of the staircase', async () => {
+  const screen = await BigScreen.open();
+  let high = 0;
+  for (const [homes, producers] of [[2, 1], [4, 2], [7, 4], [11, 5], [18, 9], [26, 2]]) for (const seed of range(8)) {
+    const t = new Table({ homes, producers, guardians: 1, seed: seed * 7 + homes }).start('auction').to('BID');
+    const all = [...t.homes, ...t.plants];
+    for (let i = 0; t.g.phase === 'BID'; i++) {
+      // some of them write very high numbers
+      if (t.day.stage === 'write') all.forEach((p, k) => (k + seed + i) % 4 === 0 && t.say(p, { t: 'act', kind: 'write', price: 200 - (k % 5) * 10 }));
+      t.next();
+      if (t.g.phase !== 'BID' || t.day.stage !== 'open') continue;
+      const { stage } = screen.show(t.pub());
+      const [, cols, picture] = /class="pt-stairs is-big[^"]*" style="--cols:(\d+)".*?<ol>(.*?)<\/ol>/s.exec(stage);
+      const places = picture.split('<li').slice(1);
+      assert.equal(places.length, Number(cols));
+      const under = Math.ceil(430 / (1390 / cols)); // so many columns are under the legend
+      const h = (html) => Math.max(0, ...[...html.matchAll(/--h:([\d.]+)%/g)].map((m) => Number(m[1])));
+      const corner = places.slice(-under).map((x) => h(x.replace(/<i class="pt-gap".*?<\/i>/, '').replace(/class="pt-who-bid".*$/s, '')));
+      assert.ok(Math.max(...corner) <= 86, `${homes}+${producers} homes and producers, seed ${seed}, evening ${t.day.round}: ${corner}`);
+      const mark = /class="pt-one[^"]*" style="--h:([\d.]+)%"/.exec(stage);
+      assert.ok(!mark || Number(mark[1]) <= 86, 'and also not the price of the evening');
+      high = Math.max(high, ...corner);
+    }
+  }
+  assert.ok(high > 70, `the picture is not too small either: ${high}`);
+});
 await check('one price for everybody: the big screen says who made it, and that is true', async () => {
   const screen = await BigScreen.open();
   const seen = { late: 0, last: 0 };

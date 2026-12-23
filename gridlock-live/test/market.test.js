@@ -153,6 +153,19 @@ await check('every producer gets the same four surprises, and every class size g
     }
   }
 });
+await check('no chair is better than another one: over many days everybody misses the same number of bricks in every part of the day', () => {
+  for (const [homes, producers] of [[3, 2], [8, 4], [18, 9]]) {
+    const scale = scaleOf(homes, producers);
+    const days = 400;
+    const all = range(producers).map(() => [0, 0, 0, 0]);
+    for (let seed = 1; seed <= days; seed++) dealSurprises(producers, scale.trade, scale.k, [1.1, -1.5, 1.5, -2.1], makeRng(seed)).forEach((r, i) => r.forEach((x, s) => { all[i][s] += x / days; }));
+    for (const s of S4) {
+      const list = all.map((r) => r[s]);
+      const spread = Math.max(...list) - Math.min(...list);
+      assert.ok(spread < 0.2 * Math.max(...scale.trade.map(Math.abs)), `${producers} producers, part ${s}: ${list.map((x) => x.toFixed(2))}`);
+    }
+  }
+});
 await check('the same seed gives the same day', () => {
   const scale = scaleOf(12, 6);
   const deal = (seed) => JSON.stringify(dealSurprises(6, scale.live, scale.k, [-0.86, -1.36, 1.29, -1.93], makeRng(seed)));
