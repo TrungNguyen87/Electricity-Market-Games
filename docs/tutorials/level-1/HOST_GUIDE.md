@@ -12,7 +12,7 @@
 | 👥 **Who does what** | 🏠 Homes decide *when* they use power. ⚡ Producers decide *how much gas* is ready. 🛡️ The Guardian makes the busiest part of the day more expensive |
 | ⚔️ **The conflict** | Everybody wants the same cheap hour, and then it is not cheap any more |
 | ⏱️ **Time** | About 12 minutes, or 8 when you show only one page of the debrief. The players plan for 2½ minutes |
-| 🪜 **What every round adds** | Day 1: sunny, plan by hand. Day 2: other weather, but *yesterday's plan is still in place*. And now there are the HEMS and the secret cards |
+| 🪜 **What every round adds** | Day 1: sunny, plan by hand. Day 2: other weather, but *everything still stands as yesterday*: the plans of the homes, the gas and the flag. And now there are the HEMS and the secret cards |
 | 💡 **To remember** | When everybody wants the same cheap hour, it is not cheap any more. |
 
 **After this level your students can**
@@ -108,11 +108,12 @@ The students see their own goal and three steps on their phones. Give them half 
 
 ### Step 4 · Day 2: grey and windy, with HEMS
 
-The weather is different, but yesterday's plan is still in place. So at the beginning almost everything is expensive again. Now every home can switch on its HEMS.
+The weather is different, but everything still stands as yesterday: the plans of the homes, the gas of the producers and the flag of the Guardian. The big screen says so (↩️). So at the beginning almost everything is expensive again. Now every home can switch on its HEMS, and the producers and the Guardian have to look again too.
 
 **What you do**
 
 * Ask: *"Every HEMS wants the cheapest hour. Is that a problem?"*
+* Ask the producers: *"Who still has gas ready that nobody needs any more?"* Every brick of that costs €20.
 * Watch the news on the right. The homes move one by one, and the price stays low. A HEMS stays away from a bucket that is full, even when that bucket looks cheaper.
 * Let one student read the sentence *"Why not the Afternoon at €0?"* on the phone aloud.
 
@@ -152,17 +153,17 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 | What an average home pays | Old habit | Day 1, by hand | Day 2, with a HEMS | Day 2, still by hand |
 |---|---|---|---|---|
-| 6 students | €290 to €300 | about €135 | about €85 | – |
-| 13 students | €290 to €300 | about €205 | about €100 | about €205 |
-| 30 students | €290 to €300 | about €195 | about €100 | about €220 |
+| 6 students | €290 to €300 | about €125 | about €90 | – |
+| 13 students | €290 to €300 | about €215 | about €100 | about €205 |
+| 30 students | €290 to €300 | about €185 | about €100 | about €210 |
 
 About half of the bill with a HEMS is the flag of the Guardian. Without a flag it is €40.
 
-* **Day 1 goes well, or it goes wrong.** Most homes run to the Afternoon, and it fills up. In most classes there is just enough sun and wind, and an average home pays €110 to €130. But one brick too many is enough: then a gas plant has to start there too, and an average home pays about €320, *more* than with the old habit. That happens in one of ten classes of 6 students, and in three or four of ten bigger classes. The numbers in the table are the average of all classes. The Evening always stays expensive, because not everybody uses the battery.
-* **Day 2.** With a HEMS the homes spread themselves within about 10 seconds. Then the town needs hardly any gas. Producers who leave their plant on lose money. That is not a mistake in the game: homes with batteries really do make gas plants less busy.
+* **Day 1 goes well, or it goes wrong.** Most homes run to the Afternoon, and it fills up. In most classes there is just enough sun and wind, and an average home pays €110 to €130. But one brick too many is enough: then a gas plant has to start there too, and an average home pays €310 to €330, *more* than with the old habit. That happens in one of ten classes of 6 students, and in three or four of ten bigger classes. The numbers in the table are the average of all classes. The Evening always stays expensive, because not everybody uses the battery.
+* **Day 2.** With a HEMS the homes spread themselves within about 10 seconds. Then the town needs hardly any gas. But the gas of yesterday still stands ready: producers who do not take it away lose money. They only hurt themselves, because all producers sell in turns. That is not a mistake in the game: homes with batteries really do make gas plants less busy.
 * **Homes that do nothing** pay about as much as with the old habit, or even more, and get 0 points.
-* **The Guardian** is busy on day 1. A flag that works moves the crowd, so an active Guardian plants it about ten times. On day 2 the homes settle down quickly, and once or twice is enough.
-* **Dirty cards.** There is only one round for tricks in this level. In four out of ten classes there is one trick too many, and the lights go out (in a very small class hardly ever). With at most 8 people a trick brings only €60 here, because the town needs hardly any gas. That is a good start for a discussion. Did nobody cheat? Then everybody gets €50.
+* **The Guardian** is busy on day 1. A flag that works moves the crowd, so an active Guardian plants it about ten times. On day 2 the flag starts where it stood yesterday. The homes settle down quickly, and once or twice is enough.
+* **Dirty cards.** There is only one round for tricks in this level. In four out of ten classes there is one trick too many, and the lights go out (in a very small class hardly ever). With at most 9 people a trick mostly brings only €60 here, because the town needs hardly any gas. That is a good start for a discussion. Did nobody cheat? Then everybody gets €50.
 
 ## Questions for the class
 
@@ -193,6 +194,7 @@ About half of the bill with a HEMS is the flag of the Guardian. Without a flag i
 | "My HEMS does nothing" | It moves only when that really saves money, and the homes take turns. A good plan stays as it is |
 | "My HEMS switched itself off" | The student changed something by hand. That is on purpose: you are the boss. Switch it on again |
 | "The Afternoon is €0, but my HEMS goes to the Night" | The Afternoon is full. Let the student read the explanation below the HEMS aloud |
+| A Guardian says: "I cannot plant a flag" | There is one flag, and two days: every day another Guardian has it. A third Guardian never gets it in this level. The phone says so. Ask that one for advice: *"Where is the crowd now?"* |
 | A producer says: "there is nothing to do" | Look at all four parts of the day. Is no gas needed? Then *no gas* is the right answer, and it gives full points |
 | A phone falls out | Scan the code again, or open the same address. The student gets the same seat back |
 | Somebody comes too late | They can join at any moment, and play along from the next level. They get €150 for this one. Did the level just start? Then press **⚙️ More controls** and **↺ Replay**: the level starts again, with everybody |

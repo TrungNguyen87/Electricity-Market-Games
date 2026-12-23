@@ -71,7 +71,7 @@ The first round is always clean. In Level 1 you can use your card on day 2.
 
 | | 🏠 Home | ⚡ Producer | Rounds for tricks | One trick brings |
 |---|---|---|---|---|
-| **Level 1** | 🪛 **Turn back the meter.** Your meter "forgets" 2 bricks | 🔧 **The "broken" plant.** You say it is broken, and secretly sell 2 bricks abroad | 1 (day 2) | 2 × the highest price of the day: €180 to €200. With at most 8 people only €60 |
+| **Level 1** | 🪛 **Turn back the meter.** Your meter "forgets" 2 bricks | 🔧 **The "broken" plant.** You say it is broken, and secretly sell 2 bricks abroad | 1 (day 2) | 2 × the highest price of the day: about €180. With at most 9 people mostly €60 |
 | **Level 2** | 🕶️ **A look in the envelopes.** Somebody at the auction tells you what the others wrote | 🤝 **The secret deal.** You agree with another producer that a plant is switched off, so the price goes up | 2 (Tuesday, Wednesday) | 2 × the price of the evening: €150 to €200 |
 | **Level 3** | 👻 **Ghost help.** You get paid for 2 bricks of help that you never give | 👻 **Ghost bricks.** You report 2 bricks more than you made | 3 | 2 × the help price: about €60 in the Afternoon, up to €200 in the Evening |
 | **Level 4** | 💨 **Sell air.** You sell 2 bricks that do not exist | 💨 **Sell air** | 3 | 2 × the price of the deals: €60 to €130 |
@@ -221,8 +221,8 @@ The other tricks stay secret. You see them at the podium, when all masks come of
 | How many players cheat? | A cheat ends the level with | A fair player |
 |---|---|---|
 | **1** | **−€200 or worse.** Your name is in every tip, so the class finds you | up to +€25 |
-| **3 or 4** | **+€45 to +€200.** Now it is hard to find you | €0 to −€35 |
-| **5 or more** | **−€130 to −€180.** The lights go out, and your card is worth nothing any more | −€30 to −€85 |
+| **3 or 4** | **+€30 to +€200.** Now it is hard to find you | €0 to −€40 |
+| **5 or more** | **−€130 to −€185.** The lights go out, and your card is worth nothing any more | −€30 to −€90 |
 
 So cheating pays best when *some* players cheat, but not too many. And nobody knows how many there are…
 

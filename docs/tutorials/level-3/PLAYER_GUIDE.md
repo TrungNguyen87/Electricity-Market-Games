@@ -9,7 +9,7 @@
 |---|---|
 | 🎯 **Your goal** | ⚡ Producer: repair your broken promise in the cheapest way. 🏠 Home: help the country, for a good price. 🛡️ Guardian: get back to 50 Hz with the cheapest help |
 | ⏱️ **Time** | Four parts of the day. The Night has no clock. After that you get 25 seconds to choose and 20 seconds to help. The bill stays until the host goes on |
-| 🪜 **New in every round** | 🌅 Morning: the clock, bets, and your secret card. ☀️ Afternoon: too *much* power. 🌆 Evening: a storm, and only the emergency power that is left |
+| 🪜 **New in every round** | 🌅 Morning: the clock, bets, and your secret card. A power plant can now repair two bricks, and the batteries remember the Night. ☀️ Afternoon: too *much* power. 🌆 Evening: a storm, and only the emergency power that is left |
 | ⚔️ **Against you** | ⚡ The other producers: if they all wait for help, it gets very expensive. 🏠 The other homes: they can be faster than you. 🛡️ The clock |
 | 🏦 **Money** | Every point is worth €5. The euros on your bills decide how many points you get. A good [bet](#home) brings €25 extra |
 
@@ -57,7 +57,7 @@ You sold your bricks yesterday for €40 each. That money is yours. But now you 
 2. In which step are we, and how much time is left?
 3. **The whole country**: how many bricks are missing (or too many)?
 4. **You**: what you promised, what you make, and what that means for you.
-5. **Your choice**: how many bricks of gas do you start? The top number is the price that is *certain*. Below it: how many times you pay the help price (**?**), or get it.
+5. **Your choice**: how many bricks of gas do you start? (In the Night one at most, after that two.) The top number is the price that is *certain*. Below it: how many times you pay the help price (**?**), or get it.
 6. **What would help cost?** Every step shows how many homes help for that price. The orange step is where the price ends when *no* producer does anything.
 
 **What you do**
@@ -132,6 +132,14 @@ You start with 100 points. For every euro per brick that the best choice was che
 
 You can give one brick back: you charge your car later, or cook later. That is not free. It costs you something, and that is your **price tag**. In every part of the day you get another price tag.
 
+**Your battery remembers the last part of the day.** Your phone shows the old and the new price tag.
+
+| In the last part of the day | Now power is missing | Now there is too much power |
+|---|---|---|
+| You **gave** a brick: your battery is emptier | Your tag goes one step **up** (€80 becomes €100) | Your tag goes one step **down** (€40 becomes €20): you have room |
+| You **took** a brick: your battery is fuller | One step **down** | One step **up** |
+| You did not help | Nothing changes | Nothing changes |
+
 <table>
 <tr>
 <td width="350" valign="top"><img src="./img/home-bet.webp" width="340" alt="The phone of a home that bets on the help price, with numbers 1 to 4"></td>
@@ -193,7 +201,7 @@ The producers now choose in secret. You guess what they will do. In the Night yo
 | 60% of the times | ★★ | 60 |
 | 80% of the times | ★★★ | 80 |
 
-*Right* means: you helped when the price was high enough for you, and you did not help when it was too low. There is one exception: when there is **no emergency power left**, helping is always right. Without your brick the lights go out, and that costs you €100. Who never helps, although it was possible, gets no points. All homes get the same four price tags, only in a different order. So nobody is lucky.
+*Right* means: you helped when the price was high enough for you, and you did not help when it was too low. There is one exception: when there is **no emergency power left**, helping is always right. Without your brick the lights go out, and that costs you €100. Who never helps, although it was possible, gets no points. All homes start with the same four price tags, only in a different order. So nobody is lucky. What you do with your battery can move them one step.
 
 ---
 

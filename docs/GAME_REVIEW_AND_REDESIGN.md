@@ -110,7 +110,7 @@ This is the game as it is now, with five levels. How it got from four to five: [
 | 4 · The Fix-It Shop | Intraday | Non-stop trading. Every deal has its own price | Do I trade now, or later? |
 | 5 · Rush Hour | Grid congestion | The price climbs step by step, there are only a few places, and it can be over at any moment | I can use my brick once. Now, or tonight? |
 
-3. **Every level starts simple.** The first round has no clock that ends it, no tricks and no bets. Every next round adds one or two new things, never more, and says **NEW**.
+3. **Every level starts simple.** The first round has no clock that ends it, no tricks and no bets. Every next round adds something, and says **NEW** (never more than two things at once).
 4. **What a round leaves behind is the start of the next one**, and the players can see it: *Before this*.
 5. **Three questions are answered on every briefing: who is responsible, who can help, who pays?**
 6. **No unavoidable penalties.** Every cost is announced before it happens, has a cause with a name, and can be avoided.
@@ -121,9 +121,9 @@ This is the game as it is now, with five levels. How it got from four to five: [
 
 | Level | Round 1 | Round 2 | Round 3 and 4 | What stays for the next round |
 |---|---|---|---|---|
-| 1 | A sunny day, by hand | Other weather, the HEMS, the cards | | Your plan |
+| 1 | A sunny day, by hand | Other weather, the HEMS, the cards | | The plans, the gas and the flag |
 | 2 | Every pair has its own price | One price for all, a clock | Wind that may not come, a brick for the car | Hungry homes, cold plants, your last number |
-| 3 | A few bricks missing | A clock, bets, the cards | Too much power. Then a storm | The emergency power that is left |
+| 3 | A few bricks missing, and one brick per plant | A clock, bets, the cards, two bricks per plant | Too much power. Then a storm | What the batteries remember, and the emergency power that is left |
 | 4 | One part of the day | Two parts at once, a gate, the cards | A forecast that changes. Then the last part | Your battery, and your deals |
 | 5 | One race, and nothing can break | Too much sun, and a cable that gets hot | Four races, and an evening that nobody can predict | Your bricks, and the heat of the cable |
 
@@ -132,9 +132,9 @@ This is the game as it is now, with five levels. How it got from four to five: [
 **Steps:** briefing → day 1 (90 s) → bill → day 2 (60 s) → bill → (hunt) → results.
 
 * **Day 1 is sunny, and everybody plans by hand**: the car (2 bricks), the laundry (1 brick) and the battery (2 bricks). More than 3 bricks at once trips the fuse.
-* **Day 2 is grey and windy.** Yesterday's clever plan is still in place, and now it is expensive. The HEMS arrives. So players first feel the problem and then get the tool.
+* **Day 2 is grey and windy.** Everything still stands as yesterday: the clever plans of the homes, the gas and the flag. And now that is expensive. The HEMS arrives. So players first feel the problem and then get the tool.
 * **Cheap bricks run out.** There is enough sun and wind for everybody, but never in one part of the day. The lesson: if everybody runs to the cheap hour it is not cheap any more.
-* **Producers** decide how much gas stands ready. Sold gas earns €20 per brick, gas that nobody uses costs €20.
+* **Producers** decide how much gas stands ready. Sold gas earns €20 per brick, gas that nobody uses costs €20. They sell in turns, one brick at a time, so nobody can push the others out.
 * **The Guardian** puts a flag on the busiest part of the day: €20 extra per brick. When the crowd moves, the flag has to move too.
 
 ## 3.3 Level 2 · The Blind Auction
@@ -159,6 +159,9 @@ Every producer promised the same number of bricks. Reality is different: three p
 3. **The bill.** Who made the problem pays, who helped receives. The phone shows what every other choice would have cost. The host goes on when the class has understood it.
 
 No help left? Then emergency power for €200. Nothing left? Then the lights go out.
+
+* **The Night is simple.** No clock, no bets, and every plant can repair only one brick. All plants together are never enough, so every class sees the call for help once in peace.
+* **The batteries remember.** Who gave a brick wants more money for the next one, and who took a brick gives more easily. So what the homes did is the start of the next part of the day, just like the emergency power that is gone.
 
 This is a *game of chicken*: waiting is smart as long as the others do not wait too.
 
@@ -295,7 +298,7 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 | 47,000 random taps on every screen | No crash |
 | Complete games of five levels with a scripted class (sensible, greedy, lazy and clever players) | 28 to 34 minutes of play. With joining, talking and all pages: 65 to 90 minutes |
 | Every strategy against every other one: producers in The Broken Promise, bids, the moment in a race, Guardians, all secret cards | No choice always wins |
-| Thousands of complete games to see which role gets richest | Every role wins about as often as you expect from its number. In a class of 13 a producer wins more often than a home |
+| Thousands of complete games to see which role gets richest | Every role wins about as often as you expect from its number, in every class size from 4 to 30 |
 | Does good work still count, next to the cards? | Yes. When everybody does their best, both weigh about the same. When some players do little, work decides |
 
 ## 4.2 Read as a student, and as a teacher
@@ -431,7 +434,7 @@ The second step, also in December 2026.
 |---|---|
 | At least four players, and rules that adapt to the number of players | Four people, or the host says that robots may take the empty chairs. All numbers grow with the class, from 4 to 30 |
 | Start simple, and add something in every round | No level has more than two new things per round, and the first round has no hurry and no tricks. A test watches over it |
-| The result of a round is the start of the next one | Your plan, hunger, a cold plant, the emergency power, your battery, the heat of the cable. The phone and the big screen show it |
+| The result of a round is the start of the next one | The plans, the gas and the flag of yesterday, hunger, a cold plant, a battery that remembers, the emergency power that is left, your bricks, the heat of the cable. The phone and the big screen show it |
 | A race to solve congestion: few places, time that runs, uncertain forecasts, and what you use now is gone later | **Rush Hour** |
 | Blind bidding: the big screen shows nothing, and everybody decides alone | **The Blind Auction** |
 | A separate screen to lead the game, and both screens on the computer of the game master | **The control screen**. One button opens the big screen on the projector and the control screen on the laptop. A phone or a tablet works too |
@@ -455,8 +458,8 @@ The second step, also in December 2026.
 | Is there one moment that always wins in Rush Hour? | The second and third price are best when the others behave as usual. When all others wait, you have to be earlier |
 | Does a greedy class lose? | Yes. When everybody waits for a high price, the cable gets too hot more than once in that level |
 | Does the size of the class matter? | Hardly. The best number in an envelope and the best moment in a race are the same with 6, 13 and 30 people |
-| Which role wins? | 13 people: homes 32%, producers 48%, Guardians 21% of the games. There are 7, 4 and 2 of them. 30 people: 58%, 35% and 8%. There are 18, 9 and 3 of them |
-| Is the podium still a surprise? | Another winner than on the open list in 6 of 10 games with 4 to 13 people, and in 8 of 10 games with 20 or 30 |
+| Which role wins? | 13 people: homes 46%, producers 37%, Guardians 18% of the games. There are 7, 4 and 2 of them. 30 people: 65%, 31% and 5%. There are 18, 9 and 3 of them |
+| Is the podium still a surprise? | Another winner than on the open list in 5 or 6 of 10 games with 4 to 13 people, and in 8 of 10 games with 20 or 30 |
 
 All tables are in [`ALGORITHMS.md`](./ALGORITHMS.md), and `npm run measure` makes them again.
 
@@ -473,3 +476,4 @@ people. Everything that they reported was first checked in the running game, and
 | A player who looks for holes | *How do I win without playing well?* | Friends who make every round dark, hush money between friends, the fastest finger, a phone in a pocket | [Part 4.3](#43-loopholes-that-were-found-and-closed), the second table |
 | A programmer | *What breaks in a real lesson?* | A phone that falls asleep during the talk lost its choice to a robot. 18 of 24 students of the next class read *This room is full*. When the tunnel broke off, the game stopped too | Without a clock no robot decides. **👋 Another class** gives an empty table and a new code. The game goes on, with a new address and the old seats |
 | A fact checker | *Is every sentence true?* | 16 sentences were not. The worst one: a tip told a producer *"you could have earned €30 per brick there"*, and in 978 of 996 simulated cases that producer had nothing left to sell there. And one text about real life was older than the news: homes with a battery are paid for their help since November 2026 | The tip is true now, and a test proves it in simulated classes. The research has the new sources |
+| Somebody with the list of all wishes next to the running game | *Is every wish really there?* | Two were only half true. *A round is the start of the next one*: in The Sunny Bargain the gas and the flag were gone on day 2, and in The Broken Promise only the emergency power stayed. *Clear penalties*: when no home had to help, the bill did not say why who waited still paid €60 per brick. And in the first part of that level the producers often solved everything, so the homes had nothing to do | On day 2 everything still stands. The batteries remember. The bill says where the €60 comes from. In the Night the call for help always comes |

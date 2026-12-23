@@ -12,7 +12,7 @@
 | 👥 **Who does what** | ⚡ Every producer is *responsible* for its own promise. 🏠 Homes *can help*. 🛡️ The Guardian *keeps the balance* and calls the helpers. The producer who broke the promise *pays* |
 | ⚔️ **The conflict** | Producers: do I solve it myself (certain, €90), or do I wait and hope that the others do it? |
 | ⏱️ **Time** | About 12 minutes, or 8 when you show only one page of the debrief |
-| 🪜 **What every round adds** | 🌙 Night: no clock, no bets, no tricks. 🌅 Morning: the clock, bets and tricks. ☀️ Afternoon: too *much* power. 🌆 Evening: a storm, with only the emergency power that is left |
+| 🪜 **What every round adds** | 🌙 Night: no clock, no bets, no tricks, and one brick per power plant. 🌅 Morning: the clock, bets and tricks, and two bricks per plant. ☀️ Afternoon: too *much* power. 🌆 Evening: a storm, with only the emergency power that is left |
 | 💡 **To remember** | A promise that you repair at the last moment costs the most. |
 
 **After this level your students can**
@@ -45,7 +45,7 @@
 | 2 · Help wanted | When the needle is back at 50, or after 20 seconds. **Do not press the button before that:** the bricks that are still missing then cost €200 each. Below the button you read how many. In the Night there is no clock. Does the button turn golden? Then the price is at its highest: give the last helpers a moment, and press it |
 | 3 · The bill | Never. It waits for you, so you can talk about it |
 
-Do the producers repair everything themselves? Then nobody has to help, and step 2 is skipped. That often happens in the Night. Then explain the call for help in the Morning, and press **⏸ Pause** for it.
+Do the producers repair everything themselves? Then nobody has to help, and step 2 is skipped. In a small class that often happens in the Morning and in the Afternoon. In the Night it cannot happen: every power plant can repair only one brick there, and more bricks are missing than there are plants. So you can always explain the call for help in peace.
 
 <a id="night"></a>
 
@@ -108,7 +108,8 @@ When you play this level for the first time, the four parts always look like thi
 **What you do**
 
 * Read the needle aloud.
-* In the Afternoon: *"Too much power is also a problem. Now you get money when you use it!"*
+* **The batteries remember the last part of the day.** Read that line on the big screen aloud, for example: *"5 homes gave a brick in the Night, so now they want more money."* Then ask one of them: *"What is your price tag now, and what was it?"*
+* In the Afternoon: *"Too much power is also a problem. Now you get money when you use it!"* Who gave a brick this morning has room in the battery, and helps for less money.
 * In the Evening: *"Count: how many bricks, and how many homes do we have?"*
 * Too fast for your class? Press **⏸ Pause**, or **+30 s**.
 
@@ -126,12 +127,13 @@ These numbers come from simulated classes that make normal human mistakes (`npm 
 
 | | Night (few missing) | Morning (more missing) | Afternoon (too much) | Evening (storm) |
 |---|---|---|---|---|
-| Solved by the producers themselves | everything, often more than needed | three quarters, or everything in a small class | three quarters, or everything in a small class | half to two thirds |
-| Help price, 6 students | nobody has to help | nobody has to help | nobody has to help | about €80 |
-| Help price, 13 students | nobody has to help | about €65 | nobody has to help | about €90 |
-| Help price, 30 students | nobody has to help | about €80 | about €40 | about €115 |
+| Solved by the producers themselves | half to two thirds: one brick per plant is never enough | three quarters, or everything in a small class | three quarters, or everything in a small class | half to two thirds |
+| Help price, 6 students | about €65 | nobody has to help | nobody has to help | about €80 |
+| Help price, 13 students | about €75 | nobody has to help | nobody has to help | about €90 |
+| Help price, 30 students | about €80 | about €85 | about €35 | about €110 |
 
-* **The first time, producers often start too much gas in the Night.** Then nobody has to help, and own gas was a waste of money: waiting would have been cheaper. That is a good lesson for the Morning.
+* **In the Night there is always a call for help**, in every class. Own gas costs €90 there, and help mostly less. So waiting was often cheaper. That is a good lesson for the Morning.
+* **Does nobody have to help in the Morning?** Then the producers started a lot of gas, and that was a waste of money. The bill says why who waited still pays €60: that is the lowest price for help.
 * **In the Evening it gets exciting.** The needle is deep in the red, and there are not enough homes with a low price tag.
 * **Emergency power** is needed when the Guardian is too slow, or when the producers all wait. That is rare, but it hurts: €200 per brick.
 * **A blackout because power is missing** happens only when almost nobody does anything. The game goes on, and everybody has lost €100. Ask what went wrong.

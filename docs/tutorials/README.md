@@ -25,13 +25,13 @@ In all levels there are **[secret cards](./SECRET_CARDS.md)**: play fair, play d
 
 ### Every level starts simple
 
-The first round is there to understand the idea: no clock that ends it (in Level 5: no race until you start it), and no tricks. Every next round adds one or two new things, and the phone and the big screen show them with a red **NEW**. And what you did in one round, you still feel in the next one.
+The first round is there to understand the idea: no clock that ends it (in Level 5: no race until you start it), and no tricks. Every next round adds something, and the phone and the big screen show it with a red **NEW** (never more than two things at once). And what you did in one round, you still feel in the next one.
 
 | Level | It starts with | Then comes | What stays for the next round |
 |---|---|---|---|
-| 1 | A sunny day, planned by hand | Other weather, the HEMS, the secret cards | Your plan of yesterday |
+| 1 | A sunny day, planned by hand | Other weather, the HEMS, the secret cards | Everything still stands: your plan, the gas, the flag |
 | 2 | Monday: every pair makes its own price | Tuesday: one price for everybody, and a clock. Wednesday: wind that may not come, and a brick for the car | Who missed dinner is hungry, a plant that stood still is cold |
-| 3 | The Night: a few bricks missing | The clock and bets, then too *much* power, then a storm | The emergency power that is left |
+| 3 | The Night: a few bricks missing, and every power plant can repair one | The clock and bets, then too *much* power, then a storm | Your battery: who gave a brick wants more for the next one. And the emergency power that is left |
 | 4 | The Night: one part of the day | Two parts at the same time, and a forecast that can still change | Your battery, and everything that you traded already |
 | 5 | The Morning: one race | Too much sun, and a cable that gets hot. Then four races in an evening that nobody can predict | The bricks in your battery, and the heat of the cable |
 

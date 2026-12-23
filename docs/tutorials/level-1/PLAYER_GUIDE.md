@@ -20,7 +20,7 @@
 2. **Cheap power goes first:** sun (€0), then wind (€10), then gas (€90). Is there not enough gas ready? Then the town imports the rest for €100.
 3. **The last brick sets the price for everybody.** If the town needs only one brick of gas in the Evening, *all* bricks in the Evening cost €90.
 4. So a part of the day is cheap **until it is full**. That is why you see *4 left* or *full* below every price.
-5. **Day 1 is sunny**, and you plan it by hand. **Day 2 is grey and windy**, and your plan of day 1 is still in place. Then every home gets a **HEMS**: a Home Energy Management System.
+5. **Day 1 is sunny**, and you plan it by hand. **Day 2 is grey and windy**, but everything still stands where it stood: the plans of the homes, the gas of the producers and the flag. And every home gets a **HEMS**: a Home Energy Management System.
 6. In the **last 12 seconds** you cannot make power more expensive any more. All other changes are still possible.
 
 ---
@@ -176,8 +176,8 @@ Both days count together: **points = (bricks sold − bricks not used + 1) ÷ (y
 
 **Tips**
 
-* The equal share is fair. But is somebody else doing too much? Then nobody uses a part of your bricks. Is somebody doing nothing? Then you can sell more.
-* On day 2 the homes have a HEMS, and need much less gas. Less is more!
+* The equal share is always sold, also when somebody else offers far too much. All producers sell **in turns**, one brick at a time. Is somebody doing nothing? Then you can sell more.
+* **On day 2 your gas of yesterday still stands ready.** But the homes have a HEMS now, and need much less gas. So first take away what nobody needs. Less is more!
 
 ---
 
@@ -207,6 +207,7 @@ You cannot switch anybody off. But where your flag stands, every brick costs **�
 **What is expected of you**
 
 * Keep looking until the end. A flag that works moves the crowd, so it does not stay in the right place by itself.
+* On day 2 the flag starts where it stood yesterday. Is that still the busiest part of the day?
 * Tell the homes what you see. *"Everybody is in the Afternoon now!"*
 
 </td>
@@ -222,7 +223,7 @@ You cannot switch anybody off. But where your flag stands, every brick costs **�
 | 90% of the time | ★★★ | 80 |
 
 A part that is almost as busy (90%) also counts. The first 9 seconds do not count, so you have time to look.
-Are there two Guardians? Then each of you has one day, and the other one helps to look. A third Guardian helps on both days: there are only two. From the next level on, everybody has an own job. All Guardians get the same
+Are there two Guardians? Then each of you has one day, and the other one helps to look. A third Guardian has no flag in this level, because there are only two days. That one gives advice on both days, and can inspect somebody in the hunt. From the next level on, everybody has an own job. All Guardians get the same
 points.
 
 ---

@@ -20,6 +20,7 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
   everything still stands in the wrong place, and everybody has something to move. All screens say it. Before, the gas and the flag were simply gone.
 - **Producers sell in turns**, one brick at a time. More bricks than the town needs? Then nobody sells a second brick before everybody sold a first one. So the button *My share* always
   sells what it says, and who sleeps loses only its own points. Before, a producer with far too much gas took a part of the sales of the others.
+- With these rules every role wins about as often as its share of the class, in every class size. Before, producers won half of the games in a class of 13 (31% of the players). The tables in the documents are measured again.
 - **The Broken Promise: your battery remembers.** Who gave a brick wants one step more for the next one (€80 becomes €100), and who took a brick gives more easily. Your phone shows the
   old and the new price tag. The Night is really simple now: every power plant can repair one brick, and together that is never enough. So there is always a call for help, for every
   class size.
