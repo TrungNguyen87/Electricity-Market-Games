@@ -81,6 +81,7 @@ Why these choices were made: [Review and redesign, part 5](docs/GAME_REVIEW_AND_
 - `npm run video` makes a new instruction video: it plays the real game, films it, and adds a voice, subtitles and chapters. The story is in one file,
   `test/video/script.mjs`, and `npm test` checks that it still fits the game. The last chapter shows how to open two screens on one computer, how to read what the class sees,
   how to end a lesson at the podium, and how the next class comes in. [How to use it](docs/VIDEO_GUIDE.md).
+- The voice also works with the next big version of its program (Piper), where the package gets another name.
 
 **Repaired**
 

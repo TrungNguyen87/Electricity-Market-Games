@@ -9,7 +9,10 @@ import warnings
 import wave
 
 warnings.filterwarnings("ignore")
-from piper import PiperVoice, SynthesisConfig  # noqa: E402
+try:
+    from piper_tts import PiperVoice, SynthesisConfig  # noqa: E402
+except ImportError:  # an older Piper
+    from piper import PiperVoice, SynthesisConfig  # noqa: E402
 
 voice = PiperVoice.load(sys.argv[1])
 how = SynthesisConfig(length_scale=float(sys.argv[2]))

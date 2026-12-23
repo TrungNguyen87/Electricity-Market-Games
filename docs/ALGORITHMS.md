@@ -1192,7 +1192,7 @@ If a player loses the connection:
 
 # 10 How everything was tested
 
-Run all tests (less than a minute):
+Run all tests (about a minute):
 
 ```bash
 cd gridlock-live && npm install && npm test

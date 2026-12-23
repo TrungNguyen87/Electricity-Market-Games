@@ -26,7 +26,7 @@ The console prints the host URL and your LAN address(es), e.g. `Players (LAN): h
 Open **http://localhost:3000/host** on the laptop. The host screen shows a QR code and a 4‑letter room code. Phones scan the QR (or open the address and type the code).
 You need at least four players. Fewer? Press **🤖 Robots take the empty chairs**.
 
-Does everything work? `npm test` runs all tests in less than a minute. `npm run play` plays a complete game in real browsers (it needs Playwright with Chromium).
+Does everything work? `npm test` runs all tests in about a minute. `npm run play` plays a complete game in real browsers (it needs Playwright with Chromium).
 
 ## 2. Choose a hosting option
 

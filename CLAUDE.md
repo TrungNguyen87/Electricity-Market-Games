@@ -82,7 +82,7 @@ the start file for Google AI Studio).
 | | |
 |---|---|
 | `npm start` | the game on port 3000 |
-| `npm test` | all tests, less than a minute; `node test/run-all.js cards` runs one file |
+| `npm test` | all tests, about a minute; `node test/run-all.js cards` runs one file |
 | `npm run play` | a complete game in real browsers |
 | `npm run shoot` | a picture of every screen, and a check of sizes |
 | `npm run shoot -- screen --class all` | the same for every class from 4 to 30 people: after every change of a big-screen layout. And once with `--names long` |

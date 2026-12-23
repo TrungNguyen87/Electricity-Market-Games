@@ -34,17 +34,20 @@ export function findFfmpeg() {
   throw new Error('ffmpeg is missing. Install it (https://ffmpeg.org), or: pip install imageio-ffmpeg. Or say where it is: FFMPEG_PATH=...');
 }
 
+// Piper has a new name inside Python, piper_tts, and the old one will stop. An older Piper only knows the old one.
+const PIPER = 'import importlib.util as u; print(next(n for n in ("piper_tts", "piper") if u.find_spec(n)))';
+
 export class Voice {
   /** The voice, or a text that says why there is none. `name` = a voice of Piper. The first time it is downloaded (about 110 MB), and it stays in .venv-video. */
   static async open({ name, speed, dir, ffmpeg }) {
-    const python = pythons().find((p) => works(p, ['-W', 'ignore', '-c', 'import piper']));
+    const python = pythons().find((p) => works(p, ['-c', PIPER]));
     if (!python) return 'Piper is not installed on this computer (see README.md in test/video)';
     const models = path.join(venv, 'voices');
     const model = path.join(models, `${name}.onnx`);
     if (!fs.existsSync(model)) {
       console.log(`  downloading the voice ${name} ...`);
       fs.mkdirSync(models, { recursive: true });
-      const r = spawnSync(python, ['-W', 'ignore', '-m', 'piper.download_voices', name, '--download-dir', models], { encoding: 'utf8' });
+      const r = spawnSync(python, ['-W', 'ignore', '-m', `${works(python, ['-c', PIPER])}.download_voices`, name, '--download-dir', models], { encoding: 'utf8' });
       if (!fs.existsSync(model)) return `the voice ${name} can not be downloaded: ${(r.stderr || '').trim().split('\n').pop()}`;
     }
     const v = Object.assign(new Voice(), { name, speed, dir, ffmpeg });

@@ -287,7 +287,7 @@ The board-game look, the 50 Hz scale, robots, joining late, replaying or jumping
 
 | What | Result |
 |---|---|
-| Automatic tests, 25 files | All pass |
+| Automatic tests, 26 files | All pass |
 | Complete game in real browsers (one big screen, four to six phones, and the phone of the game master), played by a script | Works, without errors |
 | About 340 phone screens, 100 big-screen pages and 190 pages of the control screen, drawn for classes from 4 to 30 players | No text is cut off or too small |
 | Phones held sideways, a tablet, a laptop, dark colours, and a browser that translates the page | Works |

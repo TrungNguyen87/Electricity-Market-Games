@@ -75,7 +75,7 @@ All guides, for the host and for the players of every level: **[docs/tutorials/R
 | `npm start` | runs the server: big screen at `/host`, players at `/` or `/join/ABCD`, the control screen at `/control`, a big screen without buttons at `/screen/ABCD` |
 | `npm run start:public` | the same, with a public address (Cloudflare tunnel). When the tunnel breaks off, the game goes on and gets a new one |
 | `npm run dev` | the same as `npm start`, and starts again when a file changes |
-| `npm test` | all tests, 25 files, less than a minute. `npm test -- auction` runs only the files with this in their name |
+| `npm test` | all tests, 26 files, in about a minute. `npm test -- auction` runs only the files with this in their name |
 | `npm run play` | plays a complete game in real browsers: a big screen, six phones and the phone of the game master, every action is a real tap (about 3 minutes) |
 | `npm run wifi` | ten phones on a Wi-Fi that stands still again and again: does everybody keep one seat, and the newest state? (more than a minute) |
 | `npm run windows` | the two screens of the game master on one computer, in a real browser with two pretended displays (half a minute) |
