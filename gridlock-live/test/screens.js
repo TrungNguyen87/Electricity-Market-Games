@@ -222,12 +222,13 @@ export class Phone {
 }
 
 export class BigScreen {
-  static async open({ code = 'TEST', ...world } = {}) {
+  /** `in: false` = the page as it opens, before the server has given it a room. */
+  static async open({ code = 'TEST', search = '', in: inside = true, ...world } = {}) {
     const b = new BigScreen();
-    Object.assign(b, openPage('/bundle/host.js', '', ['js/morph.js'], world));
+    Object.assign(b, openPage('/bundle/host.js', search, ['js/morph.js'], world));
     b.acts = new Set([...Object.keys(b.GL.host.actions), ...b.GL.hostButtons.names]);
     for (let i = 0; i < 20 && !b.GL.wire; i++) await null; // the shell asks the server for its address first
-    b.GL.wire.onMessage(b.GL.watching ? { t: 'watch:ok', code } : { t: 'host:ok', code, hostToken: 'x' });
+    if (inside) b.GL.wire.onMessage(b.GL.watching ? { t: 'watch:ok', code } : { t: 'host:ok', code, hostToken: 'x' });
     return b;
   }
 

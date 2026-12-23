@@ -286,7 +286,7 @@ function auction(L) {
     const rows = [];
     list.forEach((e, i) => {
       rows.push({ icon: e.paid === null ? '🥡' : '🍽️', text: `${EVENINGS[i]}: you wrote ${euro(e.price)}${e.paid === null ? ', no brick' : ` and paid ${euro(e.paid)}`}`, note: `dinner was worth ${euro(e.worth)} to you${better(e)}`, ...(e.paid === null ? { value: 'no dinner', tone: e.lost >= 1 ? 'bad' : undefined } : { eur: e.worth - e.paid, tone: tone(e.worth - e.paid) }) });
-      if (e.car) rows.push({ icon: '🚗', text: `The car: you wrote ${euro(e.car.price)}${e.car.paid === null ? ', no brick' : ` and paid ${euro(e.car.paid)}`}`, note: `a brick for the car was worth ${euro(e.car.worth)}`, ...(e.car.paid === null ? { value: 'charge tomorrow' } : { eur: e.car.worth - e.car.paid, tone: tone(e.car.worth - e.car.paid) }) });
+      if (e.car) rows.push({ icon: '🚗', text: `The car: you wrote ${euro(e.car.price)}${e.car.paid === null ? ', no brick' : ` and paid ${euro(e.car.paid)}`}`, note: `a brick for the car was worth ${euro(e.car.worth)}${e.car.paid === null ? '. It charges tomorrow' : ''}`, ...(e.car.paid === null ? { value: '€0' } : { eur: e.car.worth - e.car.paid, tone: tone(e.car.worth - e.car.paid) }) });
     });
     const dinners = list.filter((e) => e.paid !== null).length;
     const shy = list.find((e, i) => i > 0 && e.paid === null && e.lost >= 1); // one price for everybody, and still too careful

@@ -57,6 +57,22 @@ export async function openHost(browser, url, { size = SCREEN, ...rest } = {}) {
 }
 export const getRoomCode = (host) => host.evaluate(() => GL.hostApp.H.code);
 
+/** The phone of the game master (/control): it shows a number, and that number is typed on the big screen. */
+export async function openControl(browser, url, host, { size = PHONE, touch = true, ...rest } = {}) {
+  const page = await newPage(browser, { size, touch, ...rest });
+  await page.goto(`${url}/control/${await getRoomCode(host)}`);
+  const number = (await page.textContent('.ct-number', { timeout: 15000 })).trim();
+  const open = host.locator('[data-act="remote:open"]').first();
+  if (!(await open.isVisible())) await host.click('summary:has-text("More controls")'); // in the lobby it is there at once
+  await open.click();
+  await host.fill('#gl-modal-in', number);
+  await host.click('#gl-modal-ok');
+  await page.waitForFunction(() => window.GL && GL.controlApp && GL.controlApp.H.pub, null, { timeout: 15000 });
+  await host.waitForFunction(() => GL.hostApp.H.pub.remote === 'on', null, { timeout: 5000 });
+  await page.waitForTimeout(700); // the big button rests a moment on a new page
+  return page;
+}
+
 /** A phone that joins with the form, and chooses its role in the lobby. */
 export async function joinPhone(browser, url, code, { name, role, size = PHONE, ...rest }) {
   const page = await newPage(browser, { size, touch: true, ...rest });

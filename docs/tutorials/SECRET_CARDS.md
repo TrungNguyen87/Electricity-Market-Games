@@ -290,7 +290,7 @@ These numbers come from simulated classes: one in five players takes the dirty c
 * You accuse a *company* or a *home*, not a person. *"The company of Omar has something to explain."*
 * The tips come from the computer, not from the class. So it is never one student who tells on another one.
 * Is it always the same student? Then ask: *"Who else is in the tips?"*
-* The podium has a prize for the *Richest honest player*, and one for the cheat who *Never got caught*. Give both of them applause.
+* The podium has a prize for the *Richest honest player*, and one for the most dirty tricks that *Nobody found out*. Give both of them applause.
 
 <a id="off"></a>
 

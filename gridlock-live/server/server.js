@@ -254,7 +254,9 @@ function handle(ws, m) {
     if (rooms.size >= MAX_ROOMS) return send(ws, { t: 'err', fatal: true, msg: 'Server is full - try again later' });
     const code = newCode();
     const hostToken = crypto.randomBytes(16).toString('hex');
-    rooms.set(code, { game: new Game(code, hostToken), sockets: new Set(), controls: new Map() });
+    const game = new Game(code, hostToken);
+    game.settings.robots = m.robots === true; // the page for one person (/demo): nobody else is coming
+    rooms.set(code, { game, sockets: new Set(), controls: new Map() });
     return bindHost(ws, code, hostToken);
   }
   if (m.t === 'host:resume') {

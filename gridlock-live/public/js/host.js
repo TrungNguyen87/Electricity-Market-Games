@@ -100,12 +100,12 @@
         confirmLabel: 'Create room',
         onConfirm: (val) => {
           store.set('gl.hostkey', val || '');
-          api.send({ t: 'host:create', key: val || '' });
+          api.send({ t: 'host:create', key: val || '', robots: GL.embed });
         },
       });
       return;
     }
-    api.send({ t: 'host:create', key });
+    api.send({ t: 'host:create', key, robots: GL.embed });
   }
 
   root.innerHTML = `<div class="h-wrap"><div class="hb-top"><div class="hb-logo"><span class="hb-logo-t">⚡ GridLock Live</span></div><div class="grow"></div>${GL.embed ? '' : '<nav class="hb-nav"><a class="hb-nav-a" href="/join">📱 Player join</a><a class="hb-nav-a" href="/demo">🧪 Split preview</a></nav>'}</div><div class="h-body"><div class="h-stage"><div class="card col center" style="padding:32px"><h2>Connecting to GridLock Live host room…</h2><p class="mute">Setting up live WebSocket market engine</p></div></div><div class="h-side"></div></div></div>`;

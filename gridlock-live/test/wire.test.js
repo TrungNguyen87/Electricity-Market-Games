@@ -4,6 +4,7 @@ import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { check, assert, ORDER } from './kit.js';
 import { startServer, openRoom, until, sleep } from './net.js';
+import { BigScreen } from './screens.js';
 
 const server = await startServer();
 try {
@@ -181,6 +182,23 @@ try {
     await until(() => !host.pub.players.some((p) => p.id === X.id), 'the kick');
     await sleep(200);
     assert.ok(!X.raw.some((text) => text.includes(`"code":"${code}"`)), 'news from the old room');
+  });
+  await check('the page for one person (/demo) needs only two phones: robots take the empty chairs', async () => {
+    const [, address] = /<iframe id="f-host" src="([^"]+)"/.exec(fs.readFileSync(new URL('../public/demo.html', import.meta.url), 'utf8'));
+    for (const [search, robots, missing] of [['', false, 3], [address.slice(address.indexOf('?')), true, 0]]) {
+      const page = await BigScreen.open({ search, in: false });
+      page.GL.wire.onOpen();
+      const ask = page.GL.sent.find((m) => m.t === 'host:create');
+      assert.equal(ask.robots, robots, search);
+      const alone = await server.client('alone').open();
+      alone.send(ask);
+      await until(() => alone.code && alone.pub, 'the room');
+      await server.client('Sanne').join(alone.code, 'HOUSEHOLD');
+      await until(() => alone.pub.players.length === 1, 'the first phone');
+      assert.equal(alone.pub.missing, missing);
+      alone.send({ t: 'h:next', seen: alone.pub.stepKey });
+      await until(() => (missing ? alone.errors.length : alone.pub.phase === 'BRIEF'), 'the answer');
+    }
   });
   await check('a double click on the big button is one step', async () => {
     const seen = host.pub.stepKey;
